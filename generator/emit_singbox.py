@@ -264,7 +264,7 @@ def build(m: Model, plan: Plan, variant: str, nodes: Optional[List[dict]] = None
         {"domain_suffix": list(p["lan"]["domain_suffix"]), "action": "resolve", "server": LOCAL_DNS_TAG},
     ]
     rules += _chunk(plan.lan_for("singbox"), target_map)
-    rules += _chunk(plan.real_ip_direct, target_map)    # 要真实地址的名单：DNS 规则交给 dns-cn，连接也固定直连（待决事项第 15 项）
+    rules += _chunk(plan.real_ip_direct_for("singbox"), target_map)    # 要真实地址的名单：DNS 规则交给 dns-cn，连接也固定直连（待决事项第 15 项）
     rules += _chunk(plan.exceptions, target_map)
     rules += _chunk(plan.ads_local, target_map)
     for x in m.adblock["remote_lists"]["singbox"]:

@@ -660,23 +660,29 @@ def validate(m: Model) -> None:
                 errors.append(f"[{s.id}] 的 {r.kind},{r.value} 在要真实地址的名单（project.yaml 的 dns.real_ip）里，"
                               f"那里固定直连，不能再交给 {s.group}")
 
-    # GPT 审核 r22 送审稿 R22-F06：固定直连（组是 DIRECT 的服务、要真实地址的名单）整个盖住一条更具体、去向不同的规则时，
-    # 路由上固定直连排在前面，那一条永远不生效；DNS 却按更具体的走（mihomo 的域名树、sing-box 的分层都是越具体越优先），
-    # 两边对不上（例如 local.yaml 里 corp.example.com 直连、www.corp.example.com 给国外默认：连接直连、名字却问境外 DNS）。
-    # 读规则源时就报出是哪两条。“宽的走代理、里面划出窄的直连”是合法写法，不在这里。按客户端看：两条写进同一个客户端才算
-    fixed = [(r.kind, r.value, set(s.clients or ALL_CLIENTS), f"[{s.id}]")
-             for s in m.services if s.group == "DIRECT" for r in s.rules if r.kind in ("domain", "suffix")]
-    fixed += [(k, v, set(ALL_CLIENTS), "要真实地址的名单（project.yaml 的 dns.real_ip）") for k, v in real_keys]
+    # GPT 审核 r22 送审稿 R22-F06：固定直连整个盖住一条更具体、去向不同的规则时，路由上固定直连排在前面，那一条永远不生效；
+    # DNS 却按更具体的走（mihomo 的域名树、sing-box 的分层都是越具体越优先），两边对不上（例如 local.yaml 里 corp.example.com
+    # 直连、www.corp.example.com 给国外默认：连接直连、名字却问境外 DNS）。读规则源时就报出是哪两条。
+    # “宽的走代理、里面划出窄的直连”是合法写法，不在这里。按客户端看：两条写进同一个客户端才算。
+    # 2026-12-06（GPT 审核 r22 第二份送审稿 A04）：固定直连的范围以前只算了 DIRECT 服务的域名和要真实地址的名单，
+    # 漏了 project.yaml 的局域网后缀（例如 localhost）、局域网 IP 段和 DIRECT 服务自己的 IP 段——“foo.localhost 交给国外默认”
+    # “DIRECT 的 10.0.0.0/8 盖住另一个服务的 10.1.0.0/16”都被放行。现在和路由用同一份清单（fixed_direct_entries）
     for s in m.services:
         if s.group == "DIRECT":
             continue
         mine = set(s.clients or ALL_CLIENTS)
         for r in s.rules:
-            if r.kind not in ("domain", "suffix"):
-                continue
-            for fk, fv, theirs, where in fixed:
+            for fk, fv, theirs, where in fixed_direct_entries(m):
                 both = mine & theirs
-                if both and (fk, fv) != (r.kind, r.value) and covers(fk, fv, r.kind, r.value):
+                if not both or (fk, fv) == (r.kind, r.value):
+                    continue
+                if r.kind in ("domain", "suffix") and fk in ("domain", "suffix"):
+                    hit = covers(fk, fv, r.kind, r.value)
+                elif r.kind in ("ip4", "ip6") and fk == r.kind:
+                    hit = cidr_covers(fv, r.value)
+                else:
+                    hit = False
+                if hit:
                     errors.append(f"[{s.id}] 的 {r.kind},{r.value} 交给 {s.group}，却整个落在 {where} 固定直连的 {fk},{fv} 里"
                                   f"（{'、'.join(c for c in ALL_CLIENTS if c in both)}）：路由上固定直连排在前面，这一条永远不生效，"
                                   "DNS 却按它走。要直连就删掉这一条，要走代理就把固定直连的那条收窄")
@@ -702,6 +708,23 @@ def validate(m: Model) -> None:
 
     if errors:
         raise SourceError("统一源校验失败：\n  - " + "\n  - ".join(errors))
+
+
+def fixed_direct_entries(m: Model) -> List[Tuple[str, str, set, str]]:
+    """固定直连的全部条目：[(种类, 值, 写进哪些客户端, 来源)]。种类是 domain / suffix / ip4 / ip6。
+    来源：project.yaml 的局域网后缀和 IP 段、组是 DIRECT 的服务（只写给部分客户端的按它的 clients）、要真实地址的名单。
+    路由上它们排在产品规则前面（build_plan 的 lan、real_ip_direct），校验用同一份（GPT 审核 r22 第二份送审稿 A04）。"""
+    every = set(ALL_CLIENTS)
+    lan = m.project["lan"]
+    out = [("suffix", str(x).lower(), every, "局域网后缀（project.yaml 的 lan）") for x in lan["domain_suffix"]]
+    out += [("ip4", c, every, "局域网 IPv4（project.yaml 的 lan）") for c in lan["ipv4"]]
+    out += [("ip6", c, every, "局域网 IPv6（project.yaml 的 lan）") for c in lan["ipv6"]]
+    out += [(r.kind, r.value, set(s.clients or ALL_CLIENTS), f"[{s.id}]")
+            for s in m.services if s.group == "DIRECT" for r in s.rules if r.kind in ("domain", "suffix", "ip4", "ip6")]
+    for x in m.project["dns"]["real_ip"]:
+        kind = "suffix" if "suffix" in x else "domain"
+        out.append((kind, str(x[kind]).lower(), every, "要真实地址的名单（project.yaml 的 dns.real_ip）"))
+    return out
 
 
 def m_group_is_independent(m: Model, name: str) -> bool:
@@ -772,10 +795,25 @@ class Plan:
     product: List[Rule]        # 第 4–5 阶段：产品专属 + 共享依赖 / 厂商规则（已排序）
     service_ip: List[Rule]     # 第 7 阶段：服务专属 IP（no-resolve，已排序）
     service_clients: Dict[str, Tuple[str, ...]] = field(default_factory=dict)   # 只生成到部分客户端的服务
-    # 要真实地址的名单里、局域网规则还没有管到的那些名字，各端（标准版、严格版；2026-10-13 起含 Stash）都固定直连。
+    # 要真实地址的名单（整份），各端（标准版、严格版；2026-10-13 起含 Stash）都固定直连。
     # 这些名字必须先在本机由国内 DNS 解析（解析发生在选出口之前），固定直连以后不会出现“国内 DNS 解析 + 代理出口”。
-    # 以前只有 Loon / Quantumult X 的严格版这样做；2026-10-07 用户定了待决事项第 15 项（方案二），四端的标准版也这样做
-    real_ip_direct: List[Rule] = field(default_factory=list)
+    # 以前只有 Loon / Quantumult X 的严格版这样做；2026-10-07 用户定了待决事项第 15 项（方案二），四端的标准版也这样做。
+    # 每个客户端实际写出的是 real_ip_direct_for：去掉这个客户端的局域网段里已经有的（路由不重复）
+    real_ip_all: List[Rule] = field(default_factory=list)
+
+    def real_ip_direct_for(self, family: str) -> List[Rule]:
+        """这个客户端写出的“要真实地址的名单固定直连”：局域网段（lan_for）里这个客户端已经有的不再写。
+        以前按五个客户端合起来去重：local.yaml 里只写给 mihomo 的直连服务带着名单里的某个名字（例如对时的 time.windows.com），
+        别的四个客户端也把这个名字从固定直连里去掉了，落到 Microsoft 组——本机先用国内 DNS 解析、连接却走代理
+        （GPT 审核 r22 第二份送审稿 A04）。"""
+        have = {r.key for r in self.lan_for(family)}
+        return [r for r in self.real_ip_all if r.key not in have]
+
+    @property
+    def real_ip_direct(self) -> List[Rule]:
+        """五个客户端都写出的那部分（只给文档、清单里的条数用；生成配置用 real_ip_direct_for）。"""
+        common = {r.key for r in self.lan if not self.service_clients.get(r.service)}
+        return [r for r in self.real_ip_all if r.key not in common]
 
     def emitted_to(self, rule: Rule, family: str) -> bool:
         clients = self.service_clients.get(rule.service) or ALL_CLIENTS
@@ -797,7 +835,8 @@ class Plan:
     def intended_target(self, host: str, family: Optional[str] = None) -> Optional[str]:
         """按语义阶段求一个主机名的预期目标（不含远程集合；远程集合在测试里用样本模拟）。
         family 给出时只看该客户端族实际写出的规则（例如国内常用网站只写进 mihomo / sing-box / Stash）。"""
-        for stage in (self.lan_for(family) if family else self.lan, self.real_ip_direct, self.exceptions, self.ads_local):
+        for stage in (self.lan_for(family) if family else self.lan,
+                      self.real_ip_direct_for(family) if family else self.real_ip_direct, self.exceptions, self.ads_local):
             for r in stage:
                 if rule_matches_host(r.kind, r.value, host):
                     return r.target
@@ -821,14 +860,12 @@ def build_plan(m: Model) -> Plan:
         if s.group == "DIRECT":
             lan.extend(s.rules)
 
-    lan_keys = {r.key for r in lan}
-    real_ip_direct: List[Rule] = []
+    real_ip_all: List[Rule] = []
     for i, x in enumerate(m.project["dns"]["real_ip"], 1):
         kind = "suffix" if "suffix" in x else "domain"
         value = str(x[kind]).lower()
-        if (kind, value) not in lan_keys:
-            real_ip_direct.append(Rule(kind, value, "DIRECT", "lan", "real_ip", "maintainer",
-                                       "要真实地址的名单：解析在选出口之前，固定直连", i))
+        real_ip_all.append(Rule(kind, value, "DIRECT", "lan", "real_ip", "maintainer",
+                                "要真实地址的名单：解析在选出口之前，固定直连", i))
 
     product_all = [r for s in m.services if s.group != "DIRECT" for r in s.rules if r.stage == "product"]
     service_ip = [r for s in m.services if s.group != "DIRECT" for r in s.rules if r.stage == "service_ip"]
@@ -875,4 +912,4 @@ def build_plan(m: Model) -> Plan:
 
     # 自有拦截条目若位于产品根域下，确认确实存在需要前置的产品规则（仅记录，不报错）
     return Plan(lan=lan, exceptions=exceptions, ads_local=ads_local, product=product, service_ip=service_ip,
-                service_clients={s.id: s.clients for s in m.services if s.clients}, real_ip_direct=real_ip_direct)
+                service_clients={s.id: s.clients for s in m.services if s.clients}, real_ip_all=real_ip_all)

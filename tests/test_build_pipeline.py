@@ -442,6 +442,73 @@ class DnsLayersForFixedDirect(unittest.TestCase):
             t.close()
 
 
+class FixedDirectPerClient(unittest.TestCase):
+    """GPT 审核 r22 第二份送审稿 A04（2026-12-06）：固定直连按客户端算，校验和路由用同一份清单（model.fixed_direct_entries）。"""
+    EV = "evidence:\n  my-note: {kind: maintainer, note: 测试用}\n"
+
+    def build(self, local):
+        t = TempRoot()
+        self.addCleanup(t.close)
+        t.write("local.yaml", local + self.EV)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = t.build("--singbox-nodes", os.path.join(ROOT, "tests", "node_samples.yaml"))
+        return t, rc, err.getvalue()
+
+    def test_direct_service_for_one_client_does_not_drop_the_real_ip_rule_elsewhere(self):
+        """只写给 mihomo 的直连服务带着名单里的 time.windows.com：以前五个客户端合起来去重，别的四个客户端的固定直连里也没了它，
+        落到 Microsoft 组（本机先用国内 DNS 解析，连接走代理）。"""
+        t, rc, err = self.build("extra_services:\n  - id: my_time\n    group: DIRECT\n    title: 对时\n    clients: [mihomo]\n"
+                                "    rules:\n      - {domain: time.windows.com, ev: my-note}\n")
+        self.assertEqual(rc, 0, err)
+
+        def read(n):
+            with open(os.path.join(t.out, "private", n), encoding="utf-8") as f:
+                return f.read()
+        for n, line in (("loon.conf", "DOMAIN,time.windows.com,DIRECT"), ("quantumultx.conf", "host, time.windows.com, direct"),
+                        ("stash.yaml", "- DOMAIN,time.windows.com,DIRECT"), ("mihomo-profile.yaml", "- DOMAIN,time.windows.com,DIRECT")):
+            self.assertEqual(read(n).count(line), 1, n)
+        sb = json.loads(read("sing-box-1.14.json"))
+        hits = [r for r in sb["route"]["rules"] if "time.windows.com" in (r.get("domain") or [])]
+        self.assertEqual([r.get("outbound") for r in hits], ["DIRECT"], hits)
+        from generator.model import build_plan, load
+        m = load(t.dir)
+        plan = build_plan(m)
+        for fam in ("mihomo", "singbox", "loon", "quantumultx", "stash"):
+            self.assertEqual(plan.intended_target("time.windows.com", fam), "DIRECT", fam)
+
+    def test_lan_suffix_and_ip_ranges_count_as_fixed_direct(self):
+        """以前校验漏了局域网后缀、局域网 IP 段和 DIRECT 服务自己的 IP 段：“foo.localhost 交给国外默认”
+        “DIRECT 的 10.0.0.0/8 盖住另一个服务的 10.1.0.0/16”都放行，路由上永远先直连。"""
+        cases = [
+            ("extra_services:\n  - id: my_local\n    group: 国外默认\n    title: 测试\n"
+             "    rules:\n      - {suffix: foo.localhost, ev: my-note}\n", "局域网后缀"),
+            ("extra_services:\n  - id: my_lan_ip\n    group: 国外默认\n    title: 测试\n"
+             "    rules:\n      - {ip4: 192.168.10.0/24, ev: my-note}\n", "局域网 IPv4"),
+            ("extra_services:\n  - id: my_lan6\n    group: 国外默认\n    title: 测试\n"
+             "    rules:\n      - {ip6: 'fe80::/64', ev: my-note}\n", "局域网 IPv6"),
+            ("extra_services:\n  - id: my_corp_net\n    group: DIRECT\n    title: 公司网段\n"
+             "    rules:\n      - {ip4: 198.51.100.0/24, ev: my-note}\n"
+             "  - id: my_proxy_net\n    group: 国外默认\n    title: 测试\n"
+             "    rules:\n      - {ip4: 198.51.100.128/25, ev: my-note}\n", "[my_corp_net] 固定直连的 ip4,198.51.100.0/24"),
+        ]
+        for local, needle in cases:
+            t, rc, err = self.build(local)
+            self.assertEqual(rc, 2, (needle, err))
+            self.assertIn(needle, err)
+        # 宽的走代理、里面划出窄的直连：合法；两条写给不同客户端：不算矛盾
+        for local in ("extra_services:\n  - id: my_corp_net\n    group: DIRECT\n    title: 公司网段\n"
+                      "    rules:\n      - {ip4: 198.51.100.128/25, ev: my-note}\n"
+                      "  - id: my_proxy_net\n    group: 国外默认\n    title: 测试\n"
+                      "    rules:\n      - {ip4: 198.51.100.0/24, ev: my-note}\n",
+                      "extra_services:\n  - id: my_corp_net\n    group: DIRECT\n    title: 公司网段\n    clients: [loon]\n"
+                      "    rules:\n      - {ip4: 198.51.100.0/24, ev: my-note}\n"
+                      "  - id: my_proxy_net\n    group: 国外默认\n    title: 测试\n    clients: [mihomo]\n"
+                      "    rules:\n      - {ip4: 198.51.100.128/25, ev: my-note}\n"):
+            t, rc, err = self.build(local)
+            self.assertEqual(rc, 0, err)
+
+
 class LocalOnlyInPrivate(unittest.TestCase):
     """F11：local.yaml 里的公司域名、固定节点名只出现在 dist/private/。"""
 

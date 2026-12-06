@@ -357,9 +357,9 @@ cases = [
     ("M83 域名兜底文件里的关键词不是“.”（只接住含 com 的域名）", [("generator/strict.py", lambda s: s.replace(
         'FALLBACK_KEYWORD = "."', 'FALLBACK_KEYWORD = "com"', 1))], "HOST-KEYWORD"),
     ("M84 Loon：“要真实地址的名单”不固定直连（time.apple.com 又跟着 Apple 组；2026-10-07 起标准版、严格版都有这一段）", [("generator/emit_loon.py", lambda s: s.replace(
-        "    emit(plan.real_ip_direct, by_service=False)\n", "", 1))], "DIRECT"),
+        "    emit(plan.real_ip_direct_for(\"loon\"), by_service=False)\n", "", 1))], "DIRECT"),
     ("M85 Quantumult X：“要真实地址的名单”不固定直连（同上）", [("generator/emit_qx.py", lambda s: s.replace(
-        "    emit(plan.real_ip_direct, by_service=False)\n", "", 1))], "DIRECT"),
+        "    emit(plan.real_ip_direct_for(\"quantumultx\"), by_service=False)\n", "", 1))], "DIRECT"),
     ("M86 自有清单不去掉已被本地规则覆盖的条目（qwen.ai 又出现在国内清单里）", [("generator/strict.py", lambda s: s.replace(
         "    kept_s = [x for x in suffix if not covered(x, False)]\n", "    kept_s = list(suffix)\n", 1))], "qwen.ai"),
     ("M87 标准版被牵连：Loon 标准版的 GEOIP,CN 也带上了 no-resolve（标准版不再靠解析认国内网站）", [("generator/emit_loon.py", lambda s: s.replace(
@@ -421,10 +421,10 @@ cases = [
     # ---- 2026-10-07：用户把待决事项一次定下来以后（第 5、7、8、14、15、19 项；docs/06）----
     ("M105 sing-box：“要真实地址的名单”不固定直连（time.windows.com 又跟着 Microsoft 组；待决事项 15）",
      [("generator/emit_singbox.py", lambda s: s.replace(
-         "    rules += _chunk(plan.real_ip_direct, target_map)    # 要真实地址的名单：DNS 规则交给 dns-cn，连接也固定直连（待决事项第 15 项）\n",
+         "    rules += _chunk(plan.real_ip_direct_for(\"singbox\"), target_map)    # 要真实地址的名单：DNS 规则交给 dns-cn，连接也固定直连（待决事项第 15 项）\n",
          "", 1))], "time.windows.com"),
     ("M106 mihomo：“要真实地址的名单”不固定直连（待决事项 15）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        "    emit(plan.real_ip_direct, by_service=False)\n", "", 1))], "time.windows.com"),
+        "    emit(plan.real_ip_direct_for(\"mihomo\"), by_service=False)\n", "", 1))], "time.windows.com"),
     ("M107 mihomo：要真实地址的名单路由直连了，DNS 却没写明交给国内（又落到默认的境外 DNS；待决事项 15）",
      # 2026-11-18：改成按整份名单写（第三份全项目复核 F01），这一类跟着改写，意思不变
      [("generator/emit_mihomo.py", lambda s: s.replace(
@@ -784,10 +784,10 @@ cases = [
         "    if not_refreshed:\n        print(f\"注意：", "    if False:\n        print(f\"注意：", 1))],
      "test_no_private_inputs_this_time"),
     ("M222 临时文件又等写完才登记（写到一半出错时留下半成品，F09）", [("build.py", lambda s: s.replace(
-        '            staged.append((path, tmp))     # 先登记再写：写到一半出错（例如磁盘写满）时这个半成品也会被删掉（全项目复核 F09）\n'
-        '            with open(tmp, "w", encoding="utf-8", newline="\\n") as f:\n                f.write(text)\n',
-        '            with open(tmp, "w", encoding="utf-8", newline="\\n") as f:\n                f.write(text)\n'
-        '            staged.append((path, tmp))\n', 1))],
+        '            staged.append((path, tmp))     # 先登记再写：写到一半出错（例如磁盘写满）时这个半成品也会被删掉（全项目复核 F09）\n',
+        '', 1).replace(
+        '                f.write(text)\n    except Exception:\n',
+        '                f.write(text)\n            staged.append((path, tmp))\n    except Exception:\n', 1))],
      "test_failure_in_the_middle_of_a_write_leaves_no_temp_file"),
     ("M223 .gitignore 又只认点开头的临时文件名（F09）", [(".gitignore", lambda s: s.replace(
         "*.new-*\n*.bak-*\n", ".new-*\n.bak-*\n", 1))],
@@ -884,7 +884,7 @@ cases = [
         '_text(cipher, "cipher").lower()', '_text(cipher, "cipher")', 1))],
      "test_values_are_normalized_like_mihomo_before_the_whitelist"),
     ("M252 VLESS 的 flow 又不按 mihomo 只取前 16 个字符（R22-F08）", [("generator/nodes.py", lambda s: s.replace(
-        '            elif flow[:16] != "xtls-rprx-vision":', '            elif flow != "xtls-rprx-vision":', 1))],
+        '            elif raw[:16] != b"xtls-rprx-vision":', '            elif raw != b"xtls-rprx-vision":', 1))],
      "test_values_are_normalized_like_mihomo_before_the_whitelist"),
     ("M253 不加引号写成数字的指纹又不先转成文字（R22-F08）", [("generator/nodes.py", lambda s: s.replace(
         '        cf = _text(cf, "client-fingerprint")', '        cf = cf', 1))],
@@ -927,7 +927,8 @@ cases = [
         '        return [r for r in self.lan if self.emitted_to(r, family)]', '        return list(self.lan)', 1))],
      "test_local_direct_rule_for_one_client_stays_on_that_client"),
     ("M266 固定直连整个盖住更具体的规则时不再报错（R22-F06）", [("generator/model.py", lambda s: s.replace(
-        '                if both and (fk, fv) != (r.kind, r.value) and covers(fk, fv, r.kind, r.value):', '                if False:', 1))],
+        '                if hit:\n                    errors.append(f"[{s.id}] 的 {r.kind},{r.value} 交给 {s.group}，却整个落在',
+        '                if False:\n                    errors.append(f"[{s.id}] 的 {r.kind},{r.value} 交给 {s.group}，却整个落在', 1))],
      "test_fixed_direct_rule_hiding_a_more_specific_rule_is_rejected"),
     ("M267 “港英 / 港德”又在完整的香港地名里命中（香港英皇道成了其他地区，R22-F15）", [("source/regions.yaml", lambda s: s.replace(
         "    - '(?<!香)港[德英法欧歐]'", "    - '港[德英法欧歐]'", 1))],
@@ -940,8 +941,8 @@ cases = [
      "test_expected_test_name_must_match_exactly"),
     # 2026-11-19 交第二份送审稿前自查：重复键只在 mihomo 查的地方查、合并展开之前查；日期只认 0–9
     ("M270 重复键又查整份订阅（proxy-groups、不认识的键里的重复也整份不转换）", [("generator/nodes.py", lambda s: s.replace(
-        '            elif isinstance(key_node, yaml.ScalarNode) and key_node.value == "proxies":\n                walk(value_node)\n',
-        '            else:\n                walk(value_node)\n', 1))],
+        '        top(root)\n        eff = effective_proxies(root, set())\n        if eff is not None:\n            walk(eff)\n',
+        '        walk(root)\n', 1))],
      "test_duplicate_keys_are_checked_where_mihomo_checks_them"),
     ("M271 重复键又在构造以后查（合并展开以后，盖掉继承来的键被当成重复）", [("generator/nodes.py", lambda s: s.replace(
         '        dups = duplicate_keys(root)\n', '        loader.construct_document(root)\n        dups = duplicate_keys(root)\n', 1))],

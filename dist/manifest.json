@@ -3,7 +3,7 @@
   "source_version": "2026.11.20-1",
   "simple_version": "2026.10.31-2",
   "docs_checked": "2026-09-23",
-  "source_sha256": "161632bdcd077ad01689df672c0bfd13a4a1a4b727ba48d0c27ee897d187b20f",
+  "source_sha256": "d69a70598bf614962ba578ec6b7b9b039167b24ea19f03d1eb83dc26653b7b26",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,

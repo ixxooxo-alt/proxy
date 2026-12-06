@@ -253,7 +253,7 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
     section("2 局域网、内网与系统联网检测（固定直连）")
     emit(plan.lan_for("mihomo"))
     section("2b 要真实地址的名单（fake-ip-filter 里的那几个）：固定直连，DNS 也交给国内（见 dns 段）")
-    emit(plan.real_ip_direct, by_service=False)
+    emit(plan.real_ip_direct_for("mihomo"), by_service=False)
     if dns_group:
         # 内核按规则下载 GEO 数据：没有这一段时，这个主机被 GEOSITE,geolocation-!cn 交给“国外默认”，
         # 跟着手选的节点走；那个节点挂了，GEO 数据就更新不了（docs/10 第六节）
