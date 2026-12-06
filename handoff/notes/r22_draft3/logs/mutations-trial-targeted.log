@@ -1,0 +1,44 @@
+运行时间（UTC）：2026-12-06 17:09:58 开始
+Python：Python 3.13.18
+提交：ee2156d（git archive 解出来的目录 <work>/r22c-trial-ee2156d，和提交相同）
+命令：python3 -B handoff/notes/r22_draft3/mutation_trial.py targeted
+
+预设是测试名的 34 类，每类只跑预设的那一项测试
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 29 tests in 92.540s / OK
+[发现] M222 临时文件又等写完才登记（写到一半出错时留下半成品，F09）：Ran 1 test in 0.003s / FAILED (failures=1)；失败项 ['test_failure_in_the_middle_of_a_write_leaves_no_temp_file.test_failure_in_the_middle_of_a_write_leaves_no_temp_file']（只跑了 test_failure_in_the_middle_of_a_write_leaves_no_temp_file）；失败项里有预设的信息
+[发现] M252 VLESS 的 flow 又不按 mihomo 只取前 16 个字符（R22-F08）：Ran 1 test in 0.001s / FAILED (errors=1)；失败项 ['test_values_are_normalized_like_mihomo_before_the_whitelist.test_values_are_normalized_like_mihomo_before_the_whitelist']（只跑了 test_values_are_normalized_like_mihomo_before_the_whitelist）；失败项里有预设的信息
+[发现] M266 固定直连整个盖住更具体的规则时不再报错（R22-F06）：Ran 1 test in 10.179s / FAILED (failures=1)；失败项 ['test_fixed_direct_rule_hiding_a_more_specific_rule_is_rejected.test_fixed_direct_rule_hiding_a_more_specific_rule_is_rejected']（只跑了 test_fixed_direct_rule_hiding_a_more_specific_rule_is_rejected）；失败项里有预设的信息
+[发现] M270 重复键又查整份订阅（proxy-groups、不认识的键里的重复也整份不转换）：Ran 1 test in 0.002s / FAILED (errors=1)；失败项 ['test_duplicate_keys_are_checked_where_mihomo_checks_them.test_duplicate_keys_are_checked_where_mihomo_checks_them']（只跑了 test_duplicate_keys_are_checked_where_mihomo_checks_them）；失败项里有预设的信息
+[发现] M273 udp-over-tcp-version 写 256 这种值又照抄（整份 SFA 配置启动不了，A01）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_uot_version_like_mihomo.test_uot_version_like_mihomo']（只跑了 test_uot_version_like_mihomo）；失败项里有预设的信息
+[发现] M274 udp-over-tcp-version 没写时又填 2（mihomo 用的是 1，A01）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_uot_version_like_mihomo.test_uot_version_like_mihomo']（只跑了 test_uot_version_like_mihomo）；失败项里有预设的信息
+[发现] M275 Hysteria2 带宽写成小数又直接 int()（无穷大抛 OverflowError，A02）：Ran 1 test in 0.001s / FAILED (errors=1)；失败项 ['test_bad_values_skip_one_node_not_the_whole_config.test_bad_values_skip_one_node_not_the_whole_config']（只跑了 test_bad_values_skip_one_node_not_the_whole_config）；失败项里有预设的信息
+[发现] M276 单个节点的意外异常又漏过去（整份 SFA 配置都不生成，A02）：Ran 1 test in 0.016s / FAILED (errors=1)；失败项 ['test_unexpected_error_skips_one_node.test_unexpected_error_skips_one_node']（只跑了 test_unexpected_error_skips_one_node）；失败项里有预设的信息
+[发现] M277 转完的出站又不做最后的类型检查（漏网的小数、日期写盘时整份出错，A02）：Ran 1 test in 0.016s / FAILED (failures=1)；失败项 ['test_final_type_check_is_applied_to_every_node.test_final_type_check_is_applied_to_every_node']（只跑了 test_final_type_check_is_applied_to_every_node）；失败项里有预设的信息
+[发现] M278 列表字段写成单个文字又包成一项（mihomo 建不起这个节点，A03）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_list_fields_must_be_lists.test_list_fields_must_be_lists']（只跑了 test_list_fields_must_be_lists）；失败项里有预设的信息
+[发现] M279 VLESS 的 flow 又按字符数算长度（mihomo 数的是 UTF-8 字节，A03）：Ran 1 test in 0.002s / FAILED (failures=1)；失败项 ['test_vless_flow_length_in_utf8_bytes.test_vless_flow_length_in_utf8_bytes']（只跑了 test_vless_flow_length_in_utf8_bytes）；失败项里有预设的信息
+[发现] M280 要真实地址的名单又按五个客户端合起来去重（只写给 mihomo 的直连带走了别端的固定直连，A04）：Ran 1 test in 9.427s / FAILED (failures=1)；失败项 ['test_direct_service_for_one_client_does_not_drop_the_real_ip_rule_elsewhere.test_direct_service_for_one_client_does_not_drop_the_real_ip_rule_elsewhere']（只跑了 test_direct_service_for_one_client_does_not_drop_the_real_ip_rule_elsewhere）；失败项里有预设的信息
+[发现] M281 校验的固定直连又漏了局域网后缀（foo.localhost 交给国外默认被放行，A04）：Ran 1 test in 10.006s / FAILED (failures=1)；失败项 ['test_lan_suffix_and_ip_ranges_count_as_fixed_direct.test_lan_suffix_and_ip_ranges_count_as_fixed_direct']（只跑了 test_lan_suffix_and_ip_ranges_count_as_fixed_direct）；失败项里有预设的信息
+[发现] M282 校验的固定直连又漏了局域网 IP 段（A04）：Ran 1 test in 15.371s / FAILED (failures=1)；失败项 ['test_lan_suffix_and_ip_ranges_count_as_fixed_direct.test_lan_suffix_and_ip_ranges_count_as_fixed_direct']（只跑了 test_lan_suffix_and_ip_ranges_count_as_fixed_direct）；失败项里有预设的信息
+[发现] M283 校验的固定直连又漏了 DIRECT 服务自己的 IP 段（A04）：Ran 1 test in 22.706s / FAILED (failures=1)；失败项 ['test_lan_suffix_and_ip_ranges_count_as_fixed_direct.test_lan_suffix_and_ip_ranges_count_as_fixed_direct']（只跑了 test_lan_suffix_and_ip_ranges_count_as_fixed_direct）；失败项里有预设的信息
+[发现] M284 校验的固定直连又不按客户端分（写给不同客户端的两条也报矛盾，A04）：Ran 1 test in 26.930s / FAILED (failures=1)；失败项 ['test_lan_suffix_and_ip_ranges_count_as_fixed_direct.test_lan_suffix_and_ip_ranges_count_as_fixed_direct']（只跑了 test_lan_suffix_and_ip_ranges_count_as_fixed_direct）；失败项里有预设的信息
+[发现] M285 其他国家最外层的正则片段又算城市一级（“港德 日本 01”进了日本组，A05）：Ran 1 test in 1.076s / FAILED (failures=1)；失败项 ['test_step_by_step_classifier.test_step_by_step_classifier']（只跑了 test_step_by_step_classifier）；失败项里有预设的信息
+[发现] M286 其他国家最外层的正则片段又不进国名一级的那一组正则（各端的筛选里“港德 日本”进日本组，A05）：Ran 1 test in 0.925s / FAILED (failures=1)；失败项 ['test_composed_regex.test_composed_regex']（只跑了 test_composed_regex）；失败项里有预设的信息
+[发现] M287 验包脚本又用 realpath -m（macOS 上工作目录成了空字符串，A06）：Ran 1 test in 0.005s / FAILED (failures=1)；失败项 ['test_no_gnu_or_bash4_only_features.test_no_gnu_or_bash4_only_features']（只跑了 test_no_gnu_or_bash4_only_features）；失败项里有预设的信息
+[发现] M288 脚本里变量后面又紧跟中文（Bash 3.2 把半个汉字算进变量名，A07）：Ran 1 test in 0.004s / FAILED (failures=1)；失败项 ['test_braced.test_braced']（只跑了 test_braced）；失败项里有预设的信息
+[发现] M289 私密目录又跟着 umask（同一台机器的其他账户能读到带订阅的配置，A08）：Ran 1 test in 7.421s / FAILED (failures=1)；失败项 ['test_private_dir_and_files_are_owner_only.test_private_dir_and_files_are_owner_only']（只跑了 test_private_dir_and_files_are_owner_only）；失败项里有预设的信息
+[发现] M290 services 目录里没登记的文件又不报（改了摘要却不进模型，A09）：Ran 1 test in 0.913s / FAILED (failures=1)；失败项 ['test_unregistered_service_file_rejected.test_unregistered_service_file_rejected']（只跑了 test_unregistered_service_file_rejected）；失败项里有预设的信息
+[发现] M291 Python 3.10 的失败行又不补方法名（预设“模块.类.方法”的变异判成没发现，F-T4）：Ran 1 test in 0.011s / FAILED (failures=1)；失败项 ['test_python_310_failure_lines.test_python_310_failure_lines']（只跑了 test_python_310_failure_lines）；失败项里有预设的信息
+[发现] M292 变异的 .replace() 没命中又不报（F-T5）：Ran 1 test in 0.012s / FAILED (failures=1)；失败项 ['test_every_replace_must_hit.test_every_replace_must_hit']（只跑了 test_every_replace_must_hit）；失败项里有预设的信息
+[发现] M293 Stash 又不写 proxy-server-nameserver（节点域名交给访问目标用的加密 DNS）：Ran 1 test in 3.850s / FAILED (failures=1)；失败项 ['test_mihomo_and_stash.test_mihomo_and_stash']（只跑了 test_mihomo_and_stash）；失败项里有预设的信息
+[发现] M294 Loon 的订阅行又不带 server-dns（节点域名交给全局的加密 DNS）：Ran 1 test in 4.425s / FAILED (failures=1)；失败项 ['test_loon_subscription_lines.test_loon_subscription_lines']（只跑了 test_loon_subscription_lines）；失败项里有预设的信息
+[发现] M295 sing-box 的节点又不指定 dns-node（节点域名交给默认解析器 dns-cn 的加密 DNS）：Ran 1 test in 1.483s / FAILED (failures=1)；失败项 ['test_singbox_dial_time_resolution_of_lan_names.test_singbox_dial_time_resolution_of_lan_names']（只跑了 test_singbox_dial_time_resolution_of_lan_names）；失败项里有预设的信息
+[发现] M296 首选“国内直连”的组又不算默认直连（Apple AI 的域名又进境外 DNS 那一层）：Ran 1 test in 7.457s / FAILED (failures=1)；失败项 ['test_mihomo_product_names_go_to_the_foreign_dns.test_mihomo_product_names_go_to_the_foreign_dns']（只跑了 test_mihomo_product_names_go_to_the_foreign_dns）；失败项里有预设的信息
+[发现] M297 “国内直连”被别的组当成员时又不查它是不是只有 DIRECT：Ran 1 test in 1.058s / FAILED (failures=1)；失败项 ['test_domestic_group_as_member_must_stay_direct_only.test_domestic_group_as_member_must_stay_direct_only']（只跑了 test_domestic_group_as_member_must_stay_direct_only）；失败项里有预设的信息
+[发现] M298 Stash 简易版的“国外默认”又写 proxies + include-all：Ran 1 test in 3.696s / FAILED (errors=1)；失败项 ['test_foreign_default.test_foreign_default']（只跑了 test_foreign_default）；失败项里有预设的信息
+[发现] M299 写盘前检查又放过“写明了成员又开 include-all”的 Stash 组：Ran 1 test in 3.983s / FAILED (failures=1)；失败项 ['test_foreign_default_with_include_all_again.test_foreign_default_with_include_all_again']（只跑了 test_foreign_default_with_include_all_again）；失败项里有预设的信息
+[发现] M300 版本对比又不给上一版的简易版筛选起名：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_old_simple_filters_get_their_own_label.test_old_simple_filters_get_their_own_label']（只跑了 test_old_simple_filters_get_their_own_label）；失败项里有预设的信息
+[发现] M301 版本对比又不从上一版工程里算简易版筛选：Ran 1 test in 1.842s / FAILED (failures=1)；失败项 ['test_old_rules_returns_the_old_simple_filters.test_old_rules_returns_the_old_simple_filters']（只跑了 test_old_rules_returns_the_old_simple_filters）；失败项里有预设的信息
+[发现] M302 run_checks.sh 去掉 ICU 那一项以后又直接展开可能是空的数组：Ran 1 test in 0.005s / FAILED (failures=1)；失败项 ['test_no_gnu_or_bash4_only_features.test_no_gnu_or_bash4_only_features']（只跑了 test_no_gnu_or_bash4_only_features）；失败项里有预设的信息
+合计 34/34 被发现
+退出码：0
+运行时间（UTC）：2026-12-06 17:14:01 结束

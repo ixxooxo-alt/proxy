@@ -6,7 +6,7 @@
 
 - 仓库：`ixxooxo-alt/proxy`（公开）。
 - 分支：`claude/r22-draft3-fixes`，从 `60acfa6` 开。
-- 要审的提交：`【待填：提交号】`（这份交接写好、推送时的最后一个提交）。代码和产物的定稿提交是 `【待填：代码提交号】`，之后只补了日志和文档。
+- 要审的提交：这个分支的最新提交。代码和产物停在 `f6c446f`，之后的提交只补日志和文档——可以用 `git diff f6c446f HEAD -- build.py generator source dist tests tools handoff/release` 核对，应该是空的。
 - 对照的上一份：第二份送审稿 `3d3d17b`（GPT 审的那份，代码和另一个 AI 审的 `8558a27` 相同）。
 - `main` 仍是 r21b，没动。这一版还没定稿：等你和 GPT 审完、改完、真机复验、使用者说可以，才更新 `main`。
 
@@ -38,7 +38,29 @@
 
 环境：云端 Linux 容器；Python 3.13 / 3.12 / 3.11（没有 3.10）；官方程序 mihomo v1.19.31、sing-box v1.14.1 与 v1.12.0（按 `handoff/setup_env.sh` 登记的版本和校验值下载，放在仓库以外）。没有 macOS、Windows、iPhone、Android。
 
-【待填：逐项结果表（命令、结果、日志）】
+运行时间：2026-12-06（UTC）。除特别注明，都在提交 `f6c446f` 上，命令在仓库根目录、`source ~/proxy-vendor/env.sh` 以后运行；一次跑完的脚本是 `bash handoff/notes/r22_draft3/run_quick.sh <r21b 的工程目录> <第二份送审稿 3d3d17b 的工程目录>`（17:15–17:31，最后一行“快速检查全部通过。”）。
+
+| 检查 | 命令（简写） | 结果 | 日志 |
+|---|---|---|---|
+| 产物与规则源一致 | `python3 build.py --check` | 一致 | `build-check.log` |
+| 全部测试 | `python3.X -B -m unittest discover -s tests -v`（3.13、3.12、3.11） | 各 415 项通过（第二份送审稿 383 项） | `tests-py3.13/3.12/3.11.log` |
+| 官方内核检查 | `tools/check_official.py`（mihomo v1.19.31 `-t`，sing-box v1.14.1 / v1.12.0 `check`） | 全部公开配置、带样例节点的私密配置、mihomo 实际分组（2308 个假节点）全部符合 | `official-check.log` |
+| 筛选正则在 ICU 上 | `tools/check_icu.py --public --verbose` | 宽、严两套和简易版“全部节点”，ICU 与 Python、手写期望一致；长名字都按时结束 | `icu-check.log` |
+| 字段名对照上游源码 | `tools/verify_with_upstream_source.py` | 8,568 个字段 / 取值都在源码里（第一次在 `ee2156d` 上跑时工具崩了，见下） | `upstream-field-check.log` |
+| 图标 | `tools/check_icons.py` | 全部在图标仓库里（82 个组名） | `icons-check.log` |
+| 规则证据对照上游快照 | `tools/check_upstream_evidence.py`（不带 `--write`） | 通过：域名规则 890 条、社区来源 563 条 | `upstream-evidence-check.log` |
+| 严格版国内域名清单 | `tools/update_cn_list.py --check` | 与按固定快照重新生成的逐字节相同 | `cn-list-check.log` |
+| 版本对比 | `tools/compare_versions.py`（对 r21b、对第二份送审稿） | 手动组人工样本 645/650 → 650/650（A05 的 5 个名字）；配置里变的只有节点 DNS、Apple 两组、筛选正则、Stash 简易版“国外默认”、mihomo `nameserver-policy` | `compare-*.log`，报告 `与第二份送审稿的对比.md`、`与r21b的对比.md` |
+| 私密产物（带虚构订阅和节点） | `handoff/notes/r22c_private_vs_draft2.py` | 24 份私密产物相对第二份送审稿只差这一轮有意改的地方 | `private-vs-draft2.log` |
+| A01–A03 等用官方程序核对 | `handoff/notes/r22_gpt1206_probes.py` | 官方 mihomo 用 proxy-providers 读不了的坏节点，转换器也跳过；sing-box 两版拒绝的值，转换器不再写出；42 项符合 | `review-probes-1206.log` |
+| 第二份送审稿那一批核对重跑 | `handoff/notes/r22b_review_probes.py` | 全部符合 | `review-probes-r22b.log` |
+| sing-box 认哪些取值 | `handoff/notes/r22_singbox_enum_sweep.py` | 对照都被拒绝，结果可用 | `singbox-enum-sweep.log` |
+| 打包、验包脚本自测 | `env -u PYTHONUNBUFFERED python3 -B handoff/release/selftest_package.py` | 31 项通过 | `selftest-package.log` |
+| 变异的改动都套得上 | `tools/check_mutations.py --check-edits` | 302/302 | `mutations-check-edits.log` |
+| 变异试跑（新加和改写的 40 类） | `handoff/notes/r22_draft3/mutation_trial.py`（在 `git archive ee2156d` 解出来的目录里；到 `f6c446f` 只改了字段核对工具） | 预设是测试名的 34 类只跑预设的那一项：34/34 被发现（基线 29 项先通过）；预设是文字的 6 类跑全部测试：6/6 被发现 | `mutations-trial-*.log` |
+| 官方内核快照重新生成 | `tools/check_real_routes.py ... --write-snapshot`（写快照之前的工作目录，16:42–16:58） | 333 条用例、310 个目标全部与人工期望一致；逐条扫描 mihomo、sing-box 走代理组的都是 0 个 | `real-routes-snapshot.log` |
+
+快速检查第一次在 `ee2156d` 上跑时，字段核对工具不认识新加的 sing-box `udp` 类型 DNS 服务器（`dns-node`），KeyError 退出。配置没问题，是工具的类型表没跟上；`f6c446f` 补上、不认识的类型改成记错误，整套重跑，上表是重跑的结果。
 
 日志都在 `handoff/notes/r22_draft3/logs/`，每份开头写了运行时间、提交、命令；说明在同目录的 `README.txt`。
 
