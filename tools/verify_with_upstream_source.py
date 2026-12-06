@@ -133,11 +133,13 @@ def check_singbox(src: str, c: Checker):
         c.keys(fn, conf, F("_Options") | F("Options"))
         c.keys(fn + " log", conf["log"], F("LogOptions"))
         c.keys(fn + " dns", conf["dns"], F("RawDNSOptions") | F("DNSClientOptions") | {"servers", "rules", "final", "fakeip"})
+        # udp：2026-12-06 第三份送审稿加的 dns-node（只解析节点服务器的名字），源码 dns/transport/udp.go 注册的是 RemoteDNSServerOptions
         server_types = {"https": "RemoteHTTPSDNSServerOptions", "fakeip": "FakeIPDNSServerOptions",
-                        "local": "LocalDNSServerOptions"}
+                        "local": "LocalDNSServerOptions", "udp": "RemoteDNSServerOptions"}
         for s in conf["dns"]["servers"]:
             c.value(fn + " dns.server.type", s["type"], set(server_types))
-            c.keys(fn + f" dns.server {s['tag']}", s, {"type", "tag"} | F(server_types[s["type"]]))
+            if s["type"] in server_types:      # 不认识的类型上一行已经记为错误；以前接着查字段，直接 KeyError 退出
+                c.keys(fn + f" dns.server {s['tag']}", s, {"type", "tag"} | F(server_types[s["type"]]))
         dns_rule_keys = F("RawDefaultDNSRule") | F("DNSRouteActionOptions") | {"action", "type"}
         for r in conf["dns"]["rules"]:
             c.keys(fn + " dns.rule", r, dns_rule_keys)
