@@ -758,6 +758,32 @@ class GptReviewOfR22Draft2(unittest.TestCase):
             n._plain_json({"a": 1 << 64}, "出站")
         n._plain_json({"a": [1, "x", True, {"b": []}]}, "出站")
 
+    def test_final_type_check_is_applied_to_every_node(self):
+        """上一项只查了 _plain_json 自己；这里查转换时真的用了它：某个字段漏了类型检查、带出一个小数时，这个节点跳过，别的照常。"""
+        from unittest import mock
+        from generator import nodes as n
+        real = n._dial
+
+        def leaky(d, used, ob, *a, **k):
+            real(d, used, ob, *a, **k)
+            if d.get("name") == "bad":
+                ob["leak"] = 1.5
+        with mock.patch.object(n, "_dial", leaky):
+            self.assertIn("写不进 sing-box 配置", self.both({"type": "trojan", "password": "p"}))
+
+    def test_unexpected_error_skips_one_node(self):
+        """A02 的另一道兜底：转换器没料到的异常（以前是 OverflowError）只跳过这一个节点、写进报告，别的节点照常生成。"""
+        from unittest import mock
+        from generator import nodes as n
+        real = n.convert_one
+
+        def boom(d, notes=None):
+            if d.get("name") == "bad":
+                raise OverflowError("cannot convert float infinity to integer")
+            return real(d, notes)
+        with mock.patch.object(n, "convert_one", boom):
+            self.assertIn("字段缺失或格式错误（OverflowError", self.both({"type": "trojan", "password": "p"}))
+
     def test_duplicate_keys_only_in_the_proxies_that_take_effect(self):
         """F-N3 的合并这一半：被盖掉、mihomo 不读的那份 proxies 里有重复键时照样能读；生效的那份有重复时整份不转换
         （官方 mihomo 实测，handoff/notes/r22_gpt1206_probes.py）。"""

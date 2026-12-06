@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.11.20-1；目标：Stash（按 2026-10-13 下载的官方文档写，当时最新是 iOS 3.4.0、macOS 4.2.0；没有用到文档标了 iOS 3.6 / macOS 4.3 才有的写法；更早的版本没有核对）
+# 统一源版本 2026.12.06-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。
 # 证书：本配置不含任何 MITM 证书或密码。
@@ -10,6 +10,7 @@ log-level: warning
 dns:
   follow-rule: false
   nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']
+  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]
   nameserver-policy:
     '+.lan': system
     '+.local': system
@@ -116,10 +117,10 @@ proxy-groups:
     proxies: [日本, 国外默认, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区, DIRECT]
     interval: -1
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Copilot.png
-  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。是否可用以 Apple 公布的可用地区为准，中国大陆不可用，所以不提供 DIRECT
+  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。2026-12-06 使用者定的：加“国内直连”并默认选它（以前默认美国、没有直连）；Apple 智能在中国大陆不提供服务，直连时 Apple 智能、Siri 的部分功能可能用不了，要用时切到美国等地区
   - name: Apple AI
     type: select
-    proxies: [美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
+    proxies: [国内直连, 美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
     interval: -1
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20AI.png
   # 其他 AI：不含上面已独立的 AI；国内版 AI 归国内直连
@@ -265,10 +266,10 @@ proxy-groups:
     proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     interval: -1
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Music%EF%BC%8FTV.png
-  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前
+  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前。2026-12-06 起直连这一项显示成“国内直连”（以前是 DIRECT，效果一样）
   - name: Apple Push
     type: select
-    proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
+    proxies: [国内直连, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     interval: -1
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Push.png
   - name: Google

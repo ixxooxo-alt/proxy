@@ -5,7 +5,7 @@ r22 第二份送审稿（2026-11-19：第一份送审稿 f60ee42 的两份审核
   bash handoff/notes/r22_draft2/run_quick.sh <r21b 的工程目录> <第一份送审稿 f60ee42 的工程目录>
     （照 handoff/notes/r22_draft/run_quick.sh 改的：私密产物改成和第一份送审稿比，另加官方程序核对；打包验包自测去掉 PYTHONUNBUFFERED 跑。
      r21b 用的是会话分支 b9a9f14 的检出；第一份送审稿用的是 git archive f60ee42 解出来的目录）
-  2026-11-19 01:47–01:56（UTC），提交 fc14b5f（代码和产物与提交相同，日志第 3 行）：
+  2026-11-20 01:47–01:56（UTC；2026-12-06 改正，以前写成 11-19，日志第 1 行是 11-20），提交 fc14b5f（代码和产物与提交相同，日志第 3 行）：
     build-check.log            python3 build.py --check：产物与统一源一致
     tests-py3.13/3.12/3.11.log 全部测试，各 383 项通过
     official-check.log         官方 mihomo v1.19.31（-t）、sing-box v1.14.1 / v1.12.0（check），含简易版、带样例节点的私密配置和实际分组：全部符合预期（样例节点 26 个：转换 23 个、其中改名 3 个，跳过 3 个——跳过的是故意放进样例的不支持的写法；mihomo 实际分组用 2302 个假节点）

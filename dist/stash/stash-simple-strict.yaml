@@ -1,7 +1,7 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.11.20-1；目标：Stash（按 2026-10-13 下载的官方文档写，当时最新是 iOS 3.4.0、macOS 4.2.0；没有用到文档标了 iOS 3.6 / macOS 4.3 才有的写法；更早的版本没有核对）
+# 统一源版本 2026.12.06-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
-# 这是【简易版】（2026.10.31-2）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
+# 这是【简易版】（2026.12.06-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则和 DNS 与完整版 stash-strict.yaml 相同，只是策略组不同（说明见 docs/10）。
 # 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 GEOSITE,cn 和 rule-providers 里的国内域名清单认出来。
 # 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 stash-simple.yaml。
@@ -14,6 +14,7 @@ log-level: warning
 dns:
   follow-rule: false
   nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']
+  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]
   nameserver-policy:
     '+.lan': system
     '+.local': system
@@ -85,8 +86,9 @@ proxy-providers:
 # 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写，和另外三个客户端是同一条，
 # 只在开头多一段 (?!(?:DIRECT|REJECT|REJECT-DROP)$)：整个名字是内置策略的不选。
 # 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）。“国外默认”另用一条全部节点（去掉提示行），
-# 开头再多一段：七个占位节点不选。“国外默认”把写明的七个地区（proxies）和 include-all + filter 写在同一个组里：
-# 文档没写两者一起用时谁排在前面、filter 管不管写明的成员，要在设备上看（docs/09）。
+# 开头再多一段：七个占位节点不选。“国外默认”写明七个地区（proxies），节点用 use 引用订阅再按 filter 筛，不用 include-all：
+# Stash 早期版本开了 include-all 会丢掉组里写明的成员（现行文档“策略组”；GPT 在 5.0.0 上看到七个地区都不见了）。
+# 现行文档说写明的成员排在前面、不经 filter；5.0.0 上是不是这样要在设备上看（docs/09）。
 # 同一条正则只写一次：第一次出现时用 &flt-xx 定义，之后用 *flt-xx 引用（YAML 的锚点 / 别名）。
 # 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。
 # 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，运行 tools/check_node_names.py。
@@ -95,7 +97,7 @@ proxy-groups:
   - name: 国外默认
     type: select
     proxies: [日本, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区]
-    include-all: true
+    use: [订阅1]
     filter: (?i)^(?!(?:DIRECT|REJECT|REJECT-DROP)$)(?!(?:香港·无可用节点|日本·无可用节点|韩国·无可用节点|台湾·无可用节点|新加坡·无可用节点|美国·无可用节点|其他地区·无可用节点)$)(?!.*(?!(?![剩套距重]))(?:剩(?:余流量|餘流量)|套餐到期|距(?:离下次重置|離下次重置)|重置剩[余餘]))(?![^0-9０-９|｜丨]*(?:(?!(?![QT交公到剩发套官客工已总流电發網總网群訂订过過邮郵重防電頻频]))(?:QQ群|TG群|交流群|公告|到期|剩[余餘]|发布页|套餐|官[網网]|客服|工[单單]|已用|总流量|流量|电报群|發布頁|網[址站]|總流量|网[址站]|群(?:[組组])?|訂閱|订阅|过(?:期|滤掉)|過(?:期|濾掉)|邮箱|郵箱|重置|防失[联聯]|電報群|頻道|频道)|(?!(?![ert]))(?<![A-Za-z])(?:expire|re(?:maining|set)|traffic)[A-Za-z]*)\s*[:：])(?:(?!(?!.*(?:(?!(?![abcdefghijklmnopqrstuvwyz三东中丹乌九亚亞京仁仙以伊休伦伯佛俄保倫克內内冰冲凤加匈匹千华南卡卢印厦台吉名哈哥嘉回土圣坡坦埃基埼堪塞墨夏多大奥奧委孟安寮将將尼山川巴布希帕广底廈廣开弗彰得德悉意愛拉挪捷摩斯新日旧明星春智曼朝札杜杭東柏柬柴桃桑横橫檀欧歐比毛水沖沙沪河泉法波泰洛深温港溫滬澳烏爱犹狮猶獅班瑞白盐盧矽硅神福科秘立米納紐維緬约纳纽维缅罗羅美義老聖肯胡臺舊艾芝芬苏英荃荷莞莫華菲萨葡葵蒙蘇西觀观費费赫越路辛达迈迪達邁都里金釜閩闽阿雅雪雷非韓韩首香馬马高鳳鹽黎서한]))(?:(?![A-Za-z])(?:三藩市|东京|中(?:[东東]|华电信|華電信)|丹[佛麥麦]|乌(?:克兰|兹别克|拉圭)|九[龍龙]|亚(?:利桑那|特兰大)|亞(?:利桑那|特蘭大)|京[日都]|仁川|仙台|以色列|伊(?:朗|利(?:諾|诺伊)|拉克|斯坦(?:堡|布尔))|休(?:士頓|斯[敦頓顿])|伦敦|伯力|佛(?:利蒙|罗里达|羅里達)|俄(?:亥俄|勒[冈岡]|罗斯|羅斯)|保加利[亚亞]|倫敦|克(?:利夫兰|罗地亚|里夫蘭)|內華達|内华达|冰[岛島]|冲绳|凤凰城|加(?:州|利福尼[亚亞]|拿大)|匈牙利|匹(?:兹堡|茲堡)|千[叶葉]|华(?:沙|盛顿)|南[美非韓韩]|卡(?:達|塔尔)|卢森堡|印(?:[尼度]|第安纳波利斯)|厦[台日]|台[北南湾灣]|吉(?:尔吉斯|隆坡)|名古屋|哈(?:萨克|薩克)|哥(?:伦(?:布|比亚)|倫(?:布|比亞)|斯达黎加|本哈根)|嘉[义義]|回[国國]|土耳其|圣(?:何塞|保罗|克拉拉|安东尼奥|彼得堡|荷西|路易斯|迭戈)|坡[县縣]|坦帕|埃及|基[辅隆]|埼玉|堪(?:萨斯|薩斯)|塞(?:尔维亚|浦路斯)|墨(?:尔本|爾本|西哥)|夏(?:威夷|洛特)|多(?:伦多|倫多)|大阪|奥(?:克兰|兰多|地利|斯[汀陆]|马哈)|奧(?:克蘭|地利|斯汀|蘭多|馬哈)|委内瑞拉|孟(?:[买買]|加拉)|安克雷奇|寮國|将军澳|將軍澳|尼(?:日利亚|泊尔)|山景城|川[崎日]|巴(?:[林西黎]|基斯坦|塞罗那|拿马)|布(?:拉格|法罗|达佩斯|鲁塞尔)|希(?:[腊臘]|尔斯伯勒)|帕洛阿尔托|广[台岛新日美韩]|底特律|廈[台日]|廣[台島新日美韓]|开罗|弗(?:吉尼[亚亞]|里蒙特)|彰化|得(?:克萨斯|梅因)|德(?:[国國州]|克(?:萨斯|薩斯))|悉尼|意大利|愛(?:爾蘭|荷華)|拉(?:美|斯(?:維加斯|维加斯)|脱维亚)|挪威|捷克|摩(?:尔多瓦|洛哥)|斯(?:德哥尔摩|洛(?:伐克|文尼亚)|里兰卡)|新(?:[北界竹]|加坡|德里|泽西|澤西|西[兰蘭])|日本|旧金山|明尼阿波利斯|星加坡|春川|智利|曼(?:谷|彻斯特)|朝[鮮鲜]|札幌|杜拜|杭日|東京|柏林|柬埔寨|柴[湾灣]|桃[园園]|桑尼维尔|横[浜滨]|橫濱|檀香山|欧洲|歐洲|比利[时時]|毛里求斯|水牛城|沖繩|沙[特田]|沪[台新日美韩]|河[內内]|泉日|法(?:[国國]|兰克福|蘭克福)|波(?:[兰蘭]|士[頓顿]|特[兰蘭])|泰[国國]|洛杉[矶磯]|深[台新日美韓韩]|温哥华|港[台坡新日美臺韓韩]|溫哥華|滬[台新日美韓]|澳(?:[洲門门]|大利[亚亞])|烏克蘭|爱(?:尔兰|沙尼亚|荷华)|犹他|狮城|猶他|獅城|班加罗尔|瑞[典士]|白俄罗斯|盐湖城|盧森堡|矽谷|硅谷|神[戶户]|福[冈岡]|科威特|秘鲁|立陶宛|米[兰蘭]|納什維爾|紐(?:約|澤西|西蘭)|維(?:也納|吉尼亞)|緬甸|约(?:旦|翰内斯堡)|纳什维尔|纽(?:约|泽西|瓦克|西兰)|维也纳|缅甸|罗马|羅馬|美[东国國東西]|義大利|老挝|聖(?:何塞|保羅|克拉拉|安東尼奧|荷西|路易斯)|肯尼亚|胡志明|臺[北南灣]|舊金山|艾奥瓦|芝加哥|芬[兰蘭]|苏(?:日|黎世)|英[国國]|荃[湾灣]|荷[兰蘭]|莞日|莫斯科|華盛頓|菲(?:尼克斯|律[宾賓])|萨克拉门托|葡萄牙|葵涌|蒙(?:古|特利尔)|蘇(?:日|黎世)|西(?:班牙|雅[图圖])|觀塘|观塘|費(?:城|利蒙)|费(?:城|利蒙)|赫尔辛基|越南|路易斯维尔|辛辛那提|达拉斯|迈阿密|迪拜|達拉斯|邁阿密|都柏林|里斯本|金边|釜山|閩台|闽台|阿(?:曼|什本|姆斯特丹|布扎比|拉斯加|根廷|联酋|聯酋)|雅(?:典|加[达達])|雪梨|雷斯顿|非洲|韓國|韩国|首[尔爾]|香港|馬(?:來西亞|尼拉)|马(?:赛|尔代夫|尼拉|德里|来西亚|耳他)|高雄|鳳凰城|鹽湖城|黎巴嫩|서울|한국)|(?<![A-Za-z])(?:a(?:bu[\s_-]?dhabi|frica|laska|m(?:erica(?:n)?|sterdam)|nchorage|r(?:gentina|izona)|shburn|t(?:hens|l(?:anta)?)|u(?:ckland|st(?:in|r(?:alia|ia))))|b(?:a(?:hrain|ng(?:alore|kok|ladesh)|rcelona)|e(?:l(?:arus|gium)|rlin)|oston|r(?:azil|itain|ussels)|u(?:charest|dapest|enos[\s_-]?aires|ffalo|lgaria|san))|c(?:a(?:iro|lifornia|mbodia|nada)|entral[\s_-]?america|h(?:a(?:nghua|rlotte)|i(?:ayi|ba|cago|le)|uncheon)|incinnati|leveland|mhk|o(?:l(?:ombia|umbus)|penhagen|sta[\s_-]?rica|uncil[\s_-]?bluffs)|roatia|yprus|zech(?:ia)?)|d(?:allas|e(?:lhi|n(?:mark|ver)|s[\s_-]?moines|troit)|fw|ub(?:ai|lin))|e(?:gypt|ngland|stonia|urope|wr)|f(?:inland|lorida|r(?:an(?:ce|kfurt)|emont)|ukuoka)|g(?:ermany|reece)|h(?:a(?:noi|waii)|elsinki|gc|i(?:llsboro|net|roshima)|k(?:[gt]|bn)?|nd|o(?:lland|n(?:g[\s_-]?kong|olulu)|uston|[\s_-]?chi[\s_-]?minh)|sinchu|ungary)|i(?:a[dh]|c(?:n|eland)|llinois|n(?:cheon|d(?:ia(?:napolis)?|onesia))|owa|r(?:a[nq]|eland)|s(?:rael|tanbul)|taly)|j(?:a(?:karta|pan)|fk|o(?:hannesburg|rdan)|p(?:n)?)|k(?:r|a(?:nsas[\s_-]?city|ohsiung|wasaki|zakhstan)|e(?:elung|nya)|ix|o(?:be|r(?:ea)?|wloon)|u(?:ala[\s_-]?lumpur|wait)|y(?:iv|oto|rgyzstan))|l(?:a(?:x|os|s[\s_-]?vegas|t(?:in[\s_-]?america|via))|ebanon|i(?:sbon|thuania)|o(?:ndon|s[\s_-]?angeles|uisville)|uxembourg)|m(?:a(?:ca[ou]|drid|l(?:aysia|dives|ta)|n(?:chester|ila)|rseille|uritius)|e(?:lbourne|xico)|i(?:ami|ddle[\s_-]?east|lan|nneapolis)|o(?:ldova|n(?:golia|treal)|rocco|scow|untain[\s_-]?view)|umbai|yanmar)|n(?:a(?:goya|shville)|e(?:pal|therlands|vada|w(?:ark|[\s_-]?(?:jersey|york|zealand)))|igeria|or(?:th[\s_-]?(?:america|korea)|way)|rt|yc)|o(?:hio|kinawa|ma(?:n|ha)|r(?:d|egon|lando)|s(?:a(?:ka)?|lo))|p(?:a(?:kistan|lo[\s_-]?alto|nama|ris)|ccw|dx|eru|h(?:x|il(?:adelphia|ippines)|oenix)|i(?:scataway|ttsburgh)|o(?:land|rt(?:land|ugal))|rague)|qatar|r(?:eston|om(?:e|ania)|ussia)|s(?:a(?:cramento|i(?:nt[\s_-]?louis|tama)|lt[\s_-]?lake|n(?:ta[\s_-]?clara|[\s_-]?(?:antonio|diego|francisco|jose))|o[\s_-]?paulo|pporo|udi)|e(?:attle|caucus|ednet|ndai|oul|rbia)|fo|g(?:p)?|i(?:licon[\s_-]?valley|n(?:gapore)?)|jc|l(?:c|ov(?:akia|enia))|o(?:fia|uth[\s_-]?a(?:frica|merica))|pain|ri[\s_-]?lanka|t(?:\.[\s_-]?louis|erling|ockholm|[\s_-]?louis)|unnyvale|w(?:eden|itzerland)|ydney)|t(?:a(?:i(?:chung|nan|pei|wan)|mpa|oyuan)|exas|hailand|o(?:kyo|ronto)|pe|urk(?:ey|iye)|w(?:n)?|yo)|u(?:ae|k(?:raine)?|nited[\s_-]?(?:kingdom|states)|ruguay|s(?:a)?|tah|zbekistan)|v(?:ancouver|enezuela|i(?:e(?:nna|t(?:nam|[\s_-]?nam))|rginia))|w(?:a(?:rsaw|shington)|tt)|yokohama|zurich)(?![A-Za-z])|(?:(?<!香)港(?![日韩韓美台臺新坡德英法欧歐]))|(?:台中(?![转轉继繼]))|(?:臺中(?![转轉继繼]))|(?:(?<!香)港[德英法欧歐]))|(?!(?![🇦-🇿]))(?<![🇦-🇿])(?:[🇦-🇿][🇦-🇿])*(?!(?:🇨🇳|🇪🇺|🇺🇳))[🇦-🇿][🇦-🇿])))|(?!.*(?:(?!(?![QT交公到剩发套官客工已总电發網總网群訂订过過邮郵重防電頻频]))(?:QQ群|TG群|交流群|公告|到期|剩[余餘]|发布页|套餐|官[網网]|客服|工[单單]|已用|总流量|电报群|發布頁|網[址站]|總流量|网[址站]|群[組组]|訂閱|订阅|过(?:期|滤掉)|過(?:期|濾掉)|邮箱|郵箱|重置|防失[联聯]|電報群|頻道|频道)|(?!(?![流群]))(?:群|流量)\s*[:：]|(?<![A-Za-z])(?!(?![ert]))(?:expire|re(?:maining|set)|traffic)))).*$
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%9B%BD%E5%A4%96%E9%BB%98%E8%AE%A4.png
@@ -127,10 +129,10 @@ proxy-groups:
     proxies: [日本, 国外默认, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区, DIRECT]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Copilot.png
-  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。是否可用以 Apple 公布的可用地区为准，中国大陆不可用，所以不提供 DIRECT
+  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。2026-12-06 使用者定的：加“国内直连”并默认选它（以前默认美国、没有直连）；Apple 智能在中国大陆不提供服务，直连时 Apple 智能、Siri 的部分功能可能用不了，要用时切到美国等地区
   - name: Apple AI
     type: select
-    proxies: [美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
+    proxies: [国内直连, 美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20AI.png
   # 其他 AI：不含上面已独立的 AI；国内版 AI 归国内直连
@@ -276,10 +278,10 @@ proxy-groups:
     proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Music%EF%BC%8FTV.png
-  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前
+  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前。2026-12-06 起直连这一项显示成“国内直连”（以前是 DIRECT，效果一样）
   - name: Apple Push
     type: select
-    proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
+    proxies: [国内直连, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Push.png
   - name: Google

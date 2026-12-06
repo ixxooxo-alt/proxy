@@ -598,9 +598,13 @@ class DnsLeakChecks(unittest.TestCase):
             for c in proxied + unlisted:
                 self.assertFalse(c["host"].endswith(".example") or c["host"] == "api.anthropic.com",
                                  "这两类名字不能用：上游的 private 集合收了 example 后缀；核对环境的 hosts 文件里有 api.anthropic.com")
-        # 两个内核用的是同一批名字，归类一一对应
+        # 两个内核用的是同一批名字，归类一一对应。节点的公网域名：sing-box 有单独的 dns-node（2026-12-06 起查节点域名用的普通 DNS）；
+        # mihomo 那边的替身按地址归类，223.5.5.5 这组普通 DNS 和国内 DoH 都算 domestic，分不出来
         pair = {"none": "none", "foreign": "dns-foreign", "domestic": "dns-cn", "system": "dns-local"}
-        self.assertEqual([(c["kind"], rd.dial_name(c), pair[c["expect"]]) for c in CASES["mihomo_dial"]],
+
+        def paired(c):
+            return "dns-node" if (c["kind"], c["expect"]) == ("node", "domestic") else pair[c["expect"]]
+        self.assertEqual([(c["kind"], rd.dial_name(c), paired(c)) for c in CASES["mihomo_dial"]],
                          [(c["kind"], rd.dial_name(c), c["expect"]) for c in CASES["singbox_dial"]])
 
     def test_silent_foreign_dns_changes_nothing(self):
@@ -703,12 +707,13 @@ class DnsRouteConsistency(unittest.TestCase):
                 self.assertRegex(x["why"], r"待决事项 \d+", f"{fam} {x['kind']}：每一类都要指到 docs/06 的待决事项")
 
     def test_default_direct_groups_are_what_they_say(self):
-        """归“默认直连、可以切换”的组的主机：那个组的首选确实是 DIRECT（Apple 那几个组，2026-10-07 起还有 Bilibili 港澳台）。默认状态下它们是一致的；
+        """归“默认直连、可以切换”的组的主机：那个组的首选确实是直连（Apple 那几个组，2026-10-07 起还有 Bilibili 港澳台；
+        2026-12-06 起 Apple AI、Apple Push 的首选写成“国内直连”组，效果和 DIRECT 一样）。默认状态下它们是一致的；
         用户把组切到代理以后，这些名字就变成“国内 DNS 解析、走代理”——docs/06 里写了。"""
         defaults = CASES["defaults"]
         for key, rec in self.cons.items():
             for item in rec["default_direct"]:
-                self.assertEqual(defaults.get(item["route"]), "DIRECT", f"{key} {item['host']} → {item['route']}")
+                self.assertIn(defaults.get(item["route"]), ("DIRECT", "国内直连"), f"{key} {item['host']} → {item['route']}")
 
     def test_singbox_and_mihomo_both_have_the_product_layer(self):
         """两个内核的 DNS 上都有“走代理组的产品域名先判断”一层：sing-box 一直在 DNS 规则里；mihomo 是 r14 在 nameserver-policy 里加的

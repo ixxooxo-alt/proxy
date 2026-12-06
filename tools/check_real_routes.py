@@ -97,7 +97,7 @@ import emulate  # noqa: E402  （tests/emulate.py：自制模拟器，这里拿�
 import real_data as rd  # noqa: E402
 from generator import emit_mihomo, emit_singbox  # noqa: E402
 from generator import strict as strict_mod  # noqa: E402
-from generator.model import build_plan, load  # noqa: E402
+from generator.model import DIRECT_LIKE, build_plan, load  # noqa: E402
 from generator.util import safe_stdout, sha256_text  # noqa: E402
 
 DEFAULT_FOREIGN_IP = "203.0.113.77"       # 文档用保留地址（TEST-NET-3）：没在 fixtures 里列出的主机一律解析到它，当作“境外 IP”
@@ -597,7 +597,8 @@ def singbox_dial_probe(binary: str, srs_dir: str, model, plan, variant: str, cas
 
     上面的 singbox_probe 把直连出站换成了 block、没有节点，所以碰不到“拨号时解析”这条路。这里单独起一次内核：
       - 配置由生成器带着几个节点生成（节点的服务器地址取自用例），直连出站保持原样，拨号过程是真的；
-      - 三个 DNS 服务器换成本机替身，不管问什么都答 127.0.0.1；节点的端口是本机一个没人监听的端口——
+      - 四个 DNS 服务器换成本机替身（dns-node 是 2026-12-06 加的：公网域名的节点用它），不管问什么都答 127.0.0.1；
+        节点的端口是本机一个没人监听的端口——
         所以每次拨号最后都是连 127.0.0.1 被拒绝，不会有任何连接离开本机；
       - 每个节点配一条只给它用的路由规则，发一次 CONNECT 让内核去连这个节点；直连用例直接 CONNECT 那个主机；
       - 看替身：节点服务器的名字、直连目标的名字，分别是哪个替身收到的查询。
@@ -612,9 +613,13 @@ def singbox_dial_probe(binary: str, srs_dir: str, model, plan, variant: str, cas
             o.pop("domain_resolver", None)
         conf["route"]["rules"] = [r for r in conf["route"]["rules"]
                                   if not (r.get("action") == "resolve" and r.get("server") == emit_singbox.LOCAL_DNS_TAG)]
-    stubs = {tag: DnsStub(tag, _Loopback(), silent=tag in silent) for tag in ("dns-cn", "dns-foreign", "dns-local")}
+    stubs = {tag: DnsStub(tag, _Loopback(), silent=tag in silent)
+             for tag in ("dns-cn", "dns-foreign", "dns-local", emit_singbox.NODE_DNS_TAG)}
     for st in stubs.values():
         st.start()
+    unknown = sorted(s["tag"] for s in conf["dns"]["servers"] if s["tag"] not in stubs and s.get("type") != "fakeip")
+    if unknown:
+        raise RuntimeError(f"生成的 sing-box 配置多了 DNS 服务器 {unknown}：拨号核对没有给它换替身，查询会发到本机以外")
     for srv in conf["dns"]["servers"]:
         if srv["tag"] in stubs:
             port, tag = stubs[srv["tag"]].port, srv["tag"]
@@ -788,7 +793,7 @@ def mihomo_dial_probe(binary: str, geodata_dir: str, model, config_text: str, ca
             "find-process-mode": "off", "geo-auto-update": False, "profile": {"store-selected": False, "store-fake-ip": False},
             "proxies": proxies,
             "proxy-groups": [{"name": g["name"], "type": "select",
-                              "proxies": ["DIRECT" if (g.get("proxies") or [None])[0] == "DIRECT" else "REJECT"]}
+                              "proxies": ["DIRECT" if (g.get("proxies") or [None])[0] in DIRECT_LIKE else "REJECT"]}
                              for g in orig["proxy-groups"]],
             "rules": [f"DOMAIN,{probe_host[srv]},{node_of[srv]}" for srv in node_of] + list(conf["rules"]),
         })
@@ -1218,8 +1223,9 @@ def _send_all(port: int, hosts: list, transport: str) -> None:
 
 def _probe_member(members: list, switch_default_direct: bool) -> str:
     """出站核对里一个策略组换成什么：首选是 DIRECT 的组仍然直连；其余换成测试出口。switch_default_direct 时，首选是 DIRECT、
-    但还有别的选项的组（可以切换的默认直连组）也换成测试出口；只有 DIRECT 一项的组（国内直连，2026-10-07 起固定直连）不动。"""
-    if members[:1] == ["DIRECT"] and not (switch_default_direct and len(members) > 1):
+    但还有别的选项的组（可以切换的默认直连组）也换成测试出口；只有 DIRECT 一项的组（国内直连，2026-10-07 起固定直连）不动。
+    首选是“国内直连”组的（Apple AI、Apple Push，2026-12-06 起）和首选 DIRECT 一样算。"""
+    if members[:1] and members[0] in DIRECT_LIKE and not (switch_default_direct and len(members) > 1):
         return "DIRECT"
     return OUTBOUND_NODE
 
@@ -1922,7 +1928,7 @@ def main(argv=None) -> int:
         bad = [f"{rd.dial_key(c)}：期望 {c['expect']}，官方内核 {dial[rd.dial_key(c)]}" for c in dial_cases
                if dial[rd.dial_key(c)] != c["expect"]]
         print(f"  [{'符合' if not bad else '不符合'}] 连接时的解析 {len(dial_cases)} 条（节点服务器的名字、域名形式的直连目标、"
-              "走代理组的域名、没被域名规则接住的域名，各交给哪个 DNS 服务器；none = 三个替身都没有收到关于它的查询）："
+              "走代理组的域名、没被域名规则接住的域名，各交给哪个 DNS 服务器；none = 四个替身都没有收到关于它的查询）："
               + ("官方内核与人工期望一致" if not bad else f"有 {len(bad)} 条不一致"))
         for c in dial_cases:
             print(f"      {rd.dial_key(c)} → {dial[rd.dial_key(c)]}")

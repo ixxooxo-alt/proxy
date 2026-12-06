@@ -17,6 +17,10 @@ from .util import (BANNED_SHARED_SUFFIXES, GOOGLE_SHARED_ROOTS, Rule, cidr_cover
 SERVICE_FILES = ["ai.yaml", "streaming.yaml", "social.yaml", "misc.yaml", "bigtech.yaml"]
 STANDARD_OPTIONS = ["国外默认", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "DIRECT"]
 BUILTIN = {"DIRECT", "REJECT"}
+# “国内直连”组：固定直连、不能切换（groups.yaml）。2026-12-06 起别的组也可以把它当成员（Apple AI、Apple Push 的直连选项，
+# 使用者要求显示成“国内直连”而不是 DIRECT）；选它和选 DIRECT 效果一样，所以“默认直连”两种写法都算（DIRECT_LIKE）
+DOMESTIC_GROUP = "国内直连"
+DIRECT_LIKE = frozenset({"DIRECT", DOMESTIC_GROUP})
 RULE_KINDS = ("domain", "suffix", "keyword", "ip4", "ip6")
 DOMAIN_KINDS = ("domain", "suffix", "keyword")
 
@@ -43,6 +47,11 @@ class Group:
             if o not in out:
                 out.append(o)
         return out
+
+    @property
+    def direct_by_default(self) -> bool:
+        """首选是直连（DIRECT 或“国内直连”组）。"""
+        return self.default in DIRECT_LIKE
 
 
 @dataclass
@@ -453,6 +462,13 @@ def load(root: str, include_local: bool = True) -> Model:
 
     services: List[Service] = []
     order = 0
+    # services 目录里没登记的 YAML 文件：加载只读 SERVICE_FILES（顺序决定规则先后），可规则源摘要算的是整个目录，
+    # 多出来的文件会改摘要、却不进模型（GPT 审核 r22 第二份送审稿 A09）。要用就登记进 SERVICE_FILES、定好它排在哪
+    extra = sorted(fn for fn in os.listdir(os.path.join(src, "services"))
+                   if fn.endswith((".yaml", ".yml")) and fn not in SERVICE_FILES)
+    if extra:
+        schema_errors.append(f"source/services 里有没登记的文件 {extra}：加载只读 SERVICE_FILES 里的 {SERVICE_FILES}，"
+                             "要用就登记进去（位置决定规则先后），不用就删掉")
     for fn in SERVICE_FILES:
         data = _load_yaml(os.path.join(src, "services", fn)) or {}
         for s in data.get("services", []):
@@ -563,16 +579,21 @@ def validate(m: Model) -> None:
     special_names = {m.special_entries["paypal_fixed"]["name"]}
     referable = names | region_names | special_names | BUILTIN
 
-    # 组成员只能引用地区入口、国外默认、专用入口、DIRECT/REJECT
-    allowed_members = region_names | special_names | BUILTIN | {"国外默认"}
+    # 组成员只能引用地区入口、国外默认、专用入口、国内直连、DIRECT/REJECT
+    allowed_members = region_names | special_names | BUILTIN | {"国外默认", DOMESTIC_GROUP}
     for grp in m.groups:
         for mem in grp.members:
             if mem not in allowed_members:
-                errors.append(f"组 {grp.name} 的成员 {mem} 不是地区入口 / 国外默认 / 专用入口 / DIRECT / REJECT")
+                errors.append(f"组 {grp.name} 的成员 {mem} 不是地区入口 / 国外默认 / 专用入口 / 国内直连 / DIRECT / REJECT")
         if grp.name == "PayPal" and "国外默认" in grp.members:
             errors.append("PayPal 不得跟随国外默认")
         if grp.name in grp.members:
             errors.append(f"组 {grp.name} 引用了自己（会形成循环）")
+    # 别的组把“国内直连”当成员，是把它当 DIRECT 用（DIRECT_LIKE）：它自己就得是只有 DIRECT 的固定直连组
+    if any(DOMESTIC_GROUP in g.members for g in m.groups if g.name != DOMESTIC_GROUP):
+        dom = [g for g in m.groups if g.name == DOMESTIC_GROUP]
+        if not dom or dom[0].members != ["DIRECT"]:
+            errors.append(f"有组把 {DOMESTIC_GROUP} 当成员，它自己却不是只有 DIRECT 的固定直连组（选它就不等于直连了）")
     if len(names) != len(m.groups):
         errors.append("存在重名策略组")
     # 简易版的内部组（“境外DNS”）不能和已有的组、地区、专用入口重名
@@ -666,7 +687,8 @@ def validate(m: Model) -> None:
     # “宽的走代理、里面划出窄的直连”是合法写法，不在这里。按客户端看：两条写进同一个客户端才算。
     # 2026-12-06（GPT 审核 r22 第二份送审稿 A04）：固定直连的范围以前只算了 DIRECT 服务的域名和要真实地址的名单，
     # 漏了 project.yaml 的局域网后缀（例如 localhost）、局域网 IP 段和 DIRECT 服务自己的 IP 段——“foo.localhost 交给国外默认”
-    # “DIRECT 的 10.0.0.0/8 盖住另一个服务的 10.1.0.0/16”都被放行。现在和路由用同一份清单（fixed_direct_entries）
+    # “DIRECT 的 10.0.0.0/8 盖住另一个服务的 10.1.0.0/16”都被放行。现在校验用 fixed_direct_entries，来源和路由（build_plan 的
+    # lan、real_ip_all）一致，按客户端分
     for s in m.services:
         if s.group == "DIRECT":
             continue
@@ -713,7 +735,8 @@ def validate(m: Model) -> None:
 def fixed_direct_entries(m: Model) -> List[Tuple[str, str, set, str]]:
     """固定直连的全部条目：[(种类, 值, 写进哪些客户端, 来源)]。种类是 domain / suffix / ip4 / ip6。
     来源：project.yaml 的局域网后缀和 IP 段、组是 DIRECT 的服务（只写给部分客户端的按它的 clients）、要真实地址的名单。
-    路由上它们排在产品规则前面（build_plan 的 lan、real_ip_direct），校验用同一份（GPT 审核 r22 第二份送审稿 A04）。"""
+    路由上它们排在产品规则前面（build_plan 的 lan、real_ip_all，各端按 lan_for、real_ip_direct_for 取），校验按同样的来源
+    算这一份（GPT 审核 r22 第二份送审稿 A04）。"""
     every = set(ALL_CLIENTS)
     lan = m.project["lan"]
     out = [("suffix", str(x).lower(), every, "局域网后缀（project.yaml 的 lan）") for x in lan["domain_suffix"]]

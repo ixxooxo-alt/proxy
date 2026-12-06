@@ -172,7 +172,14 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
         if g["name"] in (g.get("proxies") or []):
             problems.append(f"组 {g['name']} 引用了自己")
         if "filter" in g:
-            if not g.get("include-all"):
+            if g.get("proxies"):
+                # 写明了成员、又要接节点的组（简易版的“国外默认”）：用 use 引用订阅，不能开 include-all——Stash 早期版本开了它
+                # 会丢掉写明的成员（现行文档“策略组”的成员组装一节；GPT 在 5.0.0 上看到七个地区都不见了，2026-12-06 处理）
+                if g.get("include-all"):
+                    problems.append(f"组 {g['name']} 写明了成员又开了 include-all：Stash 早期版本（GPT 实测 5.0.0）会丢掉写明的成员，要改用 use 引用订阅")
+                if not g.get("use"):
+                    problems.append(f"组 {g['name']} 写明了成员、有 filter，却没有用 use 引用订阅（节点进不来）")
+            elif not g.get("include-all"):
                 problems.append(f"组 {g['name']} 有 filter 却没有 include-all（本项目只按文档的 include-all + filter 写法核对过）")
             try:
                 rx = re.compile(g["filter"])
@@ -664,7 +671,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
     if fam == "stash":
         for g in yaml.safe_load(text).get("proxy-groups", []):
             groups[g["name"]] = {"kind": g["type"], "members": list(g.get("proxies") or []),
-                                 "nodes": bool(g.get("include-all") and g.get("filter"))}
+                                 "nodes": bool((g.get("include-all") or g.get("use")) and g.get("filter"))}
             # Stash 默认每 600 秒给组里的代理测一次延迟（select 组也测，R20-F01）；简易版每个组都写规则源定的间隔
             # （simple.stash_group_interval_s，2026-10-31 起是 3600：每小时刷新显示的延迟）
             iv = g.get("interval")

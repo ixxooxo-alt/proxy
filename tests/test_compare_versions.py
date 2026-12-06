@@ -197,6 +197,21 @@ class AgainstItself(unittest.TestCase):
         self.assertEqual(labels.sub("(?i)^" + "z" * 500), "<筛选：未知的正则>")
         self.assertEqual(cv._stash_variant({"hk": "^old-without-icase"}), {})
 
+    def test_old_simple_filters_get_their_own_label(self):
+        """上一版自己的简易版筛选也起名（r22 送审稿的版本对比报告里，r21b 简易版的几条写成了“未知的正则”：工具只给这一版的起名，
+        “港”的正则一变就对不上）。两版相同时标成这一版的。"""
+        new_any, old_any = "(?i)^" + "n" * 500, "(?i)^" + "o" * 500
+        labels = cv.Labels([("全部节点", {"": new_any})] + cv.old_simple_label_sets({"全部节点": old_any, "Stash全部节点": new_any}))
+        self.assertEqual(labels.sub(old_any), "<筛选：上一版全部节点>")
+        self.assertEqual(labels.sub(new_any), "<筛选：全部节点>")
+        self.assertEqual(cv.old_simple_label_sets(None), [])
+
+    def test_old_rules_returns_the_old_simple_filters(self):
+        """拿这个工程自己当“上一版”：old_rules 算出来的简易版筛选，和这一版 simple_label_sets 的一样。"""
+        _loose, _strict, _version, simple = cv.old_rules(cv.ROOT)
+        m = cv.load(cv.ROOT, include_local=False)
+        self.assertEqual({k: v[""] for k, v in cv.simple_label_sets(m)}, simple)
+
     def test_comparing_the_project_with_itself_reports_no_change(self):
         """拿当前工程当“上一版”：节点分组没有任何名字变化；有 dist/ 时二十份配置（完整版十份：标准版七份、严格版三份，Stash 的两份是 r16 加的；
         2026-10-21 起另有简易版十份）都逐字节相同，

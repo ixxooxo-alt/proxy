@@ -1,9 +1,9 @@
 {
-  "generator_version": "1.14.0",
-  "source_version": "2026.11.20-1",
-  "simple_version": "2026.10.31-2",
+  "generator_version": "1.15.0",
+  "source_version": "2026.12.06-1",
+  "simple_version": "2026.12.06-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "d69a70598bf614962ba578ec6b7b9b039167b24ea19f03d1eb83dc26653b7b26",
+  "source_sha256": "f68b433edef18fbfff03b5eafcef3846cc193c241ff3a22274dec6a969d4957b",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,
@@ -25,30 +25,30 @@
     "strict_qx_max_domains": 111182
   },
   "outputs": {
-    "loon/loon-simple-strict.conf": "088e3f4828ff5f036dffc3cc1b6dfd5c4ad4cb33dde55b38389c05a5c1806804",
-    "loon/loon-simple.conf": "1572eb3bf5968217d9cab377a7b08bcc38519b8defc0c81173b93795c431ef1d",
-    "loon/loon-strict.conf": "e501ae2518aa7d802ed4c6b55f39b3217375ab2966893e60632320e88cc68190",
-    "loon/loon.conf": "3a1177567ec8b533931425cbc0512326407a09da5322d5bf3715af5cb169d580",
+    "loon/loon-simple-strict.conf": "3cc149b9ddf410e13bdb1e0eab6bd6b2bd169b05eaeb9d8c7355d4b453335d57",
+    "loon/loon-simple.conf": "64ef395dfc6eaa6e4f232094cacef45115fafd0fb1be13bdd30bedd130c7472a",
+    "loon/loon-strict.conf": "c77aa17a32256405c9cf197617142b21cb3dc4efa9f641835462ae355965e7b0",
+    "loon/loon.conf": "304cc6bc803021c55e281ba1cbd2e4d18768b14fa07632451923c32fa3e967fd",
     "loon/rules/cn-domains.list": "6eb4bb905e39cea3a8b38c05c3a136031f326c02b9dc6293c02101293afeb7bd",
-    "mihomo/mihomo-core.yaml": "72de5aaeeccf569d049342d77cfe47d38777d45effb98137724133abf0a2a5d1",
-    "mihomo/mihomo-profile.yaml": "ced77e5ccca0fe50d9754c49729789953c5a682d193e57c99f23f7c5b406e5ac",
-    "mihomo/mihomo-simple-core.yaml": "577fdd6989d2b7a6dbfe39c63d25862e7ab90f5b4003ddd6dc67d7b348f3de45",
-    "mihomo/mihomo-simple-profile.yaml": "e100def2ec433e5bcce83a78a0280037be4daf01fe679846404bd431ad1fa9d5",
-    "quantumultx/quantumultx-simple-strict.conf": "22d7dcf9548815bc8ee626348a5c617e940ffa8ff6dad28c1c2e6e7ec5fbded5",
-    "quantumultx/quantumultx-simple.conf": "0ccdab930897e7735927ad7d519e3eabfb6a0735d7462631e19c0a4e613fb5ff",
-    "quantumultx/quantumultx-strict.conf": "b2315769ebbaa79e1922d386370f60a214d0d33ec819c768042e1ce0242bdc9f",
-    "quantumultx/quantumultx.conf": "c6080da109087760c0e4d53a8bb078d4bb29c63754bf0af5c31c0007a4810602",
+    "mihomo/mihomo-core.yaml": "91eca5d33fdcefa094b471d95b8b10acde5214948c4337bb781807db51b81f6a",
+    "mihomo/mihomo-profile.yaml": "d063d6b409aa6552a8996c31e635eaa7fed683ac3c0af089030abfdbd3865912",
+    "mihomo/mihomo-simple-core.yaml": "d192cdbf40c7e804d4e8e3e6686471075754b65afcf866c9ec2f04d4a4063507",
+    "mihomo/mihomo-simple-profile.yaml": "71729d00906077708edc37562041d79e8c599bb86bae93f5c1b03229019cb564",
+    "quantumultx/quantumultx-simple-strict.conf": "aef20f7ecea8d26705b479eb2f28b96fde59a366986977d6ec908ab18cb1d6ee",
+    "quantumultx/quantumultx-simple.conf": "dc1047cb47442804db279ad9f679f3eb3e0fe9ea6c2baf70f8814e1b7aca6bf0",
+    "quantumultx/quantumultx-strict.conf": "ee8a7de4d6df337a2e65fc5a82dbab35e953b8b8c7704455f760a1f5ce00ee8a",
+    "quantumultx/quantumultx.conf": "0f41d0b6cf4158b0e04bb004ece7b740c9112bbb1821092fa6c4f939fbf6498d",
     "quantumultx/rules/cn-domains-max.list": "73807957107694a84a9fd1e5e554747ff65cd63d6736f96944a688e583c10805",
     "quantumultx/rules/cn-domains.list": "d4f8bebf36d4ec3c67126b8fea6ea1ec57ccfa08c6e98ae99694f53b03983a74",
     "quantumultx/rules/domain-fallback.list": "c15975930f5d0e8097dd7d9330ca24b29438d07c7374eca5beb90e47b685e4c6",
-    "sing-box/sing-box-1.12.json": "6608e63ea4d302c1d949d5f7da4f70891cd895b5975ad7edc71aef6699940a82",
-    "sing-box/sing-box-1.14.json": "e8c93adaa2facabea19fde4a9e513dfe8b8bc3ed2660f24b1951a5a8cb231610",
-    "sing-box/sing-box-simple-1.12.json": "ec50cc0d4b06b663acf56ad96ea9f597d3b0b82c112466a58a88f03be3caccd1",
-    "sing-box/sing-box-simple-1.14.json": "c663091f10a6e6f77acb54c4c8849b336b95de5f5801ed4169748d03d13eccb1",
-    "stash/stash-simple-strict.yaml": "a35d629f81b63dd12e000cd95e9788af72c3fc25d6aa4afa922c91c3ff7f2acf",
-    "stash/stash-simple.yaml": "c8e27e4457277080242edfb6407517579061df9b72137b92ae2b4222621bfa62",
-    "stash/stash-strict.yaml": "19e19bcd21cb7ba9bfebba556dd1b9b37b42c60df90bdaf8bbb4b2fbe5aae2ec",
-    "stash/stash.yaml": "48d522a88d56ec0daaa59989a4cd02a4e9b019bf7de343f001a755dc8953d726"
+    "sing-box/sing-box-1.12.json": "c020da8af441cef4a0868c7d6f40d3d90bd62a8189dc18d413f48ed16605122b",
+    "sing-box/sing-box-1.14.json": "69b8b91c345a5a4db34466eedaf8265e848a098aa3c2aea37657aaa50c3c38ad",
+    "sing-box/sing-box-simple-1.12.json": "5a77b72080fb692164e207ae995be5f328b16e2b305559ebe357fd442b4d6023",
+    "sing-box/sing-box-simple-1.14.json": "148061224f2af2c758c2fd8f299c27949351510cb756e0fa2b9453b7dad2c10e",
+    "stash/stash-simple-strict.yaml": "269a5ddbeae4f55cecd2e43035bdfd88778000a13b1485883748a7dc5917bb0b",
+    "stash/stash-simple.yaml": "fdeb2f50e8bd93d4926df69fb710b32212d2d1c56cf0c160be0f98fdff83ccf1",
+    "stash/stash-strict.yaml": "b25ad70278512cb60689403ee309ac016f9263a2de40832a1f6331116995c1ef",
+    "stash/stash.yaml": "d8558b7fc583d784563daf2a5af3f4fbe1062a29bad2b11439cd3708c7b0d9b0"
   },
   "targets": {
     "mihomo": {
@@ -66,7 +66,7 @@
       ]
     },
     "loon": {
-      "core": "Loon 3.2.5 (789) 及以上（[General] 用到的 hijack-dns 从这一版起；ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）",
+      "core": "Loon 3.5.2 (996) 及以上（订阅行上指定查节点域名用的 DNS，server-dns，从这一版起；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）",
       "clients": [
         "iPhone / iOS",
         "iPad / iPadOS",
@@ -82,7 +82,7 @@
       ]
     },
     "stash": {
-      "core": "Stash（按 2026-10-13 下载的官方文档写，当时最新是 iOS 3.4.0、macOS 4.2.0；没有用到文档标了 iOS 3.6 / macOS 4.3 才有的写法；更早的版本没有核对）",
+      "core": "Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）",
       "clients": [
         "iPhone / iOS",
         "iPad / iPadOS",

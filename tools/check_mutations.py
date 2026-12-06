@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 272 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 302 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -22,13 +22,30 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 1800          # 一个变异最多等这么多秒
 
 
+class _Tracked(str):
+    """记下每一次没有命中的 .replace()（2026-12-06，另一个 AI 的 F-T5、GPT 复核：M46、M52 各有一处 .replace() 找的是旧代码、
+    没有生效，以前只看文件整体变没变，查不出来）。.replace() 返回的仍是 _Tracked，链式调用每一处都记；re.sub 等返回普通的 str，
+    之后的 .replace() 就不记了（现在的变异里没有这种写法）。"""
+    misses = None
+
+    def replace(self, old, new, count=-1):
+        out = _Tracked(str.replace(self, old, new, count))
+        out.misses = self.misses
+        if count != 0 and old not in self and self.misses is not None:
+            self.misses.append(old)
+        return out
+
+
 def apply_edits(name, edits, dst):
     for rel, fn in edits:
         p = os.path.join(dst, rel)
         with open(p, encoding="utf-8") as f:
             s = f.read()
-        s2 = fn(s)
+        t = _Tracked(s)
+        t.misses = []
+        s2 = str(fn(t))
         assert s2 != s, f"{name}: 变异没有生效 {rel}"
+        assert not t.misses, f"{name}: {rel} 里有 {len(t.misses)} 处 .replace() 没有命中：{[x[:60] for x in t.misses]}"
         with open(p, "w", encoding="utf-8") as f:
             f.write(s2)
 
@@ -39,7 +56,12 @@ def failure_sections(out: str) -> dict:
     测试自己打印到标准输出的字不在任何一段里。"""
     sections = {}
     for m in re.finditer(r"^(?:FAIL|ERROR): (\w+) \(([\w.]+)\).*?(?=^={20,}$|^-{20,}\nRan \d+ tests? in |\Z)", out, re.M | re.S):
-        key = (m.group(1), m.group(2))
+        method, ident = m.group(1), m.group(2)
+        # Python 3.10 的括号里只有“模块.类”（3.11 起是“模块.类.方法”）：补上方法名，两种写法得到同一个编号
+        # （2026-12-06，另一个 AI 的 F-T4：以前在 3.10 上把预设“模块.类.方法”的变异判成没发现）
+        if not ident.endswith("." + method):
+            ident = ident + "." + method
+        key = (method, ident)
         sections[key] = sections.get(key, "") + m.group(0)
     return sections
 
@@ -70,7 +92,8 @@ def run_case(name, edits, expect_in_output=None, tests=None, baseline=False):
     baseline：不改代码跑一遍，要全部通过（返回 True 表示通过）。"""
     tmp = tempfile.mkdtemp(prefix="mut-")
     dst = os.path.join(tmp, "p")
-    shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns("__pycache__", "dist"))
+    # 不复制 .git（没有测试用到它，还慢）和私密输入 source/local.yaml（F-T5；测试本来就不该读它）
+    shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns("__pycache__", "dist", ".git", "local.yaml"))
     try:
         apply_edits(name, edits, dst)
         if tests:
@@ -152,7 +175,8 @@ cases = [
     ("M2 国内常用网站也写进 Loon / QX", [("source/services/misc.yaml", lambda s: s.replace("    clients: [mihomo, singbox, stash]\n", "", 1))], "ad.12306.cn"),
     ("M3 删掉一条 Apple AI 规则（smoot.apple.com）", [("source/services/bigtech.yaml", lambda s: re.sub(r"      - \{suffix: smoot\.apple\.com,[^\n]*\n", "", s, count=1))], "Apple AI 规则必须与上面的清单一致"),
     ("M4 从 Apple 组删掉 apple-dns.net", [("source/services/bigtech.yaml", lambda s: s.replace("      - {suffix: apple-dns.net, ev: dlc}\n", "", 1))], "apple-dns.net"),
-    ("M5 Apple AI 默认改成日本", [("source/groups.yaml", lambda s: s.replace("{name: Apple AI,  category: AI, default: 美国", "{name: Apple AI,  category: AI, default: 日本", 1))], "Apple AI"),
+    ("M5 Apple AI 默认又改回美国（2026-12-06 使用者定的是默认国内直连）", [("source/groups.yaml", lambda s: s.replace(
+        "{name: Apple AI,  category: AI, default: 国内直连, options: [美国,", "{name: Apple AI,  category: AI, default: 美国, options: [国内直连,", 1))], "Apple AI"),
     ("M6 恢复关键词规则 siri", [("source/services/bigtech.yaml", lambda s: s.replace("      - {suffix: siri.com, ev: dlc,", "      - {keyword: siri, ev: apple-ai-req, note: x}\n      - {suffix: siri.com, ev: dlc,", 1))], None),
     ("M7 sora.com 放回 OpenAI", [("source/services/ai.yaml", lambda s: s.replace("    rules:\n", "    rules:\n      - {suffix: sora.com, ev: maintainer, note: x}\n", 1))], "sora.com"),
     ("M8 Grok 组去掉 spacex.ai 登录域", [("source/services/ai.yaml", lambda s: re.sub(r"      - \{suffix: spacex\.ai,[^\n]*\n", "", s, count=1))], "accounts.spacex.ai"),
@@ -248,9 +272,9 @@ cases = [
         'self.pre = ("(?:(?!" + self.marker + ").|"', 'self.pre = ("(?:[^解]|(?!" + self.marker + ").|"', 1))], "回溯失控",
      ["test_regions.Portability.test_long_names_do_not_blow_up"]),
     ("M46 香港对别的地区的城市词也无条件让位（F05：“香港 01 纽约时报”进美国的自动组）", [("generator/regions.py", lambda s: s.replace(
-        '                text_l = (mine + by_text_loose + "(?:" + neg_e(self.eff(rivals)) + "|"\n'
+        '                text_l = (seen + by_text_loose + "(?:" + neg_e(self.eff(rivals)) + "|"\n'
         '                          + pos_e(self.eff([r.id], "core")) + neg_e(self.eff(rivals, "core")) + ")")',
-        '                text_l = mine + by_text_loose + neg_e(self.eff(rivals))', 1).replace(
+        '                text_l = seen + by_text_loose + neg_e(self.eff(rivals))', 1).replace(
         "                if yielders:\n                    only +=", "                if False:\n                    only +=", 1).replace(
         "            if yielder is not None and yielder.id in eff_core and not any(r.id in eff_core for r in winners):",
         "            if False:", 1))], "纽约时报"),
@@ -266,7 +290,7 @@ cases = [
         "                    backup_nodes=nf_auto,", "                    backup_nodes=nf,", 1))], None),
     ("M52 把单个字的“港”当成国名一级（“关西空港 大阪 01”变成说不清）", [("source/regions.yaml", lambda s: s.replace(
         "      words: [香港]\n", "      words: [香港, 港]\n", 1).replace(
-        "    patterns:\n      - '(?<!香)港(?![日韩韓美])'\n", "", 1))], "关西空港"),
+        "    patterns:\n      - '(?<!香)港(?![日韩韓美台臺新坡德英法欧歐])'\n", "", 1))], "关西空港"),
     ("M53 sing-box 的 DNS 把走代理组的域名交给国内 DNS", [("generator/emit_singbox.py", lambda s: s.replace(
         'product_dns.append({**match, "query_type": ["A", "AAAA"], "server": "dns-fakeip"})',
         'product_dns.append({**match, "query_type": ["A", "AAAA"], "server": "dns-cn"})', 1))], "dns-fakeip"),
@@ -280,8 +304,8 @@ cases = [
         "        auto = list(groups) if len(groups) == 1 and not clash and not unplaced else []",
         "        auto = list(groups) if len(groups) == 1 and not clash else []", 1))], "日本中转 01"),
     ("M56 sing-box：节点服务器是局域网名字时不再指定系统 DNS（审核 r9 F02）", [("generator/emit_singbox.py", lambda s: s.replace(
-        '        if isinstance(server, str) and "domain_resolver" not in n and is_lan_name(server, lan_names):',
-        "        if False:", 1))], "gateway.lan"),
+        '            if is_lan_name(server, lan_names):\n',
+        "            if False:\n", 1))], "gateway.lan"),
     ("M57 sing-box：去掉“局域网后缀先用系统 DNS 解析”的路由规则（审核 r9 F02 的另一半）", [("generator/emit_singbox.py", lambda s: s.replace(
         '        {"domain_suffix": list(p["lan"]["domain_suffix"]), "action": "resolve", "server": LOCAL_DNS_TAG},\n', "", 1))], None),
     ("M58 sing-box：不带点的主机名不算局域网里的名字", [("generator/emit_singbox.py", lambda s: s.replace(
@@ -327,7 +351,7 @@ cases = [
     ("M72 mihomo：节点服务器的解析策略里去掉不带点的名字（服务器是 homeproxy 的节点，两个内核的做法又不一样）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '        DOTLESS_NAME: ["system"],\n', "", 1))], "homeproxy"),
     ("M73 mihomo：清空 proxy-server-nameserver（respect-rules 和节点的解析策略都要求它不为空，内核会拒绝加载）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "proxy-server-nameserver": list(dns["domestic_doh"]),\n', '            "proxy-server-nameserver": [],\n', 1))], "不能为空"),
+        '            "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '            "proxy-server-nameserver": [],\n', 1))], "不能为空"),
     ("M74 sing-box：直连出站指定用境外 DNS 解析（审核 r10 举的例子：规则段与 DNS 段的摘要看不到这个改动）", [("generator/emit_singbox.py", lambda s: s.replace(
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG})\n',
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG, "domain_resolver": "dns-foreign"})\n', 1))], "拨号核对用的配置变了"),
@@ -382,8 +406,8 @@ cases = [
         "  singbox: []\n", "  singbox:\n    - {kind: real_ip, why: \"已经处理掉的一类，待决事项 15\"}\n", 1))], "已知类别"),
     ("M95 去掉 Apple Push 的规则（推送又跟着 Apple 组）", [("source/services/bigtech.yaml", drop_service("apple_push"))], "Apple Push"),
     ("M96 Apple Push 的默认出口改成国外默认（需求是默认直连，需要时手动切）", [("source/groups.yaml", lambda s: s.replace(
-        "  - {name: Apple Push,     category: 大厂, default: DIRECT, options: [国外默认, 香港,",
-        "  - {name: Apple Push,     category: 大厂, default: 国外默认, options: [DIRECT, 香港,", 1))], "Apple Push"),
+        "  - {name: Apple Push,     category: 大厂, default: 国内直连, options: [国外默认, 香港,",
+        "  - {name: Apple Push,     category: 大厂, default: 国外默认, options: [国内直连, 香港,", 1))], "Apple Push"),
     ("M97 图标登记里漏了 Apple Push（组加了，图没有登记）", [("source/icons.yaml", lambda s: s.replace(
         '"Apple Music／TV", "Apple Push", "Bahamut"', '"Apple Music／TV", "Bahamut"', 1))], "没有图标"),
     ("M98 上游的 Loon 广告集合里有一条 IP 规则不带 no-resolve（改的是快照里的记录：Loon 严格版会为它在本机解析）",
@@ -951,6 +975,110 @@ cases = [
         '    if not re.match(r"[0-9]{4}-", s):', '    if not re.match(r"\\d{4}-", s):', 1).replace(
         're.compile(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})()()()()"))', 're.compile(r"(\\d{4})-(\\d{1,2})-(\\d{1,2})()()()()"))', 1))],
      "test_scalars_are_resolved_like_go_yaml"),
+    # ---- 2026-12-06：GPT 审核 r22 第二份送审稿（A01–A10）、另一个 AI 的 F-T / F-N、使用者定的节点 DNS 和 Apple 两组 ----
+    ("M273 udp-over-tcp-version 写 256 这种值又照抄（整份 SFA 配置启动不了，A01）", [("generator/nodes.py", lambda s: s.replace(
+        '            if v not in (0, 1, 2):\n', '            if False:\n', 1))],
+     "test_uot_version_like_mihomo"),
+    ("M274 udp-over-tcp-version 没写时又填 2（mihomo 用的是 1，A01）", [("generator/nodes.py", lambda s: s.replace(
+        '"version": v or 1}', '"version": v or 2}', 1))],
+     "test_uot_version_like_mihomo"),
+    ("M275 Hysteria2 带宽写成小数又直接 int()（无穷大抛 OverflowError，A02）", [("generator/nodes.py", lambda s: s.replace(
+        '    if isinstance(v, float):\n        notes.append(f"{key} 写成了小数',
+        '    if isinstance(v, float):\n        return int(v)\n    if False:\n        notes.append(f"{key} 写成了小数', 1))],
+     "test_bad_values_skip_one_node_not_the_whole_config"),
+    ("M276 单个节点的意外异常又漏过去（整份 SFA 配置都不生成，A02）", [("generator/nodes.py", lambda s: s.replace(
+        '        except Exception as e:       # noqa: BLE001\n', '        except ZeroDivisionError as e:       # noqa: BLE001\n', 1))],
+     "test_unexpected_error_skips_one_node"),
+    ("M277 转完的出站又不做最后的类型检查（漏网的小数、日期写盘时整份出错，A02）", [("generator/nodes.py", lambda s: s.replace(
+        '    _plain_json(ob, "出站")\n', '', 1))],
+     "test_final_type_check_is_applied_to_every_node"),
+    ("M278 列表字段写成单个文字又包成一项（mihomo 建不起这个节点，A03）", [("generator/nodes.py", lambda s: s.replace(
+        '    if not isinstance(v, list):\n        raise Unsupported(f"{key} 要写成列表',
+        '    if not isinstance(v, list):\n        v = [v]\n    if False:\n        raise Unsupported(f"{key} 要写成列表', 1))],
+     "test_list_fields_must_be_lists"),
+    ("M279 VLESS 的 flow 又按字符数算长度（mihomo 数的是 UTF-8 字节，A03）", [("generator/nodes.py", lambda s: s.replace(
+        '            if len(raw) < 16:\n', '            if len(flow) < 16:\n', 1))],
+     "test_vless_flow_length_in_utf8_bytes"),
+    ("M280 要真实地址的名单又按五个客户端合起来去重（只写给 mihomo 的直连带走了别端的固定直连，A04）", [("generator/model.py", lambda s: s.replace(
+        '        have = {r.key for r in self.lan_for(family)}\n', '        have = {r.key for r in self.lan}\n', 1))],
+     "test_direct_service_for_one_client_does_not_drop_the_real_ip_rule_elsewhere"),
+    ("M281 校验的固定直连又漏了局域网后缀（foo.localhost 交给国外默认被放行，A04）", [("generator/model.py", lambda s: s.replace(
+        '    out = [("suffix", str(x).lower(), every, "局域网后缀（project.yaml 的 lan）") for x in lan["domain_suffix"]]\n',
+        '    out = []\n', 1))],
+     "test_lan_suffix_and_ip_ranges_count_as_fixed_direct"),
+    ("M282 校验的固定直连又漏了局域网 IP 段（A04）", [("generator/model.py", lambda s: s.replace(
+        '    out += [("ip4", c, every, "局域网 IPv4（project.yaml 的 lan）") for c in lan["ipv4"]]\n', '', 1))],
+     "test_lan_suffix_and_ip_ranges_count_as_fixed_direct"),
+    ("M283 校验的固定直连又漏了 DIRECT 服务自己的 IP 段（A04）", [("generator/model.py", lambda s: s.replace(
+        'for s in m.services if s.group == "DIRECT" for r in s.rules if r.kind in ("domain", "suffix", "ip4", "ip6")]',
+        'for s in m.services if s.group == "DIRECT" for r in s.rules if r.kind in ("domain", "suffix")]', 1))],
+     "test_lan_suffix_and_ip_ranges_count_as_fixed_direct"),
+    ("M284 校验的固定直连又不按客户端分（写给不同客户端的两条也报矛盾，A04）", [("generator/model.py", lambda s: s.replace(
+        '    out += [(r.kind, r.value, set(s.clients or ALL_CLIENTS), f"[{s.id}]")',
+        '    out += [(r.kind, r.value, every, f"[{s.id}]")', 1))],
+     "test_lan_suffix_and_ip_ranges_count_as_fixed_direct"),
+    ("M285 其他国家最外层的正则片段又算城市一级（“港德 日本 01”进了日本组，A05）", [("generator/regions.py", lambda s: s.replace(
+        '[(re.compile(p, re.I), p in w.core_patterns) for p in w.patterns]', '[(re.compile(p, re.I), False) for p in w.patterns]', 1))],
+     "test_step_by_step_classifier"),
+    ("M286 其他国家最外层的正则片段又不进国名一级的那一组正则（各端的筛选里“港德 日本”进日本组，A05）", [("generator/regions.py", lambda s: s.replace(
+        '            return self.core_words, self.core_latin, self.core_patterns\n', '            return self.core_words, self.core_latin, []\n', 1))],
+     "test_composed_regex"),
+    ("M287 验包脚本又用 realpath -m（macOS 上工作目录成了空字符串，A06）", [("handoff/release/verify_package.sh", lambda s: s.replace(
+        """W="$(python3 -I -X utf8 -c 'import os, sys; print(os.path.realpath(os.path.expanduser(sys.argv[1])))' "$W")" || exit 2""",
+        'W="$(realpath -m "$W")" || exit 2', 1))],
+     "test_no_gnu_or_bash4_only_features"),
+    ("M288 脚本里变量后面又紧跟中文（Bash 3.2 把半个汉字算进变量名，A07）", [("tools/run_checks.sh", lambda s: s.replace(
+        'failed+=("${name}（退出码 ${rc}，日志 ${log}）")', 'failed+=("$name（退出码 $rc，日志 $log）")', 1))],
+     "test_braced"),
+    ("M289 私密目录又跟着 umask（同一台机器的其他账户能读到带订阅的配置，A08）", [("build.py", lambda s: s.replace(
+        '        os.chmod(pdir, os.stat(pdir).st_mode & 0o700)\n', '        pass\n', 1).replace(
+        '                mode = 0o600 & (os.stat(path).st_mode if os.path.exists(path) else 0o600)\n', '                mode = 0o666\n', 1))],
+     "test_private_dir_and_files_are_owner_only"),
+    ("M290 services 目录里没登记的文件又不报（改了摘要却不进模型，A09）", [("generator/model.py", lambda s: s.replace(
+        '    if extra:\n        schema_errors.append(f"source/services 里有没登记的文件', '    if False:\n        schema_errors.append(f"source/services 里有没登记的文件', 1))],
+     "test_unregistered_service_file_rejected"),
+    ("M291 Python 3.10 的失败行又不补方法名（预设“模块.类.方法”的变异判成没发现，F-T4）", [("tools/check_mutations.py", lambda s: s.replace(
+        '        if not ident.endswith("." + method):\n            ident = ident + "." + method\n', '', 1))],
+     "test_python_310_failure_lines"),
+    ("M292 变异的 .replace() 没命中又不报（F-T5）", [("tools/check_mutations.py", lambda s: s.replace(
+        '        assert not t.misses, f"', '        assert True or not t.misses, f"', 1))],
+     "test_every_replace_must_hit"),
+    # 节点服务器域名只用一组普通 DNS（2026-12-06 使用者定的）
+    ("M293 Stash 又不写 proxy-server-nameserver（节点域名交给访问目标用的加密 DNS）", [("generator/emit_stash.py", lambda s: s.replace(
+        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '', 1))],
+     "test_mihomo_and_stash"),
+    ("M294 Loon 的订阅行又不带 server-dns（节点域名交给全局的加密 DNS）", [("generator/emit_loon.py", lambda s: s.replace(
+        ', enabled=true, server-dns="{node_dns}"\')', ', enabled=true\')', 1))],
+     "test_loon_subscription_lines"),
+    ("M295 sing-box 的节点又不指定 dns-node（节点域名交给默认解析器 dns-cn 的加密 DNS）", [("generator/emit_singbox.py", lambda s: s.replace(
+        '                n = {**n, "domain_resolver": NODE_DNS_TAG}\n', '                pass\n', 1))],
+     "test_singbox_dial_time_resolution_of_lan_names"),
+    # Apple AI 默认“国内直连”、Apple Push 显示“国内直连”（2026-12-06 使用者定的）
+    ("M296 首选“国内直连”的组又不算默认直连（Apple AI 的域名又进境外 DNS 那一层）", [("generator/model.py", lambda s: s.replace(
+        '        return self.default in DIRECT_LIKE\n', '        return self.default == "DIRECT"\n', 1))],
+     "test_mihomo_product_names_go_to_the_foreign_dns"),
+    ("M297 “国内直连”被别的组当成员时又不查它是不是只有 DIRECT", [("generator/model.py", lambda s: s.replace(
+        '        if not dom or dom[0].members != ["DIRECT"]:\n', '        if not dom:\n', 1))],
+     "test_domestic_group_as_member_must_stay_direct_only"),
+    # Stash 简易版的“国外默认”：use 引用订阅，不开 include-all（GPT 在 5.0.0 上看到七个地区都不见了）
+    ("M298 Stash 简易版的“国外默认”又写 proxies + include-all", [("generator/emit_stash.py", lambda s: s.replace(
+        '        if g.members:\n            # 既有写明的成员', '        if False:\n            # 既有写明的成员', 1))],
+     "test_foreign_default"),
+    ("M299 写盘前检查又放过“写明了成员又开 include-all”的 Stash 组", [("generator/verify.py", lambda s: s.replace(
+        '                if g.get("include-all"):\n                    problems.append(f"组 {g[\'name\']} 写明了成员又开了 include-all',
+        '                if False:\n                    problems.append(f"组 {g[\'name\']} 写明了成员又开了 include-all', 1))],
+     "test_foreign_default_with_include_all_again"),
+    # ---- 2026-12-06：版本对比工具给上一版的简易版筛选起名（第二份送审稿的对比报告里写成“未知的正则”）----
+    ("M300 版本对比又不给上一版的简易版筛选起名", [("tools/compare_versions.py", lambda s: s.replace(
+        '    return [("上一版" + k, {"": v}) for k, v in (old_simple or {}).items()]',
+        '    return []', 1))],
+     "test_old_simple_filters_get_their_own_label"),
+    ("M301 版本对比又不从上一版工程里算简易版筛选", [("tools/compare_versions.py", lambda s: s.replace(
+        'if hasattr(m, "node_regex_any"):', 'if False:', 1))],
+     "test_old_rules_returns_the_old_simple_filters"),
+    ("M302 run_checks.sh 去掉 ICU 那一项以后又直接展开可能是空的数组", [("tools/run_checks.sh", lambda s: s.replace(
+        '    failed=(${failed[@]+"${failed[@]}"})', '    failed=("${failed[@]}")', 1))],
+     "test_no_gnu_or_bash4_only_features"),
 ]
 
 
@@ -971,7 +1099,7 @@ def main(argv):
             bad = 0
             for c in cases:
                 dst = os.path.join(tmp, c[0].split()[0])
-                shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns("__pycache__", "dist", "docs", "tests" if not any(
+                shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns("__pycache__", "dist", "docs", ".git", "local.yaml", "tests" if not any(
                     rel.startswith("tests/") for rel, _ in c[1]) else "__none__"))
                 try:
                     apply_edits(c[0], c[1], dst)

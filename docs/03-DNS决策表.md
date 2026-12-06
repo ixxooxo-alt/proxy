@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 | 国内服务解析 | `nameserver-policy` 把 GeoSite cn 交给 223.5.5.5、1.12.12.12 的 DoH（2026-10-07 以前写的是 `geosite:cn,private` 一条；现在 `private` 单独交给 `system`，见“局域网”一行）；直连出站用 `direct-nameserver`（同一组 DoH）。r14 起，在它之前先把默认走代理的组的产品域名交给境外 DoH（和 sing-box 的“产品规则先于国内域名集合”对齐；见最后一节“出站时的解析”） | DNS 规则把 geosite-cn 交给 `dns-cn`（223.5.5.5 DoH，直连）；直连出站用 `default_domain_resolver: dns-cn`。产品规则里走代理组的域名先判断、不进这一条（见下面“sing-box：产品规则先于国内域名集合”） | `doh-server` 223.5.5.5 / 1.12.12.12。官方文档：同时配置时优先用加密 DNS，并发查询全部服务器、取最先返回的；加密 DNS 查询失败时默认回落到普通的 `dns-server`（这个行为可以在 App 的 DNS 服务器页面关掉） | `doh-server` 同上。配置里还写了两个国内 UDP 的 `server=`：官方示例说明，设了 DoH / DoQ 之后，系统 DNS 和没有绑定域名的普通 `server=` 都会被忽略，所以这两条只在去掉 DoH 时才起作用；DoH 查询失败时怎么办，官方示例没有写（❓） | 访问国内站点，查看返回的 IP 是否为国内节点；抓包确认没有发往境外 DNS |
 | 境外服务解析与出口 | fake-ip：不在本机解析；需要按 IP 判断时，`nameserver`（1.1.1.1、8.8.8.8 DoH）按规则经代理发出（`respect-rules`） | fake-ip：产品规则里走代理组的域名和未分类域名的 A / AAAA 查询直接给假地址；其他类型的查询（HTTPS / SVCB 等）和“需要按 IP 判断”时的解析，用经“国外默认”发出的 `dns-foreign`（1.1.1.1 DoH） | 标准版（`loon.conf`）：命中域名规则的连接不在本机解析；没有命中任何域名规则的域名，要先用上一行的国内 DNS 解析，再按 IP 规则判断（见下方“已知取舍”第一条，结论是有条件的）。严格版（`loon-strict.conf`，2026-10-06）：这类域名不为判断规则在本机解析，直接走国外默认，见“Loon / Quantumult X：严格版”一节 | 同 Loon（`quantumultx.conf` / `quantumultx-strict.conf`） | mihomo / sing-box：抓包确认本机无明文 DNS 发往境外；Loon / QX：确认命中产品规则的域名不产生本机 DNS 查询 |
-| 代理节点自身域名 | `proxy-server-nameserver` 用国内 DoH，直连查询，避免“要代理才能解析代理”的循环。节点的服务器如果是局域网里的名字（`gateway.lan`、不带点的主机名），由 `proxy-server-nameserver-policy` 交给 `system`（系统 DNS）——节点这条路不看 `nameserver-policy`，见最后一节“mihomo：三个解析器各管各的”（2026-10-05，审核 r10 的 R10-F01；要内核 v1.19.20 或更新） | `route.default_domain_resolver: dns-cn`（国内 DoH，直连）。节点的服务器如果是局域网里的名字（`gateway.lan`、不带点的主机名），这个节点另写 `domain_resolver: dns-local`（系统 DNS）——见下面“sing-box：拨号时的解析不看 DNS 规则”（2026-10-05） | 由 App 处理。官方文档的“节点”一页写了顺序：“节点服务器域名的解析顺序为：匹配到的 Host Map、节点的 server-dns、SSID DNS、全局 DNS。”（https://nsloon.app/docs/Node/ ，2026-10-06 查阅；`server-dns` 要 3.5.2 (996) 及以上）。按这句话，`[Host]` 里 `*.lan = server:system` 这几行对节点服务器也起作用：服务器是 `gateway.lan` 的节点由系统 DNS 解析，公网域名的节点由全局 DNS（国内 DoH）解析。没有在 App 里验证。**更正**：r11 的文档写的是“官方文档没有写这一点”，当时只查了“DNS”“DNS 映射”两页，漏看了“节点”这一页 | 由 App 处理。服务器是局域网名字的节点由谁解析，官方示例配置里没有写，也没有验证 | 断开所有代理组后重启客户端，节点仍能连上。有自建在局域网里的节点时：看它能不能连上 |
+| 代理节点自身域名 | `proxy-server-nameserver` 直连查询，避免“要代理才能解析代理”的循环；**2026-12-06 起是一组普通 DNS 223.5.5.5、119.29.29.29**（你定的，和机场自带配置一样；以前是国内 DoH，`docs/06` 2026-12-06 一节）。节点的服务器如果是局域网里的名字（`gateway.lan`、不带点的主机名），由 `proxy-server-nameserver-policy` 交给 `system`（系统 DNS）——节点这条路不看 `nameserver-policy`，见最后一节“mihomo：三个解析器各管各的”（2026-10-05，审核 r10 的 R10-F01；要内核 v1.19.20 或更新） | 公网域名的节点写 `domain_resolver: dns-node`（普通 DNS 223.5.5.5，2026-12-06 起；sing-box 一个 DNS 服务器只能写一个地址）；以前由 `route.default_domain_resolver: dns-cn`（国内 DoH）解析。节点的服务器如果是局域网里的名字（`gateway.lan`、不带点的主机名），这个节点另写 `domain_resolver: dns-local`（系统 DNS）——见下面“sing-box：拨号时的解析不看 DNS 规则”（2026-10-05） | 由 App 处理。官方文档的“节点”一页写了顺序：“节点服务器域名的解析顺序为：匹配到的 Host Map、节点的 server-dns、SSID DNS、全局 DNS。”（https://nsloon.app/docs/Node/ ，2026-10-06 查阅；`server-dns` 要 3.5.2 (996) 及以上）。按这句话，`[Host]` 里 `*.lan = server:system` 这几行对节点服务器也起作用：服务器是 `gateway.lan` 的节点由系统 DNS 解析，公网域名的节点由全局 DNS 解析——r22 的全局同时写了普通 DNS 和加密 DNS，Loon 文档说同时写时优先用加密的（推断节点域名走的是国内 DoH）；**2026-12-06 起订阅行写了 `server-dns="223.5.5.5,119.29.29.29"`**，公网域名的节点由它解析，`[Host]` 仍排在它前面。没有在 App 里验证。**更正**：r11 的文档写的是“官方文档没有写这一点”，当时只查了“DNS”“DNS 映射”两页，漏看了“节点”这一页 | 由 App 处理。服务器是局域网名字的节点由谁解析，官方示例配置里没有写，也没有验证。没有只管节点的设置（官方 sample.conf：写了 `doh-server` 以后，普通 DNS 只用于绑定了域名的那几条），2026-12-06 没有跟着改（`docs/06`） | 断开所有代理组后重启客户端，节点仍能连上。有自建在局域网里的节点时：看它能不能连上 |
 | 局域网、公司内网、本地名称 | `nameserver-policy` 第一条把 `+.lan/+.local/+.localdomain/+.home.arpa/+.localhost` 交给 `system`（系统 DNS：内核从系统读到的 DNS 服务器，通常是路由器 / 公司下发的，但不保证——2026-10-07 更正，见最后一节“`system` 指的是谁”）；`direct-nameserver-follow-policy: true` 让 DIRECT 连接的解析也走这条；`fake-ip-filter` 让它们拿真实地址；局域网段与这些后缀在规则第 2 阶段固定直连（2026-09-30 审核 F04 后补上，以前这些名字会被发给公共 DoH）。2026-10-07 起另有两条交给 `system`（待决事项第 14 项，你选了方案二）：不带点的名字（`'*'`，写在局域网后缀那一条后面）和上游 `private` 集合（`geosite:private`，写在 `geosite:cn` 前面；里面是路由器管理域名、反向解析域、保留后缀等）——以前这两类都交给国内 DoH。这一行管的是访问目标；节点自己的服务器地址见上一行 | DNS 规则把这些后缀交给 `dns-local`（系统 DNS）；局域网段固定直连。以域名形式到达直连出站的局域网名字，路由里先用一条 `resolve` 规则交给 `dns-local` 解析（2026-10-05，见“sing-box：拨号时的解析不看 DNS 规则”一节） | `[Host]` 里 `*.lan` 等交给 `server:system`；`real-ip` 不给假地址；`skip-proxy`、`bypass-tun` 排除私有网段 | `server=/*.lan/system` 等；`dns_exclusion_list`；`excluded_routes` | 访问 NAS / 打印机 / 路由器管理页；公司内网另在 `local.yaml` 加规则 |
 | 系统联网检测 | Windows NCSI、Apple 强制门户等拿真实 IP 并固定直连 | 同左 | 同左（real-ip） | 同左（dns_exclusion_list） | Wi-Fi 图标不再误报“无网络”；酒店 / 机场 Wi-Fi 能弹出登录页 |
 | 要真实地址的名单（NTP、运营商号码认证等 8 条，另有系统联网检测 3 条、局域网后缀 4 条，`source/project.yaml` 的 `dns.real_ip`） | `fake-ip-filter` 让它们拿真实地址。2026-10-07 起 `nameserver-policy` 把它们交给国内 DoH，路由第 2b 阶段固定直连（待决事项第 15 项，你选了方案二）；以前由境外 DoH 解析，连接按各自的组走（`time.windows.com` 跟 Microsoft 组）。系统联网检测的 3 条（`msftconnecttest.com`、`msftncsi.com`、`captive.apple.com`）以前漏写，DNS 落到境外 DoH，2026-11-18（r22）起也写进去，非局域网的 11 条都交给国内 DoH（`docs/08` 第 23 轮 F01） | DNS 规则第 2 步交给 `dns-cn`（一直如此）；2026-10-07 起路由也固定直连，以前按各自的组走 | `real-ip`：本机用国内 DNS 解析。2026-10-07 起标准版也固定直连（严格版 2026-10-06 起就是），排在广告集合之前，所以 `id6.me`、`log.cmpassport.com` 不再被广告集合拦（第 18 项） | 同 Loon（`dns_exclusion_list`） | 对时正常；用大陆手机卡试“本机号码一键登录” |
@@ -25,7 +25,7 @@
   - mihomo / sing-box 的同一类域名也按 IP 判断（国内 IP 直连是有意的设计），区别只在解析走的是经代理发出的境外 DoH，国内 DNS 看不到。
   - **2026-10-06 起另有严格版**：上面说的都是标准版。你问“国外 IP 的时候不泄露国内 DNS”以后，这两端各多生成了一份严格版，反过来做——先按域名认出国内网站，其余域名不为判断规则在本机解析、直接走代理。标准版没有改，两份可以在 App 里随时切换。做法、依据、代价见“Loon / Quantumult X：严格版”一节。以前这里写的“可以做而没有做的：给这两端加一份境外域名集合”是另一种做法（列出境外域名），没有采用：境外域名列不全，没列到的仍然要先问国内 DNS。
 - **mihomo 上的整段 `.ms`**（2026-10-04，你的决定：不更正、跟随上游）：MetaCubeX 的国内域名集合里有整段后缀 `ms`，mihomo 的路由（`GEOSITE,cn`）和 DNS（`nameserver-policy` 的 `geosite:cn`）用的是同一个集合，所以没有被产品规则接住的 `.ms` 域名在 mihomo 上由国内 DNS 解析并直连。有规则的 `.ms` 域名（`aka.ms`、`1drv.ms` 等）按各自的组走，走代理时不在本机解析。sing-box 的集合里没有这一条。详见 `docs/06`“2026-10-04”一节。
-- **Quantumult X 的专属 IP 段**：没有 no-resolve，域名连接走到 Telegram 段规则时会先解析；只影响没有命中任何域名规则的连接。
+- **Quantumult X 的专属 IP 段**：没有 no-resolve，域名连接走到 Telegram 段、Anthropic 官方 IP 段（2026-11-20 起）这些规则时会先解析；只影响标准版里没有命中任何域名规则的连接（2026-12-06 补上 Anthropic，另一个 AI 的 F-D1）。
 - **IPv6**：所有端的配置都选择“不返回 AAAA”（mihomo 这一条在 Clash Verge Rev 开虚拟网卡时会被 App 改掉，见最后一节）。这只阻止多数应用主动走 IPv6，不控制应用直接使用 IPv6 字面地址的情况；那部分流量在 TUN 模式下仍会按规则走（国内 IPv6 直连、其余走国外默认），在系统代理模式下可能绕过客户端。
 - **局域网后缀的来源**：四端都从 `source/project.yaml` 的 `lan.domain_suffix` 生成（mihomo 的 `nameserver-policy` 和节点专用的 `proxy-server-nameserver-policy`、sing-box 的 `dns-local` DNS 规则、路由里的 `resolve` 规则和节点上的 `domain_resolver`、Loon 的 `[Host]`、QX 的 `server=/…/system`），改一处四端同步。公司自定义的内网域名（不在这些后缀下的）：把后缀加进 `lan.domain_suffix`，四端的解析和直连规则、两个内核对节点服务器的处理一起生效（`tests/test_dns_lan.py` 用一个虚构的后缀核对过 mihomo 和 sing-box）。只在 `local.yaml` 里加直连规则是不够的：`local.yaml` 现在改不了这份后缀列表，那样加的域名在 mihomo 下仍由国内 DoH 解析。要留意 `project.yaml` 是公开的统一源的一部分，加进去的后缀会出现在公开产物里；需要“只进私密产物”的写法时告诉我，现在没有。`.local` 的 mDNS 名字是否能解析取决于系统 DNS，未实测。
 - **不带点的主机名作为访问目标**（`http://nas/`、`http://printer/`；r10 核对 sing-box 拨号解析时顺带看的，r11 查清了 mihomo 上 DNS 那一半。这部分规则 r10、r11 都没有动，以前的版本同样如此）：局域网的规则只认后缀（`.lan`、`.local` 等）和私有网段，不认“没有点的名字”。分两种情况：
@@ -45,7 +45,7 @@
 | 1 | 局域网后缀 | `dns-local`（系统 DNS） |
 | 2 | 需要真实地址的域名（联网检测、NTP、运营商认证等） | `dns-cn` |
 | 3 | 产品规则里“更具体”的那几层，和路由用同一条“更具体的规则优先”：走代理组的 → A / AAAA 给假地址，其他查询类型给 `dns-foreign`；被更具体的“国内直连”规则划出去的（目前只有 `delivery.mp.microsoft.com`）→ `dns-cn` | 见左 |
-| 4 | 产品规则里走代理组的全部域名（内联规则集 `product-proxied`：653 个后缀、108 个精确主机，DNS 规则引用两次，只写一份；r13 是 656 个后缀，少的三条是待决事项第 8 项拿掉的 Apple AI 宽规则） | A / AAAA → `dns-fakeip`；其他查询类型 → `dns-foreign` |
+| 4 | 产品规则里走代理组的全部域名（内联规则集 `product-proxied`：670 个后缀、125 个精确主机，DNS 规则引用两次，只写一份；r22 加 Claude 组的地址以前是 653 / 108——2026-12-06 才改过来，另一个 AI 的 F-D3；r13 是 656 个后缀，少的三条是待决事项第 8 项拿掉的 Apple AI 宽规则） | A / AAAA → `dns-fakeip`；其他查询类型 → `dns-foreign` |
 | 5 | 上游的国内域名集合 `geosite-cn` | `dns-cn` |
 | 6 | 其余 A / AAAA | `dns-fakeip` |
 | 最后 | 其余查询类型 | `dns-foreign` |
@@ -84,7 +84,7 @@ r9 及以前，`default_domain_resolver` 是 `dns-cn`（国内 DoH），所有�
 
 “局域网里的名字”指：不带点的主机名（公共 DNS 不可能认识），或者在 `lan.domain_suffix`（`lan`、`local`、`localdomain`、`home.arpa`、`localhost`）之下的名字。IP 地址不算；`lan.example.com` 这种只是名字里有 lan 的公网域名不算。
 
-没有改的：`route.default_domain_resolver` 仍是 `dns-cn`。公网域名的节点、直连的公网域名继续由国内 DNS 解析——这是本来的设计（节点域名要在代理起来之前就能解析，直连的国内网站要拿到国内的地址）。把默认解析器整个换成系统 DNS 会把这两件事一起改掉。
+没有改的：`route.default_domain_resolver` 仍是 `dns-cn`。直连的公网域名继续由国内 DNS 解析；公网域名的节点 2026-12-06 起另写 `domain_resolver: dns-node`（普通 DNS，你定的），以前也由 `dns-cn` 解析——这是本来的设计（节点域名要在代理起来之前就能解析，直连的国内网站要拿到国内的地址）。把默认解析器整个换成系统 DNS 会把这两件事一起改掉。
 
 验证（事实）：
 
@@ -118,7 +118,7 @@ r10 及以前，只在 `nameserver-policy` 里写了“局域网后缀 → `syst
 
 ```yaml
 dns:
-  proxy-server-nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']   # 没有动
+  proxy-server-nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']   # 没有动（2026-12-06 起改成普通 DNS ['223.5.5.5', '119.29.29.29']）
   proxy-server-nameserver-policy:
     +.lan,+.local,+.localdomain,+.home.arpa,+.localhost: [system]
     '*': [system]
@@ -172,7 +172,7 @@ dns:
 
 **Loon**（`generator/emit_loon.py`，`strict=True`）
 
-- `[Rule]` 里 28 条按 IP 判断的规则全部带 `no-resolve`，包括最后一条 `GEOIP,CN,国内直连,no-resolve`（标准版只有这一条不带，它就是靠解析来认国内网站的）。依据：官方文档“IP 规则”一页写着加了 `no-resolve` 以后“规则只匹配目标地址已经是 IP 的请求，不会为域名执行 DNS 查询”；“规则”一页“匹配优先级”的原话是“目标地址为域名时，先匹配域名规则。域名规则未命中时，再解析 DNS 并匹配 IP 规则。其他规则按配置顺序匹配，越靠前优先级越高。”和“规则来源优先级为：本地规则 > 插件规则 > 订阅规则”（https://nsloon.app/docs/Rule/ ，2026-10-06 查阅）。
+- `[Rule]` 里 31 条按 IP 判断的规则全部带 `no-resolve`（2026-11-20 起多了 Anthropic 官方公布的三段 IP；以前是 28 条，这里 2026-12-06 才改过来，另一个 AI 的 F-D3），包括最后一条 `GEOIP,CN,国内直连,no-resolve`（标准版只有这一条不带，它就是靠解析来认国内网站的）。依据：官方文档“IP 规则”一页写着加了 `no-resolve` 以后“规则只匹配目标地址已经是 IP 的请求，不会为域名执行 DNS 查询”；“规则”一页“匹配优先级”的原话是“目标地址为域名时，先匹配域名规则。域名规则未命中时，再解析 DNS 并匹配 IP 规则。其他规则按配置顺序匹配，越靠前优先级越高。”和“规则来源优先级为：本地规则 > 插件规则 > 订阅规则”（https://nsloon.app/docs/Rule/ ，2026-10-06 查阅）。
 - `GEOIP` 能不能加 `no-resolve`：官方“逻辑规则”一页的例子里有 `OR,((DOMAIN-SUFFIX,example.com),(DEST-PORT,443),(GEOIP,CN,no-resolve)),DIRECT`（https://nsloon.app/docs/Rule/logic_rule/ ）。**单独一行的 `GEOIP,CN,策略,no-resolve` 没有官方例子**，这是推断，要在真机上看（`docs/09`）。它不被接受时最坏的两种结果：这一行被忽略（按 IP 访问的国内地址改走代理，影响很小），或者 `no-resolve` 被忽略（没被接住的域名又在本机解析，严格版悄悄退回标准版的行为）——后一种只有按 `docs/09` 的步骤才看得出来。
 - `[Remote Rule]`：广告集合两条 → blackmatrix7 的 `ChinaMax_Domain.list`（上游直接订阅，交给国内直连）→ 本项目的自有清单 `loon/rules/cn-domains.list`。先后的依据是上面那句“按配置顺序匹配，越靠前优先级越高”；官方没有专门说多条订阅规则之间怎么排，这是按那句话的理解，要在真机上看（`docs/09`：清单里的域名下的广告主机仍然被拦）。
 - **订阅的上游文件里也有按 IP 判断的规则**：广告集合的第一个文件有 187 条 IP 段。“全部 IP 规则都不为域名解析”要连它们一起算——本地规则带不带 `no-resolve` 由生成器保证、写盘前检查；上游文件的内容本项目管不到。按固定快照读，这 187 条全部带 `no-resolve`（订阅规则文件里这样写有官方例子：Loon 官方示例仓库的 `Rule/ExampleRule.lsr` 里就是 `IP-CIDR,91.108.4.0/22,no-resolve`）；另外两个文件没有 IP 规则。`tools/check_real_routes.py` 每次核对时都数一遍、记进快照，有不带的就报不符合，测试核对记录是 0（审核方提醒“要检查全部有效规则，包括远程订阅”以后加的）。上游哪天把 `no-resolve` 去掉了，Loon 严格版里没被接住的域名会为那几条规则在本机解析——带着新数据重跑这个工具能发现，手机上看不出来。你自己在 App 里另加的规则、插件也一样：里面有不带 `no-resolve` 的 IP 规则，严格版就不严了。
@@ -240,7 +240,7 @@ Stash 是 2026-10-13 加的第五个客户端（`generator/emit_stash.py`）。�
 | 直连的连接、要按 IP 判断的规则 | 由 `nameserver` 解析：国内 DoH（223.5.5.5、1.12.12.12，和其他客户端的国内 DNS 同一份）。**标准版**最后的 `GEOIP,CN` 会为没被域名规则接住的域名解析（国内 DNS 看得到这类域名，和 Loon / QX 标准版一样）；**严格版**的 `GEOIP,CN` 带 `no-resolve`，这类域名不解析、直接走国外默认 | 文档“规则类型”：IP 类规则可能触发 DNS 解析，加 `no-resolve` 不解析；“编写高效的配置文件”：给中国用户的建议是用国内 DNS |
 | 局域网名字 | `nameserver-policy` 里每个局域网后缀交给 `system`（值写单个 `system`，文档的例子就是这样写的）；规则第 2 段固定直连 | 文档“内置 DNS 服务” |
 | DNS 查询本身走哪 | 直接出站，不经过规则（`follow-rule` 写明 `false`，也是默认值） | 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询均会直接出站 |
-| 节点自己的服务器地址 | 由 `nameserver`（国内 DoH）解析，直连去问。文档里专门的 `proxy-server-nameserver` 要 iOS 3.6 / macOS 4.3，没有用 | 文档“内置 DNS 服务” |
+| 节点自己的服务器地址 | 2026-12-06 起用 `proxy-server-nameserver`：一组普通 DNS 223.5.5.5、119.29.29.29（你定的；文档标的是 iOS 3.6 / macOS 4.3 才有）。以前没写，推断由 `nameserver`（国内 DoH）解析。代价：服务器是局域网名字的节点会被拿去问公共 DNS（推断，`docs/06` 2026-12-06 一节） | 文档“内置 DNS 服务” |
 
 **没被域名规则接住的域名有多少**：Stash 有 `GEOSITE,cn`、`GEOSITE,geolocation-!cn` 两个集合（和 mihomo 一样），核对用的 261 个主机里标准版要先解析的有 16 个；Loon / Quantumult X 没有这两个集合，是 43 个（`docs/evidence/real-route-check.log`）。
 
@@ -346,8 +346,8 @@ Stash 是 2026-10-13 加的第五个客户端（`generator/emit_stash.py`）。�
 
 **r14 的改动**（待决事项第 16 项，你 2026-10-07 选了“改”；和当天定下的其余各项合在一起交付，生成器 1.7.0，统一源 2026.10.07-2）：mihomo 的 `nameserver-policy` 在“局域网后缀 → `system`”之后、`geosite:private` 和 `geosite:cn` 之前，加一条一条的产品域名。同一段里另有你定的两处：不带点的名字 → `system`（第 14 项）、“要真实地址的名单”8 条 → 国内 DoH（第 15 项），都是普通的域名写法，和产品域名合在同一棵域名树里。
 
-- 交给默认走代理的组的（国外默认、Google、Microsoft……）→ 境外 DoH，和 `nameserver` 是同一份（配置里写成 YAML 的锚点 `&dns-foreign`，每条用 `*dns-foreign` 引用）；现在 732 条（只按处理审核改的那一版是 739 条；你定的第 8 项拿掉了 Apple AI 的 3 条，第 5 项让 Bilibili 港澳台默认直连、它的 4 条不再算进来）。
-- 交给默认直连的组的（国内直连、Apple、Apple Music/TV、Apple Push，2026-10-07 起还有 Bilibili 港澳台）不放进去：mihomo 的直连连接也按这份策略解析（`direct-nameserver-follow-policy`），放进去的话，Apple 默认直连时会拿境外 DNS 的结果、可能连到远的服务器。例外是被更宽的“走代理”规则包住的直连规则，要写明交给国内 DNS，否则会被外面那一条盖住——现在只有一条：Microsoft 下面的 `delivery.mp.microsoft.com`（Windows 更新的下载）。sing-box 那边把 Apple 那几个组也算作“走代理”的一类，是因为它的直连出站另由国内 DNS 解析（`default_domain_resolver`），和 mihomo 不同。
+- 交给默认走代理的组的（国外默认、Google、Microsoft……）→ 境外 DoH，和 `nameserver` 是同一份（配置里写成 YAML 的锚点 `&dns-foreign`，每条用 `*dns-foreign` 引用）；r14 到 r21 是 732 条（只按处理审核改的那一版是 739 条；你定的第 8 项拿掉了 Apple AI 的 3 条，第 5 项让 Bilibili 港澳台默认直连、它的 4 条不再算进来），r22 第二份送审稿是 766 条（Claude 组等新加的地址），第三份 749 条（2026-12-06 Apple AI 默认直连，它的 17 条不再算进来）。
+- 交给默认直连的组的（国内直连、Apple、Apple Music/TV、Apple Push，2026-10-07 起还有 Bilibili 港澳台，2026-12-06 起还有 Apple AI）不放进去：mihomo 的直连连接也按这份策略解析（`direct-nameserver-follow-policy`），放进去的话，Apple 默认直连时会拿境外 DNS 的结果、可能连到远的服务器。例外是被更宽的“走代理”规则包住的直连规则，要写明交给国内 DNS，否则会被外面那一条盖住——现在只有一条：Microsoft 下面的 `delivery.mp.microsoft.com`（Windows 更新的下载）。sing-box 那边把 Apple 那几个组也算作“走代理”的一类，是因为它的直连出站另由国内 DNS 解析（`default_domain_resolver`），和 mihomo 不同。
 - 为什么一条一条地写、写在 `geosite:` 前面：mihomo 把相邻的普通域名写法合成一棵域名树，树里越具体的越优先、不看先后（v1.19.31 `dns/resolver.go` 的 `makePolicy`、`component/trie/domain.go`），和路由规则“更具体的优先”一致；`geosite:` 的条目各自单独、按书写顺序，所以这一层要在 `geosite:private`、`geosite:cn` 之前（r13 时这两个集合合成一条 `geosite:cn,private`）。核对工具的逐条扫描以前按“第一条命中”模拟，r14 改成按域名树算（`tools/dns_route_consistency.py` 的 `DomainTrie`）。
 
 **代价**：这些组你手动切成直连时（例如把 Microsoft 切成 DIRECT 下载更新），它们的名字也由境外 DNS 解析，可能连到离你远的服务器、变慢。默认状态下不影响国内网站。sing-box 上没有这个代价：设备查地址（A / AAAA）时只拿到假地址，连接进来以后内核把假地址换回域名（v1.14.1 `route/route.go`），组切成直连时由直连出站用 `route.default_domain_resolver`（`dns-cn`）解析——和上面“sing-box：拨号时的解析不看 DNS 规则”一节是同一条路（按源码和那一节的实测推断，“走代理的组切成直连”这种情况没有单独实测）。交付前自查时改正：这里原来写的是“sing-box 现在就是这样（DNS 在连接之前就判断完了）”，说反了——DNS 在连接之前判断完、拿不回来的，是“国内直连”这类给真实地址的名字（待决事项第 17 项那一类），不是给假地址的这些。

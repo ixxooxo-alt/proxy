@@ -27,7 +27,7 @@ def node_server_dns_policy(lan_suffixes: List[str]) -> dict:
     两类名字，与 sing-box 那边的 is_lan_name 判断相同：
       - 以局域网后缀结尾的（+.lan 这种写法同时匹配 lan 本身和它下面的任意多级）；
       - 不带点的主机名（单独一个 *）。
-    公网域名的节点不受影响，仍由 proxy-server-nameserver（国内 DNS）解析。"""
+    公网域名的节点不受影响，仍由 proxy-server-nameserver 解析（2026-12-06 起是一组普通 DNS，project.yaml 的 node_server_dns）。"""
     return {
         ",".join("+." + s for s in lan_suffixes): ["system"],
         DOTLESS_NAME: ["system"],
@@ -35,8 +35,9 @@ def node_server_dns_policy(lan_suffixes: List[str]) -> dict:
 
 
 def direct_default_groups(m: Model) -> set:
-    """默认直连的组（国内直连、Apple 那几个组，2026-10-07 起还有 Bilibili 港澳台）：组的首选是 DIRECT。"""
-    return {g.name for g in m.groups if g.default == "DIRECT"} | {"DIRECT"}
+    """默认直连的组（国内直连、Apple 那几个组，2026-10-07 起还有 Bilibili 港澳台，2026-12-06 起还有 Apple AI）：
+    组的首选是 DIRECT 或“国内直连”组（Apple AI、Apple Push 首选写的是“国内直连”，效果和 DIRECT 一样）。"""
+    return {g.name for g in m.groups if g.direct_by_default} | {"DIRECT"}
 
 
 def product_dns_policy(m: Model, plan: Plan) -> List[Tuple[str, bool]]:
@@ -52,7 +53,7 @@ def product_dns_policy(m: Model, plan: Plan) -> List[Tuple[str, bool]]:
 
     做法和 sing-box 的 dns_layers 一样按覆盖关系分层，只是“归哪一类”看的是规则交给的组默认直连不直连：
       - 默认走代理的组（国外默认、Google、Microsoft……）→ 境外 DNS；
-      - 默认直连的组（国内直连、Apple、Apple Music/TV、Apple Push，2026-10-07 起还有 Bilibili 港澳台）里，被更宽的
+      - 默认直连的组（国内直连、Apple、Apple Music/TV、Apple Push，2026-10-07 起还有 Bilibili 港澳台，2026-12-06 起还有 Apple AI）里，被更宽的
         “走代理”规则覆盖的那些 → 国内 DNS（例如 microsoft.com 下的 delivery.mp.microsoft.com）；最外层的默认直连规则不写，
         和以前一样由后面的 geosite:cn 或默认的 nameserver 管。
     默认直连的组不能算进“境外 DNS”：mihomo 的直连连接也按 nameserver-policy 解析（direct-nameserver-follow-policy），
@@ -367,8 +368,11 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
             "fake-ip-filter": ["geosite:private"] + real_ip,
             "respect-rules": True,
             "default-nameserver": list(dns["domestic_plain"]),
-            # 不能清空：respect-rules 依赖它（清空后 mihomo 拒绝加载），公网域名的节点也由它解析
-            "proxy-server-nameserver": list(dns["domestic_doh"]),
+            # 不能清空：respect-rules 依赖它（清空后 mihomo 拒绝加载），公网域名的节点也由它解析。
+            # 2026-12-06 起用 project.yaml 的 node_server_dns（普通 DNS 223.5.5.5、119.29.29.29，和机场自带配置一样；
+            # 使用者定的，docs/00）。以前是国内 DoH：GPT 在 FlClash（Mac）上对照，r22 问 DoH 拿到的入口日本 1/5、美国 0/5，
+            # 改用机场配置那边的解析以后 5/5（docs/08 第 27 轮）。不用 system：Mac 开虚拟网卡时系统 DNS 会绕回内核自己（docs/03）
+            "proxy-server-nameserver": list(dns["node_server_dns"]),
             "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),
             "direct-nameserver": list(dns["domestic_doh"]),
             "nameserver": foreign,

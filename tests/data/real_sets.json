@@ -29,6 +29,11 @@
      "via": "规则的值"
     },
     {
+     "host": "applesiri.cn",
+     "route": "Apple AI",
+     "via": "规则的值"
+    },
+    {
      "host": "bangumi.bilibili.com",
      "route": "Bilibili 港澳台",
      "via": "规则的值"
@@ -59,6 +64,11 @@
      "via": "规则的值"
     },
     {
+     "host": "probe-x1.applesiri.cn",
+     "route": "Apple AI",
+     "via": "规则的值"
+    },
+    {
      "host": "probe-x1.icloud.com.cn",
      "route": "Apple",
      "via": "规则的值"
@@ -80,8 +90,8 @@
     }
    ],
    "mismatch": [],
-   "official_checked": 214,
-   "product_layer_checked": 136,
+   "official_checked": 216,
+   "product_layer_checked": 134,
    "swept": {
     "from_rules": 1690,
     "from_sets": 222448,
@@ -94,8 +104,8 @@
      "regex": 0
     }
    },
-   "to_domestic": 222358,
-   "without_product_dns_rules": 136
+   "to_domestic": 222360,
+   "without_product_dns_rules": 134
   },
   "singbox": {
    "consistent": 17701,
@@ -115,7 +125,7 @@
     }
    },
    "to_domestic": 17701,
-   "without_product_dns_rules": 130
+   "without_product_dns_rules": 122
   },
   "singbox112": {
    "consistent": 17701,
@@ -137,7 +147,7 @@
    "to_domestic": 17701
   }
  },
- "generated": "2026-11-20",
+ "generated": "2026-12-06",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -4462,7 +4472,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "b6d82af86326912240187c4528f155c7fc7aec8a30c0a84d8fd9150cc798e2b8",
+   "config_sha256": "91eca5d33fdcefa094b471d95b8b10acde5214948c4337bb781807db51b81f6a",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4485,7 +4495,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "d1b5ca15ae8acf8784dcdee574d2f8bd5ec56639fa11da33bdb48a13ed8175bc",
+   "dial_sha256": "fe7b923d19f119637bc1c5aba1348c4fed6a8a58a4406c2f94b7d7e4966ef6bd",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -5963,19 +5973,19 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "834318763b497c8f95577f26462c62a5471ec27b5d3f956eb8cc6275f1d4d1a5",
+   "routing_sha256": "83019d135587854ee3511b9ad5f7e73a61971681b2eb953a89f70ccea6d1310d",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "e8c93adaa2facabea19fde4a9e513dfe8b8bc3ed2660f24b1951a5a8cb231610",
+   "config_sha256": "69b8b91c345a5a4db34466eedaf8265e848a098aa3c2aea37657aaa50c3c38ad",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
     "node gateway.lan": "dns-local",
     "node homeproxy": "dns-local",
-    "node lan.example.com": "dns-cn",
-    "node node.example.com": "dns-cn",
+    "node lan.example.com": "dns-node",
+    "node node.example.com": "dns-node",
     "node proxy.home.arpa": "dns-local",
     "proxied chat.qwen.ai": "none",
     "proxied gemini.google.com": "none",
@@ -5991,7 +6001,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "3d1e0f8f35f756619ee5c0044fce157e6b73724f2d4f74cd4ef9ca5ee48751e9",
+   "dial_sha256": "c0cf422ccf20d6fdf0aeca5039507cbc5d40274694081f514bc16737e5a221f2",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -7384,19 +7394,19 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "5183ed8d4cf17c0ff0abf472c464e3a11d33454e1fc75ff8cff0de982dc245b9",
+   "routing_sha256": "0bdfe6ac5de0e99214309bfd20da737e9cabb9a3113a0380b7615ecc91461c07",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "6608e63ea4d302c1d949d5f7da4f70891cd895b5975ad7edc71aef6699940a82",
+   "config_sha256": "c020da8af441cef4a0868c7d6f40d3d90bd62a8189dc18d413f48ed16605122b",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
     "node gateway.lan": "dns-local",
     "node homeproxy": "dns-local",
-    "node lan.example.com": "dns-cn",
-    "node node.example.com": "dns-cn",
+    "node lan.example.com": "dns-node",
+    "node node.example.com": "dns-node",
     "node proxy.home.arpa": "dns-local",
     "proxied chat.qwen.ai": "none",
     "proxied gemini.google.com": "none",
@@ -7412,7 +7422,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "3886d848c07b53296bcb0e6b0f0744e935fed5185759da4a4d14d4449ebeb3c0",
+   "dial_sha256": "15129678c39f4c5b4f3da0bc95a075f70a53799ff856e88a8ab3ccad64dc35f6",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -8805,7 +8815,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "d93095f2c028d65a79dd4230aaeca225d6c3816a92b93757222b9a616b307e3d",
+   "routing_sha256": "beb6fbcc426e2100c13ce646d87eb2a1e75c84c519cfaced5b6b02048108e8b7",
    "version": "sing-box version 1.12.0"
   }
  },
@@ -8882,7 +8892,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.11.20-1",
+ "source_version": "2026.12.06-1",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {

@@ -16,24 +16,29 @@
 #   （不要用 pkill -f "check_mutations.py"：那条命令自己的命令行里也有这串字，会把自己所在的 shell 一起杀掉。）
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-OUT="$(realpath -m "${1:-$HOME/proxy-work/mut}")"
+# 不用 realpath -m、mapfile、${数组[-1]}：macOS 自带的 Bash 3.2 和 realpath 都不支持（2026-12-06，和 GPT 的 A06 同一类）
+OUT="$(python3 -I -c 'import os, sys; print(os.path.realpath(os.path.expanduser(sys.argv[1])))' "${1:-$HOME/proxy-work/mut}")"
+[ -n "$OUT" ] || { echo "工作目录解析成了空字符串" >&2; exit 2; }
 [ "$#" -gt 0 ] && shift
 case "$OUT/" in "$REPO"/*) echo "工作目录不能在仓库里面：$OUT" >&2; exit 2 ;; esac
 mkdir -p "$OUT"
 cd "$REPO"
 
-mapfile -t known < <(python3 -c '
+known=()
+while IFS= read -r line; do known+=("$line"); done < <(python3 -c '
 import sys
 sys.path.insert(0, "tools")
 import check_mutations as m
 print("\n".join(c[0].split()[0] for c in m.cases))')
-if [ "$#" -gt 0 ]; then ids=("$@"); else ids=("${known[@]}"); fi
+[ "${#known[@]}" -gt 0 ] || { echo "没读到变异清单（tools/check_mutations.py 的 cases）" >&2; exit 2; }
+# ${known[@]+...}：照 macOS 自带 Bash 3.2 的规矩写（set -u 下展开空数组报错，GPT 审核 r22 第二份送审稿 A06 同一类）
+if [ "$#" -gt 0 ]; then ids=("$@"); else ids=(${known[@]+"${known[@]}"}); fi
 NB="${MUT_BATCHES:-2}"
 case "$NB" in 2|3|4) ;; *) echo "MUT_BATCHES 只能是 2、3、4：$NB" >&2; exit 2 ;; esac
 A=(); B=(); C=(); D=()
 for id in "${ids[@]}"; do
   if ! printf '%s\n' "${known[@]}" | grep -qx -- "$id"; then
-    echo "没有这个编号：$id（现在有 ${known[0]} … ${known[-1]}，共 ${#known[@]} 类）" >&2
+    echo "没有这个编号：${id}（现在有 ${known[0]} … ${known[${#known[@]}-1]}，共 ${#known[@]} 类）" >&2
     exit 2
   fi
   n="${id#M}"

@@ -8,7 +8,14 @@
 和 mihomo 的配置（emit_mihomo.py）共用规则顺序和组的结构。不同的地方：
 
 1. DNS。Stash 一直用假地址（文档“IPv6 兼容性”“编写高效的配置文件”两页），没有 mihomo 的 respect-rules、direct-nameserver；
-   proxy-server-nameserver 文档标了 iOS 3.6 / macOS 4.3 才有（下载时最新的是 iOS 3.4.0、macOS 4.2.0），不用。
+   proxy-server-nameserver（查节点服务器域名用的 DNS，文档标了 iOS 3.6 / macOS 4.3 才有）2026-12-06 起用：使用者定的，节点域名只用
+   一组普通 DNS（project.yaml 的 node_server_dns，和机场自带配置一样）。GPT 在同一台 iPhone、同一个 Wi-Fi 上对照：r22 和机场配置
+   把同一个节点域名解析成不同的入口，r22 拿到的那个日本 1/12、美国 0/14（握手被重置），机场配置的 12/12、14/14；诊断副本只把节点
+   域名指到机场那边的入口就恢复。GPT 的结论是入口选择和这次故障有关，不足以定全局根因（docs/08 第 27 轮）。r22 没写这一项，
+   节点域名按推断由 nameserver（国内 DoH）解析；机场配置用的是这组普通 DNS。代价：文档写明节点域名按 hosts → 
+   proxy-server-nameserver-policy → proxy-server-nameserver 的顺序解析，不提 nameserver-policy——所以服务器是局域网里的名字
+   （nas.lan 这类）的节点会被拿去问公共 DNS、解析不了（推断；不写它时节点域名走 nameserver、nameserver-policy，也是推断）；按域名分开指定要 5.1 的
+   proxy-server-nameserver-policy（文档标 Beta），没用（docs/06）。
    这里 nameserver 填国内 DoH——文档“编写高效的配置文件”给中国用户的建议是用国内 DNS；局域网后缀交给 system。
    走代理的连接一般不用本机的 nameserver：TCP 通常把域名交给节点（文档“IPv6 兼容性”：“通常会尽可能地”向代理服务器转发域名——
    文档自己留了余地）；UDP 由 Stash 经代理去查再按地址转发（文档“协议类型”：UDP 只以 IP 形式转发，转发前通过代理发起 DNS 查询，
@@ -21,7 +28,7 @@
    就近优化、进网络引擎会让延迟略升——没有测过，也不等于一开国内网站就变慢（geosite:cn 仍可以交给国内 DNS、直连去问）；
    “连代理服务器要先解析、解析又要经代理”的循环，文档给的三个条件满足一个即可，这份配置的 DNS 服务器本来就写成 IP；
    订阅、GEOSITE 数据第一次下载时还没有节点，境外 DNS 只能直连去问；Stash 没有 direct-nameserver 那样的分工。
-   nameserver-policy 的 geosite: 键、一个键配多个服务器，在目标版本（iOS 3.4.0 / macOS 4.2.0）都已经支持，只是更早的版本不支持。
+   nameserver-policy 的 geosite: 键、一个键配多个服务器是 iOS 3.4.0 / macOS 4.2.0 加的，目标版本（iOS 3.6 / macOS 4.3 及以上）都支持。
    这些都没法在这里验证，所以没有做（docs/03）。
 2. 节点筛选为空。文档“策略组”：不包含任何代理的策略组会被当作 DIRECT；“远程代理集”：远程代理集为空时会以 DIRECT 替代。
    Stash 没有 mihomo 的 empty-fallback。这里给每个地区放一个连不上的占位节点（PLACEHOLDER_SERVER 的 1 号端口，没有程序在听，
@@ -33,6 +40,8 @@
    替代进来的 DIRECT 在 App 里叫不叫这个名字、App 会不会在筛选之后另外把它塞进组里、自动测速等组会不会选到它，文档没写，
    要在真机上看（docs/09）。
 3. 组。select / url-test / fallback / load-balance 都有（文档“策略组”）；节点用 include-all + filter 选（文档的例子就是这样写的）。
+   例外是同时写明了成员的组（简易版的“国外默认”）：用 use 引用订阅 + filter（2026-12-06：Stash 5.0.0 上 proxies + include-all
+   丢了写明的七个地区，GPT 实测；现行文档说早期版本会这样）。
    筛选正则和其他三端是同一条（只在开头多排除内置策略的名字，见上一条），Stash 用什么正则引擎文档没写——见 docs/02、docs/06
    （如果是不支持否定前瞻的引擎，筛选会出错）。
    2026-10-13 下载的文档没有写 hidden，这里没有用，子组（某地区·自动 等）会显示在界面上。GPT 审核 r17（2026-10-15）说
@@ -187,13 +196,24 @@ class _Filters:
 #   简易版的组（全是选择组）：simple.stash_group_interval_s（3600，每小时测一次、刷新显示的延迟；R20-F01 时是 -1）。
 
 
-def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
+def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optional[List[str]] = None) -> dict:
     hc = m.hc
     d = {"name": g.name, "type": g.kind}
     if g.members:
         d["proxies"] = list(g.members)
     if g.nodes is not None:
-        d["include-all"] = True              # 文档“策略组”：引用所有的代理和远程代理集（含上面的占位节点），再按 filter 筛
+        if g.members:
+            # 既有写明的成员、又要接节点的组（简易版的“国外默认”：七个地区再接全部节点）：用 use 引用订阅，不用 include-all。
+            # GPT 2026-11-26 起在 Stash 5.0.0 上实测：这个组写 proxies + include-all 时，七个地区一个都没有进成员列表；
+            # 现行文档“策略组”的“成员组装”一节写着“和早期版本不同，开启 include-all 不再丢掉组自己的 proxies 列表”，
+            # 即早期版本会丢（哪一版改的没写）。use 引用的订阅节点照样经 filter 筛，写明的成员不经 filter、排在前面
+            # （现行文档；5.0.0 上 proxies + use 是不是这样，没有真机核对过，docs/09）。占位节点是配置里的代理，不在订阅里，
+            # 本来就不该进这个组（筛选也排除了它们）。
+            d["use"] = list(providers or [])
+            if not d["use"]:
+                raise ValueError(f"Stash：组 {g.name} 要引用订阅，可是没有订阅")
+        else:
+            d["include-all"] = True          # 文档“策略组”：引用所有的代理和远程代理集（含上面的占位节点），再按 filter 筛
         d["filter"] = FILTER_MARK
     if simple:
         if g.kind != "select":
@@ -277,6 +297,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         # 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询都直接出站；follow-rule 写明不开（不开也是默认值），原因见文件开头
         "follow-rule": False,
         "nameserver": list(dns["domestic_doh"]),
+        # 查节点服务器域名用的 DNS（文档“DNS”的 Proxy Server Domain Resolution：独立的查询路径，不跟规则走；
+        # 多个服务器同时问、用最先返回的）。为什么是普通 DNS、代价是什么，见文件开头第 1 条
+        "proxy-server-nameserver": list(dns["node_server_dns"]),
         # 局域网后缀交给系统 DNS（路由器 / 公司内网 DNS 才认识这些名字）。一个后缀一条、值写单个 system：
         # 文档的例子里有 '+.internal.crop.com': system；值写成列表、键写 geosite: 是 iOS 3.4.0 / macOS 4.2.0 加的（发布说明；目标版本支持，这里用不上）
         "nameserver-policy": {"+." + s: "system" for s in lan},
@@ -339,8 +362,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("# 只在开头多一段 (?!(?:DIRECT|REJECT|REJECT-DROP)$)：整个名字是内置策略的不选。")
     if simple:
         out.append("# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）。“国外默认”另用一条全部节点（去掉提示行），")
-        out.append("# 开头再多一段：七个占位节点不选。“国外默认”把写明的七个地区（proxies）和 include-all + filter 写在同一个组里：")
-        out.append("# 文档没写两者一起用时谁排在前面、filter 管不管写明的成员，要在设备上看（docs/09）。")
+        out.append("# 开头再多一段：七个占位节点不选。“国外默认”写明七个地区（proxies），节点用 use 引用订阅再按 filter 筛，不用 include-all：")
+        out.append("# Stash 早期版本开了 include-all 会丢掉组里写明的成员（现行文档“策略组”；GPT 在 5.0.0 上看到七个地区都不见了）。")
+        out.append("# 现行文档说写明的成员排在前面、不经 filter；5.0.0 上是不是这样要在设备上看（docs/09）。")
     else:
         out.append("# 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；")
         out.append("# “自动 / 故障转移 / 负载均衡”用严的（flt-xx-auto：只收名字只指向这个地区的节点）。")
@@ -350,7 +374,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("proxy-groups:")
     filters = _Filters(m, groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
     for g in groups:
-        d = _group_dict(m, g, simple)
+        d = _group_dict(m, g, simple, list(providers))
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
         block = _y([d]).rstrip().splitlines()

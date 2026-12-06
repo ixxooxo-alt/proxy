@@ -3,7 +3,7 @@
 
 project:
   name: unified-proxy-rules
-  source_version: 2026.11.20-1        # 统一源版本，修改规则数据后递增
+  source_version: 2026.12.06-1        # 统一源版本，修改规则数据后递增
   docs_checked: 2026-09-23             # 官方语法与服务端点文档查阅日期
 
 # 目标客户端与语法依据（详见 docs/02-语法依据与能力矩阵.md）
@@ -23,7 +23,7 @@ targets:
     clients:
       - SFA（Android）
   loon:
-    core: "Loon 3.2.5 (789) 及以上（[General] 用到的 hijack-dns 从这一版起；ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
+    core: "Loon 3.5.2 (996) 及以上（订阅行上指定查节点域名用的 DNS，server-dns，从这一版起；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
     clients: [iPhone / iOS, iPad / iPadOS, Mac（Apple 芯片，官方支持的版本）]
   quantumultx:
     core: "Quantumult X 1.x（依据官方 sample.conf）"
@@ -32,7 +32,7 @@ targets:
   # 文档用的是用户请另一个模型 2026-10-13 从 stash.wiki 下载的内容：42 个页面、站点的 llms.txt、从“配置样例”页摘出的 YAML，共 44 项
   # （校验值核对过；本机打不开 stash.wiki，没法和原网页比对；GPT 审核 r16 时和当时的官网逐字节比过，44 项都一致）。
   stash:
-    core: "Stash（按 2026-10-13 下载的官方文档写，当时最新是 iOS 3.4.0、macOS 4.2.0；没有用到文档标了 iOS 3.6 / macOS 4.3 才有的写法；更早的版本没有核对）"
+    core: "Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）"
     clients: [iPhone / iOS, iPad / iPadOS, Mac]
 
 # 地区（香港、日本、韩国、台湾、新加坡、美国、其他地区）与按节点名称分地区的词表：见 source/regions.yaml
@@ -81,7 +81,7 @@ health_check:
 # 每个地区一个组，里面是这个地区的全部节点，自己选，选中的节点挂了不会自动换；“国外默认”是七个地区再接全部节点。
 # 另存为文件名带 -simple 的几份（例如 loon-simple.conf），和完整版并存。完整版不受这一节影响。
 simple:
-  version: 2026.10.31-2      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
+  version: 2026.12.06-1      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
   # mihomo、sing-box 的简易版：境外 DNS 和规则数据的下载另走这个内部的自动测速组，不跟着“国外默认”里手选的节点走
   # （docs/10 第六节的方案 2）。它只用六个明确地区的节点（各地区的严筛选），不用“其他地区”的（那里可能有回国节点）。
   # mihomo 上藏起来；sing-box 没有隐藏的写法，SFA 上能看到它（点不动）。Loon、Quantumult X、Stash 的 DNS 不经代理，没有这个组。
@@ -99,6 +99,11 @@ simple:
 dns:
   domestic_doh: [https://223.5.5.5/dns-query, https://1.12.12.12/dns-query]
   domestic_plain: [223.5.5.5, 119.29.29.29]
+  # 查节点服务器域名（订阅里每个节点的 server）用的 DNS：只用这一组普通 DNS，和使用者机场自带配置的写法一样。
+  # 2026-12-06 使用者定的（docs/00）：GPT 真机对照里，r22 用国内 DoH 查节点域名拿到的入口握手被重置、日本美国时好时坏，
+  # 机场配置用这组普通 DNS 拿到的入口正常（docs/08 第 27 轮）。只管节点自己的服务器地址，访问目标怎么解析不变；
+  # 局域网里的名字照旧交给系统 DNS（Stash 5.0 除外，见 emit_stash）。Quantumult X 没有只管节点的设置，不用它（docs/06）
+  node_server_dns: [223.5.5.5, 119.29.29.29]
   foreign_doh: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query]
   fakeip_v4: 198.18.0.1/16
   fakeip_v4_cidr: 198.18.0.0/15

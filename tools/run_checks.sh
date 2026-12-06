@@ -42,7 +42,7 @@ run_step() {
   local rc=$?
   tail -n 2 "$log"
   if [ "$rc" -ne 0 ]; then
-    failed+=("$name（退出码 $rc，日志 $log）")
+    failed+=("${name}（退出码 ${rc}，日志 ${log}）")
   fi
 }
 
@@ -65,7 +65,8 @@ if [ -f tools/check_icu.py ]; then
   run_step "ICU 正则核对" docs/evidence/icu-check.log "$PY" tools/check_icu.py --public --verbose
   if [ "${#failed[@]}" -gt "$before" ] && grep -q "^退出码：2$" docs/evidence/icu-check.log; then
     unset "failed[$before]"
-    failed=("${failed[@]}")
+    # 数组空了时什么都不展开：直接写 "${failed[@]}"，macOS 自带的 Bash 3.2 在 set -u 下报“未绑定的变量”（和 GPT 审核 A06 同一类）
+    failed=(${failed[@]+"${failed[@]}"})
     echo "（没有可用的 ICU 库，已跳过）"
   fi
 fi

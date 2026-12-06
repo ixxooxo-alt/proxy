@@ -34,11 +34,15 @@ class RunChecksExitCode(unittest.TestCase):
                 f.write(test_source)
             env = {k: v for k, v in os.environ.items() if k not in SCRUB}
             env["PYTHON"] = sys.executable        # 跑测试的同一个解释器（Windows 的虚拟环境里常常没有 python3）
+            # 按字节收，再按 UTF-8 解、坏字节换成 U+FFFD：以前用 text=True，脚本的报错里有不完整的 UTF-8 时（macOS 的 Bash 3.2
+            # 把 $name（ 读成变量名带半个汉字，GPT 审核 r22 第二份送审稿 A07），这里先抛 UnicodeDecodeError，看不到脚本本身的失败
             r = subprocess.run(["bash", os.path.join(d, "tools", "run_checks.sh")], cwd=d, env=env,
-                               capture_output=True, text=True, timeout=300)
+                               capture_output=True, timeout=300)
+            out = (r.stdout + r.stderr).decode("utf-8", errors="replace")
+            self.assertNotIn("\ufffd", out, f"脚本的输出里有不完整的 UTF-8（原始字节：{(r.stdout + r.stderr)[-400:]!r}）")
             with open(os.path.join(d, "docs", "evidence", "tests.log"), encoding="utf-8") as f:
                 log = f.read()
-            return r.returncode, r.stdout + r.stderr, log
+            return r.returncode, out, log
         finally:
             shutil.rmtree(d)
 
@@ -52,6 +56,46 @@ class RunChecksExitCode(unittest.TestCase):
         code, out, log = self.run_with(PASSING)
         self.assertEqual(code, 0, out)
         self.assertIn("退出码：0", log)
+
+
+class ShellVariablesBeforeNonAscii(unittest.TestCase):
+    def test_braced(self):
+        """所有 .sh 里，变量后面紧跟中文标点、汉字时要写成 ${名字}（2026-12-06，GPT 审核 r22 第二份送审稿 A07）：macOS 自带的
+        Bash 3.2 会把后面那个字的头一个字节算进变量名，set -u 下报“未绑定的变量”，报错里还带着半个汉字。"""
+        bad = []
+        for dirpath, dirnames, filenames in os.walk(ROOT):
+            dirnames[:] = [x for x in dirnames if x not in (".git", "__pycache__", "dist")]
+            for fn in filenames:
+                if fn.endswith(".sh"):
+                    path = os.path.join(dirpath, fn)
+                    with open(path, encoding="utf-8") as f:
+                        for i, line in enumerate(f, 1):
+                            if re.search(r"\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]", line):
+                                bad.append(f"{os.path.relpath(path, ROOT)}:{i}")
+        self.assertEqual(bad, [])
+
+
+class PortableShell(unittest.TestCase):
+    def test_no_gnu_or_bash4_only_features(self):
+        """.sh 在 macOS 自带的 Bash 3.2 和 BSD 工具上也要能跑（2026-12-06，GPT 审核 r22 第二份送审稿 A06 和同一类）：
+        不用 realpath -m（macOS 的 realpath 不认 -m，验包脚本的工作目录因此成了空字符串）、mapfile / readarray、
+        ${数组[-1]}（Bash 4 起才有）；删掉一项以后重新装数组时直接写 =("${数组[@]}")——删完可能是空的，Bash 3.2 在 set -u 下
+        展开空数组报“未绑定的变量”（要写成 ${数组[@]+"${数组[@]}"}；run_checks.sh 去掉 ICU 那一项时就是这样）。注释行不算。
+        setup_env.sh 例外：它开头先查系统，不是 Linux x86_64 就退出，后面才用 realpath -m。"""
+        pat = re.compile(r"realpath\s+-m|\bmapfile\b|\breadarray\b|\$\{[A-Za-z_][A-Za-z0-9_]*\[-[0-9]+\]\}"
+                         r'|=\("\$\{[A-Za-z_][A-Za-z0-9_]*\[@\]\}"\)')
+        bad = []
+        for dirpath, dirnames, filenames in os.walk(ROOT):
+            dirnames[:] = [x for x in dirnames if x not in (".git", "__pycache__", "dist")]
+            for fn in filenames:
+                path = os.path.join(dirpath, fn)
+                if not fn.endswith(".sh") or os.path.relpath(path, ROOT) == os.path.join("handoff", "setup_env.sh"):
+                    continue
+                with open(path, encoding="utf-8") as f:
+                    for i, line in enumerate(f, 1):
+                        if not line.lstrip().startswith("#") and pat.search(line):
+                            bad.append(f"{os.path.relpath(path, ROOT)}:{i}")
+        self.assertEqual(bad, [])
 
 
 class OptionalStepsAreListed(unittest.TestCase):
@@ -115,6 +159,30 @@ class MutationJudge(unittest.TestCase):
         self.assertTrue(self.mod.judge(out, 1, "test_generated_outputs_pass")[0])
         self.assertTrue(self.mod.judge(out, 1, "test_simple.Verifier.test_generated_outputs_pass")[0])
         self.assertFalse(self.mod.judge(out, 1, "test_strict.StrictOutputs.test_generated_outputs_pass")[0])
+
+    def test_every_replace_must_hit(self):
+        """一个变异里每一处 .replace() 都要命中（另一个 AI 的 F-T5：M46、M52 各有一处找的是旧代码，整体有改动就算“生效”）。"""
+        import tempfile
+        d = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(d, "a.txt"), "w", encoding="utf-8") as f:
+                f.write("alpha beta\n")
+            self.mod.apply_edits("ok", [("a.txt", lambda s: s.replace("alpha", "A", 1).replace("beta", "B", 1))], d)
+            with self.assertRaises(AssertionError) as cm:
+                self.mod.apply_edits("half", [("a.txt", lambda s: s.replace("A", "a", 1).replace("gamma", "G", 1))], d)
+            self.assertIn("1 处 .replace() 没有命中", str(cm.exception))
+        finally:
+            shutil.rmtree(d)
+
+    def test_python_310_failure_lines(self):
+        """Python 3.10 的失败行括号里只有“模块.类”（3.11 起是“模块.类.方法”）。以前预设“模块.类.方法”的变异（M177、M185）
+        在 3.10 上判成没发现（另一个 AI 的 F-T4，2026-12-06 改）。"""
+        out = self.output([("test_generated_outputs_pass", "test_simple.Verifier", "x")])
+        self.assertTrue(self.mod.judge(out, 1, "test_simple.Verifier.test_generated_outputs_pass")[0])
+        self.assertTrue(self.mod.judge(out, 1, "test_generated_outputs_pass")[0])
+        self.assertFalse(self.mod.judge(out, 1, "test_strict.StrictOutputs.test_generated_outputs_pass")[0])
+        self.assertEqual(list(self.mod.failure_sections(out)),
+                         [("test_generated_outputs_pass", "test_simple.Verifier.test_generated_outputs_pass")])
 
     def test_unfinished_or_empty_runs_are_not_caught(self):
         self.assertFalse(self.mod.judge("Traceback (most recent call last):\nImportError: x\n", 1, None)[0])

@@ -12,6 +12,7 @@
 import os
 import sys
 import zipfile
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack  # noqa: E402  同目录的 pack.py：同一套取舍（wanted、forbidden）、同样读提交
@@ -35,9 +36,16 @@ def unpack(zpath, dest, repo, rev, without_handoff):
         print(f"!!! 打不开 zip：{e}")
         return 1
     with z:
-        bad_crc = z.testzip()
+        # 校验和不对、条目读不出来：当场退出，不解开（另一个 AI 的 F-T2：以前只记一笔、接着解压，extractall 抛出的 BadZipFile
+        # 没有接住，脚本以 Python 的报错结束）
+        try:
+            bad_crc = z.testzip()
+        except (OSError, EOFError, zlib.error, zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, ValueError) as e:
+            print(f"!!! zip 的条目读不出来，不解开：{e}")
+            return 1
         if bad_crc:
-            problems.append(f"zip 里 {bad_crc} 的校验和不对")
+            print(f"!!! zip 里 {bad_crc} 的校验和不对，不解开")
+            return 1
         # 每一个条目（文件和目录）都查（GPT 审核 r22 送审稿 R22-F03、另一个 AI 的 F04：以前只查文件条目；同名的条目按名字合成一条，
         # 前面那个的内容从来没有和提交比过，换个解压工具解出来的却可能是它）。同名、文件和目录撞名、路径里有空段或“.”的，都不解开
         infos = z.infolist()
@@ -56,6 +64,12 @@ def unpack(zpath, dest, repo, rev, without_handoff):
             if key in seen:
                 dups.append(i.filename)
             seen.add(key)
+        # 目录条目：pack.py 只写文件条目，包里出现目录条目（哪怕是空目录，例如 dist/private/、.git/）就是多出来的东西，
+        # 不解开（另一个 AI 的 F-T1：以前目录条目不进比对，多出的空目录照样建出来、返回 0）
+        dirs = [i.filename for i in infos if i.is_dir()]
+        if dirs:
+            print("!!! 包里有目录条目（pack.py 只写文件），不解开：\n  " + "\n  ".join(dirs[:20]))
+            return 1
         files = [i for i in infos if not i.is_dir()]
         file_names = {i.filename for i in files}
         clash = sorted({p for i in infos for p in ["/".join(i.filename.rstrip("/").split("/")[:k])
@@ -64,8 +78,12 @@ def unpack(zpath, dest, repo, rev, without_handoff):
             print("!!! 包里有同名的条目，或者一个名字既是文件又是目录，不解开：\n  " + "\n  ".join((dups + clash)[:20]))
             return 1
         os.makedirs(dest)                     # 必须是新目录：不往已有的目录里解
-        z.extractall(dest)
-        got = {i.filename[len(TOP):]: z.read(i) for i in files}
+        try:
+            z.extractall(dest)
+            got = {i.filename[len(TOP):]: z.read(i) for i in files}
+        except (OSError, EOFError, zlib.error, zipfile.BadZipFile, NotImplementedError, ValueError) as e:
+            print(f"!!! 解开时出错：{e}")
+            return 1
     print(f"包里 {len(got)} 个文件")
     # 不该有的文件：私密的单独列，其余的也算不通过
     secret = sorted(r for r in got if pack.forbidden(r))

@@ -99,13 +99,19 @@ sys.path.insert(0, ".")
 from generator.model import load
 m = load(".", include_local=False)
 strict = m.node_regexes_strict() if hasattr(m, "node_regexes_strict") else None
-sys.stdout.write(json.dumps({"loose": m.node_regexes(), "strict": strict,
+simple = None
+if hasattr(m, "node_regex_any"):          # 有简易版的版本（2026-10-21 起）：它自己的简易版筛选，算法和 simple_label_sets 相同
+    from generator.emit_stash import exclude_builtins, exclude_placeholders
+    any_rx = m.node_regex_any()
+    simple = {"全部节点": any_rx, "Stash全部节点": exclude_builtins(exclude_placeholders(m, any_rx)),
+              "严 六个地区连在一起（境外DNS）": "`".join(strict[r["id"]] for r in m.regions)}
+sys.stdout.write(json.dumps({"loose": m.node_regexes(), "strict": strict, "simple": simple,
                              "version": m.project["project"]["source_version"]}))
 """
 
 
 def old_rules(old_dir: str):
-    """返回 (宽 {组 id: 正则}, 严 {地区 id: 正则} 或 None, 旧统一源版本)。"""
+    """返回 (宽 {组 id: 正则}, 严 {地区 id: 正则} 或 None, 旧统一源版本, 简易版的几条筛选 {名字: 正则} 或 None)。"""
     r = subprocess.run([sys.executable, "-c", _OLD_CODE], cwd=old_dir, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=300,
                        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"})
@@ -113,7 +119,7 @@ def old_rules(old_dir: str):
         raise SystemExit("没能从上一版工程里算出筛选正则（它要有 generator.model.load 和 node_regexes；r6 及更早的版本结构不同，"
                          "那一次的对比保留在 docs/evidence/节点名称分组-r6与r7对比.md）：\n" + r.stderr[-600:])
     d = json.loads(r.stdout)
-    return d["loose"], d["strict"], d["version"]
+    return d["loose"], d["strict"], d["version"], d.get("simple")
 
 
 # ---------------------------------------------------------------------------
@@ -345,6 +351,12 @@ def simple_label_sets(m):
     any_rx = m.node_regex_any()
     return [("全部节点", {"": any_rx}), ("Stash全部节点", {"": exclude_builtins(exclude_placeholders(m, any_rx))}),
             ("严 六个地区连在一起（境外DNS）", {"": joined})]
+
+
+def old_simple_label_sets(old_simple):
+    """上一版自己的简易版筛选（old_rules 算出来的）：标成 <筛选：上一版全部节点> 这样。排在这一版的后面——两版相同时标成这一版的。
+    以前只给这一版的简易版筛选起名，地区词表一变（r22 改了“港”），上一版的这几条在报告里成了“未知的正则”（r22 送审稿时查出来的）。"""
+    return [("上一版" + k, {"": v}) for k, v in (old_simple or {}).items()]
 
 
 def label_sets(old_loose, old_strict, new_loose, new_strict):
@@ -596,7 +608,8 @@ def outputs_section(L, old_dir, labels, old_label, new_label):
           "sing-box 按 DNS 服务器、DNS 规则、路由规则、规则集、出站与策略组、其余设置。节点筛选正则换成了标记："
           f"`<筛选：上一版 hk>` / `<筛选：上一版严 hk>` 是 {old_label} 的（{old_label} 每个地区只有一条筛选时没有后一种），"
           f"`<筛选：宽 hk>` / `<筛选：严 hk>` 是 {new_label} 的两条；`<筛选：Stash宽 hk>` / `<筛选：Stash严 hk>` 是 {new_label} 写进 Stash 的那两条"
-          "（同一条正则，开头多一段排除内置策略名，r17 起；旧版本的写作 `<筛选：上一版Stash宽 hk>`）。很多条目改法相同、只是各自的地区或各自的地址不同时，"
+          "（同一条正则，开头多一段排除内置策略名，r17 起；旧版本的写作 `<筛选：上一版Stash宽 hk>`）。简易版的几条（第七节有说明）"
+          "两版不同时，旧版本的写作 `<筛选：上一版全部节点>` 这样。很多条目改法相同、只是各自的地区或各自的地址不同时，"
           "合并成一条，写成“各自的地区”“各自的地址”。“顺序”指两版都有的条目，先后是否相同。"
           "规则这类没有名字的条目，一条删除和一条新增文字很像时会配成一条“改动”显示（标题后面带“…”），只是为了紧凑："
           "配成一对不代表一条规则改成了另一条，按后面的“去掉 / 加上”读。", ""]
@@ -709,7 +722,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
     safe_stdout()
-    old_loose, old_strict, old_version = old_rules(a.old)
+    old_loose, old_strict, old_version, old_simple = old_rules(a.old)
     m = load(ROOT, include_local=False)
     new_version = m.project["project"]["source_version"]
     new_loose, new_strict = m.node_regexes(), m.node_regexes_strict()
@@ -728,7 +741,8 @@ def main(argv=None) -> int:
     expect, indep = names_section(L, comp(old_loose), comp(old_strict), comp(new_loose), comp(new_strict),
                                   a.old_label, a.new_label)
     community_section(L, expect, indep, comp(old_loose), comp(new_loose), a.old_label, a.new_label)
-    labels = Labels(label_sets(old_loose, old_strict, new_loose, new_strict) + simple_label_sets(m))
+    labels = Labels(label_sets(old_loose, old_strict, new_loose, new_strict) + simple_label_sets(m)
+                    + old_simple_label_sets(old_simple))
     outputs_section(L, a.old, labels, a.old_label, a.new_label)
     strict_section(L, a.old, labels, a.old_label, a.new_label)
     # 第七节比的是同一版的两份文件：只用这一版的标记（两版正则相同时，上面那套会先标成“上一版”）

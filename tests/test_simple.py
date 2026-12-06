@@ -287,7 +287,9 @@ class GroupStructure(unittest.TestCase):
                 self.assertTrue(g["raw"]["include-all-providers"])
             elif fam == "stash":
                 self.assertEqual(g["filter"], emit_stash.exclude_builtins(emit_stash.exclude_placeholders(m, any_rx)), client)
-                self.assertTrue(g["raw"]["include-all"])
+                # 用 use 引用订阅，不开 include-all：Stash 早期版本开了它会丢掉写明的七个地区（GPT 在 5.0.0 上实测，2026-12-06）
+                self.assertEqual(g["raw"]["use"], list(parsed(client)["proxy-providers"]), client)
+                self.assertNotIn("include-all", g["raw"], client)
             else:
                 self.assertIsNone(g["filter"], "模板里没有节点：国外默认只有七个地区，不放占位")
                 self.assertEqual(g["raw"]["default"], "日本")

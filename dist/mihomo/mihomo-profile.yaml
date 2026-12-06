@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.11.20-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
+# 统一源版本 2026.12.06-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
 # 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
 
@@ -30,7 +30,7 @@ dns:
   fake-ip-filter: ['geosite:private', +.lan, +.local, +.localdomain, +.home.arpa, +.msftconnecttest.com, +.msftncsi.com, captive.apple.com, localhost.ptlogin2.qq.com, +.pool.ntp.org, time.apple.com, time.windows.com, +.cmpassport.com, +.jegotrip.com.cn, +.icitymobile.mobi, id6.me]
   respect-rules: true
   default-nameserver: [223.5.5.5, 119.29.29.29]
-  proxy-server-nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']
+  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]
   proxy-server-nameserver-policy:
     +.lan,+.local,+.localdomain,+.home.arpa,+.localhost: [system]
     '*': [system]
@@ -519,23 +519,6 @@ dns:
     +.paypalobjects.com: *dns-foreign
     +.paypal.me: *dns-foreign
     +.delivery.mp.microsoft.com: *dns-domestic
-    guzzoni.apple.com: *dns-foreign
-    mask-api.fe.apple-dns.net: *dns-foreign
-    mask-api.icloud.com: *dns-foreign
-    mask-t.apple-dns.net: *dns-foreign
-    mask.apple-dns.net: *dns-foreign
-    +.apple-relay.apple.com: *dns-foreign
-    +.apple-relay.cloudflare.com: *dns-foreign
-    +.apple-relay.fastly-edge.com: *dns-foreign
-    +.apple-relay.mask.apple-dns.net: *dns-foreign
-    +.cp4.cloudflare.com: *dns-foreign
-    +.gspe1-ssl.ls.apple.com: *dns-foreign
-    +.mask-h2.icloud.com: *dns-foreign
-    +.mask.icloud.com: *dns-foreign
-    +.smoot.apple.com: *dns-foreign
-    +.siri.apple.com: *dns-foreign
-    +.siri.com: *dns-foreign
-    +.applesiri.cn: *dns-foreign
     +.google.com: *dns-foreign
     +.googleapis.com: *dns-foreign
     +.gstatic.com: *dns-foreign
@@ -885,10 +868,10 @@ proxy-groups:
     type: select
     proxies: [日本, 国外默认, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区, DIRECT]
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Copilot.png
-  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。是否可用以 Apple 公布的可用地区为准，中国大陆不可用，所以不提供 DIRECT
+  # Apple AI：需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。2026-12-06 使用者定的：加“国内直连”并默认选它（以前默认美国、没有直连）；Apple 智能在中国大陆不提供服务，直连时 Apple 智能、Siri 的部分功能可能用不了，要用时切到美国等地区
   - name: Apple AI
     type: select
-    proxies: [美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
+    proxies: [国内直连, 美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区]
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20AI.png
   # 其他 AI：不含上面已独立的 AI；国内版 AI 归国内直连
   - name: 其他 AI
@@ -1006,10 +989,10 @@ proxy-groups:
     type: select
     proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Music%EF%BC%8FTV.png
-  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前
+  # Apple Push：需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前。2026-12-06 起直连这一项显示成“国内直连”（以前是 DIRECT，效果一样）
   - name: Apple Push
     type: select
-    proxies: [DIRECT, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
+    proxies: [国内直连, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Apple%20Push.png
   - name: Google
     type: select

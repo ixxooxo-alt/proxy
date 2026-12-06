@@ -29,7 +29,9 @@ results = []
 
 
 def run(cmd, env=None, **kw):
-    r = subprocess.run(cmd, capture_output=True, text=True, env=env, **kw)
+    # 输出按 UTF-8 解、坏字节换掉（另一个 AI 的 F-T3：中文 Windows 上 text=True 按系统编码 GBK 解，读到 UTF-8 的中文就出错）。
+    # 子进程那一端：被调用的 Python 都带 -X utf8（-I 包含 -E，会忽略 PYTHONUTF8、PYTHONIOENCODING 这些环境变量，但不忽略 -X）
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, **kw)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -92,16 +94,16 @@ def main():
             return 2
         head = run(["git", "-C", REPO, "rev-parse", "HEAD"])[1].strip()
         good = os.path.join(tmp, "good.zip")
-        rc, out = run([sys.executable, "-I", os.path.join(HERE, "pack.py"), good, "--root", clone])
+        rc, out = run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "pack.py"), good, "--root", clone])
         check("pack.py 从干净的克隆打包", rc == 0 and f"提交 {head}" in out, out[-500:])
         if rc != 0:
             return 1
-        rc2, out2 = run([sys.executable, "-I", os.path.join(HERE, "pack.py"), os.path.join(tmp, "again.zip"), "--root", clone])
+        rc2, out2 = run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "pack.py"), os.path.join(tmp, "again.zip"), "--root", clone])
         same = rc2 == 0 and open(good, "rb").read() == open(os.path.join(tmp, "again.zip"), "rb").read()
         check("同一个提交打两次，zip 逐字节相同", same)
         with open(os.path.join(clone, "nodes.yaml"), "w", encoding="utf-8") as f:
             f.write("proxies: []\n")
-        rc, out = run([sys.executable, "-I", os.path.join(HERE, "pack.py"), os.path.join(tmp, "dirty.zip"), "--root", clone])
+        rc, out = run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "pack.py"), os.path.join(tmp, "dirty.zip"), "--root", clone])
         check("工作区有没跟踪的文件时 pack.py 拒绝打包", rc != 0 and "工作区不干净" in out and not os.path.exists(os.path.join(tmp, "dirty.zip")),
               out[-300:])
         os.remove(os.path.join(clone, "nodes.yaml"))
@@ -136,6 +138,8 @@ def main():
             ("目录条目带 ..", dict(add=[(TOP + "../evil-dir/", "")]), ["不解开"]),
             ("同名的两个条目", dict(add=[(TOP + "README.md", "另一份内容\n")]), ["同名的条目"]),
             ("一个名字既是文件又是目录", dict(add=[(TOP + "build.py/x.txt", "x\n")]), ["既是文件又是目录"]),
+            # 另一个 AI 的 F-T1（2026-12-06 改）：多出来的空目录条目以前不进比对、照样建出来
+            ("多一个空目录条目 dist/private/", dict(add=[(TOP + "dist/private/", "")]), ["包里有目录条目"]),
         ]
         for i, (label, edit, needles) in enumerate(cases):
             bad = os.path.join(tmp, f"bad{i}.zip")
@@ -144,6 +148,23 @@ def main():
             check(f"坏包（{label}）：退出码 1，说出原因，不运行包里的程序",
                   rc == 1 and all(n in out for n in needles) and "核对没有通过" in out and not_run in out
                   and "产物与统一源一致" not in out, f"退出码 {rc}；" + out[-600:])
+
+        # 另一个 AI 的 F-T2（2026-12-06 改）：校验和不对的包当场退出、不解开（以前 extractall 抛出没接住的 BadZipFile）。
+        # 做法：好包里的 README.md 换成不压缩的写法，再把它正文里的一个字节改掉（中央目录里记的校验和不变）
+        crc_bad = os.path.join(tmp, "bad-crc.zip")
+        rewrite(good, crc_bad, drop=lambda n: n == TOP + "README.md")
+        with zipfile.ZipFile(good) as zi:
+            readme = zi.read(TOP + "README.md")
+        with zipfile.ZipFile(crc_bad, "a", zipfile.ZIP_STORED) as zo:
+            zo.writestr(TOP + "README.md", readme)
+        raw = bytearray(open(crc_bad, "rb").read())
+        at = raw.find(readme[:64])
+        raw[at + 10] ^= 0x01
+        with open(crc_bad, "wb") as f:
+            f.write(raw)
+        rc, out = verify(crc_bad, work, "--skip-tests")
+        check("坏包（校验和不对）：退出码 1，说出原因，不运行包里的程序",
+              rc == 1 and "校验和不对" in out and "Traceback" not in out and not_run in out, f"退出码 {rc}；" + out[-600:])
 
         # 包和提交相符、但提交本身有问题：从克隆里的临时提交打包，用克隆里的验包脚本（它和这里的相同）拿包和那个提交比，
         # 这时才运行包里的 build.py 和测试（R22-F01：以前这几种是改坏的包，验包在比对失败以后照样运行它们）
@@ -164,7 +185,7 @@ def main():
                 ("测试会在汇总以后打印文字的正确包", replace_tests({"test_prints.py": prints}), [], 0, ["核对通过", "测试自己打印的一行字"])):
             sha = fixture_commit(clone, label, edit)
             zpath = os.path.join(tmp, f"fixture-{sha[:7]}.zip")
-            rc, out = run([sys.executable, "-I", os.path.join(clone, "handoff", "release", "pack.py"), zpath, "--root", clone])
+            rc, out = run([sys.executable, "-I", "-X", "utf8", os.path.join(clone, "handoff", "release", "pack.py"), zpath, "--root", clone])
             if rc == 0:
                 rc, out = verify(zpath, work, "--rev", sha, *extra, script_root=clone, env=no_unbuffered)
             check(f"和提交相符的包（{label}）：退出码 {want_rc}", rc == want_rc and all(n in out for n in needles), f"退出码 {rc}；" + out[-600:])
@@ -177,7 +198,7 @@ def main():
         for label, path, want in (("仓库本身", REPO, 1), ("仓库的上一级", os.path.dirname(REPO), 1),
                                   ("仓库里的 dist", os.path.join(REPO, "dist"), 1), ("指向仓库的符号链接", link, 1),
                                   ("无关的临时目录", os.path.join(tmp, "work"), 0)):
-            rc, out = run([sys.executable, "-I", os.path.join(HERE, "package_check.py"), "may-remove", REPO, path])
+            rc, out = run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "package_check.py"), "may-remove", REPO, path])
             check(f"may-remove {label} → {'可以删' if want == 0 else '不能删'}", rc == want, out)
         check("仓库还在", os.path.isfile(os.path.join(REPO, "build.py")))
     finally:

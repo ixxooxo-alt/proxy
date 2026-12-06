@@ -395,8 +395,8 @@ singbox_dial:
   - {kind: node, server: gateway.lan, expect: dns-local, why: 节点的服务器是局域网后缀下的名字（审核方的例子）}
   - {kind: node, server: proxy.home.arpa, expect: dns-local, why: 审核方的另一个例子}
   - {kind: node, server: homeproxy, expect: dns-local, why: 不带点的主机名也只有局域网里的 DNS 认识}
-  - {kind: node, server: node.example.com, expect: dns-cn, why: 公网域名的节点照旧由国内 DNS 解析（有意的设计）}
-  - {kind: node, server: lan.example.com, expect: dns-cn, why: "只是名字里有 lan，不是局域网后缀"}
+  - {kind: node, server: node.example.com, expect: dns-node, why: "公网域名的节点由查节点域名专用的普通 DNS 解析（2026-12-06 使用者定的；以前是 dns-cn）"}
+  - {kind: node, server: lan.example.com, expect: dns-node, why: "只是名字里有 lan，不是局域网后缀"}
   - {kind: direct, host: nas.lan, expect: dns-local, why: 域名形式的局域网目标：直连之前先用系统 DNS 解析}
   - {kind: direct, host: www.baidu.com, expect: dns-cn, why: 国内直连的公网域名：直连出站用默认解析器}
   - {kind: proxied, host: www.youtube.com, expect: none, why: "有产品规则、走代理组：规则判断时不解析"}
@@ -454,7 +454,7 @@ mihomo_dial:
   - {kind: node, server: gateway.lan, expect: system, why: 节点的服务器是局域网后缀下的名字（审核方的例子）}
   - {kind: node, server: proxy.home.arpa, expect: system, why: 审核方的另一个例子}
   - {kind: node, server: homeproxy, expect: system, why: "不带点的主机名也只有局域网里的 DNS 认识（策略里单独的一个 *）"}
-  - {kind: node, server: node.example.com, expect: domestic, why: 公网域名的节点照旧由国内 DNS 解析（有意的设计）}
+  - {kind: node, server: node.example.com, expect: domestic, why: "公网域名的节点由国内 DNS 解析（2026-12-06 起 proxy-server-nameserver 是普通 DNS 223.5.5.5、119.29.29.29；替身按地址分类，分不出普通还是 DoH，这一点由 tests/test_dns_lan.py 查配置）"}
   - {kind: node, server: lan.example.com, expect: domestic, why: "只是名字里有 lan，不是局域网后缀"}
   - {kind: direct, host: nas.lan, expect: system, why: "域名形式的局域网目标：直连出口的解析跟随 nameserver-policy（2026-09-30 审核 F04 的修正）"}
   - {kind: direct, host: www.baidu.com, expect: domestic, why: 国内直连的公网域名：国内 DNS}
@@ -603,9 +603,9 @@ defaults:
   Reddit: 国外默认
   LinkedIn: 国外默认
   Apple: DIRECT
-  Apple AI: 美国
+  Apple AI: 国内直连              # 需求补充（2026-09-29）是美国；2026-12-06 使用者定的：加“国内直连”并默认选它
   Apple Music/TV: DIRECT
-  Apple Push: DIRECT
+  Apple Push: 国内直连            # 2026-12-06 起直连这一项显示成“国内直连”（以前是 DIRECT，效果一样）
   Google: 国外默认
   Microsoft: 国外默认
   GitHub: 国外默认

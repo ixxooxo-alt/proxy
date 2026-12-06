@@ -9,7 +9,7 @@ import unittest
 
 import yaml
 
-from helpers import ROOT, is_simple, load_yaml, model_and_plan, parsed
+from helpers import LOON_CLIENTS, ROOT, is_simple, load_yaml, model_and_plan, parsed, text
 
 from generator import emit_mihomo, emit_singbox, nodes as nodeconv, verify
 from generator.model import build_plan, load, most_specific
@@ -86,7 +86,8 @@ class LanDns(unittest.TestCase):
         """审核 r10 的 R10-F01：mihomo 解析节点自己的服务器地址用 proxy-server-nameserver，它的例外另写在
         proxy-server-nameserver-policy 里，不看 nameserver-policy；direct-nameserver-follow-policy 也只管直连出口。所以：
           1. 两份 mihomo 产物都有 proxy-server-nameserver-policy：局域网后缀（+.x 的写法）和不带点的名字（单独的 *）交给 system；
-          2. proxy-server-nameserver 还在、还是国内 DoH——公网域名的节点照旧；respect-rules 和这条策略也都要求它不为空；
+          2. proxy-server-nameserver 还在——公网域名的节点由它解析；respect-rules 和这条策略也都要求它不为空；
+             2026-12-06 起它是 node_server_dns（普通 DNS 223.5.5.5、119.29.29.29，使用者定的），以前是国内 DoH；
           3. nameserver-policy 里局域网那一条、direct-nameserver-follow-policy 不变（管访问目标的那一半，审核 F04）；
              2026-10-07 起访问目标那边也有“不带点的名字 → system”（待决事项第 14 项方案二），写法和节点这边相同。
         期望是按设计人工写的；官方内核的实际拨号结果另在 test_real_data 里对快照核对。"""
@@ -95,7 +96,8 @@ class LanDns(unittest.TestCase):
         for client in MIHOMO_CLIENTS:
             dns = parsed(client)["dns"]
             self.assertEqual(list(dns["proxy-server-nameserver-policy"].items()), [(suffixes, ["system"]), ("*", ["system"])], client)
-            self.assertEqual(dns["proxy-server-nameserver"], list(m.dns["domestic_doh"]), client)
+            self.assertEqual(dns["proxy-server-nameserver"], ["223.5.5.5", "119.29.29.29"], client)
+            self.assertEqual(dns["proxy-server-nameserver"], list(m.dns["node_server_dns"]), client)
             self.assertTrue(dns["proxy-server-nameserver"], client)
             self.assertTrue(dns["respect-rules"], client)
             self.assertEqual(list(dns["nameserver-policy"].items())[0], (suffixes, ["system"]), client)
@@ -116,7 +118,7 @@ class LanDns(unittest.TestCase):
         for host in names:
             self.assertEqual(mihomo_policy_matches(patterns, host), emit_singbox.is_lan_name(host, self.lan), host)
         cases = load_yaml("cases.yaml")
-        same = {"dns-local": "system", "dns-cn": "domestic", "dns-foreign": "foreign", "none": "none"}
+        same = {"dns-local": "system", "dns-cn": "domestic", "dns-node": "domestic", "dns-foreign": "foreign", "none": "none"}
         self.assertEqual([(c["kind"], c.get("server"), c.get("host"), same[c["expect"]]) for c in cases["singbox_dial"]],
                          [(c["kind"], c.get("server"), c.get("host"), c["expect"]) for c in cases["mihomo_dial"]])
         nodes = [c for c in cases["mihomo_dial"] if c["kind"] == "node"]
@@ -145,7 +147,7 @@ class LanDns(unittest.TestCase):
         conf = json.loads(emit_singbox.build(m, plan, "1.14", nodes=conv, renamed=renamed))
         by_server = {o["server"]: o for o in conf["outbounds"] if "server" in o}
         self.assertEqual(by_server["proxy.corp.example"].get("domain_resolver"), emit_singbox.LOCAL_DNS_TAG)
-        self.assertNotIn("domain_resolver", by_server["proxy.corp.example.com"])
+        self.assertEqual(by_server["proxy.corp.example.com"].get("domain_resolver"), emit_singbox.NODE_DNS_TAG)
         # 没有改动公用的那份模型
         self.assertEqual(list(model_and_plan()[0].project["lan"]["domain_suffix"]), self.lan)
 
@@ -160,9 +162,10 @@ class LanDns(unittest.TestCase):
     def test_singbox_dial_time_resolution_of_lan_names(self):
         """审核 r9 的 F02：sing-box 拨号时解析名字不经过 dns.rules，用的是出站自己的 domain_resolver，没有就用
         route.default_domain_resolver（国内 DoH）。所以：
-          1. 节点的服务器地址是局域网里的名字 → 这个节点带 domain_resolver，指向系统 DNS；公网名字、IP 地址的节点不带；
+          1. 节点的服务器地址是局域网里的名字 → 这个节点带 domain_resolver，指向系统 DNS；公网名字的节点指向 dns-node
+             （查节点域名专用的普通 DNS，2026-12-06 使用者定的；以前不带）；IP 地址的节点不带；
           2. 域名形式的局域网目标 → 在交给直连之前，有一条用系统 DNS 解析它的 resolve 规则；
-          3. 默认解析器不变（公网域名的节点仍由国内 DNS 解析，这是原来的设计）。
+          3. 默认解析器不变（dns-cn：直连出站等别的拨号照旧），dns-node 是普通 DNS、地址是 node_server_dns 的第一个。
         期望来自 cases.yaml 的 singbox_dial（人工写的）；官方内核的实际拨号结果另在 test_real_data 里对快照核对。"""
         m, plan = model_and_plan()
         cases = load_yaml("cases.yaml")["singbox_dial"]
@@ -180,11 +183,13 @@ class LanDns(unittest.TestCase):
             self.assertEqual(local, [emit_singbox.LOCAL_DNS_TAG])
             by_server = {o["server"]: o for o in conf["outbounds"] if "server" in o}
             for c in node_cases:
-                want = emit_singbox.LOCAL_DNS_TAG if c["expect"] == "dns-local" else None
+                want = {"dns-local": emit_singbox.LOCAL_DNS_TAG, "dns-node": emit_singbox.NODE_DNS_TAG}[c["expect"]]
                 self.assertEqual(by_server[c["server"]].get("domain_resolver"), want, f"{variant} {c['server']}")
             for ip in ("192.0.2.7", "2001:db8::7"):
                 self.assertNotIn("domain_resolver", by_server[ip], ip)
             self.assertEqual(conf["route"]["default_domain_resolver"], "dns-cn", "默认解析器不变")
+            node_dns = [s for s in conf["dns"]["servers"] if s["tag"] == emit_singbox.NODE_DNS_TAG]
+            self.assertEqual(node_dns, [{"type": "udp", "tag": "dns-node", "server": "223.5.5.5"}], variant)
             direct = [o for o in conf["outbounds"] if o["type"] == "direct"]
             self.assertEqual(direct, [{"type": "direct", "tag": "DIRECT"}],
                              "直连出站不单独指定解析器：直连的公网域名用默认解析器（国内 DNS），局域网名字靠前面那条 resolve 规则")
@@ -313,7 +318,10 @@ class LanDns(unittest.TestCase):
         路由用 generator.model.most_specific（更具体的规则优先），DNS 用核对工具的域名树查找（上一项测试核对它）。
         官方内核的实际去向另由 tools/check_real_routes.py 的“出站时的解析”核对、记进快照（变异 M102、M103）。"""
         m, plan = model_and_plan()
-        direct = {g.name for g in m.groups if g.default == "DIRECT"} | {"DIRECT"}
+        # 首选“国内直连”组的也算（2026-12-06 起 Apple AI、Apple Push）。这里按组的 default 自己算，不用 generator 的 direct_by_default：
+        # 那个判断写错时（例如又只认 DIRECT），生成器和这里会一起错、查不出来（变异 M296）
+        direct = {g.name for g in m.groups if g.default in ("DIRECT", "国内直连")} | {"DIRECT"}
+        self.assertTrue({"Apple AI", "Apple Push"} <= direct)
         rules = [r for r in plan.exceptions + plan.product_for("mihomo") if r.kind in ("domain", "suffix")]
         self.assertGreater(len(rules), 500)
         sets = {"cn": _NotInAnySet(), "private": _NotInAnySet()}
@@ -365,3 +373,44 @@ class LanDns(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NodeServerDns(unittest.TestCase):
+    """2026-12-06 使用者定的：各端查节点服务器域名只用一组普通 DNS（223.5.5.5、119.29.29.29，和使用者机场自带配置一样），
+    节点仍写域名、不写死 IP，访问目标怎么解析不变（docs/00；依据是 GPT 真机对照，docs/08 第 27 轮）。
+    Quantumult X 没有只管节点的设置（官方 sample.conf：写了 doh-server 时普通 DNS 只用于绑定了域名的那几条），不改（docs/06）。"""
+
+    WANT = ["223.5.5.5", "119.29.29.29"]
+
+    def test_the_group_is_written_once_in_the_rule_source(self):
+        m, _ = model_and_plan()
+        self.assertEqual(list(m.dns["node_server_dns"]), self.WANT)
+
+    def test_mihomo_and_stash(self):
+        for client in MIHOMO_CLIENTS + STASH_ALL:
+            dns = yaml.safe_load(text(client))["dns"]
+            self.assertEqual(dns.get("proxy-server-nameserver"), self.WANT, client)
+            # 访问目标的那一半不变
+            self.assertTrue(all(str(x).startswith("https://") for x in dns["nameserver"]), client)
+
+    def test_loon_subscription_lines(self):
+        for client in LOON_CLIENTS:
+            t = text(client)
+            section = t.split("\n[Remote Proxy]\n", 1)[1].split("\n[", 1)[0]
+            subs = [ln for ln in section.splitlines() if ln and not ln.startswith("#")]
+            self.assertTrue(subs, client)
+            for ln in subs:
+                self.assertTrue(ln.endswith(', server-dns="223.5.5.5,119.29.29.29"'), f"{client}：{ln}")
+            # 局域网里的名字仍由系统 DNS 解析：[Host] 排在订阅的 server-dns 前面（官方“订阅节点”页的匹配顺序）
+            host = t.split("\n[Host]\n", 1)[1].split("\n[", 1)[0]
+            self.assertIn("*.lan = server:system", host, client)
+            # 全局 DNS 不变（访问目标的那一半）
+            self.assertIn("doh-server = https://223.5.5.5/dns-query,https://1.12.12.12/dns-query", t, client)
+
+    def test_singbox_template_has_the_node_resolver(self):
+        for client in SINGBOX_CLIENTS:
+            conf = json.loads(text(client))
+            self.assertIn({"type": "udp", "tag": "dns-node", "server": "223.5.5.5"}, conf["dns"]["servers"], client)
+            self.assertEqual(conf["route"]["default_domain_resolver"], "dns-cn", client)
+            self.assertFalse([r for r in conf["dns"]["rules"] if r.get("server") == "dns-node"],
+                             f"{client}：dns-node 只给节点用，DNS 规则不该指向它")

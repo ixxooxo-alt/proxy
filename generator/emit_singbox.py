@@ -10,7 +10,7 @@ import re
 from typing import Dict, List, Optional, Tuple
 
 from .groups import GroupSpec, NodeFilter, build_groups
-from .model import DOMAIN_KINDS, Model, Plan
+from .model import DOMAIN_KINDS, DOMESTIC_GROUP, Model, Plan
 from .util import Rule, covers, dump_json
 
 MODES = ["auto", "manual"]          # 第一个为地区入口默认值（手动优先·自动兜底无法原生实现）
@@ -18,9 +18,17 @@ PLACEHOLDER_TAG = "无可用节点"       # block 类型：筛选为空时明确
 DIRECT_TAG = "DIRECT"
 RULESET_BASE_SITE = "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/"
 RULESET_BASE_IP = "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/"
-DOMESTIC_GROUP = "国内直连"
 PROXIED_SET_TAG = "product-proxied"   # 内联规则集：产品规则里不归“国内直连”的域名（DNS 规则引用两次，所以只写一份）
 LOCAL_DNS_TAG = "dns-local"           # 系统 DNS：局域网里的名字只有它认识
+NODE_DNS_TAG = "dns-node"             # 查节点服务器域名用的普通 DNS（project.yaml 的 node_server_dns，2026-12-06）
+
+
+def is_ip_literal(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.strip().strip("[]"))
+        return True
+    except ValueError:
+        return False
 
 
 def is_lan_name(host: str, lan_suffixes: List[str]) -> bool:
@@ -237,12 +245,18 @@ def build(m: Model, plan: Plan, variant: str, nodes: Optional[List[dict]] = None
     # 不指定的话，拨号用的是 route.default_domain_resolver（国内 DoH）：sing-box 拨号时解析服务器地址这条路
     # 不经过 dns.rules（v1.14.1 common/dialer/dialer.go 把这个解析器直接填进查询选项，dns/router.go 的 Lookup
     # 在指定了解析器时不匹配规则），所以上面“局域网后缀 → dns-local”的 DNS 规则管不到它：内部名字会被拿去问公共 DNS，
-    # 查不到，节点不可用（2026-10-04 审核 r9 的 F02）。公网域名的节点不动，仍由国内 DNS 解析。
+    # 查不到，节点不可用（2026-10-04 审核 r9 的 F02）。
+    # 公网域名的节点：2026-12-06 起指定 dns-node（普通 DNS，和机场自带配置一样；使用者定的，docs/00）。以前不指定、用默认的
+    # 国内 DoH——GPT 在 Stash、Mac 上对照，查节点域名的方式不同会拿到不同的入口（docs/08 第 27 轮）。只改节点这一处：
+    # route.default_domain_resolver 还是 dns-cn，直连出站等别的拨号照旧。服务器写的是 IP 的节点不用解析，不加
     lan_names = list(p["lan"]["domain_suffix"])
     for n in nodes:
         server = n.get("server")
-        if isinstance(server, str) and "domain_resolver" not in n and is_lan_name(server, lan_names):
-            n = {**n, "domain_resolver": LOCAL_DNS_TAG}
+        if isinstance(server, str) and "domain_resolver" not in n:
+            if is_lan_name(server, lan_names):
+                n = {**n, "domain_resolver": LOCAL_DNS_TAG}
+            elif not is_ip_literal(server):
+                n = {**n, "domain_resolver": NODE_DNS_TAG}
         outbounds.append(n)
     tags = [o["tag"] for o in outbounds]
     dup = sorted({t for t in tags if tags.count(t) > 1})
@@ -328,6 +342,9 @@ def build(m: Model, plan: Plan, variant: str, nodes: Optional[List[dict]] = None
             {"type": "https", "tag": "dns-foreign", "server": host_of(dns["foreign_doh"][0]), "detour": via},
             fakeip_server,
             {"type": "local", "tag": LOCAL_DNS_TAG},
+            # 只给节点的 domain_resolver 用（上面 outbounds 那一段），没有 DNS 规则指向它。sing-box 一个服务器只能写一个地址，
+            # 所以只用 node_server_dns 的第一个（223.5.5.5）；mihomo、Stash、Loon 两个都写、同时问
+            {"type": "udp", "tag": NODE_DNS_TAG, "server": dns["node_server_dns"][0]},
         ],
         "rules": [
             {"domain_suffix": list(p["lan"]["domain_suffix"]), "server": LOCAL_DNS_TAG},

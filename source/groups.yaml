@@ -23,8 +23,8 @@ groups:
      note: 2026-09-30 用户决定 Grok / xAI 与 Cursor 合并为一组（Cursor 已改用 xAI 账号登录）；X 应用里的 Grok 与 x.com 共用主机，仍归 X}
   - {name: Google AI, category: AI, default: 日本, options: standard, note: 原 Gemini 策略组改名}
   - {name: Copilot,   category: AI, default: 日本, options: standard, note: GitHub Copilot 与 Microsoft Copilot 底层分别维护}
-  - {name: Apple AI,  category: AI, default: 美国, options: [国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区],
-     note: 需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。是否可用以 Apple 公布的可用地区为准，中国大陆不可用，所以不提供 DIRECT}
+  - {name: Apple AI,  category: AI, default: 国内直连, options: [美国, 国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区],
+     note: 需求补充（2026-09-29）：Apple 智能、Siri、iCloud 专用代理；规则排在 Apple 组之前。2026-12-06 使用者定的：加“国内直连”并默认选它（以前默认美国、没有直连）；Apple 智能在中国大陆不提供服务，直连时 Apple 智能、Siri 的部分功能可能用不了，要用时切到美国等地区}
   - {name: 其他 AI,   category: AI, default: 日本, options: standard, residual: true, note: 不含上面已独立的 AI；国内版 AI 归国内直连}
 
   # ---------- 流媒体 ----------
@@ -63,8 +63,8 @@ groups:
   - {name: Apple,          category: 大厂, default: DIRECT, options: [国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区]}
   - {name: Apple Music/TV, category: 大厂, default: DIRECT, options: [国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区],
      note: 可手动选择地区}
-  - {name: Apple Push,     category: 大厂, default: DIRECT, options: [国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区],
-     note: 需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前}
+  - {name: Apple Push,     category: 大厂, default: 国内直连, options: [国外默认, 香港, 日本, 韩国, 台湾, 新加坡, 美国, 其他地区],
+     note: 需求补充（2026-10-06）：Apple 推送通知（APNs）单独一组。默认直连（和加这个组之前的效果一样），推送不正常时手动切到代理；规则排在 Apple 组之前。2026-12-06 起直连这一项显示成“国内直连”（以前是 DIRECT，效果一样）}
   - {name: Google,    category: 大厂, default: 国外默认, options: standard}
   - {name: Microsoft, category: 大厂, default: 国外默认, options: standard}
   - {name: GitHub,    category: 大厂, default: 国外默认, options: standard}

@@ -14,6 +14,7 @@
 #   - 不删任何不是本轮自己建的目录。以前每次先删“工作目录/proxy-rules”，工作目录恰好是工程的上一级、工程又叫 proxy-rules 时，
 #     删的就是工程本身。现在只在全部通过以后删本轮的子目录，删之前还要 package_check.py may-remove 确认它和仓库不相交；
 #     没通过时留着给你看。
+# 2026-12-06 起（GPT 审核 r22 第二份送审稿 A06）：在 macOS 自带的 Bash 3.2 上也能跑——不用 realpath -m，空数组不直接展开。
 # 2026-11-19 起（GPT 审核 r22 送审稿 R22-F01–F03，另一个 AI 的 F04）：
 #   - 包和提交对不上（文件多、少、内容不同，或者 ZIP 条目有问题）就不运行包里的任何程序：不跑 build.py --check、不跑测试，
 #     只用这里的工具做静态扫描。以前对不上只记一笔，照样运行包里的 build.py 和测试；
@@ -48,7 +49,10 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-W="$(realpath -m "$W")"
+# 用 Python 求绝对路径（不存在的部分照样拼）：macOS 自带的 realpath 不认 -m，以前工作目录在那里变成空字符串
+# （GPT 审核 r22 第二份送审稿 A06）。和 realpath -m 一样，已经存在的部分会展开符号链接
+W="$(python3 -I -X utf8 -c 'import os, sys; print(os.path.realpath(os.path.expanduser(sys.argv[1])))' "$W")" || exit 2
+[ -n "$W" ] || { echo "工作目录解析成了空字符串" >&2; exit 2; }
 case "$W/" in "$REPO"/*) echo "工作目录不能在仓库里面：$W" >&2; exit 2 ;; esac
 mkdir -p "$W" || exit 2
 RUN="$(mktemp -d "$W/run-XXXXXX")" || exit 2
@@ -56,10 +60,11 @@ echo "本轮目录：$RUN"
 FAILED=()
 fail() { FAILED+=("$1"); echo "!!! 不通过：$1"; }
 
-echo "== 解包，和提交逐个文件比（$REV）"
+echo "== 解包，和提交逐个文件比（${REV}）"
 HO=(); [ "$SKIP_HANDOFF" = yes ] && HO=(--without-handoff)
 SAME=yes
-if ! python3 -I "$HERE/package_check.py" unpack "$Z" "$RUN/pkg" "$REPO" "$REV" "${HO[@]}"; then
+# ${HO[@]+"${HO[@]}"}：数组为空时什么都不展开。直接写 "${HO[@]}" 在 macOS 自带的 Bash 3.2 上、set -u 下会报“未绑定的变量”（A06）
+if ! python3 -I -X utf8 "$HERE/package_check.py" unpack "$Z" "$RUN/pkg" "$REPO" "$REV" ${HO[@]+"${HO[@]}"}; then
   fail "包的内容（见上面）"
   SAME=no
 fi
@@ -73,7 +78,7 @@ else
   (cd "$P" && python3 -B build.py --check) > "$RUN/check.out" 2>&1
   rc=$?
   tail -3 "$RUN/check.out"
-  [ $rc -eq 0 ] || fail "build.py --check（退出码 $rc）"
+  [ $rc -eq 0 ] || fail "build.py --check（退出码 ${rc}）"
   if [ "$SKIP_TESTS" = yes ]; then
     echo "== 测试：按 --skip-tests 没有跑"
   else
@@ -82,7 +87,7 @@ else
     rc=$?
     tail -3 "$RUN/tests.out"
     ran="$(grep -oE '^Ran [0-9]+ tests?' "$RUN/tests.out" | tail -1 | grep -oE '[0-9]+')"
-    if [ $rc -ne 0 ]; then fail "测试（退出码 $rc）"
+    if [ $rc -ne 0 ]; then fail "测试（退出码 ${rc}）"
     elif [ -z "$ran" ] || [ "$ran" -eq 0 ]; then fail "测试：一项也没有跑"
     elif ! grep -qE '^OK( \(.*\))?$' "$RUN/tests.out" || grep -qE '^FAILED \(' "$RUN/tests.out"; then fail "测试：没有 unittest 的 OK 汇总"
     fi
@@ -132,11 +137,11 @@ fi
 echo
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "核对没有通过（${#FAILED[@]} 项）：$(IFS='；'; echo "${FAILED[*]}")"
-  echo "解出来的文件留在 $RUN，看完自己删"
+  echo "解出来的文件留在 ${RUN}，看完自己删"
   exit 1
 fi
 cd "$W" || exit 2
-if python3 -I "$HERE/package_check.py" may-remove "$REPO" "$RUN" > /dev/null; then rm -rf "$RUN"; else echo "本轮目录和仓库相交，没有删：$RUN"; fi
+if python3 -I -X utf8 "$HERE/package_check.py" may-remove "$REPO" "$RUN" > /dev/null; then rm -rf "$RUN"; else echo "本轮目录和仓库相交，没有删：$RUN"; fi
 if [ "$SKIP_TESTS" = yes ]; then
   echo "除了没跑的测试，其余各项都通过（--skip-tests 只给自测用，不能当作核对通过）"
   exit 0

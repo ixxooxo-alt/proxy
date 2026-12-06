@@ -24,6 +24,11 @@
       {
         "type": "local",
         "tag": "dns-local"
+      },
+      {
+        "type": "udp",
+        "tag": "dns-node",
+        "server": "223.5.5.5"
       }
     ],
     "rules": [
@@ -221,6 +226,7 @@
       "type": "selector",
       "tag": "Apple AI",
       "outbounds": [
+        "国内直连",
         "美国",
         "国外默认",
         "香港",
@@ -230,7 +236,7 @@
         "新加坡",
         "其他地区"
       ],
-      "default": "美国"
+      "default": "国内直连"
     },
     {
       "type": "selector",
@@ -668,7 +674,7 @@
       "type": "selector",
       "tag": "Apple Push",
       "outbounds": [
-        "DIRECT",
+        "国内直连",
         "国外默认",
         "香港",
         "日本",
@@ -678,7 +684,7 @@
         "美国",
         "其他地区"
       ],
-      "default": "DIRECT"
+      "default": "国内直连"
     },
     {
       "type": "selector",

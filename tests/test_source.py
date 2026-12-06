@@ -113,6 +113,27 @@ class SourceValidation(unittest.TestCase):
                     g["options"] = ["Grok"]
         self.assertRejected("groups.yaml", fn, "不是地区入口")
 
+    def test_unregistered_service_file_rejected(self):
+        """services 目录里多一个没登记的服务文件：以前它改了规则源摘要、却不进模型（GPT 审核 r22 第二份送审稿 A09），现在报错。"""
+        b = BrokenSource()
+        try:
+            with open(os.path.join(b.dir, "source", "services", "shared.yaml"), "w", encoding="utf-8") as f:
+                f.write("services: []\n")
+            with self.assertRaises(SourceError) as cm:
+                b.load()
+            self.assertIn("没登记的文件 ['shared.yaml']", str(cm.exception))
+        finally:
+            b.close()
+
+    def test_domestic_group_as_member_must_stay_direct_only(self):
+        """2026-12-06 起 Apple AI、Apple Push 把“国内直连”组当直连选项用（使用者要显示成“国内直连”）。它本身一旦能切到别处，
+        选它就不再等于直连，生成器和核对工具“首选是国内直连 = 默认直连”的算法也会错：这时要报错。"""
+        def fn(data):
+            for g in data["groups"]:
+                if g["name"] == "国内直连":
+                    g["options"] = ["国外默认"]
+        self.assertRejected("groups.yaml", fn, "不是只有 DIRECT 的固定直连组")
+
     def test_clients_must_be_known_families(self):
         def fn(data):
             for s in data["services"]:

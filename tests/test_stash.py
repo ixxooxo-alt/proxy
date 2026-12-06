@@ -95,16 +95,17 @@ class StashStructure(unittest.TestCase):
 
 class StashDns(unittest.TestCase):
     def test_dns_block(self):
-        """nameserver 是国内 DoH；局域网后缀交给系统 DNS（一个后缀一条、值是单个 system）；
-        局域网后缀和“要真实地址的名单”拿真实地址；follow-rule 写明不开。DNS 段里没有境外 DNS。"""
+        """nameserver 是国内 DoH；查节点域名的 proxy-server-nameserver 是那一组普通 DNS（2026-12-06 起）；局域网后缀交给系统 DNS
+        （一个后缀一条、值是单个 system）；局域网后缀和“要真实地址的名单”拿真实地址；follow-rule 写明不开。DNS 段里没有境外 DNS。"""
         m, _ = model_and_plan()
         lan = m.project["lan"]["domain_suffix"]
         real_ip = [("+." + x["suffix"]) if "suffix" in x else x["domain"] for x in m.dns["real_ip"]]
         for client in STASH_CLIENTS:
             d = conf(client)["dns"]
-            self.assertEqual(set(d), {"follow-rule", "nameserver", "nameserver-policy", "fake-ip-filter"}, client)
+            self.assertEqual(set(d), {"follow-rule", "nameserver", "proxy-server-nameserver", "nameserver-policy", "fake-ip-filter"}, client)
             self.assertIs(d["follow-rule"], False)
             self.assertEqual(d["nameserver"], m.dns["domestic_doh"])
+            self.assertEqual(d["proxy-server-nameserver"], m.dns["node_server_dns"])
             self.assertEqual(d["nameserver-policy"], {"+." + s: "system" for s in lan})
             self.assertEqual(d["fake-ip-filter"], list(dict.fromkeys(["+." + s for s in lan] + real_ip)))
             for foreign in m.dns["foreign_doh"]:
@@ -117,13 +118,17 @@ class StashDns(unittest.TestCase):
         self.assertEqual(bare, [])
         self.assertIn("'+.lan': system", dns_text)
 
-    def test_nothing_that_needs_stash_3_6_or_3_4(self):
-        """不用文档标了 iOS 3.6 / macOS 4.3 才有的写法（proxy-server-nameserver、加密 DNS bootstrap、inline 规则集合、
-        GEOIP,UNKNOWN），也不用 iOS 3.4.0 / macOS 4.2.0 才有的 nameserver-policy 写法（geosite: 键、一个键配多个服务器）。"""
+    def test_only_proxy_server_nameserver_needs_stash_3_6(self):
+        """文档标了 iOS 3.6 / macOS 4.3 才有的写法里只用 proxy-server-nameserver（2026-12-06 使用者定的：查节点域名只用一组普通 DNS，
+        目标版本跟着提到 3.6 / 4.3；以前一样都不用），值就是规则源的 node_server_dns；加密 DNS bootstrap（default-nameserver）、
+        inline 规则集合、GEOIP,UNKNOWN 仍然不用，5.1 才有的 proxy-server-nameserver-policy（文档标 Beta）也不用。
+        iOS 3.4.0 / macOS 4.2.0 才有的 nameserver-policy 写法（geosite: 键、一个键配多个服务器）目标版本支持，只是用不上，照旧不用。"""
+        m, _ = model_and_plan()
         for client in STASH_CLIENTS:
             c = conf(client)
             t = text(client)
-            for key in ("proxy-server-nameserver", "default-nameserver"):
+            self.assertEqual(c["dns"]["proxy-server-nameserver"], list(m.dns["node_server_dns"]), client)
+            for key in ("default-nameserver", "proxy-server-nameserver-policy"):
                 self.assertNotIn(key, c["dns"], client)
             self.assertFalse([k for k in c["dns"]["nameserver-policy"] if k.startswith("geosite:")], client)
             self.assertFalse([v for v in c["dns"]["nameserver-policy"].values() if not isinstance(v, str)], client)
@@ -252,6 +257,21 @@ class StashVerifyCatches(unittest.TestCase):
             del g["include-all"]
         self.assertTrue(any("include-all" in p for p in self.mutate("stash", fn)))
 
+    def test_foreign_default_with_include_all_again(self):
+        """简易版的“国外默认”写明了七个地区：再开 include-all 的话，Stash 早期版本会丢掉它们（GPT 在 5.0.0 上实测，2026-12-06）。"""
+        def fn(c):
+            g = next(x for x in c["proxy-groups"] if x["name"] == "国外默认")
+            del g["use"]
+            g["include-all"] = True
+        probs = self.mutate("stash-simple", fn)
+        self.assertTrue(any("会丢掉写明的成员" in p for p in probs), probs)
+        self.assertTrue(any("没有用 use 引用订阅" in p for p in probs), probs)
+
+    def test_foreign_default_use_must_name_a_subscription(self):
+        def fn(c):
+            next(x for x in c["proxy-groups"] if x["name"] == "国外默认")["use"] = ["订阅9"]
+        self.assertTrue(any("不存在的订阅 订阅9" in p for p in self.mutate("stash-simple", fn)))
+
     def test_empty_group(self):
         def fn(c):
             c["proxy-groups"].append({"name": "空组", "type": "select"})
@@ -368,7 +388,7 @@ class StashHeader(unittest.TestCase):
     def test_header_says_what_was_checked(self):
         for client in STASH_CLIENTS:
             head = text(client).split("\n\n", 1)[0]
-            self.assertIn("iOS 3.4.0", head)
+            self.assertIn("iOS 3.6", head)        # 2026-12-06 起（proxy-server-nameserver）；以前是 iOS 3.4.0
             self.assertIn("docs/09", head)
             self.assertIn("订阅", head)
         self.assertIn("严格版", text("stash-strict").split("\n\n", 1)[0])

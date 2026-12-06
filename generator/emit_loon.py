@@ -103,9 +103,17 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     ]
     for sfx in m.project["lan"]["domain_suffix"]:          # 与其他三端同一份局域网后缀
         L.append(f"*.{sfx} = server:system")
-    L += ["", "[Proxy]", "", "[Remote Proxy]"]
+    # server-dns：查这份订阅里节点服务器域名用的 DNS（官方“订阅节点”页：手动指定订阅内所有节点解析服务器域名时使用的 DNS，
+    # 3.5.2 (996) 起；多个服务器放在同一对双引号里、同时问、用最先返回的）。2026-12-06 使用者定的：只用一组普通 DNS，和机场自带
+    # 配置一样（project.yaml 的 node_server_dns；docs/08 第 27 轮）。不写时 Loon 用全局 DNS，上面同时写了普通和加密 DNS，
+    # 官方“DNS”页说这时优先用加密的——就是 GPT 在 Stash、Mac 上对照出问题的那条路（Loon 上没有单独对照，是推断）。
+    # 局域网里的名字不受影响：上面 [Host] 的 *.lan = server:system 排在 server-dns 前面（官方“订阅节点”页的匹配顺序）。
+    # 代价：订阅自带 [DNS] 的机场，它的设置排在这一项后面、被盖掉；这里指定的 DNS 查不到时不再换别的（同一页）
+    node_dns = ",".join(dns["node_server_dns"])
+    L += ["", "[Proxy]", "", "[Remote Proxy]",
+          "# 换订阅链接时只换等号后面的网址，后面的参数保留（server-dns 是查节点域名用的 DNS，见 docs/01）"]
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
-        L.append(f"订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true")
+        L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="{node_dns}"')
 
     # 节点筛选：正则由 source/regions.yaml 的词表拼出（generator/regions.py）；同一条正则只定义一次
     L += ["", "[Remote Filter]",

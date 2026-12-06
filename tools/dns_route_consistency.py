@@ -31,8 +31,10 @@ from typing import Dict, Iterable, List, Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.path.insert(0, ROOT)
 
 import emulate  # noqa: E402
+from generator.model import DIRECT_LIKE  # noqa: E402
 
 SUB = "probe-x1."                     # 后缀条目的代表子域（和 tests/test_routing.py 里用的是同一个前缀）
 NOT_PROXIED = ("国内直连", "DIRECT", "REJECT", "广告拦截")
@@ -387,7 +389,7 @@ def _classify(rec: dict, host: str, group: str, defaults: Dict[str, str], by_ip:
     rec["_routes"][host] = group
     if group in NOT_PROXIED:
         rec["consistent"] += 1
-    elif defaults.get(group) == "DIRECT":
+    elif defaults.get(group) in DIRECT_LIKE:          # 首选是 DIRECT 或“国内直连”组（Apple AI、Apple Push，2026-12-06 起）
         rec["default_direct"].append({"host": host, "route": group, "via": via})
     else:
         item = {"host": host, "route": group, "via": via}

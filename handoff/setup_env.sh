@@ -15,15 +15,16 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-V="$(realpath -m "${1:-${PROXY_VENDOR:-$HOME/proxy-vendor}}")"
-case "$V/" in
-  "$REPO"/*) echo "放下载内容的目录不能在仓库里面：$V" >&2; exit 2 ;;
-esac
+# 先查系统，再求路径：macOS 的 realpath 不认 -m，以前在 Mac 上先报那个错、看不到下面这句说明（2026-12-06，和 A06 同一类）
 if [ "$(uname -s)-$(uname -m)" != "Linux-x86_64" ]; then
   echo "这个脚本只登记了 Linux x86_64 的官方程序；这台机器是 $(uname -s)-$(uname -m)。" >&2
   echo "在别的系统上：照下面登记的版本号到各项目的 GitHub Releases 取对应的文件，核对发布页的 SHA-256，再手写 env.sh。" >&2
   exit 2
 fi
+V="$(realpath -m "${1:-${PROXY_VENDOR:-$HOME/proxy-vendor}}")"
+case "$V/" in
+  "$REPO"/*) echo "放下载内容的目录不能在仓库里面：$V" >&2; exit 2 ;;
+esac
 mkdir -p "$V/bin" "$V/src" "$V/geodata" "$V/srs" "$V/cache"
 TODAY="$(date -u +%F)"
 DRIFT=()          # 没能按登记的提交取到、改用了最新的那几样
@@ -117,7 +118,7 @@ fetch_files() {
     git -C "$repo" cat-file blob "FETCH_HEAD:$f" > "$outdir/$f.part"
     mv "$outdir/$f.part" "$outdir/$f"
   done
-  if [ "$GOT_PINNED" = no ]; then DRIFT+=("$name：登记的是 ${commit:0:7}，实际取到 ${GOT_COMMIT:0:7}（$GOT_DATE）"); fi
+  if [ "$GOT_PINNED" = no ]; then DRIFT+=("${name}：登记的是 ${commit:0:7}，实际取到 ${GOT_COMMIT:0:7}（${GOT_DATE}）"); fi
 }
 
 say "== 1. 这台机器 =="
@@ -203,7 +204,7 @@ fi
 if [ "$IP_PINNED" = yes ]; then
   check_file "$V/srs/geoip-cn.srs" ebee603fdf402314b44b9f653cdcf6d9cc9c41e84e2b3515e3123c5c920a93bc
 fi
-SRS_ORIGIN="SagerNet/sing-geosite rule-set 分支 ${SITE_COMMIT:0:7}（$SITE_DATE）、sing-geoip rule-set 分支 ${IP_COMMIT:0:7}（$IP_DATE），$TODAY 检出"
+SRS_ORIGIN="SagerNet/sing-geosite rule-set 分支 ${SITE_COMMIT:0:7}（${SITE_DATE}）、sing-geoip rule-set 分支 ${IP_COMMIT:0:7}（${IP_DATE}），$TODAY 检出"
 
 say "== 6. 写出 $V/env.sh =="
 cat > "$V/env.sh" <<EOF
