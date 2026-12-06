@@ -67,6 +67,30 @@ def _req(d: dict, used: set, key: str) -> str:
     return _text(v, key)
 
 
+def _text_list(v, key: str) -> list:
+    """mihomo 里类型是“文字列表”（[]string）的字段：alpn、h2-opts.host、http-opts.path、http-opts.headers 的每个值。
+    mihomo 的解码器要求订阅里写的就是列表（common/structure/structure.go 的 decodeSlice：不是列表就报 is not a slice，
+    这个节点建不起来），列表里每一项再按文字读（_text）。以前写成单个字符串时：alpn 包成一项、h2 的 host 用 list() 拆成了
+    一个个字符（GPT 审核 r22 第二份送审稿 A03），列表里的日期、小数原样写进 sing-box 配置（A02：写盘时报错，整份 SFA 配置都不生成）。
+    列表里留空的项（YAML 读成 null）mihomo 当成空文字，sing-box 拿到空文字的 ALPN、Host 没有意义，这里跳过这个节点。"""
+    if not isinstance(v, list):
+        raise Unsupported(f"{key} 要写成列表，订阅里写的是 {json.dumps(v, ensure_ascii=False, default=str)}"
+                          "（mihomo 读到不是列表的值会报错，建不起这个节点）")
+    out = []
+    for i, x in enumerate(v):
+        if x is None or x == "":
+            raise Unsupported(f"{key} 的第 {i + 1} 项是空的")
+        out.append(_text(x, f"{key}[{i}]"))
+    return out
+
+
+def _text_map(v, key: str) -> dict:
+    """mihomo 里类型是“文字到文字”（map[string]string）的请求头：键和值都按文字读（_text）；不是键值表就跳过这个节点。"""
+    if not isinstance(v, dict):
+        raise Unsupported(f"{key} 要写成键值表，订阅里写的是 {json.dumps(v, ensure_ascii=False, default=str)}")
+    return {_text(k, f"{key} 的键"): _text(x, f"{key}.{k}") for k, x in v.items()}
+
+
 # ---------------------------------------------------------------------------
 # Go 的整数读法（strconv.ParseUint / ParseInt，基数 0）。订阅读法（go_plain_scalar）和整数字段（_go_int）共用
 # ---------------------------------------------------------------------------
@@ -269,8 +293,10 @@ def _tls(d: dict, used: set, *, sni_key: str, default_enabled: bool, notes: list
         t["server_name"] = _text(sni, sni_key)
     if insecure:
         t["insecure"] = True          # 原订阅就要求跳过校验时才设置，不主动放宽
-    if alpn:
-        t["alpn"] = list(alpn) if isinstance(alpn, list) else [str(alpn)]
+    if alpn is not None:
+        alpn = _text_list(alpn, "alpn")      # A02、A03：必须是文字列表，见 _text_list
+        if alpn:
+            t["alpn"] = alpn
     if cf:
         t["utls"] = {"enabled": True, "fingerprint": str(cf)}
     if reality:
@@ -345,43 +371,67 @@ def _hy2_hop(text: str) -> tuple:
     return start, max(end, start)
 
 
+def _opts(d: dict, used: set, key: str, allowed: set) -> dict:
+    o = _take(d, used, key, {}) or {}
+    if not isinstance(o, dict):
+        raise Unsupported(f"{key} 不是键值表")
+    extra = set(o) - allowed
+    if extra:
+        raise Unsupported(f"{key} 不支持的字段 {sorted(extra, key=str)}")
+    return o
+
+
+# ws-opts.max-early-data：mihomo 是整数，sing-box 是 uint32（option/v2ray_transport.go 的 MaxEarlyData），负数、超过 32 位的
+# 写进去 sing-box 读配置时报错，整份配置启动不了（GPT 审核 r22 第二份送审稿 F-I1、F-I2）
+UINT32_MAX = (1 << 32) - 1
+
+
 def _transport(d: dict, used: set) -> dict | None:
+    """传输层。每个字段按 mihomo 选项结构体的类型读（v1.19.31 adapter/outbound/vmess.go 的 WSOptions、GrpcOptions、
+    HTTP2Options、HTTPOptions）：文字字段按 _text，文字列表按 _text_list，请求头按 _text_map。以前原样照抄：
+    ws 路径、请求头、gRPC 服务名写成数字、日期、列表时照样写进 sing-box 配置，early data 是负数也照写，
+    h2 的 host 写成一个字符串时被拆成一个个字符（GPT 审核 r22 第二份送审稿 A02、A03、F-I1、F-I2）。"""
     net = _take(d, used, "network", "tcp")
+    if net is not None:
+        net = _text(net, "network")
     if net in (None, "tcp"):
         for k in ("ws-opts", "grpc-opts", "h2-opts", "http-opts"):
             if k in d:
                 raise Unsupported(f"network=tcp 却有 {k}")
         return None
     if net == "ws":
-        o = _take(d, used, "ws-opts", {}) or {}
-        extra = set(o) - {"path", "headers", "max-early-data", "early-data-header-name", "v2ray-http-upgrade"}
-        if extra:
-            raise Unsupported(f"ws-opts 不支持的字段 {sorted(extra)}")
-        headers = dict(o.get("headers") or {})
+        o = _opts(d, used, "ws-opts", {"path", "headers", "max-early-data", "early-data-header-name", "v2ray-http-upgrade"})
+        path = _text(o["path"], "ws-opts.path") if o.get("path") is not None else "/"
+        headers = _text_map(o["headers"], "ws-opts.headers") if o.get("headers") is not None else {}
+        max_ed = _go_int(o["max-early-data"], "ws-opts.max-early-data") if o.get("max-early-data") is not None else 0
+        ed_header = _text(o["early-data-header-name"], "ws-opts.early-data-header-name") \
+            if o.get("early-data-header-name") is not None else ""
+        if not 0 <= max_ed <= UINT32_MAX:
+            raise Unsupported(f"ws-opts.max-early-data={max_ed}：sing-box 只认 0–{UINT32_MAX}（读配置时报错，整份配置启动不了）")
         if _bool_value(o.get("v2ray-http-upgrade", False), "ws-opts.v2ray-http-upgrade"):    # 按布尔读（全项目复核 F02 的同一类）
             # HTTP Upgrade：Host 单独成字段，其余请求头原样保留（审核 F03：以前只留 Host / path）
-            if o.get("max-early-data") or o.get("early-data-header-name"):
+            if max_ed or ed_header:
                 raise Unsupported("v2ray-http-upgrade 与 early-data 同时出现，sing-box 的 httpupgrade 没有等效写法")
-            t = {"type": "httpupgrade", "path": o.get("path", "/")}
+            t = {"type": "httpupgrade", "path": path}
             host = headers.pop("Host", None)
             if host:
                 t["host"] = host
             if headers:
                 t["headers"] = headers
             return t
-        path = o.get("path", "/")
-        max_ed = _go_int(o["max-early-data"], "ws-opts.max-early-data") if o.get("max-early-data") else 0
-        ed_header = o.get("early-data-header-name") or ""
         # mihomo 会把路径里的 ?ed=N 解释成 early data（请求头 Sec-WebSocket-Protocol）并从路径中去掉；sing-box 不认，照搬 mihomo
-        m = re.match(r"^([^?]*)\?(.*)$", str(path))
+        # （transport/vmess/websocket.go 的 StreamWebsocketConn：N 按 Go 的 Atoi 读——只认十进制数字，前面可以有一个 + 或 -）
+        m = re.match(r"^([^?]*)\?(.*)$", path)
         if m:
             q = [kv for kv in m.group(2).split("&") if kv]
             ed = [kv for kv in q if kv.split("=", 1)[0] == "ed"]
             if ed:
-                try:
-                    max_ed = int(ed[0].split("=", 1)[1])
-                except (IndexError, ValueError):
+                raw = ed[0].split("=", 1)[1] if "=" in ed[0] else ""
+                if not re.fullmatch(r"[+-]?[0-9]+", raw):
                     raise Unsupported(f"ws 路径里的 ed 参数无法解析：{path}")
+                max_ed = int(raw)
+                if not 0 <= max_ed <= UINT32_MAX:
+                    raise Unsupported(f"ws 路径里的 ed={raw}：sing-box 只认 0–{UINT32_MAX}")
                 ed_header = "Sec-WebSocket-Protocol"
                 rest = [kv for kv in q if kv.split("=", 1)[0] != "ed"]
                 path = m.group(1) + ("?" + "&".join(rest) if rest else "")
@@ -394,39 +444,37 @@ def _transport(d: dict, used: set) -> dict | None:
                 t["early_data_header_name"] = ed_header
         return t
     if net == "grpc":
-        o = _take(d, used, "grpc-opts", {}) or {}
-        extra = set(o) - {"grpc-service-name"}
-        if extra:
-            raise Unsupported(f"grpc-opts 不支持的字段 {sorted(extra)}")
-        return {"type": "grpc", "service_name": o.get("grpc-service-name", "")}
+        o = _opts(d, used, "grpc-opts", {"grpc-service-name"})
+        name = o.get("grpc-service-name")
+        return {"type": "grpc", "service_name": "" if name is None else _text(name, "grpc-opts.grpc-service-name")}
     if net == "h2":
-        o = _take(d, used, "h2-opts", {}) or {}
-        extra = set(o) - {"host", "path"}
-        if extra:
-            raise Unsupported(f"h2-opts 不支持的字段 {sorted(extra)}")
+        o = _opts(d, used, "h2-opts", {"host", "path"})
         t = {"type": "http"}
-        if o.get("host"):
-            t["host"] = list(o["host"])
-        if o.get("path"):
-            t["path"] = o["path"]
+        if o.get("host") is not None:
+            hosts = _text_list(o["host"], "h2-opts.host")
+            if hosts:
+                t["host"] = hosts
+        if o.get("path") is not None and o["path"] != "":
+            t["path"] = _text(o["path"], "h2-opts.path")
         return t
     if net == "http":
-        o = _take(d, used, "http-opts", {}) or {}
-        extra = set(o) - {"method", "path", "headers"}
-        if extra:
-            raise Unsupported(f"http-opts 不支持的字段 {sorted(extra)}")
+        o = _opts(d, used, "http-opts", {"method", "path", "headers"})
         t = {"type": "http"}
-        if o.get("method"):
-            t["method"] = o["method"]
-        paths = o.get("path") or []
+        if o.get("method") is not None and o["method"] != "":
+            t["method"] = _text(o["method"], "http-opts.method")
+        paths = _text_list(o["path"], "http-opts.path") if o.get("path") is not None else []
         if len(paths) > 1:
             raise Unsupported("http-opts.path 多个路径在 sing-box 中无等效写法")
         if paths:
             t["path"] = paths[0]
-        if o.get("headers"):
-            hdr = dict(o["headers"])
+        if o.get("headers") is not None:
+            raw = o["headers"]
+            if not isinstance(raw, dict):
+                raise Unsupported("http-opts.headers 不是键值表")
+            # mihomo 的类型是 map[string][]string：每个值都要写成列表（不是列表的 mihomo 报错）
+            hdr = {_text(k, "http-opts.headers 的键"): _text_list(v, f"http-opts.headers.{k}") for k, v in raw.items()}
             if "Host" in hdr:
-                t["host"] = list(hdr.pop("Host")) if isinstance(hdr["Host"], list) else [hdr.pop("Host")]
+                t["host"] = hdr.pop("Host")
             if hdr:
                 t["headers"] = hdr
         return t
@@ -473,27 +521,103 @@ def _dial(d: dict, used: set, ob: dict, udp_capable_default: bool):
         ob["multiplex"] = mx
 
 
-def _mbps(v) -> int:
-    if isinstance(v, bool):           # mihomo 的带宽是文字字段，读不了 true / false（R22-F14 的同一类）
-        raise Unsupported(f"带宽写成了 {json.dumps(v)}")
-    if isinstance(v, (int, float)):
-        return int(v)
-    m = re.match(r"^\s*(\d+)\s*(mbps|m)?\s*$", str(v), re.I)
+_GO_RATE = re.compile(r"([0-9]+)[\t\n\f\r ]*([KMGT]?)([Bb])ps")      # mihomo common/utils/mbps.go 的 rateStringRegexp
+HY2_MBPS_TO_BPS = 125000          # sing-box 1.14.1 protocol/hysteria2 的 up_mbps 换算：每 Mbps 125000 字节每秒（mihomo 的 Mbps 一样）
+INT64_MAX = (1 << 63) - 1
+
+
+def _mbps(v, key: str, notes: list) -> int | None:
+    """Hysteria2 的 up / down。mihomo 里这是文字字段（adapter/outbound/hysteria2.go 的 Up、Down），先按 decodeString 转成文字
+    （整数写成十进制，小数写成科学计数法，true / false 报错），再按 common/utils/mbps.go 的 StringToBps 读：
+    纯数字（Go 的 Atoi）是 Mbps；“数字 + 可选空白 + K/M/G/T + b/B + ps”是带单位的速率（大写 B 是字节）；别的写法读成 0，等于没写。
+    返回 sing-box 的整数 Mbps，没写（读成 0）返回 None。
+    以前小数直接 int()：无穷大抛 OverflowError，越过单节点的错误处理，整份 SFA 配置都不生成（GPT 审核 r22 第二份送审稿 A02）；
+    “100m”这种 mihomo 读成 0 的写法当成 100，“100 MBps”（字节）也当成 100 Mbps。"""
+    if v is None:                       # 留空：mihomo 解码时 null 不赋值，等于没写
+        return None
+    if isinstance(v, bool) or isinstance(v, (list, dict)):
+        raise Unsupported(f"{key} 写成了 {json.dumps(v, ensure_ascii=False, default=str)}（mihomo 也读不了这种写法）")
+    if isinstance(v, float):
+        notes.append(f"{key} 写成了小数 {v!r}：mihomo 转成科学计数法的文字以后读不出速率，等于没写；这里也不写")
+        return None
+    text = _text(v, key)
+    if text == "":
+        return None
+    if re.fullmatch(r"[+-]?[0-9]+", text):                                  # Go 的 Atoi（十进制，可带一个正负号）
+        n = int(text)
+        if not -(1 << 63) <= n <= INT64_MAX:                                # Atoi 越界读不出，再按带单位的写法也对不上，读成 0
+            notes.append(f"{key}={text} 超出范围：mihomo 读成 0，等于没写；这里也不写")
+            return None
+        text = f"{n} Mbps"
+    m = _GO_RATE.fullmatch(text)
     if not m:
-        raise Unsupported(f"无法解析带宽 {v!r}")
-    return int(m.group(1))
+        notes.append(f"{key} 写成了 {json.dumps(text, ensure_ascii=False)}：mihomo 读不出速率（要写成 100、100 Mbps 这样），"
+                     "等于没写；这里也不写")
+        return None
+    value = int(m.group(1))
+    if value > (1 << 64) - 1:
+        notes.append(f"{key}={text} 超出范围：mihomo 读成 0，等于没写；这里也不写")
+        return None
+    bps = value * {"": 1, "K": 10 ** 3, "M": 10 ** 6, "G": 10 ** 9, "T": 10 ** 12}[m.group(2)]
+    if bps > (1 << 64) - 1:
+        raise Unsupported(f"{key}={text} 大得不合理（mihomo 算的时候会溢出）")
+    if m.group(3) == "b":
+        bps //= 8
+    if bps == 0:
+        return None
+    if bps % HY2_MBPS_TO_BPS:
+        raise Unsupported(f"{key}={text} 不是整数 Mbps：sing-box 的带宽只能写整数 Mbps，写不出同样的值")
+    mbps = bps // HY2_MBPS_TO_BPS
+    if mbps * HY2_MBPS_TO_BPS > INT64_MAX:
+        raise Unsupported(f"{key}={text} 大得不合理（sing-box 换算时会溢出）")
+    return mbps
 
 
 MIHOMO_PLUGIN_DEFAULT_HOST = "bing.com"     # mihomo 的 obfs / v2ray-plugin 缺省 Host；sing-box 缺省值不同，所以显式写出
 
 
+def _sip003(v: str) -> str:
+    """sing-box 的 plugin_opts 是“键=值;键=值”（transport/sip003/args.go 的 ParsePluginOptions）：值里的分号、等号、反斜杠
+    要加反斜杠转义。以前 host、path 原样拼进去，路径里有分号时被拆成两个参数（交这一稿前自查，F-I1 的同一类）。"""
+    return re.sub(r"([\\;=])", r"\\\1", v)
+
+
 def _plugin_opts(opts, allowed: set) -> dict:
+    """mihomo 读插件参数用的是开着弱类型的同一个解码器（adapter/outbound/shadowsocks.go 的 NewShadowSocks），
+    mode、host、path 是文字字段：整数转成十进制，别的类型（小数、日期、列表……）这里跳过这个节点（GPT 审核 r22 第二份送审稿 F-I1 的同一类）。"""
     if not isinstance(opts, dict):
         raise Unsupported("plugin-opts 不是键值表")
     extra = set(opts) - allowed
     if extra:
-        raise Unsupported(f"plugin-opts 不支持的字段 {sorted(extra)}")
-    return opts
+        raise Unsupported(f"plugin-opts 不支持的字段 {sorted(extra, key=str)}")
+    out = dict(opts)
+    for k in ("mode", "host", "path"):
+        if out.get(k) is not None:
+            out[k] = _text(out[k], f"plugin-opts.{k}")
+    return out
+
+
+def _plain_json(v, where: str):
+    """转完的出站里只能有文字、整数（64 位以内）、true / false、列表和以文字为键的表。转换器自己的最后一道检查：
+    哪个字段漏了类型检查，这里也会把这个节点挡下、写进报告，而不是写盘时整份出错（GPT 审核 r22 第二份送审稿 A02：
+    ALPN 里不加引号的日期一路带进出站，写 JSON 时报 TypeError，构建退出 3，一个好节点也没生成）。"""
+    if isinstance(v, (bool, str)):
+        return
+    if isinstance(v, int):
+        if not -(1 << 63) <= v <= (1 << 64) - 1:
+            raise Unsupported(f"{where} 是 {v}，超出 64 位整数")
+        return
+    if isinstance(v, list):
+        for i, x in enumerate(v):
+            _plain_json(x, f"{where}[{i}]")
+        return
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if not isinstance(k, str):
+                raise Unsupported(f"{where} 里有不是文字的键 {k!r}")
+            _plain_json(x, f"{where}.{k}")
+        return
+    raise Unsupported(f"{where} 的值是 {type(v).__name__} 类型（{json.dumps(v, ensure_ascii=False, default=str)}），写不进 sing-box 配置")
 
 
 def convert_one(d: dict, notes: list | None = None) -> dict:
@@ -502,17 +626,24 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
     used = set(COMMON_IGNORED)
     t = d.get("type")
     name, server = d.get("name"), d.get("server")
-    if name is None or not str(name).strip():
+    if name is None or (isinstance(name, str) and not name.strip()):
         raise Unsupported("缺少节点名称")
-    if server is None or not str(server).strip():
+    if not isinstance(name, str):
+        # mihomo 读订阅（proxy-providers）时，名称不是文字的节点直接略过（v1.19.31 adapter/provider/provider.go：mName.(string)），
+        # 不会转成文字再用；以前这里 str() 以后照样转换（GPT 审核 r22 第二份送审稿 F-I1、F-I2 的核实结果）
+        raise Unsupported(f"节点名称写成了 {json.dumps(name, ensure_ascii=False, default=str)}，不是文字（订阅里没加引号）："
+                          "mihomo 读订阅时直接略过这种节点，这里也跳过")
+    if server is None or (isinstance(server, str) and not server.strip()):
         raise Unsupported("缺少必填字段 server")
+    # server 是 mihomo 的文字字段：整数照 decodeString 写成十进制，true / false、小数（mihomo 写成科学计数法）等跳过
+    server = _text(server, "server")
     port = _go_int(d.get("port"), "port")        # 带引号的 "0100" 是八进制 64，和 mihomo 一样（R22-F14）
     raw_port = d.get("port")
     if isinstance(raw_port, str) and not re.fullmatch(r"[+]?[1-9][0-9_]*", raw_port.strip()):
         notes.append(f"port 写成了 {json.dumps(raw_port)}：mihomo 按 Go 的规则读成 {port}（0 开头是八进制、0x 开头是十六进制），这里也是")
     if not 1 <= port <= 65535:
         raise Unsupported(f"端口超出范围：{port}")
-    ob = {"tag": str(name), "server": str(server), "server_port": port}
+    ob = {"tag": name, "server": server, "server_port": port}
     if t == "ss":
         ob["type"] = "shadowsocks"
         ob["method"] = _enum(_req(d, used, "cipher"), SS_METHODS, "cipher")
@@ -527,7 +658,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             if o.get("mode") not in ("http", "tls"):
                 raise Unsupported(f"obfs 插件 mode={o.get('mode')!r}（mihomo 只接受 http / tls，缺省即报错）")
             ob["plugin"] = "obfs-local"
-            ob["plugin_opts"] = f"obfs={o['mode']};obfs-host={o.get('host') or MIHOMO_PLUGIN_DEFAULT_HOST}"
+            ob["plugin_opts"] = f"obfs={o['mode']};obfs-host={_sip003(o.get('host') or MIHOMO_PLUGIN_DEFAULT_HOST)}"
         elif plugin == "v2ray-plugin":
             o = _plugin_opts(opts, {"mode", "tls", "host", "path", "mux", "skip-cert-verify", "headers",
                                     "fingerprint", "certificate", "private-key", "ech-opts", "name-cert-verify",
@@ -542,9 +673,9 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             parts = ["mode=websocket"]
             if _bool_value(o.get("tls", False), "plugin-opts.tls"):
                 parts.append("tls")
-            parts.append(f"host={host}")
+            parts.append(f"host={_sip003(host)}")
             if o.get("path"):
-                parts.append(f"path={o['path']}")
+                parts.append(f"path={_sip003(o['path'])}")
             # mihomo 缺省开启 mux、写 false 才关闭；sing-box 缺省 mux=1。显式写出，避免 false 被当成缺省重新开启（审核 F03）
             # 2026-11-18：mux 也按布尔读，写成字符串的跳过（全项目复核 F02 的同一类；以前把 "false"、"0" 字符串当成关闭）
             parts.append("mux=" + ("1" if o.get("mux") is None or _bool_value(o["mux"], "plugin-opts.mux") else "0"))
@@ -552,8 +683,17 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             ob["plugin"] = "v2ray-plugin"
         elif plugin:
             raise Unsupported(f"ss 插件 {plugin} 不支持")
-        if _bool(d, used, "udp-over-tcp", False):
-            ob["udp_over_tcp"] = {"enabled": True, "version": _go_int(_take(d, used, "udp-over-tcp-version", 2), "udp-over-tcp-version")}
+        uot = _bool(d, used, "udp-over-tcp", False)
+        ver = _take(d, used, "udp-over-tcp-version")
+        if uot:
+            # mihomo（adapter/outbound/shadowsocks.go 的 NewShadowSocks）：没写或写 0 按 1（旧版 UoT），1、2 照用，别的报错，
+            # 这个节点建不起来。sing-box 的 version 是 uint8，只认 1、2（option/udp_over_tcp.go）。
+            # 以前没写时填 2——和 mihomo 用的 1 不一样，服务器只认一种时连不上；写了 256 这种值照抄，整份 SFA 配置启动不了
+            # （GPT 审核 r22 第二份送审稿 A01；没写时填 2 是交这一稿前自查发现的）
+            v = 0 if ver is None else _go_int(ver, "udp-over-tcp-version")
+            if v not in (0, 1, 2):
+                raise Unsupported(f"udp-over-tcp-version={v}：mihomo、sing-box 都只认 1、2（mihomo 建不起这个节点，sing-box 整份配置启动不了）")
+            ob["udp_over_tcp"] = {"enabled": True, "version": v or 1}
         _dial(d, used, ob, False)
     elif t == "vmess":
         ob["type"] = "vmess"
@@ -591,15 +731,18 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if flow is not None and flow != "":
             # mihomo（adapter/outbound/vless.go 的 NewVless）：不到 16 个字符的 flow 当成没写；满 16 个的只取前 16 个，
             # 必须是 xtls-rprx-vision，不是就报错（R22-F08：xtls-rprx-vision-udp443 在 mihomo 里就是 xtls-rprx-vision）
+            # 长度按 UTF-8 字节算：mihomo 是 Go 的 len(option.Flow)，数的是字节，不是字符（GPT 审核 r22 第二份送审稿 A03：
+            # 以前按 Python 的字符数，六个汉字（18 字节）在这里被当成“不到 16 个”丢掉，mihomo 却进了“取前 16 字节”那一支、报错）
             flow = _text(flow, "flow")
-            if len(flow) < 16:
-                notes.append(f"flow 写的是 {flow}，不到 16 个字符：mihomo 当成没写（普通 VLESS），这里也不写")
-            elif flow[:16] != "xtls-rprx-vision":
-                raise Unsupported(f"flow={json.dumps(flow, ensure_ascii=False)}：mihomo 只取前 16 个字符，不是 xtls-rprx-vision，"
+            raw = flow.encode("utf-8")
+            if len(raw) < 16:
+                notes.append(f"flow 写的是 {flow}，不到 16 个字节：mihomo 当成没写（普通 VLESS），这里也不写")
+            elif raw[:16] != b"xtls-rprx-vision":
+                raise Unsupported(f"flow={json.dumps(flow, ensure_ascii=False)}：mihomo 只取前 16 个字节，不是 xtls-rprx-vision，"
                                   "mihomo 也建不起这个节点")
             else:
-                if len(flow) > 16:
-                    notes.append(f"flow 写的是 {flow}：mihomo 只取前 16 个字符，按 xtls-rprx-vision 处理")
+                if len(raw) > 16:
+                    notes.append(f"flow 写的是 {flow}：mihomo 只取前 16 个字节，按 xtls-rprx-vision 处理")
                 ob["flow"] = _enum("xtls-rprx-vision", VLESS_FLOWS, "flow")
         if d.get("encryption") not in (None, "", "none"):
             used.add("encryption")
@@ -645,10 +788,11 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
                 if end > start:
                     notes.append(f"hop-interval 是区间 {start}-{end} 秒：sing-box 1.12 没有区间的写法，这里按 {start} 秒固定间隔换端口")
         used.add("hop-interval")
-        if "up" in d:
-            ob["up_mbps"] = _mbps(_take(d, used, "up"))
-        if "down" in d:
-            ob["down_mbps"] = _mbps(_take(d, used, "down"))
+        for key, field in (("up", "up_mbps"), ("down", "down_mbps")):
+            if key in d:
+                mbps = _mbps(_take(d, used, key), key, notes)
+                if mbps is not None:
+                    ob[field] = mbps
         obfs = _take(d, used, "obfs")
         if obfs:
             if obfs != "salamander":
@@ -668,8 +812,14 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if cc:
             ob["congestion_control"] = _enum(_text(cc, "congestion-controller"), TUIC_CONGESTION, "congestion-controller")
         mode = _take(d, used, "udp-relay-mode")
-        if mode:
-            ob["udp_relay_mode"] = mode
+        if mode is not None and mode != "":
+            # mihomo（adapter/outbound/tuic.go 的 NewTuic）：文字字段，只有 quic 是 QUIC，别的一律当 native。
+            # sing-box 1.14.1、1.12.0 的 check 收任意文字、整数和 true / false 才报错（GPT 审核 r22 第二份送审稿 F-I2 的对照），
+            # 以前原样照抄：写成数字、布尔时整份 SFA 配置启动不了，写成别的文字时和 mihomo 的意思不一定一样
+            mode = _text(mode, "udp-relay-mode")
+            if mode not in ("quic", "native"):
+                notes.append(f"udp-relay-mode 写的是 {json.dumps(mode, ensure_ascii=False)}：mihomo 只把 quic 当 QUIC，别的都当 native，这里写 native")
+            ob["udp_relay_mode"] = "quic" if mode == "quic" else "native"
         if _bool(d, used, "reduce-rtt", False):
             ob["zero_rtt_handshake"] = True
         hb = _take(d, used, "heartbeat-interval")
@@ -723,7 +873,8 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
 
     leftover = set(d) - used
     if leftover:
-        raise Unsupported(f"存在未映射的参数 {sorted(leftover)}")
+        raise Unsupported(f"存在未映射的参数 {sorted(leftover, key=str)}")
+    _plain_json(ob, "出站")
     return ob
 
 
@@ -778,7 +929,7 @@ def duplicate_keys(root) -> list:
             for item in node.value:
                 walk(item)
 
-    def top(node):                                    # 最外层（和用 << 合并进最外层的表）：查它自己的键，往下只进 proxies
+    def top(node):                                    # 最外层和用 << 合并进最外层的表：只查它们自己的键
         if id(node) in tops:
             return
         tops.add(id(node))
@@ -788,11 +939,29 @@ def duplicate_keys(root) -> list:
                 for m in value_node.value if isinstance(value_node, yaml.SequenceNode) else [value_node]:
                     if isinstance(m, yaml.MappingNode):
                         top(m)
-            elif isinstance(key_node, yaml.ScalarNode) and key_node.value == "proxies":
-                walk(value_node)
+
+    def effective_proxies(node, seen):
+        """真正生效的那一份 proxies：自己写的优先；没写时按 << 列出的顺序，第一个带 proxies 的表（它自己也按这个规则找）。
+        被盖掉的那几份 mihomo 不读，也就不查（GPT 审核 r22 第二份送审稿 F-N3 的“合并这一半”：以前每一份都进去查，
+        被盖掉的那份里有重复键时整份误拒）。"""
+        for key_node, value_node in node.value:
+            if isinstance(key_node, yaml.ScalarNode) and key_node.tag != MERGE_TAG and key_node.value == "proxies":
+                return value_node
+        for key_node, value_node in node.value:
+            if key_node.tag == MERGE_TAG:
+                for m in value_node.value if isinstance(value_node, yaml.SequenceNode) else [value_node]:
+                    if isinstance(m, yaml.MappingNode) and id(m) not in seen:
+                        seen.add(id(m))
+                        got = effective_proxies(m, seen)
+                        if got is not None:
+                            return got
+        return None
 
     if isinstance(root, yaml.MappingNode):
         top(root)
+        eff = effective_proxies(root, set())
+        if eff is not None:
+            walk(eff)
     return found
 
 
@@ -919,7 +1088,8 @@ def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List
         if not isinstance(d, dict):
             report.append(f"跳过第 {i} 项：不是节点（{type(d).__name__}）")
             continue
-        name = str(d.get("name", "?"))
+        name = d.get("name", "?")
+        name = name if isinstance(name, str) else json.dumps(name, ensure_ascii=False, default=str)   # 只用在报告里
         notes = []
         try:
             if name in seen:
@@ -928,8 +1098,10 @@ def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List
         except Unsupported as e:
             report.append(f"跳过 {name}（{d.get('type')}）：{e}")
             continue
-        except (KeyError, ValueError, TypeError, AttributeError) as e:
-            report.append(f"跳过 {name}（{d.get('type')}）：字段缺失或格式错误 {e}")
+        except Exception as e:       # noqa: BLE001
+            # 转换器没料到的写法（以前是 OverflowError 漏过去，整份 SFA 配置都不生成：GPT 审核 r22 第二份送审稿 A02）：
+            # 只跳过这一个节点、写进报告，别的节点照常生成
+            report.append(f"跳过 {name}（{d.get('type')}）：字段缺失或格式错误（{type(e).__name__}：{e}）")
             continue
         seen.add(name)
         report += [f"提示 {name}（{d.get('type')}）：{x}" for x in notes]

@@ -133,20 +133,39 @@ def same_path(a: str, b: str) -> bool:
     return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 
 
-def write_all(writes: dict) -> None:
+def _private_dir_ready(pdir: str) -> None:
+    """私密目录只给自己（GPT 审核 r22 第二份送审稿 A08）：POSIX 上新建时是 0700，已有的去掉同组和其他人的权限。
+    以前跟着调用者的 umask，常见是 0755 / 0644，同一台机器上的其他账户能读到带订阅的配置。
+    Windows 的 os.chmod 只管只读标志，权限靠用户目录本身的 ACL（docs/01 说明）。"""
+    os.makedirs(pdir, mode=0o700, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(pdir, os.stat(pdir).st_mode & 0o700)
+
+
+def write_all(writes: dict, private_dir: str | None = None) -> None:
     """writes：{绝对路径: 内容}。全部成功才生效（审核 F07）：
     1. 每个文件先写到同目录的临时文件；任何一个写失败，删掉全部临时文件，原文件一个不动。
     2. 全部写好后逐个替换，替换前把旧文件改名备份；中途出错就把已替换的恢复成备份、删掉新增的文件。
     3. 全部替换成功后删除备份。
-    进程被强行终止或断电时仍可能留下 .bak / .new 文件，可以手动恢复或删除。"""
+    进程被强行终止或断电时仍可能留下 .bak / .new 文件，可以手动恢复或删除。
+    private_dir 下面的文件（含临时文件、备份）在 POSIX 上建成 0600：已有的文件比这还严，就照它的（A08）。"""
     tag = f"{os.getpid()}"
     staged = []
+    private_root = os.path.abspath(private_dir) + os.sep if private_dir else None
     try:
         for path, text in writes.items():
+            secret = private_root is not None and os.path.abspath(path).startswith(private_root)
+            if secret:
+                _private_dir_ready(private_dir)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             tmp = f"{path}.new-{tag}"
             staged.append((path, tmp))     # 先登记再写：写到一半出错（例如磁盘写满）时这个半成品也会被删掉（全项目复核 F09）
-            with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            mode = 0o666
+            if secret:
+                mode = 0o600 & (os.stat(path).st_mode if os.path.exists(path) else 0o600)
+            with open(tmp, "w", encoding="utf-8", newline="\n", opener=lambda p, fl, m=mode: os.open(p, fl, m)) as f:
+                if secret and os.name != "nt":
+                    os.fchmod(f.fileno(), mode)          # 不受 umask 影响
                 f.write(text)
     except Exception:
         for _, tmp in staged:
@@ -175,6 +194,20 @@ def write_all(writes: dict) -> None:
     for _, backup in done:
         if backup and os.path.exists(backup):
             os.remove(backup)
+
+
+def _stale_private(out: str) -> str:
+    """生成失败时提醒：私密目录里以前生成的文件还在、没有更新（GPT 审核 r22 第二份送审稿 A02：以前只说“未改动”，
+    使用者可能继续导入旧的配置，以为是这一次的）。"""
+    pdir = os.path.join(out, "private")
+    try:
+        old = sorted(f for f in os.listdir(pdir) if not f.startswith("."))
+    except OSError:
+        return ""
+    if not old:
+        return ""
+    return (f"注意：{display_path(pdir)} 里的 {len(old)} 个文件还是以前生成的，这一次没有更新，"
+            "不要当成这一次的结果导入；改好问题再生成一次")
 
 
 def _not_refreshed(pdir: str, produced: set) -> dict:
@@ -342,11 +375,11 @@ def main(argv=None, root: str = ROOT) -> int:
             private["sing-box-simple-1.12.json"] = emit_singbox.build(pmodel, pplan, "1.12", simple=True)
     except SourceError as e:
         print(e, file=sys.stderr)
-        print("local.yaml 有错误，未改动任何产物。", file=sys.stderr)
+        print("local.yaml 有错误，未改动任何产物。" + _stale_private(a.out), file=sys.stderr)
         return 2
     except Exception as e:           # 订阅下载失败、节点文件损坏等
         print(f"生成私密产物失败：{type(e).__name__}: {e}", file=sys.stderr)
-        print("未改动任何产物（公开产物也没有更新）。", file=sys.stderr)
+        print("未改动任何产物（公开产物也没有更新）。" + _stale_private(a.out), file=sys.stderr)
         return 3
 
     # ---------- 3. 写盘前的结构检查（审核 F09） ----------
@@ -354,7 +387,7 @@ def main(argv=None, root: str = ROOT) -> int:
     problems = verify.check_outputs(files, own, verify.simple_spec(model)) + \
         verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel))
     if problems:
-        print("生成的配置结构有问题，未改动任何产物：\n  - " + "\n  - ".join(problems), file=sys.stderr)
+        print("生成的配置结构有问题，未改动任何产物：\n  - " + "\n  - ".join(problems) + "\n" + _stale_private(a.out), file=sys.stderr)
         return 2
 
     # ---------- 4. 一次性写入 ----------
@@ -369,7 +402,7 @@ def main(argv=None, root: str = ROOT) -> int:
         private["请勿分享.txt"] = PRIVATE_NOTE
         writes.update({os.path.join(pdir, rel): text for rel, text in private.items()})
     try:
-        write_all(writes)
+        write_all(writes, pdir)
     except OSError as e:
         print(f"写入失败，已恢复原有产物：{e}", file=sys.stderr)
         return 4

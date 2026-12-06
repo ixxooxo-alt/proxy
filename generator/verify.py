@@ -309,6 +309,23 @@ def check_singbox(text: str) -> List[str]:
             problems.append(f"节点 {o.get('tag')}（{t}）开了 uTLS：这两种走 QUIC，sing-box 用 uTLS 拨号会报错")
         if t == "vmess" and o.get("security", "auto") == "auto" and isinstance(tls, dict) and tls.get("enabled"):
             problems.append(f"节点 {o.get('tag')} 是 VMess 的 auto 加 TLS：sing-box 会把内层加密改成 zero，转换器应该写明加密方式")
+        # GPT 审核 r22 第二份送审稿（A01–A03、F-I1、F-I2）：类型和范围。sing-box 读配置时就报错的（UoT 版本、early data 越界、
+        # 列表字段不是文字列表），整份配置启动不了；节点出站里出现小数、null 说明转换器漏了类型检查
+        uot = o.get("udp_over_tcp")
+        if isinstance(uot, dict) and uot.get("enabled") and uot.get("version", 2) not in (1, 2):
+            problems.append(f"节点 {o.get('tag')} 的 udp_over_tcp.version 是 {uot.get('version')!r}：sing-box 只认 1、2")
+        tr = o.get("transport") if isinstance(o.get("transport"), dict) else {}
+        for field, value in (("tls.alpn", tls.get("alpn") if isinstance(tls, dict) else None),
+                             ("transport.host", tr.get("host") if tr.get("type") == "http" else None)):
+            if value is not None and not (isinstance(value, list) and value and all(isinstance(x, str) and x for x in value)):
+                problems.append(f"节点 {o.get('tag')} 的 {field} 应该是非空的文字列表：{value!r}")
+        if "max_early_data" in tr and not (isinstance(tr["max_early_data"], int) and 0 <= tr["max_early_data"] <= nodes.UINT32_MAX):
+            problems.append(f"节点 {o.get('tag')} 的 transport.max_early_data 是 {tr['max_early_data']!r}：sing-box 只认 0–{nodes.UINT32_MAX}")
+        if t not in ("selector", "urltest", "direct", "block"):
+            try:
+                nodes._plain_json(o, f"节点 {o.get('tag')}")
+            except nodes.Unsupported as e:
+                problems.append(f"{e}（节点出站里不该有小数、null）")
     for hc in c.get("http_clients", []):
         if hc.get("detour") and hc["detour"] not in known:
             problems.append(f"http_clients 的 {hc.get('tag')} 指向不存在的出站 {hc['detour']}")

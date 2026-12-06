@@ -300,6 +300,42 @@ class StalePrivateFiles(unittest.TestCase):
         self.assertNotIn("not_refreshed 一项", out, "这一次没有写私密清单，不能叫人去看它")
 
 
+class PrivateOutputsOfThisRound(unittest.TestCase):
+    """GPT 审核 r22 第二份送审稿（2026-12-06）A08、A02：私密目录和文件只给自己；生成失败时说清楚私密目录里的是旧文件。"""
+    NODES = os.path.join(ROOT, "tests", "node_samples.yaml")
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp()
+        self.pdir = os.path.join(self.out, "private")
+
+    def tearDown(self):
+        shutil.rmtree(self.out)
+
+    @unittest.skipIf(os.name == "nt", "Windows 的权限靠 ACL，不看这几位")
+    def test_private_dir_and_files_are_owner_only(self):
+        old = os.umask(0o022)                      # 常见的 umask：以前私密目录 0755、文件 0644
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(build.main(["--out", self.out, "--singbox-nodes", self.NODES]), 0)
+        finally:
+            os.umask(old)
+        self.assertEqual(os.stat(self.pdir).st_mode & 0o777, 0o700)
+        names = os.listdir(self.pdir)
+        self.assertIn("sing-box-1.14.json", names)
+        for n in names:
+            self.assertEqual(os.stat(os.path.join(self.pdir, n)).st_mode & 0o777, 0o600, n)
+        pub = os.path.join(self.out, "mihomo", "mihomo-profile.yaml")
+        self.assertEqual(os.stat(pub).st_mode & 0o777, 0o644, "公开产物照常")
+
+    def test_failure_says_old_private_files_are_stale(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(build.main(["--out", self.out, "--singbox-nodes", self.NODES]), 0)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(build.main(["--out", self.out, "--singbox-nodes", os.path.join(self.out, "不存在.yaml")]), 3)
+        self.assertIn("还是以前生成的，这一次没有更新", err.getvalue())
+
+
 class DnsLayersForFixedDirect(unittest.TestCase):
     """第三份全项目复核 F01、F03、F04：要真实地址的名单在 mihomo 上全交给国内 DNS；local.yaml 里写在走代理的产品下面的直连规则，
     mihomo、sing-box 的 DNS 都交给国内；sing-box 开 reverse_mapping；和要真实地址的名单冲突的规则在读规则源时就报错。"""

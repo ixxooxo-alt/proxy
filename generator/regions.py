@@ -97,7 +97,10 @@ def lit(s: str) -> str:
 @dataclass
 class Words:
     """一个地区（或“其他国家”）的词表。words / latin / patterns 是全部的词；core_* 是其中“国名一级”的那部分：
-    地区的 country（国名、代码、专线简称），其他国家的国名（城市之外的）。"""
+    地区的 country（国名、代码、专线简称），其他国家的国名（城市之外的）。
+    core_patterns：国名一级的正则片段（地区写在 country.patterns，其他国家写在最外层的 patterns）。2026-12-06 加的
+    （GPT 审核 r22 第二份送审稿 A05）：以前正则片段一律算城市一级，其他国家的“港德、港英、港法、港欧、港歐”（前面不是“香”）
+    因此压不过地区的国名，“港德 日本”进了日本组。"""
     id: str
     name: str
     yields: bool = False
@@ -107,15 +110,17 @@ class Words:
     patterns: List[str] = field(default_factory=list)
     core_words: List[str] = field(default_factory=list)
     core_latin: List[str] = field(default_factory=list)
+    core_patterns: List[str] = field(default_factory=list)
 
     def vocab(self, tier: str) -> Tuple[List[str], List[str], List[str]]:
         """tier：all 全部；core 国名一级；rest 其余（地区的城市 / 运营商 / 机场，其他国家的城市）。"""
         if tier == "all":
             return self.words, self.latin, self.patterns
         if tier == "core":
-            return self.core_words, self.core_latin, []
-        cw, cl = set(self.core_words), {x.lower() for x in self.core_latin}
-        return ([w for w in self.words if w not in cw], [w for w in self.latin if w.lower() not in cl], self.patterns)
+            return self.core_words, self.core_latin, self.core_patterns
+        cw, cl, cp = set(self.core_words), {x.lower() for x in self.core_latin}, set(self.core_patterns)
+        return ([w for w in self.words if w not in cw], [w for w in self.latin if w.lower() not in cl],
+                [p for p in self.patterns if p not in cp])
 
 
 @dataclass
@@ -220,19 +225,22 @@ def parse(data: dict, local: Optional[dict] = None) -> Tuple[Optional[Spec], Lis
     def words_of(where: str, e: dict, rid: str, name: str, yields: bool, sub_key: str, sub_is_core: bool) -> Words:
         """sub_key：地区的 country（国名一级）或其他国家的 cities（城市）；它里面的词也并入全部词表。"""
         sub = e.get(sub_key) or {}
-        if unknown(f"{where} {sub_key}", sub, {"words", "latin"}):
+        if unknown(f"{where} {sub_key}", sub, {"words", "latin", "patterns"}):
             sub = {}
         top_w = _str_list(f"{where} words", e.get("words"), errors)
         top_l = _str_list(f"{where} latin", e.get("latin"), errors)
+        top_p = _str_list(f"{where} patterns", e.get("patterns"), errors)
         sub_w = _str_list(f"{where} {sub_key}.words", sub.get("words"), errors)
         sub_l = _str_list(f"{where} {sub_key}.latin", sub.get("latin"), errors)
+        sub_p = _str_list(f"{where} {sub_key}.patterns", sub.get("patterns"), errors)
         w = Words(id=rid, name=name, yields=yields,
                   flags=_str_list(f"{where} flags", e.get("flags"), errors),
                   words=sub_w + top_w if sub_is_core else top_w + sub_w,
                   latin=sub_l + top_l if sub_is_core else top_l + sub_l,
-                  patterns=_str_list(f"{where} patterns", e.get("patterns"), errors),
+                  patterns=sub_p + top_p if sub_is_core else top_p + sub_p,
                   core_words=sub_w if sub_is_core else top_w,
-                  core_latin=sub_l if sub_is_core else top_l)
+                  core_latin=sub_l if sub_is_core else top_l,
+                  core_patterns=sub_p if sub_is_core else top_p)
         for c in w.flags:
             if not _FLAG_CODE.match(c):
                 errors.append(f"{where} flags：{c!r} 不是两位大写字母")
@@ -787,7 +795,7 @@ class Classifier:
             core_w, core_l = set(w.core_words), {x.lower() for x in w.core_latin}
             self._rx[w.id] = ([(re.compile(re.escape(x), re.I), x in core_w) for x in w.words]
                               + [(self._latin_rx(x), x.lower() in core_l) for x in w.latin]
-                              + [(re.compile(p, re.I), False) for p in w.patterns])
+                              + [(re.compile(p, re.I), p in w.core_patterns) for p in w.patterns])
         marker = "|".join((r"(?<![A-Za-z])" if _ASCII_LETTERS.match(m) else "") + re.escape(m) for m in spec.unlock)
         self._marker = re.compile(marker, re.I) if marker else None
         self._clause = re.compile("(?:" + marker + ")" + _CLAUSE_REST, re.I) if marker else None

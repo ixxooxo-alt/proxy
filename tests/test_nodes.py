@@ -506,10 +506,10 @@ class ReviewsOfR22Draft(unittest.TestCase):
         self.assertEqual(ob["security"], "aes-128-gcm")
         ob, rep = self.node(type="vless", **u, tls=True, flow="xtls-rprx-vision-udp443")
         self.assertEqual(ob["flow"], "xtls-rprx-vision")
-        self.assertIn("只取前 16 个字符", rep)
+        self.assertIn("只取前 16 个字节", rep)
         ob, rep = self.node(type="vless", **u, tls=True, flow="abc")
         self.assertNotIn("flow", ob)
-        self.assertIn("不到 16 个字符", rep)
+        self.assertIn("不到 16 个字节", rep)
         ob, rep = self.node(type="vless", **u, tls=True, flow="xtls-rprx-direct")
         self.assertIsNone(ob)
         self.assertIn("mihomo 也建不起", rep)
@@ -635,3 +635,136 @@ class ReviewsOfR22Draft(unittest.TestCase):
             with self.assertRaises(ValueError, msg=label) as cm:
                 load_clash_proxies(text)
             self.assertIn(where, str(cm.exception), label)
+
+
+class GptReviewOfR22Draft2(unittest.TestCase):
+    """GPT 审核 r22 第二份送审稿（2026-12-06，docs/08 第 27 轮）A01–A03、F-I1、F-I2、F-N3：每个字段按 mihomo 选项结构体的类型读，
+    读不了的只跳过这一个节点，好节点照常生成；sing-box 只认的取值和范围照它。官方程序的对照：handoff/notes/r22_gpt1206_probes.py。"""
+    BASE = {"server": "x.example.net", "port": 443}
+    UUID = {"uuid": "00000000-0000-4000-8000-000000000001"}
+    GOOD = {"name": "good", "type": "trojan", "server": "g.example.net", "port": 443, "password": "p"}
+
+    def node(self, **kw):
+        return one({"name": "n", **self.BASE, **kw})
+
+    def both(self, bad):
+        """坏节点和一个好节点一起转：好节点必须照常转出来（A02），坏节点跳过并写进报告。"""
+        out, report, _ = convert([dict(self.GOOD), {"name": "bad", **self.BASE, **bad}])
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        json.dumps(out, allow_nan=False)
+        return "\n".join(report)
+
+    def test_uot_version_like_mihomo(self):
+        """A01：mihomo 没写或写 0 按 1，1、2 照用，别的建不起节点；sing-box 只认 1、2。以前没写时填 2、256 照抄。"""
+        ss = {"type": "ss", "cipher": "aes-128-gcm", "password": "p", "udp-over-tcp": True}
+        for raw, want in ((None, 1), (0, 1), (1, 1), (2, 2), ("2", 2)):
+            kw = dict(ss) if raw is None else {**ss, "udp-over-tcp-version": raw}
+            ob, rep = self.node(**kw)
+            self.assertEqual(ob["udp_over_tcp"], {"enabled": True, "version": want}, (raw, rep))
+        for raw in (3, 256, -1, True):
+            self.assertIn("udp-over-tcp-version", self.both({**ss, "udp-over-tcp-version": raw}), raw)
+
+    def test_bad_values_skip_one_node_not_the_whole_config(self):
+        """A02：带宽无穷大（以前 OverflowError 漏过单节点的处理）、ALPN 里的日期（以前写 JSON 时 TypeError），构建都整个失败。"""
+        import datetime
+        ob, rep = self.node(type="hysteria2", password="p", up=float("inf"), down=100)
+        self.assertNotIn("up_mbps", ob)
+        self.assertEqual(ob["down_mbps"], 100)
+        self.assertIn("等于没写", rep)
+        self.assertIn("alpn", self.both({"type": "trojan", "password": "p", "alpn": [datetime.date(2026, 1, 2)]}))
+        self.assertIn("alpn", self.both({"type": "trojan", "password": "p", "alpn": [1.5]}))
+
+    def test_hysteria2_bandwidth_like_mihomo(self):
+        """StringToBps：纯数字是 Mbps；带单位要写到 bps（大写 B 是字节）；别的写法读成 0，等于没写。"""
+        for raw, want in ((100, 100), ("100", 100), ("100 Mbps", 100), ("100Mbps", 100), ("1 Gbps", 1000),
+                          ("100 MBps", 800), ("1000 Kbps", 1)):
+            ob, rep = self.node(type="hysteria2", password="p", up=raw)
+            self.assertEqual(ob.get("up_mbps"), want, (raw, rep))
+        for raw in ("100m", "100 M", "fast", "", None, 0, "-5", 1.5):
+            ob, rep = self.node(type="hysteria2", password="p", up=raw)
+            self.assertNotIn("up_mbps", ob, raw)
+        self.assertIn("不是整数 Mbps", self.both({"type": "hysteria2", "password": "p", "up": "100 Kbps"}))
+        self.assertIn("up 写成了 true", self.both({"type": "hysteria2", "password": "p", "up": True}))
+
+    def test_list_fields_must_be_lists(self):
+        """A03、F-I1：ALPN、h2 的 host、http 的 path 和每个请求头值在 mihomo 里是文字列表，写成单个文字 mihomo 建不起节点。
+        以前 ALPN 包成一项、h2 的 host 被 list() 拆成一个个字符。列表里的数字照 mihomo 转成文字。"""
+        vm = {"type": "vmess", **self.UUID, "cipher": "none", "tls": True}
+        self.assertIn("alpn", self.both({"type": "trojan", "password": "p", "alpn": "h2"}))
+        self.assertIn("h2-opts.host", self.both({**vm, "network": "h2", "h2-opts": {"host": "a.example.net"}}))
+        self.assertIn("http-opts.headers.Host", self.both({**vm, "network": "http", "http-opts": {"headers": {"Host": "a.example.net"}}}))
+        self.assertIn("http-opts.path", self.both({**vm, "network": "http", "http-opts": {"path": "/a"}}))
+        ob, _ = self.node(type="trojan", password="p", alpn=["h2", 1])
+        self.assertEqual(ob["tls"]["alpn"], ["h2", "1"])
+        ob, _ = self.node(**vm, network="h2", **{"h2-opts": {"host": ["a.example.net", "b.example.net"], "path": "/p"}})
+        self.assertEqual(ob["transport"], {"type": "http", "host": ["a.example.net", "b.example.net"], "path": "/p"})
+        ob, _ = self.node(**vm, network="http", **{"http-opts": {"method": "GET", "path": ["/a"],
+                                                                 "headers": {"Host": ["a.example.net"], "X": ["1"]}}})
+        self.assertEqual(ob["transport"], {"type": "http", "method": "GET", "path": "/a", "host": ["a.example.net"],
+                                           "headers": {"X": ["1"]}})
+
+    def test_text_fields_are_text(self):
+        """F-I1、F-I2：ws 的路径、请求头，gRPC 服务名，http 的 method，插件的 mode / host / path 都是文字字段：整数照 mihomo 写成十进制，
+        小数、日期、列表跳过；early data 不能是负数（sing-box 是 uint32）。"""
+        import datetime
+        vm = {"type": "vmess", **self.UUID, "cipher": "none"}
+        for bad, key in (({"network": "ws", "ws-opts": {"path": ["/a"]}}, "ws-opts.path"),
+                         ({"network": "ws", "ws-opts": {"headers": {"Host": 1.5}}}, "ws-opts.headers.Host"),
+                         ({"network": "ws", "ws-opts": {"headers": "Host: a"}}, "ws-opts.headers"),
+                         ({"network": "ws", "ws-opts": {"max-early-data": -1}}, "max-early-data"),
+                         ({"network": "ws", "ws-opts": {"early-data-header-name": True}}, "early-data-header-name"),
+                         ({"network": "ws", "ws-opts": {"path": "/a?ed=-5"}}, "ed"),
+                         ({"network": "grpc", "grpc-opts": {"grpc-service-name": datetime.date(2026, 1, 2)}}, "grpc-service-name"),
+                         ({"network": "http", "http-opts": {"method": ["GET"]}}, "http-opts.method")):
+            self.assertIn(key, self.both({**vm, **bad}), bad)
+        ob, _ = self.node(**vm, network="ws", **{"ws-opts": {"path": 1, "headers": {"Host": 2}}})
+        self.assertEqual(ob["transport"], {"type": "ws", "path": "1", "headers": {"Host": "2"}})
+        ob, _ = self.node(**vm, network="grpc", **{"grpc-opts": {"grpc-service-name": 7}})
+        self.assertEqual(ob["transport"], {"type": "grpc", "service_name": "7"})
+        ss = {"type": "ss", "cipher": "aes-128-gcm", "password": "p", "plugin": "v2ray-plugin"}
+        self.assertIn("plugin-opts.path", self.both({**ss, "plugin-opts": {"mode": "websocket", "path": [1]}}))
+        ob, _ = self.node(**ss, **{"plugin-opts": {"mode": "websocket", "host": "a;b", "path": "/x=1"}})
+        self.assertEqual(ob["plugin_opts"], "mode=websocket;host=a\\;b;path=/x\\=1;mux=1", "分号、等号要转义（sing-box 的 SIP003 写法）")
+
+    def test_tuic_udp_relay_mode_like_mihomo(self):
+        """F-I2 的对照：mihomo 只有 quic 是 QUIC，别的文字都当 native；整数转成文字（也是 native），true / false 读不了。"""
+        tu = {"type": "tuic", **self.UUID, "password": "p"}
+        for raw, want in (("quic", "quic"), ("native", "native"), ("QUIC", "native"), ("x", "native"), (1, "native")):
+            ob, rep = self.node(**tu, **{"udp-relay-mode": raw})
+            self.assertEqual(ob["udp_relay_mode"], want, raw)
+        self.assertIn("udp-relay-mode", self.both({**tu, "udp-relay-mode": True}))
+
+    def test_name_and_server_like_the_mihomo_provider(self):
+        """F-I1、F-I2 的核实：mihomo 读订阅时名称不是文字的节点直接略过；server 是文字字段，整数写成十进制，true / false、小数跳过。"""
+        self.assertIn("不是文字", self.both({"name": 123, "type": "trojan", "password": "p"}))
+        self.assertIn("server", self.both({"type": "trojan", "password": "p", "server": True}))
+        self.assertIn("server", self.both({"type": "trojan", "password": "p", "server": 1.5}))
+        ob, _ = self.node(type="trojan", password="p", server=167772161)
+        self.assertEqual(ob["server"], "167772161")
+
+    def test_vless_flow_length_in_utf8_bytes(self):
+        """A03：mihomo 的 len(option.Flow) 数的是 UTF-8 字节。六个汉字是 18 字节：mihomo 取前 16 字节、不是 xtls-rprx-vision，建不起节点；
+        以前按 6 个字符当成“没写”。"""
+        self.assertIn("16 个字节", self.both({"type": "vless", **self.UUID, "tls": True, "flow": "流控流控流控"}))
+        ob, rep = self.node(type="vless", **self.UUID, tls=True, flow="流控流控流")          # 15 字节：mihomo 当成没写
+        self.assertNotIn("flow", ob)
+
+    def test_final_type_check_catches_anything_left(self):
+        """A02 的兜底：转完的出站里只能有文字、整数、布尔、列表、表；漏了类型检查的字段在这里挡下（只跳过这个节点）。"""
+        from generator import nodes as n
+        with self.assertRaises(n.Unsupported):
+            n._plain_json({"a": [1, {"b": 1.5}]}, "出站")
+        with self.assertRaises(n.Unsupported):
+            n._plain_json({"a": 1 << 64}, "出站")
+        n._plain_json({"a": [1, "x", True, {"b": []}]}, "出站")
+
+    def test_duplicate_keys_only_in_the_proxies_that_take_effect(self):
+        """F-N3 的合并这一半：被盖掉、mihomo 不读的那份 proxies 里有重复键时照样能读；生效的那份有重复时整份不转换
+        （官方 mihomo 实测，handoff/notes/r22_gpt1206_probes.py）。"""
+        good = "{name: good, type: trojan, server: g.example.net, port: 443, password: p}"
+        ok = ["base: &b\n  proxies:\n    - {name: x, name: y}\n<<: *b\nproxies:\n  - " + good + "\n",
+              "a: &a\n  proxies:\n    - " + good + "\nb: &b\n  proxies:\n    - {name: x, name: y}\n<<: [*a, *b]\n"]
+        for text in ok:
+            self.assertEqual([p["name"] for p in load_clash_proxies(text)], ["good"], text)
+        with self.assertRaises(ValueError):
+            load_clash_proxies("a: &a\n  proxies:\n    - " + good + "\nb: &b\n  proxies:\n    - {name: x, name: y}\n<<: [*b, *a]\n")

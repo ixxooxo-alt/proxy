@@ -1055,3 +1055,28 @@ class CheckerTool(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CorePatterns(unittest.TestCase):
+    """GPT 审核 r22 第二份送审稿 A05（2026-12-06）：正则片段也分国名一级 / 城市一级。其他国家写在最外层的、地区写在 country 下的
+    算国名一级，分类器和正则生成器读同一份（Words.core_patterns）。以前片段一律算城市一级，“港德 日本”进了日本组。"""
+
+    def test_other_countries_top_level_patterns_are_core(self):
+        sp = spec()
+        self.assertEqual(sp.other.core_patterns, ["(?<!香)港[德英法欧歐]"])
+        words, latin, pats = sp.other.vocab("core")
+        self.assertIn("(?<!香)港[德英法欧歐]", pats)
+        self.assertNotIn("(?<!香)港[德英法欧歐]", sp.other.vocab("rest")[2])
+
+    def test_region_country_patterns_are_core_and_top_level_are_not(self):
+        with open(os.path.join(ROOT, "source", "regions.yaml"), encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        jp = next(r for r in data["regions"] if r["id"] == "jp")
+        jp.setdefault("country", {})["patterns"] = ["日本专线"]
+        jp["patterns"] = list(jp.get("patterns") or []) + ["东京专线"]
+        sp, errors = regions.parse(data)
+        self.assertEqual(errors, [])
+        r = sp.region("jp")
+        self.assertIn("日本专线", r.vocab("core")[2])
+        self.assertNotIn("东京专线", r.vocab("core")[2])
+        self.assertIn("东京专线", r.vocab("rest")[2])
