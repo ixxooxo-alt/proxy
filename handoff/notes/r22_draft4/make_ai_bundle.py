@@ -28,7 +28,7 @@ def main():
     files = {}
     for name, path in TOP.items():
         files[name] = git("show", f"{sha}:{path}")
-    for path in git("ls-tree", "-r", "--name-only", sha, UDP + "/").decode().splitlines():
+    for path in filter(None, git("ls-tree", "-r", "-z", "--name-only", sha, UDP + "/").decode().split("\0")):
         files["03-mihomo的UDP换出口/" + path.rsplit("/", 1)[1]] = git("show", f"{sha}:{path}")
     files["SNAPSHOT.txt"] = (f"提交：{sha}\n分支：{', '.join(branch) or '（未知）'}\n"
                              f"仓库：ixxooxo-alt/proxy（公开）\n打包工具：{N}/make_ai_bundle.py\n").encode()
