@@ -110,15 +110,21 @@ def main(argv=None):
     for must in MUST:
         if must not in names:
             sys.exit(f"提交里没有 {must}：提交不对，或者工程不完整")
-    if os.path.exists(out):
-        os.remove(out)
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for rel, mode, obj in files:
-            info = zipfile.ZipInfo("proxy-rules/" + rel, date_time=when)
-            info.create_system = 3                      # Unix：下面的权限才有意义
-            info.external_attr = mode << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, blob(root, obj), compresslevel=9)
+    # 先写到同一目录的临时文件，写完再一步换上（os.replace）：中途出错、被打断时，留下的不是一个看起来正常、其实缺文件的包，
+    # 原来那个同名的包也还在（2026-12-08 对比另一个 AI 的重写版时发现：以前先删旧包、再直接往最终的名字里写）
+    tmp = f"{out}.part-{os.getpid()}"
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for rel, mode, obj in files:
+                info = zipfile.ZipInfo("proxy-rules/" + rel, date_time=when)
+                info.create_system = 3                      # Unix：下面的权限才有意义
+                info.external_attr = mode << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(info, blob(root, obj), compresslevel=9)
+        os.replace(tmp, out)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
     with open(out, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     print("提交", commit)

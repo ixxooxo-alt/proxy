@@ -1,6 +1,8 @@
 """tools/run_checks.sh 必须把失败传出来（审核 F08：以前测试失败时脚本仍返回 0）。
 在临时副本里放一个只含一条测试的 tests/ 目录，分别让它通过和失败，看脚本的退出码。
 另外：变异检查工具遇到认不出的参数时什么都不跑（2026-10-05：写错一个选项曾经让它把全部变异跑了起来）。"""
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -8,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 from helpers import ROOT
 
@@ -191,6 +194,55 @@ class MutationJudge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("git"), "需要 git")
+class PackIsAtomic(unittest.TestCase):
+    def test_failed_pack_keeps_old_zip_and_leaves_no_part_file(self):
+        """10 处小修改第 8 处（2026-12-08，对比另一个 AI 的重写版时发现）：handoff/release/pack.py 以前先删掉同名的旧包、再直接往
+        最终的名字里写，中途出错就留下一个看起来正常、其实缺文件的包。现在先写同一目录的临时文件，写完再一步换上。
+        在临时 Git 仓库里打包：写到第二个文件时让读取出错——旧包原样还在、临时文件删掉了；不出错时新包换上、也没有临时文件。"""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("pack_under_test", os.path.join(ROOT, "handoff", "release", "pack.py"))
+        pack = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pack)
+        repo, outdir = tempfile.mkdtemp(), tempfile.mkdtemp()
+        try:
+            for rel in pack.MUST:
+                os.makedirs(os.path.dirname(os.path.join(repo, rel)) or repo, exist_ok=True)
+                with open(os.path.join(repo, rel), "w", encoding="utf-8") as f:
+                    f.write("# 测试\n")              # 不能写文件名：.gitignore 里写上自己的名字就把自己忽略了
+            g = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+            subprocess.run(["git", "init", "-q", repo], check=True, capture_output=True)
+            subprocess.run(g + ["add", "-A"], check=True, capture_output=True)
+            subprocess.run(g + ["commit", "-q", "-m", "x"], check=True, capture_output=True)
+            out = os.path.join(outdir, "pkg.zip")
+            with open(out, "wb") as f:
+                f.write(b"OLD")
+            real_blob, calls = pack.blob, []
+
+            def failing_blob(root, obj):
+                calls.append(obj)
+                if len(calls) == 2:
+                    raise OSError("模拟写到一半出错")
+                return real_blob(root, obj)
+            pack.blob = failing_blob
+            try:
+                with self.assertRaises(OSError), contextlib.redirect_stdout(io.StringIO()):
+                    pack.main([out, "--root", repo])
+            finally:
+                pack.blob = real_blob
+            with open(out, "rb") as f:
+                self.assertEqual(f.read(), b"OLD", "出错时旧包要原样留着")
+            self.assertEqual(sorted(os.listdir(outdir)), ["pkg.zip"], "临时文件要删掉")
+            with contextlib.redirect_stdout(io.StringIO()):
+                pack.main([out, "--root", repo])
+            self.assertEqual(sorted(os.listdir(outdir)), ["pkg.zip"])
+            with zipfile.ZipFile(out) as z:
+                self.assertIn("proxy-rules/README.md", z.namelist())
+        finally:
+            shutil.rmtree(repo)
+            shutil.rmtree(outdir)
 
 
 class VerifyPackageScan(unittest.TestCase):

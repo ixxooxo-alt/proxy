@@ -9,6 +9,7 @@
   python3 build.py --singbox-nodes 订阅.yaml      把 Clash/mihomo 格式订阅转换成 sing-box 节点，写入 dist/private/
                                                   （同时写出 节点分组报告.txt：每个节点按名称进了哪个地区组）
   python3 build.py --singbox-sub-url URL          同上，直接在本机下载订阅（UA: clash.meta）
+                                                  （--singbox-nodes 和 --singbox-sub-url 只能给一个）
 订阅链接也可以放在环境变量 SUB_URLS（多个用英文逗号分隔），避免留在命令历史里。
 
 source/local.yaml（个人覆盖：固定节点、已验证解锁节点、公司内网等）只进入 dist/private/，公开产物始终不含它。
@@ -350,6 +351,12 @@ def main(argv=None, root: str = ROOT) -> int:
         return 0
 
     # ---------- 2. 私密产物（订阅、节点、local.yaml），全部在内存里生成 ----------
+    if a.singbox_nodes is not None and a.singbox_sub_url is not None:
+        # 两个都是 sing-box 节点的来源，只能用一个。以前悄悄只用节点文件、不管链接（2026-12-08，对比另一个 AI 的重写版时发现）。
+        # 不显示链接（第 28 轮审核第一部分第 2 条）
+        print("--singbox-nodes（节点文件）和 --singbox-sub-url（订阅链接）只能给一个，这次两个都给了。没有联网，未改动任何产物。",
+              file=sys.stderr)
+        return 2
     if a.singbox_sub_url is not None:
         why = nodeconv.single_url_problem(a.singbox_sub_url)
         if why:       # 联网以前就拒绝，也不显示链接（第 28 轮审核第一部分第 2 条）

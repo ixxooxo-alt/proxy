@@ -875,6 +875,29 @@ class SourceValidation(unittest.TestCase):
         self.assertRejected(lambda d: self.region(d, "tw").update(patterns=["台中,台南"]), "不允许的字符")
         self.assertRejected(lambda d: self.region(d, "tw").update(patterns=["台中("]), "不是合法正则")
 
+    def test_pattern_that_matches_the_empty_string(self):
+        """10 处小修改第 2 处（2026-12-08，对比另一个 AI 的重写版时发现）：能匹配空字符串的片段（“北?”）每个位置都算命中，
+        节点分类停不下来（当时复现：超时），筛选正则也会把所有节点都算进去。现在读规则源时就拒绝。"""
+        for p in ("北?", "台*", "(?!x)", "(?<!香)"):
+            self.assertRejected(lambda d, p=p: self.region(d, "tw").update(patterns=[p]), "能匹配空字符串")
+
+    def test_alternation_in_a_pattern_does_not_hide_nodes(self):
+        """10 处小修改第 1 处（2026-12-08，对比另一个 AI 的重写版时发现）：片段写成“A|B”时，以前只按 A 的第一个字符做快速判断，
+        “TPE|福尔摩沙”让“福尔摩沙 01”进不了台湾的筛选（节点报告却说它是台湾）。现在有“|”的片段不做这一步，筛选、分类结果一致。"""
+        self.assertIsNone(regions._pattern_first("TPE|福尔摩沙"))
+        self.assertIsNotNone(regions._pattern_first("福尔摩沙"))
+        t = TempSource()
+        try:
+            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).append("TPE|福尔摩沙"))
+            m = load(t.dir, include_local=False)
+        finally:
+            t.close()
+        cl = regions.Classifier(m.region_spec)
+        for name in ("福尔摩沙 01", "TPE 01"):
+            self.assertEqual(sorted(cl.classify(name).groups), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
+
     def test_unknown_field_and_yaml_boolean(self):
         self.assertRejected(lambda d: self.region(d, "us").update(wrods=["x"]), "未知字段")
         self.assertRejected(lambda d: self.region(d, "us")["flags"].append(False), "加引号")

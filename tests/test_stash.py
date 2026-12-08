@@ -278,6 +278,29 @@ class StashVerifyCatches(unittest.TestCase):
             next(x for x in c["proxy-groups"] if x["name"] == "国外默认")["use"] = ["订阅9"]
         self.assertTrue(any("不存在的订阅 订阅9" in p for p in self.mutate("stash-simple", fn)))
 
+    def test_foreign_default_uses_every_subscription(self):
+        """10 处小修改第 9 处（2026-12-08，对比另一个 AI 的重写版时加的生成前检查）：简易版的“国外默认”用 use 引用订阅，
+        有两个机场时两个都要引用，每个只写一次——漏掉一个，那个机场的节点就进不了“国外默认”。
+        先看生成器现在的写法（两个订阅时 use 里正好是这两个、检查不报），再看检查能拦住漏掉的和重复的。"""
+        m, plan = model_and_plan()
+        subs = ["https://a.example.invalid/1", "https://b.example.invalid/2"]
+        for strict in (False, True):
+            t = emit_stash.build(m, plan, subs, strict=strict, simple=True)
+            c = yaml.safe_load(t)
+            fd = next(x for x in c["proxy-groups"] if x["name"] == "国外默认")
+            self.assertEqual(fd["use"], list(c["proxy-providers"]), strict)
+            self.assertEqual(len(fd["use"]), 2, strict)
+            self.assertEqual(verify.check_stash(t, strict=strict, simple=True), [], strict)
+
+            def check(use):
+                g = dict(fd, use=use)
+                c2 = dict(c, **{"proxy-groups": [g if x is fd else x for x in c["proxy-groups"]]})
+                return verify.check_stash(yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), strict=strict, simple=True)
+            probs = check(fd["use"][:1])
+            self.assertTrue(any("没有引用订阅" in p and fd["use"][1] in p for p in probs), probs)
+            probs = check(fd["use"] + fd["use"][:1])
+            self.assertTrue(any("use 里有重复的订阅" in p for p in probs), probs)
+
     def test_empty_group(self):
         def fn(c):
             c["proxy-groups"].append({"name": "空组", "type": "select"})

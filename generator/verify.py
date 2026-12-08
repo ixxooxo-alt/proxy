@@ -222,6 +222,15 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
         for u in g.get("use") or []:
             if u not in providers:
                 problems.append(f"组 {g['name']} 引用了不存在的订阅 {u}")
+        if g.get("use"):
+            # 用 use 引用订阅的组（简易版的“国外默认”）要引用全部订阅，每个只写一次：漏掉一个，那个订阅的节点就进不了这个组
+            # （2026-12-08，对比另一个 AI 的重写版时加的生成前检查；现在的生成器是把全部订阅原样写进去，这一条防以后改坏）
+            use = list(g["use"])
+            missing = sorted(providers - set(use))
+            if missing:
+                problems.append(f"组 {g['name']} 没有引用订阅 {missing}：这些订阅里的节点进不了这个组")
+            if len(use) != len(set(use)):
+                problems.append(f"组 {g['name']} 的 use 里有重复的订阅")
         if g["name"] in (g.get("proxies") or []):
             problems.append(f"组 {g['name']} 引用了自己")
         if "filter" in g:

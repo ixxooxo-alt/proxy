@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 337 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 352 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -1193,6 +1193,54 @@ cases = [
     ("M337 版本对比又把一千多条 UDP 守卫逐条列出", [("tools/compare_versions.py", lambda s: s.replace(
         '            out["规则（rules）"] = _mihomo_rule_units(v)\n', '            out["规则（rules）"] = [(None, r) for r in v]\n', 1))],
      "test_mihomo_udp_guards_are_one_item"),
+    # 2026-12-08：对比另一个 AI 的重写版查出、使用者说“十处小修改，你就做吧”的那几处（第 6 处是第 28 轮就改了的，已有变异）
+    ("M338 地区片段写成“A|B”时又只按 A 的第一个字符做快速判断（“TPE|福尔摩沙”漏掉“福尔摩沙 01”）", [("generator/regions.py", lambda s: s.replace(
+        '    if "|" in p:\n        return None\n    rest = p[_LEADING_LOOKBEHINDS', '    rest = p[_LEADING_LOOKBEHINDS', 1))],
+     "test_alternation_in_a_pattern_does_not_hide_nodes"),
+    ("M339 地区片段能匹配空字符串时又不拦（节点分类停不下来）", [("generator/regions.py", lambda s: s.replace(
+        '        if any(m.start() == m.end() for t in', '        if False and any(m.start() == m.end() for t in', 1))],
+     "test_pattern_that_matches_the_empty_string"),
+    ("M340 服务清单文件的顶层键拼错时又不报（整个文件的服务悄悄不见）", [("generator/model.py", lambda s: s.replace(
+        '        if not isinstance(data, dict) or not isinstance(data.get("services"), list):\n',
+        '        if not isinstance(data, dict):\n', 1))],
+     "test_service_file_top_level_must_be_services"),
+    ("M341 服务清单文件顶层多写别的键时又不报", [("generator/model.py", lambda s: s.replace(
+        '            schema_errors += _unknown(f"source/services/{fn} 顶层", data, {"services"})\n', '            pass\n', 1))],
+     "test_service_file_top_level_must_be_services"),
+    ("M342 Trojan 的 network: h2 / http 又照写成 sing-box 的传输（mihomo 实际忽略它们）", [("generator/nodes.py", lambda s: s.replace(
+        '        if not _trojan_ignored_network(d, used, notes):\n', '        if not (False and _trojan_ignored_network(d, used, notes)):\n', 1))],
+     "test_trojan_h2_and_http_are_plain_trojan_like_mihomo"),
+    ("M343 Trojan 只把 h2 当成没写，network: http 又写成 sing-box 的 HTTP 传输", [("generator/nodes.py", lambda s: s.replace(
+        'TROJAN_IGNORED_NETWORKS = ("h2", "http")\n', 'TROJAN_IGNORED_NETWORKS = ("h2",)\n', 1))],
+     "test_trojan_h2_and_http_are_plain_trojan_like_mihomo"),
+    ("M344 VMess / VLESS 的 h2 没开 TLS 时又照转（mihomo 是 h2c，sing-box 是 HTTP/1.1）", [("generator/nodes.py", lambda s: s.replace(
+        '        _h2_without_tls(d, ob)\n', ''))],
+     "test_vmess_and_vless_h2_without_tls_are_skipped"),
+    ("M345 h2 的跳过条件写反（开了 TLS 的反而跳过）", [("generator/nodes.py", lambda s: s.replace(
+        '    if d.get("network") == "h2" and not (isinstance(ob.get("tls"), dict)', '    if d.get("network") == "h2" and (isinstance(ob.get("tls"), dict)', 1))],
+     "test_vmess_and_vless_h2_without_tls_are_skipped"),
+    ("M346 TUIC 心跳间隔写 0 时又不按 10 秒", [("generator/nodes.py", lambda s: s.replace(
+        '            if n <= 0:\n', '            if n < 0:\n', 1))],
+     "test_tuic_heartbeat_zero_or_negative_is_ten_seconds"),
+    ("M347 TUIC 心跳间隔是负数时又原样写给 sing-box", [("generator/nodes.py", lambda s: s.replace(
+        '                n = 10000\n', '                pass\n', 1))],
+     "test_tuic_heartbeat_zero_or_negative_is_ten_seconds"),
+    ("M348 打包又直接往最终的名字里写（中途出错留下缺文件的包、旧包也没了）", [("handoff/release/pack.py", lambda s: s.replace(
+        '    tmp = f"{out}.part-{os.getpid()}"\n', '    tmp = out\n', 1).replace(
+        '        if os.path.exists(tmp):\n            os.remove(tmp)\n', '        pass\n', 1))],
+     "test_failed_pack_keeps_old_zip_and_leaves_no_part_file"),
+    ("M349 打包出错时又不删临时文件", [("handoff/release/pack.py", lambda s: s.replace(
+        '        if os.path.exists(tmp):\n            os.remove(tmp)\n', '        pass\n', 1))],
+     "test_failed_pack_keeps_old_zip_and_leaves_no_part_file"),
+    ("M350 写盘前检查又放过只引用了部分订阅的 Stash“国外默认”", [("generator/verify.py", lambda s: s.replace(
+        '            if missing:\n', '            if False and missing:\n', 1))],
+     "test_foreign_default_uses_every_subscription"),
+    ("M351 Stash 简易版的“国外默认”只引用第一个订阅", [("generator/emit_stash.py", lambda s: s.replace(
+        '            d["use"] = list(providers or [])\n', '            d["use"] = list(providers or [])[:1]\n', 1))],
+     "test_foreign_default_uses_every_subscription"),
+    ("M352 --singbox-nodes 和 --singbox-sub-url 同时给时又悄悄只用节点文件", [("build.py", lambda s: s.replace(
+        '    if a.singbox_nodes is not None and a.singbox_sub_url is not None:\n', '    if False:\n', 1))],
+     "test_singbox_nodes_and_sub_url_are_exclusive"),
 ]
 
 

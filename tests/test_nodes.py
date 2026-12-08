@@ -922,3 +922,59 @@ class Review28SimpleDraft3(unittest.TestCase):
             self.assertEqual(len(report), 2, report)
         out, report, _ = convert([{"name": "日本 01 ✈", **self.BASE, "type": "trojan", "password": "p", "tls": False}])
         self.assertIn("提示 日本 01 ✈（trojan）", report[0], "普通名字照原样显示")
+
+
+class SmallFixes20261208(unittest.TestCase):
+    """2026-12-08 对比另一个 AI 的重写版时查出、使用者说“十处小修改，你就做吧”的其中三处（docs/08 第 30 轮）：
+    第 4 处 Trojan 写了 network: h2 / http；第 5 处 VMess / VLESS 的 h2 没开 TLS；第 7 处 TUIC 心跳间隔 ≤ 0。
+    依据都是官方源码（mihomo v1.19.31、sing-box v1.14.1），文件和行号写在 generator/nodes.py 里。"""
+    BASE = {"server": "x.example.net", "port": 443}
+    UUID = "00000000-0000-4000-8000-000000000001"
+    GOOD = {"name": "good", "type": "trojan", "server": "g.example.net", "port": 443, "password": "p"}
+
+    def node(self, **kw):
+        return one({"name": "n", **self.BASE, **kw})
+
+    def both(self, bad):
+        out, report, _ = convert([dict(self.GOOD), {"name": "bad", **self.BASE, **bad}])
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        return "\n".join(report)
+
+    def test_trojan_h2_and_http_are_plain_trojan_like_mihomo(self):
+        """mihomo 的 Trojan 只认 ws、grpc，写了 h2 / http 也按普通 TLS 连。以前 h2 转成 sing-box 的 HTTP/2 传输（SFA 上连不上），
+        http 加 TLS 整个跳过（SFA 上少一个节点）。现在照 mihomo 转成普通 Trojan，报告里说明。ws、grpc 照旧转传输。"""
+        for net, opts in (("h2", {"host": ["a.example.net"], "path": "/p"}), ("http", {"path": ["/p"], "method": "GET"})):
+            ob, rep = self.node(type="trojan", password="p", network=net, **{f"{net}-opts": opts})
+            self.assertIsNotNone(ob, (net, rep))
+            self.assertNotIn("transport", ob, net)
+            self.assertTrue(ob["tls"]["enabled"], net)
+            self.assertIn(f"写了 {net} 也按普通 TLS 连", rep)
+        ob, rep = self.node(type="trojan", password="p", network="ws", **{"ws-opts": {"path": "/w"}})
+        self.assertEqual(ob["transport"]["type"], "ws")
+        ob, rep = self.node(type="trojan", password="p", network="grpc", **{"grpc-opts": {"grpc-service-name": "g"}})
+        self.assertEqual(ob["transport"]["type"], "grpc")
+
+    def test_vmess_and_vless_h2_without_tls_are_skipped(self):
+        """mihomo 的 h2 不开 TLS 时是明文 HTTP/2（h2c），sing-box 的 HTTP 传输不带 TLS 时是 HTTP/1.1：说的不是同一种话，跳过并报告。
+        开了 TLS 的照旧转成 HTTP 传输。"""
+        h2 = {"network": "h2", "h2-opts": {"host": ["a.example.net"], "path": "/p"}}
+        for kind in ({"type": "vmess", "uuid": self.UUID, "cipher": "aes-128-gcm", "alterId": 0},
+                     {"type": "vless", "uuid": self.UUID}):
+            self.assertIn("h2c", self.both({**kind, **h2}), kind["type"])
+            self.assertIn("h2c", self.both({**kind, **h2, "tls": False}), kind["type"])
+            ob, rep = self.node(**kind, **h2, tls=True)
+            self.assertIsNotNone(ob, rep)
+            self.assertEqual(ob["transport"]["type"], "http", kind["type"])
+
+    def test_tuic_heartbeat_zero_or_negative_is_ten_seconds(self):
+        """mihomo 把 heartbeat-interval ≤ 0 当成没写、用 10 秒（tuic.go 第 161–163 行）。以前负数原样写成“-5ms”交给 sing-box，
+        0 不写。现在都照 mihomo 写 10000ms，报告里说明；正数照抄；没写的不写（交给 sing-box 自己的默认，docs/06）。"""
+        tuic = {"type": "tuic", "uuid": self.UUID, "password": "p"}
+        for hb in (0, -5, -1000):
+            ob, rep = self.node(**tuic, **{"heartbeat-interval": hb})
+            self.assertEqual(ob["heartbeat"], "10000ms", hb)
+            self.assertIn(f"heartbeat-interval 写的是 {hb}", rep)
+        ob, rep = self.node(**tuic, **{"heartbeat-interval": 3000})
+        self.assertEqual((ob["heartbeat"], rep), ("3000ms", ""))
+        ob, rep = self.node(**tuic)
+        self.assertNotIn("heartbeat", ob)

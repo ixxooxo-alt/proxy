@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""r22 第四份送审稿的变异试跑（不是全套：全部 327 类等使用者通知再跑，见 handoff/README.md 第 21 节第 3 条）。
+"""r22 第四份送审稿的变异试跑（不是全套：全部 352 类等使用者通知再跑，见 handoff/README.md 第 21 节第 3 条）。
 照 handoff/notes/r22_draft3/mutation_trial.py 改，只换了要试跑的编号。
 
 试跑的是这一轮新加的 M303–M327（M303–M305 在 2026-12-08 跟着新的 mihomo UDP 写法改写过）、M328 起的

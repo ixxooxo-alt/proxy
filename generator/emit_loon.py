@@ -107,7 +107,10 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     # 3.5.2 (996) 起；多个服务器放在同一对双引号里、同时问、用最先返回的）。2026-12-06 使用者定的：只用一组普通 DNS，和机场自带
     # 配置一样（project.yaml 的 node_server_dns；docs/08 第 27 轮）。不写时 Loon 用全局 DNS，上面同时写了普通和加密 DNS，
     # 官方“DNS”页说这时优先用加密的——就是 GPT 在 Stash、Mac 上对照出问题的那条路（Loon 上没有单独对照，是推断）。
-    # 局域网里的名字不受影响：上面 [Host] 的 *.lan = server:system 排在 server-dns 前面（官方“订阅节点”页的匹配顺序）。
+    # 服务器是局域网名字的节点（例如 gateway.lan）仍交给系统 DNS：官方“节点”页（https://nsloon.app/docs/Node/）写的解析顺序是
+    # 匹配到的 Host Map、节点的 server-dns、SSID DNS、全局 DNS，上面 [Host] 的 *.lan 等 = server:system 排在 server-dns 前面。
+    # 只管 [Host] 里写了的那几个后缀（project.yaml 的 lan.domain_suffix），不带点的主机名不在内；没有在 App 里验证（docs/03）。
+    # （2026-12-08 改准：以前写的是“局域网里的名字不受影响”“官方‘订阅节点’页”——范围说宽了，出处的页名也不对）
     # 代价：订阅自带 [DNS] 的机场，它的设置排在这一项后面、被盖掉；这里指定的 DNS 查不到时不再换别的（同一页）
     node_dns = ",".join(dns["node_server_dns"])
     L += ["", "[Proxy]", "", "[Remote Proxy]",

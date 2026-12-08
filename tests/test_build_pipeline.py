@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -781,6 +782,27 @@ class Review28SimpleDraft3(unittest.TestCase):
         self.assertEqual(rc, 2, err)
         self.assertIn("more.yaml", err)
 
+    def test_service_file_top_level_must_be_services(self):
+        """10 处小修改第 3 处（2026-12-08，对比另一个 AI 的重写版时发现）：服务清单文件的顶层键拼错（servcies）时，以前整个文件的
+        服务悄悄不见、不报；顶层多写别的键也不报。现在两种都报，什么都不写。"""
+        def edit(fn):
+            def setup(t):
+                p = os.path.join(t.dir, "source", "services", "misc.yaml")
+                with open(p, encoding="utf-8") as f:
+                    text = f.read()
+                t.write("services/misc.yaml", fn(text))
+            return setup
+        t, rc, err = self.build(setup=edit(lambda s: re.sub(r"^services:", "servcies:", s, count=1, flags=re.M)))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("source/services/misc.yaml：顶层应该是 services", err)
+        self.assertFalse(os.path.exists(t.out), "什么都没写")
+        t, rc, err = self.build(setup=edit(lambda s: s + "\nnotes: x\n"))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("source/services/misc.yaml 顶层：未知字段 ['notes']", err)
+        t, rc, err = self.build(setup=edit(lambda s: "[]\n"))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("source/services/misc.yaml：顶层应该是 services", err)
+
     def test_singbox_sub_url_takes_exactly_one_link_before_any_network(self):
         """README 以前教人把 SUB_URLS（可能有几个机场）整个交给 --singbox-sub-url：几个链接连在一起会整串发给第一家。
         现在联网以前就拒绝，也不显示链接。"""
@@ -794,6 +816,20 @@ class Review28SimpleDraft3(unittest.TestCase):
                 self.assertNotIn("SECRET", err)
                 self.assertFalse(os.path.exists(t.out), "什么都没写")
             self.assertEqual(net.call_count, 0)
+
+    def test_singbox_nodes_and_sub_url_are_exclusive(self):
+        """10 处小修改第 10 处（2026-12-08，对比另一个 AI 的重写版时发现）：--singbox-nodes 和 --singbox-sub-url 都是 sing-box 节点的
+        来源，以前两个都给时悄悄只用节点文件、不管链接。现在联网以前就报错退出 2，什么都不写，也不显示链接。"""
+        url = "https://a.example.invalid/sub?token=AAAASECRET1"
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("不该联网")) as net:
+            t, rc, err = self.build(None, "--singbox-nodes", os.path.join(ROOT, "tests", "node_samples.yaml"),
+                                    "--singbox-sub-url", url)
+            self.assertEqual(net.call_count, 0)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("只能给一个", err)
+        self.assertIn("--singbox-nodes", err)
+        self.assertNotIn("SECRET", err)
+        self.assertFalse(os.path.exists(t.out), "什么都没写")
 
     def test_errors_do_not_echo_subscription_text(self):
         """订阅 / 节点文件解析失败、下载失败时，只显示位置和类型，不显示原文（以前整个异常打到终端：YAML 报错带出那一行订阅）。"""
