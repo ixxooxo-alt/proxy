@@ -1,0 +1,54 @@
+运行时间（UTC）：2026-12-08 17:43:51
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+命令：python3 -B handoff/notes/r22_gpt1206_probes.py /root/proxy-vendor/bin/mihomo-linux-amd64-v1.19.31 /root/proxy-vendor/bin/sing-box-1.14.1-linux-amd64/sing-box /root/proxy-vendor/bin/sing-box-1.12.0-linux-amd64/sing-box <work>/r22c-probes
+
+
+1. mihomo 用 proxy-providers 读出的节点、转换器转出的节点
+[符合] ALPN 写成单个文字：mihomo 读出 []：读出 []
+[符合] ALPN 写成单个文字：转换器转出 ['good']：转出 ['good']
+[符合] ALPN 列表里有不加引号的日期：mihomo 读出 []：读出 []
+[符合] ALPN 列表里有不加引号的日期：转换器转出 ['good']：转出 ['good']
+[符合] h2 的 host 写成单个文字：mihomo 读出 []：读出 []
+[符合] h2 的 host 写成单个文字：转换器转出 ['good']：转出 ['good']
+[符合] http 的请求头值写成单个文字：mihomo 读出 []：读出 []
+[符合] http 的请求头值写成单个文字：转换器转出 ['good']：转出 ['good']
+[符合] 名字是不加引号的数字：mihomo 读出 ['good']：读出 ['good']
+[符合] 名字是不加引号的数字：转换器转出 ['good']：转出 ['good']
+[符合] UoT 版本 256：mihomo 读出 []：读出 []
+[符合] UoT 版本 256：转换器转出 ['good']：转出 ['good']
+[符合] UoT 没写版本：mihomo 读出 ['good', 'b']：读出 ['good', 'b']
+[符合] UoT 没写版本：转换器转出 ['good', 'b']：转出 ['good', 'b']
+[符合] Hysteria2 带宽是无穷大：mihomo 读出 ['good', 'b']：读出 ['good', 'b']
+[符合] Hysteria2 带宽是无穷大：转换器转出 ['good', 'b']：转出 ['good', 'b']
+[符合] 被盖掉的那份 proxies 里有重复键（F-N3）：mihomo 读出 ['good']：读出 ['good']
+[符合] 被盖掉的那份 proxies 里有重复键（F-N3）：转换器转出 ['good']：转出 ['good']
+[符合] << 列表里第二份 proxies 有重复键（被第一份盖掉）：mihomo 读出 ['good']：读出 ['good']
+[符合] << 列表里第二份 proxies 有重复键（被第一份盖掉）：转换器转出 ['good']：转出 ['good']
+[符合] << 列表里第一份 proxies 有重复键（生效的那一份）：mihomo 读出 []：读出 []
+[符合] << 列表里第一份 proxies 有重复键（生效的那一份）：转换器转出 整份不转换：转出 None
+
+2. sing-box check：不合格的值报错，转换器转出来的好节点能过
+[符合] UoT 版本 256：sing-box 1.14.1 check 报错：FATAL[0000] decode config at <work>/r22c-probes/sb.json: outbounds[0].udp_over_tcp.version: json: cannot unmarshal number 256 into Go struct field _UDPOverTCPOptions.version of type ui
+[符合] UoT 版本 256：sing-box 1.12.0 check 报错：FATAL[0000] decode config at <work>/r22c-probes/sb.json: outbounds[0].udp_over_tcp.version: json: cannot unmarshal number 256 into Go value of type uint8
+[符合] 负的 early data：sing-box 1.14.1 check 报错：FATAL[0000] decode config at <work>/r22c-probes/sb.json: outbounds[0].transport.max_early_data: json: cannot unmarshal number -1 into Go struct field V2RayWebsocketOptions.max_early_da
+[符合] 负的 early data：sing-box 1.12.0 check 报错：FATAL[0000] decode config at <work>/r22c-probes/sb.json: outbounds[0].transport.max_early_data: json: cannot unmarshal number -1 into Go value of type uint32
+[符合] 好节点全部转出来：提示 tuic（tuic）：udp-relay-mode 写的是 "QUIC"：mihomo 只把 quic 当 QUIC，别的都当 native，这里写 native
+[符合] uot：sing-box 1.14.1 check 通过
+[符合] uot：sing-box 1.12.0 check 通过
+[符合] alpn：sing-box 1.14.1 check 通过
+[符合] alpn：sing-box 1.12.0 check 通过
+[符合] h2：sing-box 1.14.1 check 通过
+[符合] h2：sing-box 1.12.0 check 通过
+[符合] tuic：sing-box 1.14.1 check 通过
+[符合] tuic：sing-box 1.12.0 check 通过
+[符合] plugin：sing-box 1.14.1 check 通过
+[符合] plugin：sing-box 1.12.0 check 通过
+[符合] hy2：sing-box 1.14.1 check 通过
+[符合] hy2：sing-box 1.12.0 check 通过
+[符合] UoT 没写版本时写 1（mihomo 的缺省）：{'tag': 'uot', 'server': 'x.example.net', 'server_port': 8388, 'type': 'shadowsocks', 'method': 'aes-128-gcm', 'password': 'p', 'udp_over_tcp': {'enabled': True, 'version': 1}, 'network': 'tcp'}
+[符合] 插件路径里的分号、等号转义：mode=websocket;host=bing.com;path=/a\;b\=c;mux=1
+[符合] 1 Gbps 是 1000 Mbps：{'tag': 'hy2', 'server': 'x.example.net', 'server_port': 443, 'type': 'hysteria2', 'password': 'p', 'up_mbps': 1000, 'down_mbps': 100, 'tls': {'enabled': True}}
+
+全部符合
+退出码：0

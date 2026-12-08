@@ -1,0 +1,122 @@
+运行时间（UTC）：2026-12-08 17:40:03
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+命令：python3 -B handoff/notes/r22_draft4/udp_fallthrough_probe.py /root/proxy-vendor/bin/mihomo-linux-amd64-v1.19.31 /root/proxy-vendor/geodata
+
+Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
+Use tags: with_gvisor
+
+== dist/mihomo/mihomo-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜原样
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜订阅 override.udp=true
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜最后加 MATCH,REJECT
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜两样都加
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜原样
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜订阅 override.udp=true
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜最后加 MATCH,REJECT
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜两样都加
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜原样
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜订阅 override.udp=true
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜最后加 MATCH,REJECT
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜各组都是默认选择（国外默认 → 日本 → 日本 01）｜两样都加
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：match Match using 国外默认[日本 01]
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：match IPCIDR(91.108.4.0/22) using Telegram[日本 01]
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：match DomainSuffix(google.com) using Google[日本 01]
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜原样
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜订阅 override.udp=true
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜最后加 MATCH,REJECT
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+== dist/mihomo/mihomo-simple-core.yaml｜国外默认切到美国（有 UDP），Telegram、Claude 等组不动（仍是日本 / 国外默认里的日本）｜两样都加
+  203.0.113.10     没有专门规则的境外 IP（应落到 MATCH,国外默认）：交给了出口 国外默认（测试节点是空端口，拨号失败是预期的）
+  91.108.4.1       Telegram 的 IP 段（IP-CIDR,…,Telegram）：交给了出口 Telegram（测试节点是空端口，拨号失败是预期的）
+  www.google.com   境外域名（GEOSITE,geolocation-!cn,国外默认 或服务规则）：交给了出口 Google（测试节点是空端口，拨号失败是预期的）
+  claude.ai        Claude 组的域名：match DomainSuffix(claude.ai) using Claude[日本 01]
+  跳过记录：[]
+
+“原样”那几遍：没有 UDP 直连，也没有被跳过的组
+退出码：0
