@@ -1,0 +1,3 @@
+http (0, 0) PASS ['time="2026-12-08T07:31:20.346502855-08:00" level=info msg="[UDP] 127.0.0.1:56537 --> 127.44.1.2:55593 match AND(((Network,udp) && (IPCIDR,127.44.0.0/16))) using REJECT"']
+primary (1, 0) PASS ['time="2026-12-08T07:31:20.708452440-08:00" level=info msg="[UDP] 127.0.0.1:33805 --> 127.44.1.2:55593 match IPCIDR(127.44.0.0/16) using Telegram[primary]"']
+balance (0, 0) PASS ['time="2026-12-08T07:31:21.070246483-08:00" level=warning msg="[UDP] dial Telegram (match IPCIDR/127.44.0.0/16) 127.0.0.1:56318 --> 127.44.1.2:55593 error: no support"']

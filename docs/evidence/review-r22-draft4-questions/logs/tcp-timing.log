@@ -1,0 +1,18 @@
+hybrid round 1 microseconds/socket 389.72
+each round 1 microseconds/socket 562.76
+flat-TCP-only round 1 microseconds/socket 282.38
+hybrid round 2 microseconds/socket 316.75
+flat-TCP-only round 2 microseconds/socket 284.92
+each round 2 microseconds/socket 465.86
+flat-TCP-only round 3 microseconds/socket 311.56
+hybrid round 3 microseconds/socket 279.66
+each round 3 microseconds/socket 432.59
+flat-TCP-only round 4 microseconds/socket 293.24
+hybrid round 4 microseconds/socket 326.26
+each round 4 microseconds/socket 412.8
+hybrid round 5 microseconds/socket 304.78
+each round 5 microseconds/socket 417.27
+flat-TCP-only round 5 microseconds/socket 351.14
+flat-TCP-only round-means median/min/max us 293.24 282.38 351.14
+each round-means median/min/max us 432.59 412.8 562.76
+hybrid round-means median/min/max us 316.75 279.66 389.72

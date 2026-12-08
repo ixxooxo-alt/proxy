@@ -1,0 +1,76 @@
+python 3.12.16 PyYAML 6.0.3 Linux x86_64
+Mihomo Meta v1.19.34 linux amd64 with go1.26.11 Wed Nov 11 06:48:49 UTC 2026
+Use tags: with_gvisor
+
+ mihomo-simple-core-as-is options: preserve-declarations groups 52 original 1050 run 1111 capped16 1151 hybrid 1201 per-rule 2066
+config -t: 0
+controller {'meta': True, 'version': 'v1.19.34'}
+provider: {"日本 HTTP": false, "日本 SSH": false, "日本 Snell default": false, "日本 Snell 1": false, "日本 Snell 2": false, "日本 Snell 3": false, "日本 SS missing": false, "日本 SS false": false, "日本 SS true": true, "美国 SS true": true}
+UDP www.claude.ai 日本 HTTP reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SSH reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell default reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 1 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 2 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 3 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS missing reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS false reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS true ss (1, 0, 0) PASS
+UDP www.google.com 日本 HTTP reject (0, 0, 0) PASS
+UDP www.google.com 日本 SS true ss (1, 0, 0) PASS
+UDP www.baidu.com DOMESTIC RULE VERIFIED; LOCAL DIRECT DELIVERY BLOCKED BY OS, NOT PASSED (0, 0, 0)
+TCP HTTP fixture: original Claude DomainSuffix/claude.ai rule seen (expected local port has no server)
+
+ mihomo-simple-core-allowlist options: allowlist-missing-flag groups 52 original 1050 run 1111 capped16 1151 hybrid 1201 per-rule 2066
+config -t: 0
+controller {'meta': True, 'version': 'v1.19.34'}
+provider: {"日本 HTTP": false, "日本 SSH": false, "日本 Snell default": false, "日本 Snell 1": false, "日本 Snell 2": false, "日本 Snell 3": false, "日本 SS missing": true, "日本 SS false": false, "日本 SS true": true, "美国 SS true": true}
+UDP www.claude.ai 日本 HTTP reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SSH reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell default reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 1 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 2 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 3 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS missing ss (1, 0, 0) PASS
+UDP www.claude.ai 日本 SS false reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS true ss (1, 0, 0) PASS
+UDP www.google.com 日本 HTTP reject (0, 0, 0) PASS
+UDP www.google.com 日本 SS true ss (1, 0, 0) PASS
+UDP www.baidu.com DOMESTIC RULE VERIFIED; LOCAL DIRECT DELIVERY BLOCKED BY OS, NOT PASSED (0, 0, 0)
+TCP HTTP fixture: original Claude DomainSuffix/claude.ai rule seen (expected local port has no server)
+
+ mihomo-core-as-is options: preserve-declarations groups 81 original 1049 run 1109 capped16 1149 hybrid 1199 per-rule 2064
+config -t: 0
+controller {'meta': True, 'version': 'v1.19.34'}
+provider: {"日本 HTTP": false, "日本 SSH": false, "日本 Snell default": false, "日本 Snell 1": false, "日本 Snell 2": false, "日本 Snell 3": false, "日本 SS missing": false, "日本 SS false": false, "日本 SS true": true, "美国 SS true": true}
+UDP www.claude.ai 日本 HTTP reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SSH reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell default reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 1 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 2 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 3 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS missing reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS false reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS true ss (1, 0, 0) PASS
+UDP www.google.com 日本 HTTP reject (0, 0, 0) PASS
+UDP www.google.com 日本 SS true ss (1, 0, 0) PASS
+UDP www.baidu.com DOMESTIC RULE VERIFIED; LOCAL DIRECT DELIVERY BLOCKED BY OS, NOT PASSED (0, 0, 0)
+TCP HTTP fixture: original Claude DomainSuffix/claude.ai rule seen (expected local port has no server)
+
+ mihomo-core-allowlist options: allowlist-missing-flag groups 81 original 1049 run 1109 capped16 1149 hybrid 1199 per-rule 2064
+config -t: 0
+controller {'meta': True, 'version': 'v1.19.34'}
+provider: {"日本 HTTP": false, "日本 SSH": false, "日本 Snell default": false, "日本 Snell 1": false, "日本 Snell 2": false, "日本 Snell 3": false, "日本 SS missing": true, "日本 SS false": false, "日本 SS true": true, "美国 SS true": true}
+UDP www.claude.ai 日本 HTTP reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SSH reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell default reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 1 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 2 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 Snell 3 reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS missing ss (1, 0, 0) PASS
+UDP www.claude.ai 日本 SS false reject (0, 0, 0) PASS
+UDP www.claude.ai 日本 SS true ss (1, 0, 0) PASS
+UDP www.google.com 日本 HTTP reject (0, 0, 0) PASS
+UDP www.google.com 日本 SS true ss (1, 0, 0) PASS
+UDP www.baidu.com DOMESTIC RULE VERIFIED; LOCAL DIRECT DELIVERY BLOCKED BY OS, NOT PASSED (0, 0, 0)
+TCP HTTP fixture: original Claude DomainSuffix/claude.ai rule seen (expected local port has no server)
+Guarded route checks complete. See individual lines for end-to-end limits.

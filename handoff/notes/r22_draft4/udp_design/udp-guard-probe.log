@@ -1,0 +1,156 @@
+Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
+Use tags: with_gvisor
+简易版：规则 1050 → 1201 条（守卫 151 条）
+完整版：规则 1049 → 1199 条（守卫 150 条）
+
+简易版守卫举例：
+  AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.4.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.8.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.12.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.16.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.20.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(IP-CIDR,91.108.56.0/22,no-resolve)),REJECT
+  AND,((NETWORK,UDP),(GEOIP,CN)),REJECT
+
+== 订阅：不写 override｜Claude→日本→日本 01（HTTP）；Telegram→日本；国外默认→美国
+  规则条数：1201；订阅读进来的节点（类型，算不算能转发 UDP）：
+    日本 01：('Http', False)
+    日本 02：('Shadowsocks', False)
+    日本 03：('Ssh', False)
+    日本 04：('Snell', False)
+    日本 05：('Snell', False)
+    日本 06：('Shadowsocks', False)
+    日本 07：('Vmess', False)
+    日本 08：('Trojan', False)
+    美国 01：('Socks5', True)
+  订阅的错误：无
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：match AND(((Network,udp) && (IPCIDR,91.108.4.0/22))) using REJECT
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：不写 override｜日本→日本 02（SS 没写 udp）；国外默认→日本
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：match AND(((Network,udp) && (IPCIDR,91.108.4.0/22))) using REJECT
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：match AND(((Network,udp) && (OR,((DomainSuffix,google.com) || (DomainSuffix,googleapis.com) || (DomainSuffix,gstatic.com) || (DomainSuffix,googleusercontent.com) || (DomainSuffix,ggpht.com) || (Domain
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：match Match using REJECT
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：不写 override｜日本→日本 06（SS 写了 udp: false）
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：不写 override｜日本→日本 04（Snell 没写版本）
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：不写 override｜日本→日本 07（VMess 没写 udp）
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：override-expr 白名单补缺｜Claude→日本→日本 01（HTTP）；Telegram→日本；国外默认→美国
+  规则条数：1201；订阅读进来的节点（类型，算不算能转发 UDP）：
+    日本 01：('Http', False)
+    日本 02：('Shadowsocks', True)
+    日本 03：('Ssh', False)
+    日本 04：('Snell', False)
+    日本 05：('Snell', False)
+    日本 06：('Shadowsocks', False)
+    日本 07：('Vmess', True)
+    日本 08：('Trojan', True)
+    美国 01：('Socks5', True)
+  订阅的错误：无
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：match AND(((Network,udp) && (IPCIDR,91.108.4.0/22))) using REJECT
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：override-expr 白名单补缺｜日本→日本 02（SS 没写 udp）；国外默认→日本
+  claude.ai        UDP：match DomainSuffix(claude.ai) using Claude[日本 02]
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：match IPCIDR(91.108.4.0/22) using Telegram[日本 02]
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：match DomainSuffix(google.com) using Google[日本 02]
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：match Match using 国外默认[日本 02]
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：override-expr 白名单补缺｜日本→日本 06（SS 写了 udp: false）
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：override-expr 白名单补缺｜日本→日本 04（Snell 没写版本）
+  claude.ai        UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+
+== 订阅：override-expr 白名单补缺｜日本→日本 07（VMess 没写 udp）
+  claude.ai        UDP：交给 Claude（拨号失败是预期的）
+                   TCP：交给 Claude（拨号失败是预期的）
+  91.108.4.1       UDP：交给 Telegram（拨号失败是预期的）
+                   TCP：交给 Telegram（拨号失败是预期的）
+  www.google.com   UDP：交给 Google（拨号失败是预期的）
+                   TCP：交给 Google（拨号失败是预期的）
+  203.0.113.10     UDP：交给 国外默认（拨号失败是预期的）
+                   TCP：交给 国外默认（拨号失败是预期的）
+  www.baidu.com    UDP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
+                   TCP：match DomainSuffix(baidu.com) using 国内直连[DIRECT]
