@@ -4493,7 +4493,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "a7b98941c562d82c77ae466d7628269566a6a5964e37a0326b5925c22a73d835",
+   "config_sha256": "551cd9076cc328ba4aa8b1a8257997d298bf0dbf830c8c3c14526f2fc6e1c73c",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -8949,7 +8949,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.12.07-1",
+ "source_version": "2026.12.08-1",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {
