@@ -147,7 +147,7 @@
    "to_domestic": 17701
   }
  },
- "generated": "2026-12-07",
+ "generated": "2026-12-08",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -893,6 +893,13 @@
    "stash": {}
   },
   "bun.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
+  },
+  "bun.sh": {
    "loon": {},
    "mihomo": {},
    "quantumultx": {},
@@ -4486,7 +4493,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "821e98870e57d4d27a6a89034ac8ce0d895398368806150baf13f0a6b66dbb05",
+   "config_sha256": "a7b98941c562d82c77ae466d7628269566a6a5964e37a0326b5925c22a73d835",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4509,7 +4516,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "60b57abb3fb6c0efbd455a6b20523a740ce2b265483ccf96ad18cdf73cd0689d",
+   "dial_sha256": "c73a4a9b99a6e85ae5a482e2b37f7ff4bb960c40d9893c5e1053e7d96d2bd44b",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -5020,7 +5027,11 @@
     ],
     "bun.com": [
      "DomainSuffix(bun.com)",
-     "开发下载"
+     "Claude"
+    ],
+    "bun.sh": [
+     "DomainSuffix(bun.sh)",
+     "Claude"
     ],
     "captive.apple.com": [
      "Domain(captive.apple.com)",
@@ -5995,12 +6006,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "d05506772129348a094742ad9d2c7001a45f1206aa58f4c4a3f9b1099c1f53b3",
+   "routing_sha256": "b196a1d866db23e609044232b149a5da426c9ca2a2e362bafc3193716546cf16",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "f55bd6e75816963e9f62a4bd444eea1be2471e7a851c7fa56f60788599de11d7",
+   "config_sha256": "dc90efc1b848b53d917c440ba90537673f05213e2374a14ae2ef2c95c64b1d30",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -6023,7 +6034,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "daeff14f8193dfb9accb79dedbdff3ffc966dceac88b353a1b48545c8c379e7a",
+   "dial_sha256": "8ed88f1354b52bce0ff4f23939a339fdc837ec35e468810c066bd69cba083aa1",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -6448,8 +6459,12 @@
      "Claude"
     ],
     "bun.com": [
-     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
-     "开发下载"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "Claude"
+    ],
+    "bun.sh": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "Claude"
     ],
     "captive.apple.com": [
      "domain=[captive.apple.com connectivitycheck.platform.hicloud.com connect.rom.miui.com...] domain_suffix=[msftconnecttest",
@@ -7424,12 +7439,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "170ae7215e46cdc78e519a08c617ef975d92044baad3b76c944a8cec368ba650",
+   "routing_sha256": "013a8f0a78b0101797588785b2e14324437d3e266032bf638ed00b64812d944e",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "ce963605d205400df033a9c0dac2adaa4e4ca68dc60173c089e5d6b392f6d91a",
+   "config_sha256": "fb9866ce2330ecfbee3960d763adc978f7d5f95de382a4d6c9fb7d26fadb3ac2",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -7452,7 +7467,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "bca9b5af2454eb8c3eac292f5e0be07bf02ff0fb5b7776dfbf9d944092807448",
+   "dial_sha256": "392c05ea79bd0e2afe80b048f3bd439575a244e1965cccd4795070608831153e",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -7877,8 +7892,12 @@
      "Claude"
     ],
     "bun.com": [
-     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
-     "开发下载"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "Claude"
+    ],
+    "bun.sh": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "Claude"
     ],
     "captive.apple.com": [
      "domain=[captive.apple.com connectivitycheck.platform.hicloud.com connect.rom.miui.com...] domain_suffix=[msftconnecttest",
@@ -8853,7 +8872,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "9f086cd36e57dce9cc8a8128d88470fb6acf0710e20a819545424efc9498c137",
+   "routing_sha256": "e9efc2d96f498d5c038146ebc5739d218e143acfa139c606bdd4734a1d5a669a",
    "version": "sing-box version 1.12.0"
   }
  },
