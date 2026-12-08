@@ -305,9 +305,18 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 
 1. **来源**：使用者在对话里贴来一份只审简易版的报告（审 `ff735b4`），没有附自己的话；正文在 `docs/evidence/review-r22-draft3/README.md`。核实和处理：`docs/08` 第 28 轮；`docs/00` 最后一节记了这件事。使用者 12-06 定的流程（审 → 改 → 最后一次真机复验）不变，这一份先核实先改，下一份审核来了接着合并处理。
 2. **分支**：仍是 `claude/r22-draft3-fixes`（第三份送审稿 `ff735b4` 之后接着提交）。`main` 没动。
-3. **全套变异检查（327 类）仍等使用者通知**（第 21 节第 3 条的原话）。送审稿只试跑这一轮新加、改写的 35 类（M303–M327，和跟着代码改写的 M212、M215、M217、M224、M228、M248、M250、M255、M257、M273），用 `handoff/notes/r22_draft4/mutation_trial.py`（照第三份送审稿的做法，预设都是测试名，只跑那一项测试，先跑基线）。
+3. **全套变异检查（12-07 时 327 类，12-08 起 352 类，见第 23 节）仍等使用者通知**（第 21 节第 3 条的原话）。送审稿只试跑这一轮新加、改写的 35 类（M303–M327，和跟着代码改写的 M212、M215、M217、M224、M228、M248、M250、M255、M257、M273），用 `handoff/notes/r22_draft4/mutation_trial.py`（照第三份送审稿的做法，预设都是测试名，只跑那一项测试，先跑基线）。
 4. **代码**（详见 `docs/08` 第 28 轮的表）：`generator/emit_mihomo.py`（订阅 `override: {udp: true}`、最后 `MATCH,REJECT`）、`generator/verify.py`（`node_problems` 从 `check_singbox` 拆出来，转换器逐个节点调用；查 TUIC uuid、时长、mihomo 的 UDP 兜底）、`generator/nodes.py`（`uuid_problem`、`_duration` 的上限、`single_url_problem`、`SafeError`、ws / httpupgrade 的 SNI 和 Host、HTTP 伪装加 TLS、UoT 版本、报告里的节点名转义）、`build.py`（`--singbox-sub-url` 联网前查、`_safe_reason`、`_tighten_private`）、`generator/model.py`（同范围冲突、`exceptions_by_family`、子目录和顶层多出的文件）、`handoff/release/verify_package.sh`（扫中只列文件和行号）。
 5. **环境的坑**：`tests/test_build_pipeline.py` 要在 `tests/` 目录里用 `python3 -m unittest test_build_pipeline.类名` 跑（在仓库根目录用点号路径会找不到模块）；`git mv -k` 碰到没有登记的文件什么都不做也不报错，挪文件前看一眼 `git status`。
 6. **一次性核对**（都在 `handoff/notes/r22_draft4/`）：`udp_fallthrough_probe.py`（官方 mihomo 上 UDP 去哪；改之前、改之后的日志在 `logs/`）、`r28_probes.py`（SFA 的多链接、回显、uuid / 时长、坏节点，第三份送审稿和这一稿各跑一遍，sing-box 两版 `check` 判断）、`private_vs_draft3.py`（私密产物相对第三份送审稿只差这一轮有意改的地方）。送审稿的快速检查：`run_quick.sh <r21b 的工程目录> <第三份送审稿的工程目录>`（所有临时文件放在 `mktemp -d` 的目录里，第二部分说旧脚本会删写死的目录），日志在 `logs/`，说明在 `README.txt`。
-7. **出正式版时**：变异 327 类，等使用者通知再跑；`docs/08` 第 28 轮末尾、`00-审核说明.md` 第一节、本节的数字是送审稿的，正式版另写。
-8. **还没做的**：`docs/06` 第 26 项（Bun 归不归 Claude 组）、第 27 项（Stash 的 `dns.ipv6`）、第 28 项（Stash 的 UDP）等使用者决定；第 24、25 项仍挂着；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。
+7. **出正式版时**：变异 352 类（第 23 节），等使用者通知再跑；`docs/08` 第 28 轮末尾、`00-审核说明.md` 第一节、本节的数字是送审稿的，正式版另写。
+8. **还没做的**（12-07 时；第 26 项 12-08 定了，见第 23 节）：`docs/06` 第 26 项（Bun 归不归 Claude 组）、第 27 项（Stash 的 `dns.ipv6`）、第 28 项（Stash 的 UDP）等使用者决定；第 24、25 项仍挂着；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。
+
+## 23. r22 第四份送审稿定稿：使用者 12-08 的决定（2026-12-08，同一个云端会话；先改、轻量自测，全套变异检查等使用者通知）
+
+1. **来源**：第 29 轮（GPT 对问题包的回答）、第 30 轮（GPT 6.2 Astra 的重写版，只读不运行，对比查出 10 处）；使用者看过以后定的：“拒绝规则按二来 第二个没写支持 UDP 的，就按你的第二个常见协议补上BUN 就归 claude 吧 十处小修改，你就做吧”（`docs/00` 最后几节）。12-07 那一版（2026.12.07-1、生成器 1.16.0）没交出去，第四份送审稿直接是 2026.12.08-1、生成器 1.17.0。
+2. **mihomo 的 UDP**（`generator/emit_mihomo.py` 的 `udp_guard`、`needs_udp_guard`、`UDP_OVERRIDE_EXPR`；`generator/verify.py` 的 `_check_mihomo_udp`）：每条交给代理组的规则后面紧跟一条条件相同的 `AND,((NETWORK,UDP),(…)),REJECT`；订阅上只写 `override-expr` 白名单。依据 `docs/02`“mihomo 的 UDP 拒绝规则”，代价 `docs/06` 2026-12-08 一节。模拟器、`tools/dns_route_consistency.py`、`check_connections.py`、`compare_versions.py`、`verify_with_upstream_source.py` 都跟着改了；12-07 的 `override.udp` 写法已经不在代码里。
+3. **变异 352 类**：M328–M337（UDP 写法）、M338–M352（十处小修改）；M303–M305 跟着新写法改写。`handoff/notes/r22_draft4/mutation_trial.py targeted` 自动包括 M328 起的全部类。第一次试跑 M316 没被发现（测试分不出是转换器还是写盘前检查拦的），测试补了一句以后被发现（`docs/08` 第 30 轮）。
+4. **一次性核对**：`udp_design/udp_dist_probe.py`（生成出来的两份 core 配置原样在官方 mihomo 上核对 UDP，32 项；已加进 `run_quick.sh`）、`udp_design/udp_guard_probe.py`、`udp_layout_probe.py`、`provider_probe.py`（第 29、30 轮核实用的）；`private_vs_draft3.py` 改成按 12-08 的写法逐条核对（每条拒绝要和上一条条件相同、每条走代理的规则都要有拒绝、Bun 在 Claude 组）。`udp_fallthrough_probe.py` 还按 12-07 的四种组合跑，“原样”那几遍不应有直连、不应有被跳过的组——12-08 的写法下仍成立（白名单给没写 `udp` 的 SS 节点补了 `udp: true`）。
+5. **官方内核结果快照**（`tests/data/real_sets.json`）在 Bun 改组、加拒绝以后重录过（`cbe57ef`），版本号改成 2026.12.08-1 以后又重录了一次，日志 `handoff/notes/r22_draft4/logs/real-routes-snapshot.log`。
+6. **还没做的**：`docs/06` 第 27 项（Stash 的 `dns.ipv6`）、第 28 项（Stash 的 UDP）等使用者决定；AnyTLS、SSR 要不要也补 `udp: true`（先在官方内核上试过再问）；给 GPT 的问题（`handoff/notes/r22_draft4/给GPT的问题-2026-12-08.txt`：规则数翻倍的代价、旧内核、Clash Verge Rev 带的内核版本、TUIC 心跳的默认值）等回答；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。
