@@ -33,8 +33,9 @@ class StashStructure(unittest.TestCase):
 
     def test_standard_rules_are_the_mihomo_rules(self):
         """标准版的规则和 mihomo 的逐条相同（同一份产品规则、同样的 GEOSITE 和 GEOIP 写法；顺序也一样）。
-        Stash 的规则按书写顺序匹配（文档“规则类型”），和 mihomo 一样，所以不需要像 Loon / Quantumult X 那样另排。"""
-        self.assertEqual(conf("stash")["rules"], conf("mihomo-core")["rules"])
+        Stash 的规则按书写顺序匹配（文档“规则类型”），和 mihomo 一样，所以不需要像 Loon / Quantumult X 那样另排。
+        只差 mihomo 最后的 MATCH,REJECT（UDP 兜底，第 28 轮审核；Stash 的 UDP 怎么退，文档没写，没加，docs/06）。"""
+        self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], conf("mihomo-core")["rules"])
 
     def test_groups_are_the_mihomo_groups(self):
         """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），没有 hidden（10-13 的文档快照没写；审核方说现行页面有，没有核实、没有用）、

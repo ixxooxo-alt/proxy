@@ -300,3 +300,14 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 8. **一次性核对**：`handoff/notes/r22c_private_vs_draft2.py`（私密产物相对第二份送审稿只差这一轮有意改的地方，分七类放行）、`handoff/notes/r22_gpt1206_probes.py`（SFA 转换器那几条用官方程序核对）。送审稿的快速检查：`handoff/notes/r22_draft3/run_quick.sh <r21b 的工程目录> <第二份送审稿的工程目录>`，日志在同目录的 `logs/`，说明在 `README.txt`。给审核方的完整提示词：`handoff/notes/r22_draft3/审核提示词-第三份送审稿.txt`（2026-12-07 使用者要求写成“相当于重新给一个新的 AI 去审核”，Antigravity、GPT 用同一份）；补充的交接：同目录 `给Antigravity的交接.md`。
 9. **出正式版时**（在第 19 节第 7 条、第 20 节第 7 条之外）：变异 302 类，等使用者通知再跑；要重新打包、验包；`docs/08` 第 27 轮末尾、`00-审核说明.md` 第一节、本节的数字是送审稿的，正式版另写。Loon 的最低版本提到 3.5.2 (996)、Stash 的节点 DNS 要 iOS 3.6 / macOS 4.3，正式版的使用说明要再说一次。
 10. **还没做的**：`docs/01` 的“换订阅”那一段（`PROJECT_STATE.md` 待办第 5 项）；`docs/06` 第 24 项（Loon“找不到国内直连”）、第 25 项（Stripe、Intercom、Sift 只收了一部分）等使用者决定；Python 3.10、Windows、macOS 上的检查这里跑不了。
+
+## 22. r22 第四份送审稿：对第三份送审稿简易版的审核（2026-12-07，同一个云端会话；先改、轻量自测，全套变异检查等使用者通知）
+
+1. **来源**：使用者在对话里贴来一份只审简易版的报告（审 `ff735b4`），没有附自己的话；正文在 `docs/evidence/review-r22-draft3/README.md`。核实和处理：`docs/08` 第 28 轮；`docs/00` 最后一节记了这件事。使用者 12-06 定的流程（审 → 改 → 最后一次真机复验）不变，这一份先核实先改，下一份审核来了接着合并处理。
+2. **分支**：仍是 `claude/r22-draft3-fixes`（第三份送审稿 `ff735b4` 之后接着提交）。`main` 没动。
+3. **全套变异检查（327 类）仍等使用者通知**（第 21 节第 3 条的原话）。送审稿只试跑这一轮新加、改写的 35 类（M303–M327，和跟着代码改写的 M212、M215、M217、M224、M228、M248、M250、M255、M257、M273），用 `handoff/notes/r22_draft4/mutation_trial.py`（照第三份送审稿的做法，预设都是测试名，只跑那一项测试，先跑基线）。
+4. **代码**（详见 `docs/08` 第 28 轮的表）：`generator/emit_mihomo.py`（订阅 `override: {udp: true}`、最后 `MATCH,REJECT`）、`generator/verify.py`（`node_problems` 从 `check_singbox` 拆出来，转换器逐个节点调用；查 TUIC uuid、时长、mihomo 的 UDP 兜底）、`generator/nodes.py`（`uuid_problem`、`_duration` 的上限、`single_url_problem`、`SafeError`、ws / httpupgrade 的 SNI 和 Host、HTTP 伪装加 TLS、UoT 版本、报告里的节点名转义）、`build.py`（`--singbox-sub-url` 联网前查、`_safe_reason`、`_tighten_private`）、`generator/model.py`（同范围冲突、`exceptions_by_family`、子目录和顶层多出的文件）、`handoff/release/verify_package.sh`（扫中只列文件和行号）。
+5. **环境的坑**：`tests/test_build_pipeline.py` 要在 `tests/` 目录里用 `python3 -m unittest test_build_pipeline.类名` 跑（在仓库根目录用点号路径会找不到模块）；`git mv -k` 碰到没有登记的文件什么都不做也不报错，挪文件前看一眼 `git status`。
+6. **一次性核对**（都在 `handoff/notes/r22_draft4/`）：`udp_fallthrough_probe.py`（官方 mihomo 上 UDP 去哪；改之前、改之后的日志在 `logs/`）、`r28_probes.py`（SFA 的多链接、回显、uuid / 时长、坏节点，第三份送审稿和这一稿各跑一遍，sing-box 两版 `check` 判断）、`private_vs_draft3.py`（私密产物相对第三份送审稿只差这一轮有意改的地方）。送审稿的快速检查：`run_quick.sh <r21b 的工程目录> <第三份送审稿的工程目录>`（所有临时文件放在 `mktemp -d` 的目录里，第二部分说旧脚本会删写死的目录），日志在 `logs/`，说明在 `README.txt`。
+7. **出正式版时**：变异 327 类，等使用者通知再跑；`docs/08` 第 28 轮末尾、`00-审核说明.md` 第一节、本节的数字是送审稿的，正式版另写。
+8. **还没做的**：`docs/06` 第 26 项（Bun 归不归 Claude 组）、第 27 项（Stash 的 `dns.ipv6`）、第 28 项（Stash 的 UDP）等使用者决定；第 24、25 项仍挂着；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。

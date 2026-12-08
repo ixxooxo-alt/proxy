@@ -50,8 +50,11 @@ macOS / Linux（bash、zsh）：
 read -rs SUB_URLS && export SUB_URLS
 python3 build.py                       # 公开产物在 dist/，带订阅的私密产物在 dist/private/
 
-# sing-box（SFA）：把 Clash / mihomo 格式的订阅转换成节点
-python3 build.py --singbox-sub-url "$SUB_URLS"     # 或 --singbox-nodes 下载好的订阅.yaml（放在工程目录以外，用完删掉：里面是节点和凭据）
+# sing-box（SFA）：把一个 Clash / mihomo 格式的订阅转换成节点。只能给一个订阅链接：SUB_URLS 里有几个机场时，
+# 不要把它整个交给 --singbox-sub-url（几个链接连在一起会整串发给第一家机场，后面几家的订阅地址就成了第一家收到的内容），
+# 挑一个单独粘贴；给了不止一个链接的，生成器联网以前就拒绝
+read -rs SFA_SUB_URL
+python3 build.py --singbox-sub-url "$SFA_SUB_URL"   # 或 --singbox-nodes 下载好的订阅.yaml（放在工程目录以外，用完删掉：里面是节点和凭据）
 ```
 
 Windows（PowerShell）：
@@ -60,7 +63,9 @@ Windows（PowerShell）：
 # Read-Host 输入的内容不会进 PowerShell 的命令历史
 $env:SUB_URLS = Read-Host "粘贴订阅链接"
 python build.py
-python build.py --singbox-sub-url $env:SUB_URLS
+# SFA 只能用一个订阅链接，单独粘贴（同上）
+$sfa = Read-Host "粘贴一个订阅链接（给 SFA）"
+python build.py --singbox-sub-url $sfa
 ```
 
 转换器只接受能原样表达的节点：不支持的协议或参数、sing-box 不认的取值、写法有歧义的值（例如布尔值写成带引号的 `"false"`）会写进 `dist/private/sing-box-节点转换报告.txt` 并跳过；Trojan 这类只能走 TLS 的协议，订阅里写了 `tls: false` 也照 mihomo 开 TLS，报告里提一句；与策略组同名的节点会改名并写进报告。**r21b 以前的版本做不到这些**（会把这类 Trojan 转成不加密、把 `"false"` 当成跳过证书校验，有几种写法会让整份配置起不来；`docs/08` 第 21–23 轮）：用过以前生成的 SFA 配置的，用这一版重新生成一次，看报告。

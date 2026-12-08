@@ -33,7 +33,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.15.0"
+GENERATOR_VERSION = "1.16.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -140,6 +140,51 @@ def _private_dir_ready(pdir: str) -> None:
     os.makedirs(pdir, mode=0o700, exist_ok=True)
     if os.name != "nt":
         os.chmod(pdir, os.stat(pdir).st_mode & 0o700)
+
+
+def _tighten_private(pdir: str) -> None:
+    """每次生成都把私密目录和里面已有的文件收紧到只给自己（POSIX）：以前只在这一次要写私密产物时才收紧，
+    只重新生成公开产物时，旧版本留下的 0755 / 0644 私密文件一直没人管（第 28 轮审核第二部分）。"""
+    if os.name == "nt" or not os.path.isdir(pdir) or os.path.islink(pdir):
+        return
+    failed = []
+    for path, mask in [(pdir, 0o700)] + [(os.path.join(dp, n), 0o700 if n in dns else 0o600)
+                                         for dp, dns, fns in os.walk(pdir) for n in dns + fns]:
+        try:
+            if not os.path.islink(path):
+                os.chmod(path, os.stat(path).st_mode & mask)
+        except OSError:
+            failed.append(display_path(path, os.path.dirname(os.path.abspath(__file__))))
+    if failed:
+        print(f"注意：这些私密文件的权限没能收紧（不是你的文件、或者只读的文件系统），同一台机器上的其他账户可能读得到：{'、'.join(failed)}",
+              file=sys.stderr)
+
+
+def _safe_reason(e: BaseException) -> str:
+    """出错时显示什么：只给位置、类型这类信息，不显示订阅内容、订阅链接、节点密码这类原文（第 28 轮审核第一部分第 3 条：
+    以前把异常原文整个打到终端上，YAML 报错会带出出错的那一行订阅，urllib 的个别报错会带出整个链接）。"""
+    import errno
+    import traceback
+    import urllib.error
+    import yaml
+    if isinstance(e, nodeconv.SafeError):
+        return str(e)
+    if isinstance(e, yaml.MarkedYAMLError):
+        m = e.problem_mark or e.context_mark
+        return "订阅 / 节点文件不是合格的 YAML" + (f"（第 {m.line + 1} 行第 {m.column + 1} 列附近）" if m else "")
+    if isinstance(e, yaml.YAMLError):
+        return "订阅 / 节点文件不是合格的 YAML"
+    if isinstance(e, urllib.error.HTTPError):
+        return f"下载订阅失败：HTTP {e.code}"
+    if isinstance(e, urllib.error.URLError):
+        return f"下载订阅失败：连不上（{type(e.reason).__name__}）"
+    if isinstance(e, UnicodeDecodeError):
+        return f"{type(e).__name__}：文件不是 UTF-8 文字（第 {e.start} 个字节附近）"
+    if isinstance(e, OSError) and e.errno:
+        return f"{type(e).__name__}（{errno.errorcode.get(e.errno, e.errno)}）"
+    tb = traceback.extract_tb(e.__traceback__)
+    where = f"，出错位置 {os.path.basename(tb[-1].filename)} 第 {tb[-1].lineno} 行" if tb else ""
+    return f"{type(e).__name__}{where}（为了不把订阅链接、节点密码显示出来，这里不显示异常原文）"
 
 
 def write_all(writes: dict, private_dir: str | None = None) -> None:
@@ -305,6 +350,13 @@ def main(argv=None, root: str = ROOT) -> int:
         return 0
 
     # ---------- 2. 私密产物（订阅、节点、local.yaml），全部在内存里生成 ----------
+    if a.singbox_sub_url is not None:
+        why = nodeconv.single_url_problem(a.singbox_sub_url)
+        if why:       # 联网以前就拒绝，也不显示链接（第 28 轮审核第一部分第 2 条）
+            print(f"--singbox-sub-url 只能给一个 Clash / mihomo 格式的订阅链接，这次给的{why}。"
+                  "有几个机场时挑一个单独粘贴（README.zh-CN.md“在自己电脑上生成带订阅的版本”）。没有联网，未改动任何产物。",
+                  file=sys.stderr)
+            return 2
     private = {}
     has_local = os.path.exists(os.path.join(root, "source", "local.yaml"))
     sub_urls = [u for u in a.sub_url if u]
@@ -378,7 +430,7 @@ def main(argv=None, root: str = ROOT) -> int:
         print("local.yaml 有错误，未改动任何产物。" + _stale_private(a.out), file=sys.stderr)
         return 2
     except Exception as e:           # 订阅下载失败、节点文件损坏等
-        print(f"生成私密产物失败：{type(e).__name__}: {e}", file=sys.stderr)
+        print(f"生成私密产物失败：{_safe_reason(e)}", file=sys.stderr)
         print("未改动任何产物（公开产物也没有更新）。" + _stale_private(a.out), file=sys.stderr)
         return 3
 
@@ -402,6 +454,7 @@ def main(argv=None, root: str = ROOT) -> int:
         private["请勿分享.txt"] = PRIVATE_NOTE
         writes.update({os.path.join(pdir, rel): text for rel, text in private.items()})
     try:
+        _tighten_private(pdir)
         write_all(writes, pdir)
     except OSError as e:
         print(f"写入失败，已恢复原有产物：{e}", file=sys.stderr)

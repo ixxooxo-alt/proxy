@@ -93,9 +93,9 @@
    "official_checked": 216,
    "product_layer_checked": 134,
    "swept": {
-    "from_rules": 1690,
+    "from_rules": 1694,
     "from_sets": 222448,
-    "hosts": 224138,
+    "hosts": 224142,
     "sets": {
      "cn": 111224
     },
@@ -113,9 +113,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1603,
+    "from_rules": 1607,
     "from_sets": 17996,
-    "hosts": 19599,
+    "hosts": 19603,
     "sets": {
      "geosite-cn": 9303
     },
@@ -133,9 +133,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1603,
+    "from_rules": 1607,
     "from_sets": 17996,
-    "hosts": 19599,
+    "hosts": 19603,
     "sets": {
      "geosite-cn": 9303
     },
@@ -147,7 +147,7 @@
    "to_domestic": 17701
   }
  },
- "generated": "2026-12-06",
+ "generated": "2026-12-07",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -892,6 +892,13 @@
    "singbox": {},
    "stash": {}
   },
+  "bun.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
+  },
   "captive.apple.com": {
    "loon": {},
    "mihomo": {
@@ -1327,6 +1334,13 @@
    "stash": {
     "geolocation-!cn": "suffix:exp-tas.com"
    }
+  },
+  "dhi.io": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
   },
   "discord.com": {
    "loon": {},
@@ -4472,7 +4486,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "91eca5d33fdcefa094b471d95b8b10acde5214948c4337bb781807db51b81f6a",
+   "config_sha256": "821e98870e57d4d27a6a89034ac8ce0d895398368806150baf13f0a6b66dbb05",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4495,7 +4509,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "fe7b923d19f119637bc1c5aba1348c4fed6a8a58a4406c2f94b7d7e4966ef6bd",
+   "dial_sha256": "60b57abb3fb6c0efbd455a6b20523a740ce2b265483ccf96ad18cdf73cd0689d",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -5004,6 +5018,10 @@
      "Domain(browser-intake-us5-datadoghq.com)",
      "Claude"
     ],
+    "bun.com": [
+     "DomainSuffix(bun.com)",
+     "开发下载"
+    ],
     "captive.apple.com": [
      "Domain(captive.apple.com)",
      "DIRECT"
@@ -5139,6 +5157,10 @@
     "default.exp-tas.com": [
      "GeoSite(geolocation-!cn)",
      "国外默认"
+    ],
+    "dhi.io": [
+     "DomainSuffix(dhi.io)",
+     "开发下载"
     ],
     "discord.com": [
      "DomainSuffix(discord.com)",
@@ -5973,12 +5995,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "83019d135587854ee3511b9ad5f7e73a61971681b2eb953a89f70ccea6d1310d",
+   "routing_sha256": "d05506772129348a094742ad9d2c7001a45f1206aa58f4c4a3f9b1099c1f53b3",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "69b8b91c345a5a4db34466eedaf8265e848a098aa3c2aea37657aaa50c3c38ad",
+   "config_sha256": "f55bd6e75816963e9f62a4bd444eea1be2471e7a851c7fa56f60788599de11d7",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -6001,7 +6023,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "c0cf422ccf20d6fdf0aeca5039507cbc5d40274694081f514bc16737e5a221f2",
+   "dial_sha256": "daeff14f8193dfb9accb79dedbdff3ffc966dceac88b353a1b48545c8c379e7a",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -6425,6 +6447,10 @@
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
      "Claude"
     ],
+    "bun.com": [
+     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
+     "开发下载"
+    ],
     "captive.apple.com": [
      "domain=[captive.apple.com connectivitycheck.platform.hicloud.com connect.rom.miui.com...] domain_suffix=[msftconnecttest",
      "DIRECT"
@@ -6560,6 +6586,10 @@
     "default.exp-tas.com": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
+    ],
+    "dhi.io": [
+     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
+     "开发下载"
     ],
     "discord.com": [
      "domain_suffix=[discord.com discord.gg discord.co...]",
@@ -7394,12 +7424,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "0bdfe6ac5de0e99214309bfd20da737e9cabb9a3113a0380b7615ecc91461c07",
+   "routing_sha256": "170ae7215e46cdc78e519a08c617ef975d92044baad3b76c944a8cec368ba650",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "c020da8af441cef4a0868c7d6f40d3d90bd62a8189dc18d413f48ed16605122b",
+   "config_sha256": "ce963605d205400df033a9c0dac2adaa4e4ca68dc60173c089e5d6b392f6d91a",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -7422,7 +7452,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "15129678c39f4c5b4f3da0bc95a075f70a53799ff856e88a8ab3ccad64dc35f6",
+   "dial_sha256": "bca9b5af2454eb8c3eac292f5e0be07bf02ff0fb5b7776dfbf9d944092807448",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -7846,6 +7876,10 @@
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
      "Claude"
     ],
+    "bun.com": [
+     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
+     "开发下载"
+    ],
     "captive.apple.com": [
      "domain=[captive.apple.com connectivitycheck.platform.hicloud.com connect.rom.miui.com...] domain_suffix=[msftconnecttest",
      "DIRECT"
@@ -7981,6 +8015,10 @@
     "default.exp-tas.com": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
+    ],
+    "dhi.io": [
+     "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
+     "开发下载"
     ],
     "discord.com": [
      "domain_suffix=[discord.com discord.gg discord.co...]",
@@ -8815,7 +8853,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "beb6fbcc426e2100c13ce646d87eb2a1e75c84c519cfaced5b6b02048108e8b7",
+   "routing_sha256": "9f086cd36e57dce9cc8a8128d88470fb6acf0710e20a819545424efc9498c137",
    "version": "sing-box version 1.12.0"
   }
  },
@@ -8892,7 +8930,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.12.06-1",
+ "source_version": "2026.12.07-1",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {

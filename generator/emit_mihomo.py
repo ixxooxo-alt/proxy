@@ -69,7 +69,7 @@ def product_dns_policy(m: Model, plan: Plan) -> List[Tuple[str, bool]]:
     # 被更宽的“走代理”规则覆盖的那部分交给国内 DNS（第三份全项目复核 F03：以前不看它们，local.yaml 里写在
     # microsoft.com 之下的直连域名，设备查询和直连拨号都问境外 DNS）
     fixed_direct = [r for r in plan.lan_for("mihomo") if r.service != "lan" and r.target == "DIRECT"]   # 只写给别的客户端的不算（R22-F05）
-    rules = [r for r in plan.exceptions + plan.product_for("mihomo") + fixed_direct if r.kind in ("domain", "suffix", "keyword")]
+    rules = [r for r in plan.exceptions_for("mihomo") + plan.product_for("mihomo") + fixed_direct if r.kind in ("domain", "suffix", "keyword")]
     keyword = [f"{r.value} → {r.target}" for r in rules if r.kind == "keyword"]
     if keyword:
         raise ValueError("mihomo 的 nameserver-policy 写不了关键词规则，产品规则里出现了：" + "、".join(keyword))
@@ -262,7 +262,7 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
         for host in geox_hosts():
             lines.append("  - " + _scalar(f"DOMAIN,{host},{dns_group}"))
     section("3a 广告误杀例外：按没有广告规则时的业务目标放行")
-    emit(plan.exceptions, by_service=False)
+    emit(plan.exceptions_for("mihomo"), by_service=False)
     section("3b 自有广告 / 跟踪拦截")
     emit(plan.ads_local, by_service=False)
     section("3c 广告集合（远程数据）")
@@ -279,6 +279,11 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
     lines.append("  - " + _scalar("GEOIP,CN,国内直连"))
     section("9 其余目标")
     lines.append("  - " + _scalar("MATCH,国外默认"))
+    # 第 28 轮审核：只有 UDP 会走到这里（规则交给的出口不支持 UDP 时 match() 跳过那一条；订阅上已经写了 override.udp，
+    # 剩下的是本来就不能转发 UDP 的节点类型，例如 HTTP 代理）。没有这一条时内核最后用 DIRECT，这里改成拒绝，
+    # 和 Loon 的 udp-fallback-mode = REJECT、Quantumult X 的 fallback_udp_policy=reject 一致
+    section("10 UDP 兜底：上面的出口都不能转发这个 UDP 包时拒绝，不直连")
+    lines.append("  - " + _scalar("MATCH,REJECT"))
     return lines
 
 
@@ -418,6 +423,12 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
                 "timeout": hc["timeout_ms"],
                 "lazy": True,
             },
+            # 订阅里的节点都按“能转发 UDP”算（v1.19.31 adapter/provider/override.go 的 udp），同 Loon 订阅行上的 udp=true。
+            # 不写时，订阅里没写 udp: true 的 SS、VMess、Trojan、VLESS、AnyTLS 节点算“不支持 UDP”（各协议 udp 默认 false），
+            # 而 tunnel/tunnel.go 的 match() 遇到“UDP + 出口不支持 UDP”会跳过这条规则往下找、找不到就用 DIRECT：
+            # 境外的 UDP（QUIC、语音、游戏）直接直连，或者跳到别的组的出口（第 28 轮审核，官方内核复现：
+            # handoff/notes/r22_draft4/logs/udp-fallthrough-before.log）。节点服务器真不转发 UDP 时，这些包发不出去，程序一般退回 TCP
+            "override": {"udp": True},
         }
 
     out: List[str] = []

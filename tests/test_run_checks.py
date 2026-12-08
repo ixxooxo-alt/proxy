@@ -191,3 +191,31 @@ class MutationJudge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifyPackageScan(unittest.TestCase):
+    def test_scan_hits_show_file_and_line_only(self):
+        """第 28 轮审核第一部分第 3 条：验包的凭据扫描以前把扫中的整行打出来——扫中的可能就是凭据，打到终端、日志里又泄露一次。
+        现在只列“文件:行号”。从 verify_package.sh 里取出 fail、scan 两个函数，在临时目录里单独跑（整个验包脚本的好包、坏包由
+        handoff/release/selftest_package.py 管）。"""
+        with open(os.path.join(ROOT, "handoff", "release", "verify_package.sh"), encoding="utf-8") as f:
+            text = f.read()
+        fail = re.search(r"^fail\(\) \{.*\}$", text, re.M).group(0)
+        scan = re.search(r"^scan\(\) \{.*?^\}$", text, re.M | re.S).group(0)
+        secret = "gh" + "p_" + "Z9y8X7w6" * 5
+        d = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(d, "proxy-rules", "docs"))
+            with open(os.path.join(d, "proxy-rules", "docs", "x.md"), "w", encoding="utf-8") as f:
+                f.write(f"第一行\ntoken {secret}\n")
+            script = (f"set -u\nFAILED=()\n{fail}\n{scan}\ncd {d!r} || exit 2\n"
+                      "scan \"令牌\" '' -rIn -E 'gh[pousr]_[A-Za-z0-9]{20,}' proxy-rules\n"
+                      "scan \"没有命中\" '' -rIn -E 'NOTHING-MATCHES-[0-9]{40}' proxy-rules\n"
+                      'echo "失败数 ${#FAILED[@]}"\n')
+            p = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60)
+        finally:
+            shutil.rmtree(d)
+        self.assertNotIn(secret, p.stdout + p.stderr)
+        self.assertIn("proxy-rules/docs/x.md:2\n", p.stdout)
+        self.assertIn("不通过：扫描有命中：令牌", p.stdout)
+        self.assertIn("失败数 1", p.stdout, "没有命中的那一项不算失败")

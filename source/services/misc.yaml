@@ -12,6 +12,7 @@ services:
       - {suffix: deno.land, ev: dlc}
       - {suffix: jsr.io, ev: maintainer, note: 两个上游快照都未收录}
       - {suffix: bun.sh, ev: maintainer, note: 两个上游快照都未收录}
+      - {suffix: bun.com, ev: bun-install, note: Bun 现在的官网和安装脚本（bun.com/install）；两个上游快照都未收录（第 28 轮审核第二部分补）}
       - {domain: get.pnpm.io, ev: gh-agent-allowlist, note: pnpm 安装脚本（2026-09-30 补）}
   - id: dev_python
     group: 开发下载
@@ -66,6 +67,7 @@ services:
       - {suffix: docker.io, ev: dlc}
       - {suffix: docker.com, ev: dlc}
       - {domain: production.cloudflare.docker.com, ev: dlc, note: Docker Hub 镜像层 CDN 专属主机}
+      - {suffix: dhi.io, ev: docker-dhi, note: Docker Hardened Images 的镜像仓库；两个上游快照都未收录（第 28 轮审核第二部分补）}
       - {suffix: quay.io, ev: dlc}
       - {suffix: gcr.io, ev: dlc}
       - {suffix: pkg.dev, ev: maintainer, note: Google Artifact Registry；上游只有 google-registry-tld 里的整个 .dev 顶级域，不作为证据}

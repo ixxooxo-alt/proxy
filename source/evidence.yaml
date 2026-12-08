@@ -123,6 +123,16 @@ evidence:
     url: https://core.telegram.org/resources/cidr.txt
     checked: 2026-11-18
     note: Telegram 官方公布的 IP 段。以前这台机器抓取未获授权，按既有知识录入；2026-11-18 抓到官方文件，14 条（IPv4 9、IPv6 5），和规则逐条相同（第三份全项目复核的建议 2）
+  docker-dhi:
+    kind: official
+    url: https://docs.docker.com/dhi/get-started/
+    checked: 2026-12-07
+    note: Docker Hardened Images（Docker 官方的加固镜像）入门：社区版镜像从 dhi.io 拉取（docker login dhi.io、docker pull dhi.io/python:3.13）。这台机器打不开 docs.docker.com，读的是同一页的源文件 docker/docs 提交 183a94a 的 content/manuals/dhi/get-started.md 第 14、51、62 行（第 28 轮审核第二部分）。镜像层由哪些主机提供没有找到官方说明，只收 dhi.io
+  bun-install:
+    kind: official
+    url: https://bun.com/docs/installation
+    checked: 2026-12-07
+    note: Bun 官方安装说明：安装脚本是 https://bun.com/install，Windows 的 bun.sh/install.ps1 也在同一页。这台机器打不开 bun.com，读的是同一页的源文件 oven-sh/bun 提交 b3072c3 的 docs/installation.mdx 第 19、32、212、220 行（第 28 轮审核第二部分）。Bun 归开发下载还是 Claude 组，等使用者定（docs/06）
   netflix-oc:
     kind: official-unfetched
     url: https://openconnect.netflix.com/

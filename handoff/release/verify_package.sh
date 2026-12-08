@@ -100,13 +100,15 @@ cd "$RUN/pkg" || exit 2
 # 这几个文件里的匹配写法、断言文字本身就含有被扫的字样，不扫它们自己
 SELF=(--exclude=verify_package.sh --exclude=finalize.py --exclude=selftest_package.py)
 scan() {   # scan <说明> <排除的正则（空 = 不排除）> <grep 的参数…>：grep 的输出去掉排除的行就是命中；没有命中时 grep 退出码 1 是正常的，2 是命令出错
+  # 命中只显示“文件:行号”，不显示那一行：扫中的可能就是凭据，整行打到终端、日志里等于又泄露一次（第 28 轮审核第一部分第 3 条）。
+  # 要看内容就自己打开那个文件的那一行
   local label="$1" exclude="$2"; shift 2
   local raw rc out
-  raw="$(grep "$@" 2>&1)"; rc=$?
-  if [ $rc -ge 2 ]; then echo "$raw" | head -3; fail "扫描命令出错：$label"; return; fi
+  raw="$(grep "$@" 2>/dev/null)"; rc=$?
+  if [ $rc -ge 2 ]; then grep "$@" 2>&1 >/dev/null | grep -E '^grep: ' | head -3; fail "扫描命令出错：$label"; return; fi
   out="$raw"
   [ -n "$exclude" ] && [ -n "$out" ] && out="$(printf '%s\n' "$out" | grep -v -E "$exclude")"
-  if [ -n "$out" ]; then echo "$out" | head -10; fail "扫描有命中：$label"; fi
+  if [ -n "$out" ]; then printf '%s\n' "$out" | cut -d: -f1,2 | head -10; fail "扫描有命中：${label}（上面只列文件和行号）"; fi
 }
 echo "含占位订阅的文件数（只应是样例和说明）：$(grep -rIl -E 'REPLACE-ME\.invalid' proxy-rules | wc -l)"
 # 放过的只有：tests/ 目录下的虚构样例；照录的另一个 AI 的审核报告（docs/evidence/review-r22-draft/README.md）里举例用的

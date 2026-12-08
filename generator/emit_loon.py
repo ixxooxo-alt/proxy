@@ -183,7 +183,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L.append("# ==== 2b 要真实地址的名单（[General] 的 real-ip）：这些名字先在本机由国内 DNS 解析、再选出口，所以固定直连 ====")
     emit(plan.real_ip_direct_for("loon"), by_service=False)
     L.append("# ==== 3a 广告误杀例外：按业务目标放行（本地规则优先于订阅的广告集合） ====")
-    emit(plan.exceptions, by_service=False)
+    emit(plan.exceptions_for("loon"), by_service=False)
     L.append("# ==== 3b 自有广告 / 跟踪拦截（位于产品根域下，必须在本地产品规则之前） ====")
     emit(plan.ads_local, by_service=False)
     L.append("# ==== 4-5 产品专属、共享依赖与厂商规则（更具体的规则在前） ====")

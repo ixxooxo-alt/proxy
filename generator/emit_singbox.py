@@ -118,7 +118,7 @@ def dns_layers(plan: Plan, real_ip=()) -> List[Tuple[List[Rule], List[Rule]]]:
     # 已经在要真实地址的名单里的不再算（前面第 2 条 DNS 规则已经交给 dns-cn）
     real = {(("suffix", x["suffix"]) if "suffix" in x else ("domain", x["domain"])) for x in real_ip}
     fixed_direct = [r for r in plan.lan_for("singbox") if r.service != "lan" and r.target == "DIRECT" and (r.kind, r.value) not in real]
-    rules = [r for r in plan.exceptions + plan.product_for("singbox") + fixed_direct if r.kind in DOMAIN_KINDS]
+    rules = [r for r in plan.exceptions_for("singbox") + plan.product_for("singbox") + fixed_direct if r.kind in DOMAIN_KINDS]
     cls = {id(r): (r.target in (DOMESTIC_GROUP, "DIRECT")) for r in rules}
     depth: Dict[int, int] = {}
 
@@ -279,7 +279,7 @@ def build(m: Model, plan: Plan, variant: str, nodes: Optional[List[dict]] = None
     ]
     rules += _chunk(plan.lan_for("singbox"), target_map)
     rules += _chunk(plan.real_ip_direct_for("singbox"), target_map)    # 要真实地址的名单：DNS 规则交给 dns-cn，连接也固定直连（待决事项第 15 项）
-    rules += _chunk(plan.exceptions, target_map)
+    rules += _chunk(plan.exceptions_for("singbox"), target_map)
     rules += _chunk(plan.ads_local, target_map)
     for x in m.adblock["remote_lists"]["singbox"]:
         rules.append({"rule_set": x["tag"], "action": "reject"})

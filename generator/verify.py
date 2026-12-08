@@ -95,6 +95,15 @@ def check_mihomo(text: str) -> List[str]:
     loop = _cycles(groups)
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
+    # 第 28 轮审核第一部分第 1 条：mihomo 上选中的节点不支持 UDP 时，这个 UDP 包跳过这条规则往下找（v1.19.31 tunnel.go 的 match），
+    # 找到别的组就换了出口，一条都没有就直连。订阅上统一标成支持 UDP（Loon 订阅行的 udp=true 同一个意思），最后再兜一条拒绝
+    for name, pv in (c.get("proxy-providers") or {}).items():
+        if not isinstance(pv, dict) or (pv.get("override") or {}).get("udp") is not True:
+            problems.append(f"订阅 {name} 没有 override.udp: true：节点没写 udp 时 UDP 会跳到下一条规则，最后直连")
+    kinds = [[x.strip() for x in str(r).split(",")] for r in c.get("rules", [])]
+    matches = [i for i, r in enumerate(kinds) if r[0] == "MATCH"]
+    if matches != [len(kinds) - 2, len(kinds) - 1] or kinds[-1] != ["MATCH", "REJECT"] or kinds[-2][1:] in (["REJECT"], ["DIRECT"]):
+        problems.append("规则最后应该是 MATCH,国外默认 再接 MATCH,REJECT（UDP 兜底：上面的出口都不能转发时拒绝，不直连）")
     # DNS 服务器地址后面的 #名字（简易版的境外 DNS 用它指定经哪个组去问）：名字必须是已有的组或节点，或者 RULES。
     # 不是的话 mihomo 不报错，而是把它当成网卡名（v1.19.31 tunnel/dns_dialer.go 的 DialContext），DNS 就悄悄断了
     for where, server in _mihomo_dns_servers(c.get("dns") or {}):
@@ -243,6 +252,82 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
     return problems
 
 
+def node_problems(o: dict) -> List[str]:
+    """一个出站（节点）的检查：写盘前检查对每个出站都跑；转换器每转一个节点也跑一遍（generator/nodes.py 的 convert），
+    有问题只跳过这一个节点，不拖累整批（第 28 轮审核第一部分第 4 条：以前空的 Host 列表转换器收下、这里不收，整次生成失败）。"""
+    problems: List[str] = []
+    t, tls = o.get("type"), o.get("tls")
+    if t in ("trojan", "hysteria2", "tuic", "anytls") and not (isinstance(tls, dict) and tls.get("enabled") is True):
+        problems.append(f"节点 {o.get('tag')}（{t}）没有开 TLS：这个协议只能走 TLS，mihomo 用同一份订阅时也总是用 TLS")
+    if t in ("vmess", "vless") and o.get("packet_encoding", "") not in ("", "packetaddr", "xudp"):
+        problems.append(f"节点 {o.get('tag')} 的 packet_encoding 是 {o.get('packet_encoding')!r}，sing-box 只认 packetaddr、xudp")
+    if isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:
+        problems.append(f"节点 {o.get('tag')} 的 tls.insecure 是 {tls['insecure']!r}：只在订阅要求跳过证书校验时写，写了就是 true")
+    # 同一类（F03）：sing-box 只认一部分取值的字段，取值表和转换器共用（generator/nodes.py，来自官方程序的逐个核对）
+    utls = tls.get("utls") if isinstance(tls, dict) else None
+    mux = o.get("multiplex")
+    for field, value, allowed in (
+            ("method", o.get("method") if t == "shadowsocks" else None, nodes.SS_METHODS),
+            ("security", o.get("security") if t == "vmess" else None, nodes.VMESS_SECURITY),
+            ("flow", o.get("flow") or None if t == "vless" else None, nodes.VLESS_FLOWS),
+            ("congestion_control", o.get("congestion_control") if t == "tuic" else None, nodes.TUIC_CONGESTION),
+            ("tls.utls.fingerprint", utls.get("fingerprint") if isinstance(utls, dict) and utls.get("enabled") else None,
+             nodes.UTLS_FINGERPRINTS),
+            ("multiplex.protocol", mux.get("protocol") if isinstance(mux, dict) and mux.get("enabled") else None,
+             nodes.MUX_PROTOCOLS)):
+        if value is not None and value not in allowed:
+            problems.append(f"节点 {o.get('tag')} 的 {field} 是 {value!r}：sing-box 1.14.1、1.12.0 不认，建出站时报错")
+    if isinstance(tls, dict) and isinstance(tls.get("reality"), dict) and tls["reality"].get("enabled") and \
+            not (isinstance(utls, dict) and utls.get("enabled")):
+        problems.append(f"节点 {o.get('tag')} 用了 Reality 却没有 uTLS：sing-box 建出站时报错")
+    if "multiplex" in o and t not in nodes.MULTIPLEX_TYPES and t not in ("selector", "urltest", "direct", "block"):
+        problems.append(f"节点 {o.get('tag')}（{t}）写了 multiplex：sing-box 的这种出站没有这个字段，读配置时就报错")
+    if t == "hysteria2" and any(not re.fullmatch(r"\d+:\d+", str(x)) for x in o.get("server_ports") or []):
+        problems.append(f"节点 {o.get('tag')} 的 server_ports 每一项都要写成 a:b：{o.get('server_ports')!r}")
+    reality = tls.get("reality") if isinstance(tls, dict) else None
+    if isinstance(reality, dict) and reality.get("enabled") and (
+            not isinstance(reality.get("public_key"), str) or not re.fullmatch(r"(?:[0-9a-fA-F]{2}){0,8}", str(reality.get("short_id", "")))):
+        problems.append(f"节点 {o.get('tag')} 的 Reality 公钥或 short_id 写法不对：sing-box 建出站时报错")
+    # GPT 审核 r22 送审稿：SS2022 的密钥（R22-F07，和转换器同一个判据）、QUIC 出站上的 uTLS（R22-F10）、VMess 的 auto 加 TLS（R22-F09）
+    if t == "shadowsocks":
+        why = nodes.ss2022_key_problem(o.get("method"), o.get("password"))
+        if why:
+            problems.append(f"节点 {o.get('tag')} 的 SS2022 密钥不合格（{why}）：sing-box 建出站时报错，整份配置启动不了")
+    if t in ("tuic", "hysteria2") and isinstance(utls, dict) and utls.get("enabled"):
+        problems.append(f"节点 {o.get('tag')}（{t}）开了 uTLS：这两种走 QUIC，sing-box 用 uTLS 拨号会报错")
+    if t == "vmess" and o.get("security", "auto") == "auto" and isinstance(tls, dict) and tls.get("enabled"):
+        problems.append(f"节点 {o.get('tag')} 是 VMess 的 auto 加 TLS：sing-box 会把内层加密改成 zero，转换器应该写明加密方式")
+    # GPT 审核 r22 第二份送审稿（A01–A03、F-I1、F-I2）：类型和范围。sing-box 读配置时就报错的（UoT 版本、early data 越界、
+    # 列表字段不是文字列表），整份配置启动不了；节点出站里出现小数、null 说明转换器漏了类型检查
+    uot = o.get("udp_over_tcp")
+    if isinstance(uot, dict) and uot.get("enabled") and uot.get("version", 2) not in (1, 2):
+        problems.append(f"节点 {o.get('tag')} 的 udp_over_tcp.version 是 {uot.get('version')!r}：sing-box 只认 1、2")
+    tr = o.get("transport") if isinstance(o.get("transport"), dict) else {}
+    for field, value in (("tls.alpn", tls.get("alpn") if isinstance(tls, dict) else None),
+                         ("transport.host", tr.get("host") if tr.get("type") == "http" else None)):
+        if value is not None and not (isinstance(value, list) and value and all(isinstance(x, str) and x for x in value)):
+            problems.append(f"节点 {o.get('tag')} 的 {field} 应该是非空的文字列表：{value!r}")
+    if "max_early_data" in tr and not (isinstance(tr["max_early_data"], int) and 0 <= tr["max_early_data"] <= nodes.UINT32_MAX):
+        problems.append(f"节点 {o.get('tag')} 的 transport.max_early_data 是 {tr['max_early_data']!r}：sing-box 只认 0–{nodes.UINT32_MAX}")
+    # 第 28 轮审核第一部分第 4 条：TUIC 的 uuid 认不出来、时长超出 Go 的范围，sing-box 读配置时就报错，整份配置启动不了
+    if t == "tuic":
+        why = nodes.uuid_problem(o.get("uuid"))
+        if why:
+            # 不写出 uuid 本身：TUIC 的 uuid 是登录凭据（第 28 轮自查，同第一部分第 3 条“报错不回显凭据”）
+            problems.append(f"节点 {o.get('tag')} 的 uuid 不是合格的 UUID（{why}）：sing-box 读不出来，整份配置启动不了")
+    for field in ("hop_interval", "heartbeat", "idle_session_check_interval", "idle_session_timeout"):
+        if field in o:
+            m = re.fullmatch(r"(-?\d+)(ms|s)", o[field]) if isinstance(o[field], str) else None
+            if not m or abs(int(m.group(1))) * nodes._DURATION_NS[m.group(2)] > nodes.INT64_MAX_NS:
+                problems.append(f"节点 {o.get('tag')} 的 {field} 是 {o[field]!r}：应该是转换器写的整数秒 / 毫秒，且不超出 Go 时长的范围（约 292 年）")
+    if t not in ("selector", "urltest", "direct", "block"):
+        try:
+            nodes._plain_json(o, f"节点 {o.get('tag')}")
+        except nodes.Unsupported as e:
+            problems.append(f"{e}（节点出站里不该有小数、null）")
+    return problems
+
+
 def check_singbox(text: str) -> List[str]:
     c = json.loads(text)
     problems = []
@@ -275,64 +360,7 @@ def check_singbox(text: str) -> List[str]:
     # sing-box 认的值（1.14.1、1.12.0 的 protocol/vmess、vless 的 outbound.go，别的值建立出站时报错，sing-box check 不一定先报）；
     # tls.insecure 只在订阅要求跳过证书校验时写，写了就必须是 true
     for o in c.get("outbounds", []):
-        t, tls = o.get("type"), o.get("tls")
-        if t in ("trojan", "hysteria2", "tuic", "anytls") and not (isinstance(tls, dict) and tls.get("enabled") is True):
-            problems.append(f"节点 {o.get('tag')}（{t}）没有开 TLS：这个协议只能走 TLS，mihomo 用同一份订阅时也总是用 TLS")
-        if t in ("vmess", "vless") and o.get("packet_encoding", "") not in ("", "packetaddr", "xudp"):
-            problems.append(f"节点 {o.get('tag')} 的 packet_encoding 是 {o.get('packet_encoding')!r}，sing-box 只认 packetaddr、xudp")
-        if isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:
-            problems.append(f"节点 {o.get('tag')} 的 tls.insecure 是 {tls['insecure']!r}：只在订阅要求跳过证书校验时写，写了就是 true")
-        # 同一类（F03）：sing-box 只认一部分取值的字段，取值表和转换器共用（generator/nodes.py，来自官方程序的逐个核对）
-        utls = tls.get("utls") if isinstance(tls, dict) else None
-        mux = o.get("multiplex")
-        for field, value, allowed in (
-                ("method", o.get("method") if t == "shadowsocks" else None, nodes.SS_METHODS),
-                ("security", o.get("security") if t == "vmess" else None, nodes.VMESS_SECURITY),
-                ("flow", o.get("flow") or None if t == "vless" else None, nodes.VLESS_FLOWS),
-                ("congestion_control", o.get("congestion_control") if t == "tuic" else None, nodes.TUIC_CONGESTION),
-                ("tls.utls.fingerprint", utls.get("fingerprint") if isinstance(utls, dict) and utls.get("enabled") else None,
-                 nodes.UTLS_FINGERPRINTS),
-                ("multiplex.protocol", mux.get("protocol") if isinstance(mux, dict) and mux.get("enabled") else None,
-                 nodes.MUX_PROTOCOLS)):
-            if value is not None and value not in allowed:
-                problems.append(f"节点 {o.get('tag')} 的 {field} 是 {value!r}：sing-box 1.14.1、1.12.0 不认，建出站时报错")
-        if isinstance(tls, dict) and isinstance(tls.get("reality"), dict) and tls["reality"].get("enabled") and \
-                not (isinstance(utls, dict) and utls.get("enabled")):
-            problems.append(f"节点 {o.get('tag')} 用了 Reality 却没有 uTLS：sing-box 建出站时报错")
-        if "multiplex" in o and t not in nodes.MULTIPLEX_TYPES and t not in ("selector", "urltest", "direct", "block"):
-            problems.append(f"节点 {o.get('tag')}（{t}）写了 multiplex：sing-box 的这种出站没有这个字段，读配置时就报错")
-        if t == "hysteria2" and any(not re.fullmatch(r"\d+:\d+", str(x)) for x in o.get("server_ports") or []):
-            problems.append(f"节点 {o.get('tag')} 的 server_ports 每一项都要写成 a:b：{o.get('server_ports')!r}")
-        reality = tls.get("reality") if isinstance(tls, dict) else None
-        if isinstance(reality, dict) and reality.get("enabled") and (
-                not isinstance(reality.get("public_key"), str) or not re.fullmatch(r"(?:[0-9a-fA-F]{2}){0,8}", str(reality.get("short_id", "")))):
-            problems.append(f"节点 {o.get('tag')} 的 Reality 公钥或 short_id 写法不对：sing-box 建出站时报错")
-        # GPT 审核 r22 送审稿：SS2022 的密钥（R22-F07，和转换器同一个判据）、QUIC 出站上的 uTLS（R22-F10）、VMess 的 auto 加 TLS（R22-F09）
-        if t == "shadowsocks":
-            why = nodes.ss2022_key_problem(o.get("method"), o.get("password"))
-            if why:
-                problems.append(f"节点 {o.get('tag')} 的 SS2022 密钥不合格（{why}）：sing-box 建出站时报错，整份配置启动不了")
-        if t in ("tuic", "hysteria2") and isinstance(utls, dict) and utls.get("enabled"):
-            problems.append(f"节点 {o.get('tag')}（{t}）开了 uTLS：这两种走 QUIC，sing-box 用 uTLS 拨号会报错")
-        if t == "vmess" and o.get("security", "auto") == "auto" and isinstance(tls, dict) and tls.get("enabled"):
-            problems.append(f"节点 {o.get('tag')} 是 VMess 的 auto 加 TLS：sing-box 会把内层加密改成 zero，转换器应该写明加密方式")
-        # GPT 审核 r22 第二份送审稿（A01–A03、F-I1、F-I2）：类型和范围。sing-box 读配置时就报错的（UoT 版本、early data 越界、
-        # 列表字段不是文字列表），整份配置启动不了；节点出站里出现小数、null 说明转换器漏了类型检查
-        uot = o.get("udp_over_tcp")
-        if isinstance(uot, dict) and uot.get("enabled") and uot.get("version", 2) not in (1, 2):
-            problems.append(f"节点 {o.get('tag')} 的 udp_over_tcp.version 是 {uot.get('version')!r}：sing-box 只认 1、2")
-        tr = o.get("transport") if isinstance(o.get("transport"), dict) else {}
-        for field, value in (("tls.alpn", tls.get("alpn") if isinstance(tls, dict) else None),
-                             ("transport.host", tr.get("host") if tr.get("type") == "http" else None)):
-            if value is not None and not (isinstance(value, list) and value and all(isinstance(x, str) and x for x in value)):
-                problems.append(f"节点 {o.get('tag')} 的 {field} 应该是非空的文字列表：{value!r}")
-        if "max_early_data" in tr and not (isinstance(tr["max_early_data"], int) and 0 <= tr["max_early_data"] <= nodes.UINT32_MAX):
-            problems.append(f"节点 {o.get('tag')} 的 transport.max_early_data 是 {tr['max_early_data']!r}：sing-box 只认 0–{nodes.UINT32_MAX}")
-        if t not in ("selector", "urltest", "direct", "block"):
-            try:
-                nodes._plain_json(o, f"节点 {o.get('tag')}")
-            except nodes.Unsupported as e:
-                problems.append(f"{e}（节点出站里不该有小数、null）")
+        problems += node_problems(o)
     for hc in c.get("http_clients", []):
         if hc.get("detour") and hc["detour"] not in known:
             problems.append(f"http_clients 的 {hc.get('tag')} 指向不存在的出站 {hc['detour']}")

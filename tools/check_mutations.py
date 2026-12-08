@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 302 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 327 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -775,7 +775,7 @@ cases = [
         '        ob["tls"] = _tls(d, used, sni_key="sni", default_enabled=True)\n', 1))],
      "test_tls_only_protocols_keep_tls_whatever_the_subscription_says"),
     ("M212 写盘前检查不再核对只能走 TLS 的节点开没开 TLS（F01）", [("generator/verify.py", lambda s: s.replace(
-        '        if t in ("trojan", "hysteria2", "tuic", "anytls") and not', '        if False and t in ("trojan", "hysteria2", "tuic", "anytls") and not', 1))],
+        '    if t in ("trojan", "hysteria2", "tuic", "anytls") and not', '    if False and t in ("trojan", "hysteria2", "tuic", "anytls") and not', 1))],
      "test_detects_node_outbounds_that_lose_tls_or_cannot_start"),
     ("M213 布尔字段又按 Python 的真假读（带引号的 \"false\" 当成开，F02 的同一类）", [("generator/nodes.py", lambda s: s.replace(
         "    if isinstance(v, int):\n        return v != 0\n", "    if isinstance(v, int):\n        return v != 0\n    return bool(v)\n", 1))],
@@ -784,15 +784,15 @@ cases = [
         '    insecure = _bool(d, used, "skip-cert-verify", False)\n', '    insecure = bool(_take(d, used, "skip-cert-verify", False))\n', 1))],
      "test_boolean_fields_must_really_be_booleans"),
     ("M215 写盘前检查不再核对 tls.insecure 的写法（F02）", [("generator/verify.py", lambda s: s.replace(
-        '        if isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:',
-        '        if False and isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:', 1))],
+        '    if isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:',
+        '    if False and isinstance(tls, dict) and "insecure" in tls and tls["insecure"] is not True:', 1))],
      "test_detects_node_outbounds_that_lose_tls_or_cannot_start"),
     ("M216 packet-encoding 的 packet 又原样写给 sing-box（F03）", [("generator/nodes.py", lambda s: s.replace(
         'PACKET_ENCODING = {"packetaddr": "packetaddr", "packet": "packetaddr", "xudp": "xudp"}',
         'PACKET_ENCODING = {"packetaddr": "packetaddr", "packet": "packet", "xudp": "xudp"}', 1))],
      "test_packet_encoding_values"),
     ("M217 写盘前检查不再核对 packet_encoding（F03）", [("generator/verify.py", lambda s: s.replace(
-        '        if t in ("vmess", "vless") and o.get("packet_encoding", "") not in', '        if False and t in ("vmess", "vless") and o.get("packet_encoding", "") not in', 1))],
+        '    if t in ("vmess", "vless") and o.get("packet_encoding", "") not in', '    if False and t in ("vmess", "vless") and o.get("packet_encoding", "") not in', 1))],
      "test_detects_node_outbounds_that_lose_tls_or_cannot_start"),
     ("M218 Copilot 网页实时连接的 7 个主机又不收（F04）", [("source/services/ai.yaml", lambda s: re.sub(
         r"      - \{domain: production-copilot-host[^\n]*\n", "", s))],
@@ -817,7 +817,7 @@ cases = [
         "*.new-*\n*.bak-*\n", ".new-*\n.bak-*\n", 1))],
      "test_git_really_ignores_them"),
     ("M224 只能走 TLS 的节点写了 tls: false 时报告里不再提（F01）", [("generator/nodes.py", lambda s: s.replace(
-        "        report += [f\"提示 {name}（{d.get('type')}）：{x}\" for x in notes]\n", "", 1))],
+        "        report += [f\"提示 {shown}（{d.get('type')}）：{x}\" for x in notes]\n", "", 1))],
      "test_tls_only_protocols_keep_tls_whatever_the_subscription_says"),
     # 2026-11-18 F03 的同一类自查、第二份复核（C1、C2、C3、C5、C7、C9）、第三份复核（F01–F06）、使用者给的 Claude 域名
     ("M225 原样写给 sing-box 的取值又不核对（加密方式、flow、指纹……）", [("generator/nodes.py", lambda s: s.replace(
@@ -830,7 +830,7 @@ cases = [
         "    if reality and not cf:\n", "    if False and reality and not cf:\n", 1))],
      "test_reality_needs_a_fingerprint_a_public_key_and_a_hex_short_id"),
     ("M228 写盘前检查不再核对 sing-box 不认的取值", [("generator/verify.py", lambda s: s.replace(
-        "            if value is not None and value not in allowed:\n", "            if False and value is not None and value not in allowed:\n", 1))],
+        "        if value is not None and value not in allowed:\n", "        if False and value is not None and value not in allowed:\n", 1))],
      "test_detects_values_singbox_does_not_accept"),
     ("M229 Reality 的 short-id 留空又写成 \"None\"（第二份复核 C2）", [("generator/nodes.py", lambda s: s.replace(
         '        sid = "" if sid is None else _text(sid, "reality-opts.short-id")\n', '        sid = str(sid)\n', 1))],
@@ -894,7 +894,7 @@ cases = [
         '    if path.endswith(".txt") and "/Clash/" in path.replace("\\\\", "/"):', '    if path.endswith(".txt") and os.sep + "Clash" + os.sep in path:', 1))],
      "test_read_remote_recognises_clash_lists_with_either_slash"),
     ("M248 写盘前检查不再核对 multiplex 写在哪种出站上（第二份复核 C2）", [("generator/verify.py", lambda s: s.replace(
-        '        if "multiplex" in o and t not in nodes.MULTIPLEX_TYPES', '        if False and "multiplex" in o and t not in nodes.MULTIPLEX_TYPES', 1))],
+        '    if "multiplex" in o and t not in nodes.MULTIPLEX_TYPES', '    if False and "multiplex" in o and t not in nodes.MULTIPLEX_TYPES', 1))],
      "test_detects_values_singbox_does_not_accept"),
     # ---- 2026-11-19：r22 送审稿的两份审核（GPT 的 R22-F05–F16，另一个 AI 的 F01–F03；docs/08 第 24、25 轮）。
     # 验包、打包脚本（R22-F01–F03）的改动由 handoff/release/selftest_package.py 管，不在这里
@@ -902,7 +902,7 @@ cases = [
         '        problem = ss2022_key_problem(ob["method"], ob["password"])', '        problem = None', 1))],
      "test_ss2022_keys_are_checked_like_singbox"),
     ("M250 写盘前检查不再核对 SS2022 的密钥（R22-F07）", [("generator/verify.py", lambda s: s.replace(
-        '            why = nodes.ss2022_key_problem(o.get("method"), o.get("password"))', '            why = None', 1))],
+        '        why = nodes.ss2022_key_problem(o.get("method"), o.get("password"))', '        why = None', 1))],
      "test_ss2022_keys_are_checked_like_singbox"),
     ("M251 VMess 的 cipher 又不先转小写（R22-F08）", [("generator/nodes.py", lambda s: s.replace(
         '_text(cipher, "cipher").lower()', '_text(cipher, "cipher")', 1))],
@@ -917,13 +917,13 @@ cases = [
         '            if ob["security"] == "auto":\n                # sing-box 1.14.1', '            if False:\n                # sing-box 1.14.1', 1))],
      "test_vmess_auto_with_tls_gets_an_explicit_cipher"),
     ("M255 写盘前检查不再核对 VMess 的 auto 加 TLS（R22-F09）", [("generator/verify.py", lambda s: s.replace(
-        '        if t == "vmess" and o.get("security", "auto") == "auto"', '        if False and t == "vmess"', 1))],
+        '    if t == "vmess" and o.get("security", "auto") == "auto"', '    if False and t == "vmess"', 1))],
      "test_vmess_auto_with_tls_gets_an_explicit_cipher"),
     ("M256 TUIC、Hysteria2 又写 uTLS 指纹（QUIC 上一连就报错，R22-F10）", [("generator/nodes.py", lambda s: s.replace(
         '    if quic:\n        # TUIC、Hysteria2 走 QUIC', '    if False:\n        # TUIC、Hysteria2 走 QUIC', 1))],
      "test_quic_protocols_do_not_get_utls"),
     ("M257 写盘前检查不再核对 QUIC 出站上的 uTLS（R22-F10）", [("generator/verify.py", lambda s: s.replace(
-        '        if t in ("tuic", "hysteria2") and isinstance(utls, dict)', '        if False and isinstance(utls, dict)', 1))],
+        '    if t in ("tuic", "hysteria2") and isinstance(utls, dict)', '    if False and isinstance(utls, dict)', 1))],
      "test_quic_protocols_do_not_get_utls"),
     ("M258 五个旧版 Chrome 指纹不再在报告里说明（R22-F11）", [("generator/nodes.py", lambda s: s.replace(
         '        if cf in UTLS_SINGBOX_CHROME_ALIASES and notes is not None:', '        if False:', 1))],
@@ -977,7 +977,7 @@ cases = [
      "test_scalars_are_resolved_like_go_yaml"),
     # ---- 2026-12-06：GPT 审核 r22 第二份送审稿（A01–A10）、另一个 AI 的 F-T / F-N、使用者定的节点 DNS 和 Apple 两组 ----
     ("M273 udp-over-tcp-version 写 256 这种值又照抄（整份 SFA 配置启动不了，A01）", [("generator/nodes.py", lambda s: s.replace(
-        '            if v not in (0, 1, 2):\n', '            if False:\n', 1))],
+        '        if v not in (0, 1, 2):\n', '        if False:\n', 1))],
      "test_uot_version_like_mihomo"),
     ("M274 udp-over-tcp-version 没写时又填 2（mihomo 用的是 1，A01）", [("generator/nodes.py", lambda s: s.replace(
         '"version": v or 1}', '"version": v or 2}', 1))],
@@ -1079,6 +1079,85 @@ cases = [
     ("M302 run_checks.sh 去掉 ICU 那一项以后又直接展开可能是空的数组", [("tools/run_checks.sh", lambda s: s.replace(
         '    failed=(${failed[@]+"${failed[@]}"})', '    failed=("${failed[@]}")', 1))],
      "test_no_gnu_or_bash4_only_features"),
+    # ---- 2026-12-07：第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）。验包脚本整体的好包、坏包仍由 selftest_package.py 管
+    ("M303 mihomo 的订阅又不写 override.udp（没写 udp 的节点让 UDP 跳到下一条规则，第一部分第 1 条）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            "override": {"udp": True},\n', '', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M304 mihomo 的规则最后又不兜 MATCH,REJECT（UDP 都不能转发时内核用 DIRECT）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    lines.append("  - " + _scalar("MATCH,REJECT"))\n', '', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M305 写盘前检查又不核对 mihomo 的 UDP 兜底", [("generator/verify.py", lambda s: s.replace(
+        '    if matches != [len(kinds) - 2, len(kinds) - 1] or', '    if False and matches != [len(kinds) - 2, len(kinds) - 1] or', 1).replace(
+        '        if not isinstance(pv, dict) or (pv.get("override") or {}).get("udp") is not True:', '        if False:', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M306 --singbox-sub-url 又不在联网以前查是不是一个链接（第一部分第 2 条）", [("build.py", lambda s: s.replace(
+        '        why = nodeconv.single_url_problem(a.singbox_sub_url)\n        if why:', '        why = ""\n        if why:', 1))],
+     "test_singbox_sub_url_takes_exactly_one_link_before_any_network"),
+    ("M307 一个链接的判断又放过几个连在一起的", [("generator/nodes.py", lambda s: s.replace(
+        '    if url.count("://") > 1:', '    if False:', 1))],
+     "test_singbox_sub_url_takes_exactly_one_link_before_any_network"),
+    ("M308 生成私密产物失败时又显示异常原文（YAML 报错带出那一行订阅，第一部分第 3 条）", [("build.py", lambda s: s.replace(
+        '        print(f"生成私密产物失败：{_safe_reason(e)}", file=sys.stderr)', '        print(f"生成私密产物失败：{type(e).__name__}: {e}", file=sys.stderr)', 1))],
+     "test_errors_do_not_echo_subscription_text"),
+    ("M309 验包的凭据扫描又显示扫中的整行", [("handoff/release/verify_package.sh", lambda s: s.replace(
+        """printf '%s\\n' "$out" | cut -d: -f1,2 | head -10""", 'echo "$out" | head -10', 1))],
+     "test_scan_hits_show_file_and_line_only"),
+    ("M310 只生成公开产物时又不收紧旧的私密文件", [("build.py", lambda s: s.replace(
+        '        _tighten_private(pdir)\n', '', 1))],
+     "test_old_private_files_tightened_on_public_only_build"),
+    ("M311 和局域网完全相同的范围交给代理又不报（第二部分）", [("generator/model.py", lambda s: s.replace(
+        '((fk, fv) == (r.kind, r.value) and not where.startswith("局域网"))', '(fk, fv) == (r.kind, r.value)', 1))],
+     "test_same_range_as_lan_is_rejected"),
+    ("M312 广告例外的去向又按五个客户端合起来推导（只给 mihomo 的规则改了别的客户端）", [("generator/model.py", lambda s: s.replace(
+        '        return self.exceptions_by_family[family]\n', '        return self.exceptions\n', 1))],
+     "test_ad_exception_target_per_client"),
+    ("M313 services 子目录里的文件又不报", [("generator/model.py", lambda s: s.replace(
+        '                   for dp, _, fns in os.walk(sdir) for fn in fns\n', '                   for dp, fns in [(sdir, os.listdir(sdir))] for fn in fns\n', 1))],
+     "test_nested_service_files_are_rejected"),
+    ("M314 source 这一层多出来的 YAML 又不报（自查）", [("generator/model.py", lambda s: s.replace(
+        '    if top:\n        schema_errors.append(f"source 里有没登记的文件', '    if False:\n        schema_errors.append(f"source 里有没登记的文件', 1))],
+     "test_nested_service_files_are_rejected"),
+    ("M315 转换器又不逐个节点跑写盘前检查（一个坏节点拖累整批，第一部分第 4 条）", [("generator/nodes.py", lambda s: s.replace(
+        '        bad = node_problems(dict(ob, tag=shown))\n', '        bad = []\n', 1))],
+     "test_node_that_fails_the_write_check_is_skipped_alone"),
+    ("M316 转换器又不查 TUIC 的 uuid", [("generator/nodes.py", lambda s: s.replace(
+        '        why = uuid_problem(ob["uuid"])\n        if why:', '        why = ""\n        if why:', 1))],
+     "test_tuic_uuid_forms_like_singbox"),
+    ("M317 写盘前检查又不查 TUIC 的 uuid", [("generator/verify.py", lambda s: s.replace(
+        '        why = nodes.uuid_problem(o.get("uuid"))\n', '        why = ""\n', 1))],
+     "test_tuic_uuid_forms_like_singbox"),
+    ("M318 uuid 的判断又不认 urn:uuid: 开头的", [("generator/nodes.py", lambda s: s.replace(
+        '    if v.startswith("urn:uuid:"):\n        v = v[9:]\n    elif', '    if', 1))],
+     "test_tuic_uuid_forms_like_singbox"),
+    ("M319 转换器又不查时长的上限", [("generator/nodes.py", lambda s: s.replace(
+        '    if abs(n) * _DURATION_NS[unit] > INT64_MAX_NS:\n        raise Unsupported(f"{key}={n} 太大', '    if False:\n        raise Unsupported(f"{key}={n} 太大', 1))],
+     "test_durations_beyond_go_range_are_skipped"),
+    ("M320 写盘前检查又不查时长", [("generator/verify.py", lambda s: s.replace(
+        '    for field in ("hop_interval", "heartbeat", "idle_session_check_interval", "idle_session_timeout"):\n        if field in o:',
+        '    for field in ():\n        if field in o:', 1))],
+     "test_durations_beyond_go_range_are_skipped"),
+    ("M321 http 伪装加 TLS 又照转（sing-box 那边是 HTTP/2，第二部分）", [("generator/nodes.py", lambda s: s.replace(
+        '    if d.get("network") == "http" and isinstance(ob.get("tls"), dict) and ob["tls"].get("enabled"):',
+        '    if False:', 1))],
+     "test_http_with_tls_is_skipped"),
+    ("M322 VMess、VLESS 的 ws 加 TLS 又不拿 Host 补 SNI", [("generator/nodes.py", lambda s: s.replace(
+        '        if host and not tls.get("server_name"):', '        if False:', 1))],
+     "test_ws_sni_and_host_filled_like_mihomo"),
+    ("M323 Trojan 的 ws 又不拿 SNI 补 Host", [("generator/nodes.py", lambda s: s.replace(
+        '        if not host and sni and sni != ob.get("server"):', '        if False:', 1))],
+     "test_ws_sni_and_host_filled_like_mihomo"),
+    ("M324 SS 的 UoT 版本又只在开着时查", [("generator/nodes.py", lambda s: s.replace(
+        '        if v not in (0, 1, 2):\n', '        if uot and v not in (0, 1, 2):\n', 1))],
+     "test_uot_version_checked_even_when_off"),
+    ("M325 http 伪装的空 Host 列表又照抄（写盘前检查不收，整份生成失败）", [("generator/nodes.py", lambda s: s.replace(
+        '                if host:\n                    t["host"] = host\n', '                t["host"] = host\n', 1))],
+     "test_node_that_fails_the_write_check_is_skipped_alone"),
+    ("M326 报告里的节点名又不转义（换行、改变文字方向的字符原样显示）", [("generator/nodes.py", lambda s: s.replace(
+        '    return json.dumps(name, ensure_ascii=True) if _UNSAFE_SHOWN.search(name) else name\n', '    return name\n', 1))],
+     "test_unsafe_names_are_escaped_in_the_report"),
+    ("M327 写盘前检查的说明里又写出 TUIC 的 uuid（登录凭据）", [("generator/verify.py", lambda s: s.replace(
+        '的 uuid 不是合格的 UUID（{why}）：', '的 uuid 是 {o.get(\'uuid\')!r}，不是合格的 UUID（{why}）：', 1))],
+     "test_tuic_uuid_forms_like_singbox"),
 ]
 
 

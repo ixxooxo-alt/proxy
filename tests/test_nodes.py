@@ -233,7 +233,7 @@ class FullReview20261118(unittest.TestCase):
         cases = [{"type": "trojan", "password": "p"},
                  {"type": "trojan", "password": "p", "network": "ws", "ws-opts": {"path": "/ws"}},
                  {"type": "hysteria2", "password": "p"},
-                 {"type": "tuic", "uuid": "u", "password": "p"},
+                 {"type": "tuic", "uuid": "00000000-0000-4000-8000-000000000001", "password": "p"},
                  {"type": "anytls", "password": "p", "udp": True}]
         for c in cases:
             for v in (False, "false", 0, None):
@@ -275,8 +275,8 @@ class FullReview20261118(unittest.TestCase):
                 "ws-opts.v2ray-http-upgrade"),
                ({"type": "vmess", "uuid": "u", "global-padding": "false"}, "global-padding"),
                ({"type": "vmess", "uuid": "u", "authenticated-length": "false"}, "authenticated-length"),
-               ({"type": "tuic", "uuid": "u", "password": "p", "reduce-rtt": "false"}, "reduce-rtt"),
-               ({"type": "tuic", "uuid": "u", "password": "p", "disable-sni": "false"}, "disable-sni"),
+               ({"type": "tuic", "uuid": "00000000-0000-4000-8000-000000000001", "password": "p", "reduce-rtt": "false"}, "reduce-rtt"),
+               ({"type": "tuic", "uuid": "00000000-0000-4000-8000-000000000001", "password": "p", "disable-sni": "false"}, "disable-sni"),
                ({"type": "socks5", "tls": "false"}, "tls"),
                ({"type": "socks5", "skip-cert-verify": "false"}, "skip-cert-verify")]
         for c, key in bad:
@@ -698,7 +698,8 @@ class GptReviewOfR22Draft2(unittest.TestCase):
         self.assertEqual(ob["tls"]["alpn"], ["h2", "1"])
         ob, _ = self.node(**vm, network="h2", **{"h2-opts": {"host": ["a.example.net", "b.example.net"], "path": "/p"}})
         self.assertEqual(ob["transport"], {"type": "http", "host": ["a.example.net", "b.example.net"], "path": "/p"})
-        ob, _ = self.node(**vm, network="http", **{"http-opts": {"method": "GET", "path": ["/a"],
+        # http 伪装不带 TLS（带 TLS 的两边说的不是同一种话，跳过：第 28 轮，见 test_http_over_tls_is_skipped）
+        ob, _ = self.node(**dict(vm, tls=False), network="http", **{"http-opts": {"method": "GET", "path": ["/a"],
                                                                  "headers": {"Host": ["a.example.net"], "X": ["1"]}}})
         self.assertEqual(ob["transport"], {"type": "http", "method": "GET", "path": "/a", "host": ["a.example.net"],
                                            "headers": {"X": ["1"]}})
@@ -794,3 +795,130 @@ class GptReviewOfR22Draft2(unittest.TestCase):
             self.assertEqual([p["name"] for p in load_clash_proxies(text)], ["good"], text)
         with self.assertRaises(ValueError):
             load_clash_proxies("a: &a\n  proxies:\n    - " + good + "\nb: &b\n  proxies:\n    - {name: x, name: y}\n<<: [*b, *a]\n")
+
+
+class Review28SimpleDraft3(unittest.TestCase):
+    """第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）第一部分第 4 条和第二部分“SFA 能导入、未必能连”：
+    一个坏节点不能拖累整批；官方 sing-box 读配置时就拒绝的值（TUIC 的 uuid、超出 Go 范围的时长）在转换时跳过这一个节点；
+    两内核默认补法不同的 SNI / Host 照 mihomo 写明。官方程序的对照：handoff/notes/r22_draft3/r28_probes.py。"""
+    BASE = {"server": "x.example.net", "port": 443}
+    UUID = "00000000-0000-4000-8000-000000000001"
+    GOOD = {"name": "good", "type": "trojan", "server": "g.example.net", "port": 443, "password": "p"}
+
+    def node(self, **kw):
+        return one({"name": "n", **self.BASE, **kw})
+
+    def both(self, bad):
+        out, report, _ = convert([dict(self.GOOD), {"name": "bad", **self.BASE, **bad}])
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        return "\n".join(report)
+
+    def test_tuic_uuid_forms_like_singbox(self):
+        """sing-box（gofrs/uuid 的 FromString）认的写法照收，认不出的跳过；以前照抄，整份 SFA 配置启动不了。
+        认哪些按官方 sing-box 1.14.1、1.12.0 逐个试出来（handoff/notes/r22_draft4/r28_probes.py 第 3 部分）。"""
+        u = self.UUID
+        for good in (u, u.upper(), u.replace("-", ""), "{" + u + "}", "urn:uuid:" + u, "{" + u.replace("-", "") + "}"):
+            ob, rep = self.node(type="tuic", uuid=good, password="p")
+            self.assertIsNotNone(ob, (good, rep))
+            self.assertEqual(ob["uuid"], good)
+        from generator import verify
+        ob = {"type": "tuic", "tag": "n", "server": "x.example.net", "server_port": 443, "password": "p", "tls": {"enabled": True}}
+        for bad in ("u", u[:-1], u + "0", "URN:UUID:" + u, "urn:uuid:{" + u + "}", "{" + u, u.replace("-", "_")):
+            self.assertIn("uuid 不是合格的 UUID", self.both({"type": "tuic", "uuid": bad, "password": "p"}), bad)
+            self.assertTrue(verify.node_problems(dict(ob, uuid=bad)), f"写盘前检查也要拦：{bad!r}")
+            if len(bad) > 8:             # uuid 是登录凭据：写盘前检查的说明里不写出它（第 28 轮自查）
+                self.assertNotIn(bad, "".join(verify.node_problems(dict(ob, uuid=bad))))
+        for bad in ("", 123):            # 没写、不是文字：转换器另有说法
+            self.assertIn("uuid", self.both({"type": "tuic", "uuid": bad, "password": "p"}), bad)
+            self.assertTrue(verify.node_problems(dict(ob, uuid=bad)), f"写盘前检查也要拦：{bad!r}")
+        self.assertEqual(verify.node_problems(dict(ob, uuid=u)), [])
+
+    def test_durations_beyond_go_range_are_skipped(self):
+        """mihomo 的整数秒 / 毫秒换成 sing-box 的时长；超出 Go 时长（纳秒的 int64，约 292 年）的，sing-box 读配置时报错。"""
+        limit_s = ((1 << 63) - 1) // 10 ** 9
+        tuic = {"type": "tuic", "uuid": self.UUID, "password": "p"}
+        hy2 = {"type": "hysteria2", "password": "p", "ports": "20000-30000"}
+        for kw, key, field, ok in (
+                ({"type": "anytls", "password": "p", "udp": True}, "idle-session-timeout", "idle_session_timeout", f"{limit_s}s"),
+                ({"type": "anytls", "password": "p", "udp": True}, "idle-session-check-interval", "idle_session_check_interval", f"{limit_s}s"),
+                (tuic, "heartbeat-interval", "heartbeat", f"{((1 << 63) - 1) // 10 ** 6}ms"),
+                (hy2, "hop-interval", "hop_interval", f"{limit_s}s")):
+            val = int(ok.rstrip("ms"))
+            ob, rep = self.node(**kw, **{key: val})
+            self.assertEqual(ob[field], ok, rep)
+            self.assertIn(f"{key}={val + 1} 太大", self.both({**kw, key: val + 1}))
+            from generator import verify
+            self.assertEqual(verify.node_problems(ob), [])
+            unit = "ms" if ok.endswith("ms") else "s"
+            self.assertTrue(verify.node_problems(dict(ob, **{field: f"{val + 1}{unit}"})), f"写盘前检查也要拦：{field}")
+            self.assertTrue(verify.node_problems(dict(ob, **{field: "1.5s"})), "转换器只写整数")
+
+    def test_node_that_fails_the_write_check_is_skipped_alone(self):
+        """转换器每转一个节点就跑一遍写盘前检查的节点部分：有问题只跳过这一个，别的照常生成（以前空的 Host 列表转换器收下、
+        写盘前检查不收，整份 SFA 配置都不生成）。"""
+        from unittest import mock
+        from generator import verify
+        real = verify.node_problems
+        with mock.patch.object(verify, "node_problems", lambda o: ["假的问题"] if o.get("tag") == "bad" else real(o)):
+            self.assertIn("过不了写盘前检查（假的问题）", self.both({"type": "trojan", "password": "p"}))
+        # 空的 Host 列表：mihomo 当没写，这里也不写（以前写成 host: []，写盘前检查拒绝整份）
+        vm = {"type": "vmess", "uuid": self.UUID, "cipher": "none"}
+        ob, rep = self.node(**vm, network="http", **{"http-opts": {"path": ["/a"], "headers": {"Host": []}}})
+        self.assertIsNotNone(ob, rep)
+        self.assertNotIn("host", ob["transport"])
+        self.assertEqual(verify.node_problems(ob), [])
+
+    def test_http_with_tls_is_skipped(self):
+        """mihomo 的 http 伪装开了 TLS 是 TLS 里的 HTTP/1.1，sing-box 的 HTTP 传输带 TLS 时是 HTTP/2：没有等效写法，跳过；不带 TLS 的照转。"""
+        for t in ({"type": "vmess", "uuid": self.UUID, "cipher": "none"}, {"type": "vless", "uuid": self.UUID}):
+            self.assertIn("HTTP/2", self.both({**t, "tls": True, "network": "http", "http-opts": {"path": ["/a"]}}))
+            ob, rep = self.node(**t, network="http", **{"http-opts": {"path": ["/a"]}})
+            self.assertEqual(ob["transport"]["type"], "http", rep)
+            self.assertNotIn("tls", ob)
+
+    def test_ws_sni_and_host_filled_like_mihomo(self):
+        """VMess、VLESS 没写 servername 时 mihomo 用 ws / httpupgrade 的 Host 当 SNI；Trojan 没写 Host 时 mihomo 用 SNI 当 Host。
+        sing-box 两样都用服务器地址，服务器写 IP、靠 Host / SNI 找站点的节点以前在 SFA 上连不上。"""
+        for t in ({"type": "vmess", "uuid": self.UUID, "cipher": "none"}, {"type": "vless", "uuid": self.UUID}):
+            ob, rep = self.node(**t, tls=True, server="192.0.2.1", network="ws",
+                                **{"ws-opts": {"path": "/w", "headers": {"host": "cdn.example.net"}}})
+            self.assertEqual(ob["tls"]["server_name"], "cdn.example.net")
+            self.assertIn("当 SNI", rep)
+            ob, rep = self.node(**t, tls=True, server="192.0.2.1", servername="sni.example.net", network="ws",
+                                **{"ws-opts": {"path": "/w", "headers": {"Host": "cdn.example.net"}}})
+            self.assertEqual(ob["tls"]["server_name"], "sni.example.net", "写了 servername 的照写的")
+            ob, rep = self.node(**t, server="192.0.2.1", network="ws", **{"ws-opts": {"path": "/w", "headers": {"Host": "cdn.example.net"}}})
+            self.assertNotIn("tls", ob, "不开 TLS 的不补 SNI")
+        tr = {"type": "trojan", "password": "p", "server": "192.0.2.1", "sni": "cdn.example.net"}
+        ob, rep = self.node(**tr, network="ws", **{"ws-opts": {"path": "/w"}})
+        self.assertEqual(ob["transport"]["headers"], {"Host": "cdn.example.net"})
+        self.assertIn("当 Host", rep)
+        ob, rep = self.node(**tr, network="ws", **{"ws-opts": {"path": "/w", "headers": {"Host": "h.example.net"}}})
+        self.assertEqual(ob["transport"]["headers"], {"Host": "h.example.net"}, "写了 Host 的照写的")
+        ob, rep = self.node(type="trojan", password="p", network="ws", **{"ws-opts": {"path": "/w"}})
+        self.assertNotIn("headers", ob["transport"], "没写 sni：两边都用服务器地址，不用补")
+        self.assertEqual(rep, "")
+
+    def test_uot_version_checked_even_when_off(self):
+        """mihomo 的 UoT 版本检查在“开没开”的外面：udp-over-tcp: false 时写了 5 也建不起这个节点。以前关着时不查。"""
+        ss = {"type": "ss", "cipher": "aes-128-gcm", "password": "p"}
+        for uot in (False, None):
+            kw = {**ss, "udp-over-tcp-version": 5}
+            if uot is not None:
+                kw["udp-over-tcp"] = uot
+            self.assertIn("没开 UoT 也一样", self.both(kw))
+            ob, rep = self.node(**{**kw, "udp-over-tcp-version": 2})
+            self.assertNotIn("udp_over_tcp", ob, rep)
+
+    def test_unsafe_names_are_escaped_in_the_report(self):
+        """节点名里有换行、控制字符、改变文字方向的字符时，报告里换成转义过的写法；配置里仍是原名（sing-box 的 JSON 本来就转义）。"""
+        for name in ("a\nb", "a\x1b[2Jb", "a‮b", "a⁦b"):
+            out, report, _ = convert([{"name": name, **self.BASE, "type": "trojan", "password": "p", "tls": False},
+                                      {"name": name, **self.BASE, "type": "trojan", "password": "p"}])
+            self.assertEqual([o["tag"] for o in out], [name])
+            text = "\n".join(report)
+            self.assertNotIn(name, text)
+            self.assertIn(json.dumps(name), text)
+            self.assertEqual(len(report), 2, report)
+        out, report, _ = convert([{"name": "日本 01 ✈", **self.BASE, "type": "trojan", "password": "p", "tls": False}])
+        self.assertIn("提示 日本 01 ✈（trojan）", report[0], "普通名字照原样显示")

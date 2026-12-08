@@ -15,6 +15,9 @@ from .util import (BANNED_SHARED_SUFFIXES, GOOGLE_SHARED_ROOTS, Rule, cidr_cover
                    rule_matches_host, valid_cidr, valid_domain)
 
 SERVICE_FILES = ["ai.yaml", "streaming.yaml", "social.yaml", "misc.yaml", "bigtech.yaml"]
+# source 这一层读的文件（local.example.yaml 是给人看的样例，不读）
+SOURCE_TOP_FILES = {"project.yaml", "groups.yaml", "evidence.yaml", "adblock.yaml", "regions.yaml", "strict.yaml", "icons.yaml",
+                    "local.yaml", "local.example.yaml"}
 STANDARD_OPTIONS = ["国外默认", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "DIRECT"]
 BUILTIN = {"DIRECT", "REJECT"}
 # “国内直连”组：固定直连、不能切换（groups.yaml）。2026-12-06 起别的组也可以把它当成员（Apple AI、Apple Push 的直连选项，
@@ -464,11 +467,20 @@ def load(root: str, include_local: bool = True) -> Model:
     order = 0
     # services 目录里没登记的 YAML 文件：加载只读 SERVICE_FILES（顺序决定规则先后），可规则源摘要算的是整个目录，
     # 多出来的文件会改摘要、却不进模型（GPT 审核 r22 第二份送审稿 A09）。要用就登记进 SERVICE_FILES、定好它排在哪
-    extra = sorted(fn for fn in os.listdir(os.path.join(src, "services"))
-                   if fn.endswith((".yaml", ".yml")) and fn not in SERVICE_FILES)
+    # 第 28 轮审核第二部分：以前只看 services 这一层，放在子目录里的 YAML（例如 services/extra/x.yaml）同样改摘要、不进模型，
+    # 却不报。现在整个 services 目录往下都看；摘要算进去的 .py、.txt 也算（build.py 的 _source_files）
+    sdir = os.path.join(src, "services")
+    extra = sorted(os.path.relpath(os.path.join(dp, fn), sdir).replace(os.sep, "/")
+                   for dp, _, fns in os.walk(sdir) for fn in fns
+                   if fn.endswith((".yaml", ".yml", ".py", ".txt"))
+                   and not (os.path.samefile(dp, sdir) and fn in SERVICE_FILES))
+    # 同一类（自查）：source 这一层多出来的 YAML 也改摘要、不进模型
+    top = sorted(fn for fn in os.listdir(src) if fn.endswith((".yaml", ".yml")) and fn not in SOURCE_TOP_FILES)
+    if top:
+        schema_errors.append(f"source 里有没登记的文件 {top}：加载只读 {sorted(SOURCE_TOP_FILES)}，不用就删掉")
     if extra:
-        schema_errors.append(f"source/services 里有没登记的文件 {extra}：加载只读 SERVICE_FILES 里的 {SERVICE_FILES}，"
-                             "要用就登记进去（位置决定规则先后），不用就删掉")
+        schema_errors.append(f"source/services 里有没登记的文件 {extra}：加载只读这一层的 {SERVICE_FILES}，子目录里的不读，"
+                             "要用就放到这一层、登记进 SERVICE_FILES（位置决定规则先后），不用就删掉")
     for fn in SERVICE_FILES:
         data = _load_yaml(os.path.join(src, "services", fn)) or {}
         for s in data.get("services", []):
@@ -696,7 +708,9 @@ def validate(m: Model) -> None:
         for r in s.rules:
             for fk, fv, theirs, where in fixed_direct_entries(m):
                 both = mine & theirs
-                if not both or (fk, fv) == (r.kind, r.value):
+                # 完全相同的一条：DIRECT 服务里的由上面的“规则重复”报、要真实地址的名单由上面那一段报；局域网的以前哪儿都不报
+                # （第 28 轮审核第二部分：和局域网完全相同的后缀、IPv4 段、IPv6 段交给代理，校验放行，路由却先直连）
+                if not both or ((fk, fv) == (r.kind, r.value) and not where.startswith("局域网")):
                     continue
                 if r.kind in ("domain", "suffix") and fk in ("domain", "suffix"):
                     hit = covers(fk, fv, r.kind, r.value)
@@ -823,6 +837,12 @@ class Plan:
     # 以前只有 Loon / Quantumult X 的严格版这样做；2026-10-07 用户定了待决事项第 15 项（方案二），四端的标准版也这样做。
     # 每个客户端实际写出的是 real_ip_direct_for：去掉这个客户端的局域网段里已经有的（路由不重复）
     real_ip_all: List[Rule] = field(default_factory=list)
+    # 每个客户端的误杀例外（按它自己写出的产品规则推导去向，第 28 轮审核第二部分）；exceptions 是不分客户端的那份，给文档、清单用
+    exceptions_by_family: Dict[str, List[Rule]] = field(default_factory=dict)
+
+    def exceptions_for(self, family: str) -> List[Rule]:
+        """这个客户端写出的误杀例外。生成配置、预期计算都用这一份。"""
+        return self.exceptions_by_family[family]
 
     def real_ip_direct_for(self, family: str) -> List[Rule]:
         """这个客户端写出的“要真实地址的名单固定直连”：局域网段（lan_for）里这个客户端已经有的不再写。
@@ -859,7 +879,8 @@ class Plan:
         """按语义阶段求一个主机名的预期目标（不含远程集合；远程集合在测试里用样本模拟）。
         family 给出时只看该客户端族实际写出的规则（例如国内常用网站只写进 mihomo / sing-box / Stash）。"""
         for stage in (self.lan_for(family) if family else self.lan,
-                      self.real_ip_direct_for(family) if family else self.real_ip_direct, self.exceptions, self.ads_local):
+                      self.real_ip_direct_for(family) if family else self.real_ip_direct,
+                      self.exceptions_for(family) if family else self.exceptions, self.ads_local):
             for r in stage:
                 if rule_matches_host(r.kind, r.value, host):
                     return r.target
@@ -904,35 +925,48 @@ def build_plan(m: Model) -> Plan:
             ads_local.append(Rule(kind, e[kind].lower(), "广告拦截", "ads_local", sec, e.get("ev", ""),
                                   f"{label}：{e.get('note', '')}", order))
 
-    # 例外：推导业务目标
+    # 例外：推导业务目标。按客户端推导（第 28 轮审核第二部分）：以前在五个客户端合起来的产品规则里找最具体的一条，
+    # local.yaml 里只写给 mihomo 的服务带着更具体的规则时，另外四个客户端的这条例外也跟着改了去向，
+    # 而它们自己的产品规则里并没有那一条。现在每个客户端只看自己实际写出的产品规则（product_for 的口径）
+    service_clients = {s.id: s.clients for s in m.services if s.clients}
+
+    def product_of(family: Optional[str]) -> List[Rule]:
+        if family is None:
+            return product
+        return [r for r in product if family in (service_clients.get(r.service) or ALL_CLIENTS)]
+
     exceptions: List[Rule] = []
-    errors = []
+    exceptions_by_family: Dict[str, List[Rule]] = {f: [] for f in ALL_CLIENTS}
+    errors: List[str] = []
     for e in m.adblock.get("exceptions", []):
         order += 1
         kind = "suffix" if "suffix" in e else "domain"
         value = e[kind].lower()
-        derived = most_specific(product, value)
-        target = e.get("target")
-        if derived and target and derived.target != target:
-            errors.append(f"例外 {value} 写明目标 {target}，但产品规则归属是 {derived.target}")
-        if not target:
-            if not derived:
-                errors.append(f"例外 {value} 不属于任何产品规则，必须写明 target")
-                continue
-            target = derived.target
-        if kind == "suffix":
-            for p in product:
-                if covers("suffix", value, p.kind, p.value) and p.value != value and p.target != target:
-                    errors.append(f"后缀例外 {value} 会遮挡更具体的产品规则 {p.kind},{p.value}→{p.target}")
         # 例外不得与自有拦截条目冲突
         for a in ads_local:
             if covers(kind, value, a.kind, a.value) or covers(a.kind, a.value, kind, value):
                 errors.append(f"例外 {value} 与自有拦截条目 {a.value} 冲突（要放行它，先从 adblock.yaml 的 local_ads / local_tracking 删掉 {a.value}，再加例外）")
-        exceptions.append(Rule(kind, value, target, "exception", "exceptions", e.get("ev", ""),
-                               f"误杀例外：{e.get('why', '')}", order))
+        for family in (None,) + ALL_CLIENTS:
+            prod = product_of(family)
+            where = f"（{family}）" if family else ""
+            derived = most_specific(prod, value)
+            target = e.get("target")
+            if derived and target and derived.target != target:
+                errors.append(f"例外 {value} 写明目标 {target}，但产品规则归属是 {derived.target}{where}")
+            if not target:
+                if not derived:
+                    errors.append(f"例外 {value} 不属于任何产品规则，必须写明 target{where}")
+                    continue
+                target = derived.target
+            if kind == "suffix":
+                for p in prod:
+                    if covers("suffix", value, p.kind, p.value) and p.value != value and p.target != target:
+                        errors.append(f"后缀例外 {value} 会遮挡更具体的产品规则 {p.kind},{p.value}→{p.target}{where}")
+            rule = Rule(kind, value, target, "exception", "exceptions", e.get("ev", ""), f"误杀例外：{e.get('why', '')}", order)
+            (exceptions if family is None else exceptions_by_family[family]).append(rule)
     if errors:
-        raise SourceError("规则计划失败：\n  - " + "\n  - ".join(errors))
+        raise SourceError("规则计划失败：\n  - " + "\n  - ".join(dict.fromkeys(errors)))
 
     # 自有拦截条目若位于产品根域下，确认确实存在需要前置的产品规则（仅记录，不报错）
     return Plan(lan=lan, exceptions=exceptions, ads_local=ads_local, product=product, service_ip=service_ip,
-                service_clients={s.id: s.clients for s in m.services if s.clients}, real_ip_all=real_ip_all)
+                service_clients=service_clients, real_ip_all=real_ip_all, exceptions_by_family=exceptions_by_family)

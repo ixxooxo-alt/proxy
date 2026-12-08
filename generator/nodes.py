@@ -371,6 +371,77 @@ def _hy2_hop(text: str) -> tuple:
     return start, max(end, start)
 
 
+# Go 的 time.Duration 是纳秒数的 int64：sing-box 读 "30s" 这类写法时，超过约 292 年（9223372036 秒）的报
+# invalid duration，整份配置启动不了（1.14.1、1.12.0 的 check 都这样；第 28 轮审核第一部分第 4 条，handoff/notes/r22_draft4/r28_probes.py 第 3 部分）
+INT64_MAX_NS = (1 << 63) - 1
+_DURATION_NS = {"ms": 10 ** 6, "s": 10 ** 9}
+
+
+def _duration(n: int, unit: str, key: str) -> str:
+    """mihomo 的整数时长（秒、毫秒）写成 sing-box 的时长文字；超出 Go 时长的范围时跳过这个节点（mihomo 那边整数照收，
+    算时长时悄悄溢出，结果说不准）。"""
+    if abs(n) * _DURATION_NS[unit] > INT64_MAX_NS:
+        raise Unsupported(f"{key}={n} 太大：换成 sing-box 的时长超出范围（最多约 292 年），sing-box 读配置时报错，整份配置启动不了")
+    return f"{n}{unit}"
+
+
+# TUIC 的 uuid：sing-box 用 gofrs/uuid 的 FromString（36 位带横线、32 位十六进制、大括号包着的、urn:uuid: 开头的都认），
+# 认不出来就拒绝整份配置；mihomo 用 FromStringOrNil，认不出来当成全零（连接时认证失败）。VMess、VLESS 两边都收任意文字，
+# 不在这里查（第 28 轮审核第一部分第 4 条，r28_probes 第 3 部分）
+def uuid_problem(value) -> str:
+    """不是 gofrs/uuid 认得的写法时返回原因，否则返回空文字。转换器和写盘前检查共用。
+    认的写法按官方 sing-box 1.14.1、1.12.0 的 check 逐个试出来的（handoff/notes/r22_draft4/r28_probes.py 第 3 部分）：36 位带横线或 32 位十六进制（大小写都行），
+    外面可以包一对大括号，或者前面加小写的 urn:uuid:（不能两样都有）。"""
+    if not isinstance(value, str):
+        return "不是文字"
+    v = value
+    if v.startswith("urn:uuid:"):
+        v = v[9:]
+    elif len(v) >= 2 and v[0] == "{" and v[-1] == "}":
+        v = v[1:-1]
+    if re.fullmatch(r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32}", v):
+        return ""
+    return "要写成 36 位带横线或 32 位十六进制"
+
+
+def _http_over_tls(d: dict, ob: dict) -> None:
+    """network: http 加 TLS 的跳过（第 28 轮审核第二部分）：mihomo 的 http 是 TCP 上的 HTTP/1.1 伪装，开了 TLS 就是 TLS 里面再伪装
+    （transport/vmess/http.go）；sing-box 的 HTTP 传输带 TLS 时用的是 HTTP/2（v1.14.1 transport/v2rayhttp/client.go 第 40–51、86 行），
+    两边说的不是同一种话，转出来能导入、连不上。不带 TLS 时两边都是 HTTP/1.1，照旧转。"""
+    if d.get("network") == "http" and isinstance(ob.get("tls"), dict) and ob["tls"].get("enabled"):
+        raise Unsupported("network: http 又开了 TLS：mihomo 是 TLS 里的 HTTP/1.1 伪装，sing-box 的 HTTP 传输带 TLS 时是 HTTP/2，没有等效写法")
+
+
+def _ws_host_and_sni(ob: dict, notes: list) -> None:
+    """WebSocket / HTTP Upgrade 加 TLS 时，Host 头和 SNI 互相补的规矩照 mihomo（第 28 轮审核第二部分“SFA 能导入、未必能连”）。
+    sing-box 两样都不互相补：没写 server_name 时 SNI 用服务器地址，没写 Host 时 Host 头也用服务器地址。
+    - VMess、VLESS（v1.19.31 adapter/outbound/vmess.go 第 197–203 行、vless.go 第 178–183 行）：没写 servername 时，
+      用 ws 请求头里的 Host 当 SNI；
+    - Trojan（trojan.go 第 96–98 行，sni 没写时就是服务器地址，第 286–288 行）：ws 请求头里没写 Host 时，Host 用 SNI。
+    服务器写的是 IP、靠 Host / SNI 找 CDN 上的站点时，以前转出来的节点在 SFA 上能导入、连不上。"""
+    tls, tr = ob.get("tls"), ob.get("transport")
+    if not isinstance(tls, dict) or not isinstance(tr, dict) or tr.get("type") not in ("ws", "httpupgrade"):
+        return
+    if tr["type"] == "ws":
+        hdrs = tr.get("headers") or {}
+        host = next((v for k, v in hdrs.items() if k.lower() == "host"), None)
+    else:
+        host = tr.get("host")
+    if ob["type"] in ("vmess", "vless"):
+        if host and not tls.get("server_name"):
+            tls["server_name"] = host
+            notes.append(f"没写 servername：mihomo 用 {tr['type']} 的 Host（{host}）当 SNI，这里照写 server_name")
+    elif ob["type"] == "trojan":
+        # 没写 sni 时 mihomo 的 Host 就是服务器地址，sing-box 不写 Host 也用服务器地址，不用补
+        sni = tls.get("server_name")
+        if not host and sni and sni != ob.get("server"):
+            if tr["type"] == "ws":
+                tr["headers"] = {**(tr.get("headers") or {}), "Host": sni}
+            else:
+                tr["host"] = sni
+            notes.append(f"{tr['type']} 没写 Host：mihomo 用 SNI（{sni}）当 Host，这里照写")
+
+
 def _opts(d: dict, used: set, key: str, allowed: set) -> dict:
     o = _take(d, used, key, {}) or {}
     if not isinstance(o, dict):
@@ -474,7 +545,11 @@ def _transport(d: dict, used: set) -> dict | None:
             # mihomo 的类型是 map[string][]string：每个值都要写成列表（不是列表的 mihomo 报错）
             hdr = {_text(k, "http-opts.headers 的键"): _text_list(v, f"http-opts.headers.{k}") for k, v in raw.items()}
             if "Host" in hdr:
-                t["host"] = hdr.pop("Host")
+                host = hdr.pop("Host")
+                # 写成空列表时 mihomo 用服务器地址当 Host（transport/vmess/http.go 第 61–64 行），sing-box 不写 host 也是服务器地址；
+                # 以前照抄成空列表，写盘前检查不收，整次生成都失败（第 28 轮审核第一部分第 4 条）
+                if host:
+                    t["host"] = host
             if hdr:
                 t["headers"] = hdr
         return t
@@ -685,14 +760,17 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             raise Unsupported(f"ss 插件 {plugin} 不支持")
         uot = _bool(d, used, "udp-over-tcp", False)
         ver = _take(d, used, "udp-over-tcp-version")
+        # 版本不论开没开 UoT 都查：mihomo 的检查在 if 外面（shadowsocks.go 第 490–496 行），udp-over-tcp: false 时写了 5 这种版本，
+        # mihomo 照样建不起这个节点；以前只在开着时查（第 28 轮审核第二部分）
+        v = 0 if ver is None else _go_int(ver, "udp-over-tcp-version")
+        if v not in (0, 1, 2):
+            raise Unsupported(f"udp-over-tcp-version={v}：mihomo、sing-box 都只认 1、2（mihomo 建不起这个节点"
+                              + ("，sing-box 整份配置启动不了）" if uot else "，没开 UoT 也一样）"))
         if uot:
             # mihomo（adapter/outbound/shadowsocks.go 的 NewShadowSocks）：没写或写 0 按 1（旧版 UoT），1、2 照用，别的报错，
             # 这个节点建不起来。sing-box 的 version 是 uint8，只认 1、2（option/udp_over_tcp.go）。
             # 以前没写时填 2——和 mihomo 用的 1 不一样，服务器只认一种时连不上；写了 256 这种值照抄，整份 SFA 配置启动不了
             # （GPT 审核 r22 第二份送审稿 A01；没写时填 2 是交这一稿前自查发现的）
-            v = 0 if ver is None else _go_int(ver, "udp-over-tcp-version")
-            if v not in (0, 1, 2):
-                raise Unsupported(f"udp-over-tcp-version={v}：mihomo、sing-box 都只认 1、2（mihomo 建不起这个节点，sing-box 整份配置启动不了）")
             ob["udp_over_tcp"] = {"enabled": True, "version": v or 1}
         _dial(d, used, ob, False)
     elif t == "vmess":
@@ -723,6 +801,8 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         tr = _transport(d, used)
         if tr:
             ob["transport"] = tr
+        _http_over_tls(d, ob)
+        _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "vless":
         ob["type"] = "vless"
@@ -755,6 +835,8 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         tr = _transport(d, used)
         if tr:
             ob["transport"] = tr
+        _http_over_tls(d, ob)
+        _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "trojan":
         ob["type"] = "trojan"
@@ -767,6 +849,8 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         tr = _transport(d, used)
         if tr:
             ob["transport"] = tr
+        _http_over_tls(d, ob)
+        _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "hysteria2":
         ob["type"] = "hysteria2"
@@ -784,7 +868,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             hop = _take(d, used, "hop-interval")
             if hop is not None and hop != "":
                 start, end = _hy2_hop(_text(hop, "hop-interval"))
-                ob["hop_interval"] = f"{start}s"
+                ob["hop_interval"] = _duration(start, "s", "hop-interval")
                 if end > start:
                     notes.append(f"hop-interval 是区间 {start}-{end} 秒：sing-box 1.12 没有区间的写法，这里按 {start} 秒固定间隔换端口")
         used.add("hop-interval")
@@ -806,7 +890,10 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if "token" in d:
             used.add("token")
             raise Unsupported("TUIC v4（token）不支持，仅支持 v5")
-        ob["uuid"] = _req(d, used, "uuid")
+        ob["uuid"] = _text(_req(d, used, "uuid"), "uuid")
+        why = uuid_problem(ob["uuid"])
+        if why:
+            raise Unsupported(f"uuid 不是合格的 UUID（{why}）：sing-box 读配置时报错、整份配置启动不了；mihomo 当成全零，连接时认证失败")
         ob["password"] = _req(d, used, "password")
         cc = _take(d, used, "congestion-controller")
         if cc:
@@ -824,7 +911,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             ob["zero_rtt_handshake"] = True
         hb = _take(d, used, "heartbeat-interval")
         if hb:
-            ob["heartbeat"] = f"{_go_int(hb, 'heartbeat-interval')}ms"
+            ob["heartbeat"] = _duration(_go_int(hb, "heartbeat-interval"), "ms", "heartbeat-interval")
         if _bool(d, used, "disable-sni", False):
             raise Unsupported("disable-sni 暂未映射")
         for k in ("request-timeout", "max-udp-relay-packet-size", "max-open-streams", "fast-open", "ip"):
@@ -840,7 +927,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
                      ("idle-session-timeout", "idle_session_timeout")):
             v = _take(d, used, a)
             if v is not None:
-                ob[b] = f"{_go_int(v, a)}s"
+                ob[b] = _duration(_go_int(v, a), "s", a)
         v = _take(d, used, "min-idle-session")
         if v is not None:
             ob["min_idle_session"] = _go_int(v, "min-idle-session")
@@ -1053,6 +1140,10 @@ def go_plain_scalar(s: str):
 SubscriptionLoader.add_constructor(GO_PLAIN_TAG, lambda loader, node: go_plain_scalar(loader.construct_scalar(node)))
 
 
+class SafeError(ValueError):
+    """消息里只有位置、键名、类型这类信息，不带订阅链接、节点密码等原文，可以原样显示在终端上（第 28 轮审核第一部分第 3 条）。"""
+
+
 def load_clash_proxies(text: str) -> List[dict]:
     loader = SubscriptionLoader(text)
     try:
@@ -1061,21 +1152,48 @@ def load_clash_proxies(text: str) -> List[dict]:
         if dups:
             shown = "；".join(f"第 {line} 行的 {key}（第 {first} 行已经有了）" for key, first, line in dups[:5])
             more = f"等 {len(dups)} 处" if len(dups) > 5 else ""
-            raise ValueError(f"订阅里同一个键在同一处写了两次：{shown}{more}。mihomo 读这样的订阅会整份报错（mapping key already defined），"
+            raise SafeError(f"订阅里同一个键在同一处写了两次：{shown}{more}。mihomo 读这样的订阅会整份报错（mapping key already defined），"
                              "这里也不猜用哪一个，整份不转换；请让机场修正订阅")
         data = loader.construct_document(root) if root is not None else None
     finally:
         loader.dispose()
     if isinstance(data, dict) and isinstance(data.get("proxies"), list):
         return data["proxies"]
-    raise ValueError("不是 Clash / mihomo 格式的订阅（缺少 proxies 列表）。"
+    raise SafeError("不是 Clash / mihomo 格式的订阅（缺少 proxies 列表）。"
                      "请在机场处选择 Clash / mihomo 格式，或用 --singbox-sub-url 自动以 clash.meta UA 下载。")
 
 
+def single_url_problem(url) -> str:
+    """--singbox-sub-url 只收一个 http / https 订阅链接；不是的话返回原因（不含链接本身），联网以前就拒绝。
+    第 28 轮审核第一部分第 2 条：README 以前教人把可能有好几个机场的 SUB_URLS（逗号分开）整个交给它，
+    几个链接连在一起时，整串发给第一家机场，后面几家的订阅地址（带着它们的凭据）就成了第一家收到的请求内容。"""
+    if not isinstance(url, str) or not url:
+        return "是空的"
+    if any(c.isspace() for c in url):
+        return "里面有空格或换行，像是几个链接连在一起"
+    if url.count("://") > 1:
+        return f"里面有 {url.count('://')} 个“://”，像是几个链接连在一起（SUB_URLS 可以有几个，SFA 只能用一个）"
+    if "://" not in url or url.split("://", 1)[0].lower() not in ("http", "https"):
+        return "不是 http:// 或 https:// 开头"
+    return ""
+
+
 def fetch_subscription(url: str) -> str:
+    why = single_url_problem(url)
+    if why:
+        raise SafeError(f"订阅链接{why}")
     req = urllib.request.Request(url, headers={"User-Agent": "clash.meta"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", errors="replace")
+
+
+# 报告里显示节点名：名字里有控制字符、换行、改变文字方向的字符时，换成带引号、转义过的写法，免得终端上一行报告被拆开、
+# 前后颠倒，看起来像另一个节点（第 28 轮审核第二部分；配置里写的仍是原名，sing-box 的 JSON 本来就转义）
+_UNSAFE_SHOWN = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+def _shown(name: str) -> str:
+    return json.dumps(name, ensure_ascii=True) if _UNSAFE_SHOWN.search(name) else name
 
 
 def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List[str], Dict[str, str]]:
@@ -1090,21 +1208,29 @@ def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List
             continue
         name = d.get("name", "?")
         name = name if isinstance(name, str) else json.dumps(name, ensure_ascii=False, default=str)   # 只用在报告里
+        shown = _shown(name)
         notes = []
         try:
             if name in seen:
                 raise Unsupported("节点名称重复")
             ob = convert_one(d, notes)
         except Unsupported as e:
-            report.append(f"跳过 {name}（{d.get('type')}）：{e}")
+            report.append(f"跳过 {shown}（{d.get('type')}）：{e}")
             continue
         except Exception as e:       # noqa: BLE001
             # 转换器没料到的写法（以前是 OverflowError 漏过去，整份 SFA 配置都不生成：GPT 审核 r22 第二份送审稿 A02）：
             # 只跳过这一个节点、写进报告，别的节点照常生成
-            report.append(f"跳过 {name}（{d.get('type')}）：字段缺失或格式错误（{type(e).__name__}：{e}）")
+            report.append(f"跳过 {shown}（{d.get('type')}）：字段缺失或格式错误（{type(e).__name__}：{e}）")
+            continue
+        # 写盘前检查对每个节点出站查的那些，这里逐个节点先查一遍：有问题只跳过这一个，不拖累整批
+        # （第 28 轮审核第一部分第 4 条：以前空的 Host 列表转换器收下、写盘前检查不收，整份 SFA 配置都不生成）
+        from .verify import node_problems   # 放在这里：verify 也引用本模块
+        bad = node_problems(dict(ob, tag=shown))
+        if bad:
+            report.append(f"跳过 {shown}（{d.get('type')}）：转出来的节点过不了写盘前检查（{'；'.join(bad)}）")
             continue
         seen.add(name)
-        report += [f"提示 {name}（{d.get('type')}）：{x}" for x in notes]
+        report += [f"提示 {shown}（{d.get('type')}）：{x}" for x in notes]
         tag = name
         if tag in taken:
             n = 1
@@ -1113,7 +1239,7 @@ def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List
                 n += 1
                 tag = f"{name}（节点{n}）"
             renamed[tag] = name
-            report.append(f"改名 {name} → {tag}：与配置里的策略组 / 出站同名，sing-box 不允许重名")
+            report.append(f"改名 {shown} → {_shown(tag)}：与配置里的策略组 / 出站同名，sing-box 不允许重名")
         ob["tag"] = tag
         taken.add(tag)
         out.append(ob)

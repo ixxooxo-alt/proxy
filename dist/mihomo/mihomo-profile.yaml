@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.06-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
+# 统一源版本 2026.12.07-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
 # 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
 
@@ -476,6 +476,7 @@ dns:
     +.deno.land: *dns-foreign
     +.jsr.io: *dns-foreign
     +.bun.sh: *dns-foreign
+    +.bun.com: *dns-foreign
     get.pnpm.io: *dns-foreign
     +.pypi.org: *dns-foreign
     +.pythonhosted.org: *dns-foreign
@@ -505,6 +506,7 @@ dns:
     +.docker.io: *dns-foreign
     +.docker.com: *dns-foreign
     production.cloudflare.docker.com: *dns-foreign
+    +.dhi.io: *dns-foreign
     +.quay.io: *dns-foreign
     +.gcr.io: *dns-foreign
     +.pkg.dev: *dns-foreign
@@ -833,6 +835,8 @@ proxy-providers:
       interval: 300
       timeout: 5000
       lazy: true
+    override:
+      udp: true
 
 # 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。
 # 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；
@@ -2107,6 +2111,7 @@ rules:
   - DOMAIN-SUFFIX,deno.land,开发下载
   - DOMAIN-SUFFIX,jsr.io,开发下载
   - DOMAIN-SUFFIX,bun.sh,开发下载
+  - DOMAIN-SUFFIX,bun.com,开发下载
   - DOMAIN,get.pnpm.io,开发下载
   # -- dev_python --
   - DOMAIN-SUFFIX,pypi.org,开发下载
@@ -2141,6 +2146,7 @@ rules:
   - DOMAIN-SUFFIX,docker.io,开发下载
   - DOMAIN-SUFFIX,docker.com,开发下载
   - DOMAIN,production.cloudflare.docker.com,开发下载
+  - DOMAIN-SUFFIX,dhi.io,开发下载
   - DOMAIN-SUFFIX,quay.io,开发下载
   - DOMAIN-SUFFIX,gcr.io,开发下载
   - DOMAIN-SUFFIX,pkg.dev,开发下载
@@ -2593,3 +2599,5 @@ rules:
   - GEOIP,CN,国内直连
   # ==== 9 其余目标 ====
   - MATCH,国外默认
+  # ==== 10 UDP 兜底：上面的出口都不能转发这个 UDP 包时拒绝，不直连 ====
+  - MATCH,REJECT

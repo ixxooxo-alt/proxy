@@ -701,3 +701,160 @@ class Verifier(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Review28SimpleDraft3(unittest.TestCase):
+    """第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）：同范围冲突、跨端的广告例外、嵌套的服务文件、
+    SFA 只收一个订阅、出错时不显示订阅原文、每次生成都收紧私密目录。"""
+    EV = "evidence:\n  my-note: {kind: maintainer, note: 测试用}\n"
+
+    def build(self, local=None, *args, setup=None):
+        t = TempRoot()
+        self.addCleanup(t.close)
+        if local is not None:
+            t.write("local.yaml", local + self.EV)
+        if setup:
+            setup(t)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = t.build(*args)
+        return t, rc, err.getvalue()
+
+    def test_same_range_as_lan_is_rejected(self):
+        """和局域网完全相同的后缀、IPv4 段、IPv6 段交给代理：以前“完全相同的跳过”（DIRECT 服务、要真实地址的名单另有地方报），
+        局域网的哪儿都不报，校验放行，路由却先直连。更窄的一直能拦住。"""
+        for rule, needle in (("{suffix: localhost, ev: my-note}", "suffix,localhost"),
+                             ("{ip4: 10.0.0.0/8, ev: my-note}", "ip4,10.0.0.0/8"),
+                             ("{ip6: 'fe80::/10', ev: my-note}", "ip6,fe80::/10")):
+            t, rc, err = self.build("extra_services:\n  - id: my_same\n    group: 国外默认\n    title: 测试\n"
+                                    f"    rules:\n      - {rule}\n")
+            self.assertEqual(rc, 2, (rule, err))
+            self.assertIn(f"[my_same] 的 {needle} 交给 国外默认，却整个落在 局域网", err)
+        # DIRECT 服务里完全相同的一条照旧由“规则重复”报（不重复报两遍）
+        t, rc, err = self.build("extra_services:\n  - id: my_corp\n    group: DIRECT\n    title: 公司\n"
+                                "    rules:\n      - {ip4: 198.51.100.0/24, ev: my-note}\n"
+                                "  - id: my_proxy\n    group: 国外默认\n    title: 测试\n"
+                                "    rules:\n      - {ip4: 198.51.100.0/24, ev: my-note}\n")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("规则重复 ip4,198.51.100.0/24", err)
+        self.assertNotIn("整个落在 [my_corp]", err)
+
+    def test_ad_exception_target_per_client(self):
+        """只写给 mihomo 的服务带着比产品规则更具体的一条（s.youtube.com 给国外默认）：以前五个客户端合起来推导，
+        另外四个客户端的广告例外 s.youtube.com 也改去了国外默认；现在每个客户端只看自己写出的产品规则。"""
+        t, rc, err = self.build("extra_services:\n  - id: my_yt\n    group: 国外默认\n    title: 测试\n    clients: [mihomo]\n"
+                                "    rules:\n      - {domain: s.youtube.com, ev: my-note}\n",
+                                "--singbox-nodes", os.path.join(ROOT, "tests", "node_samples.yaml"))
+        self.assertEqual(rc, 0, err)
+        from generator.model import build_plan, load
+        plan = build_plan(load(t.dir))
+        want = {"mihomo": "国外默认", "singbox": "YouTube", "loon": "YouTube", "quantumultx": "YouTube", "stash": "YouTube"}
+        for fam, target in want.items():
+            self.assertEqual([r.target for r in plan.exceptions_for(fam) if r.value == "s.youtube.com"], [target], fam)
+            self.assertEqual(plan.intended_target("s.youtube.com", fam), target, fam)
+
+        def read(n):
+            with open(os.path.join(t.out, "private", n), encoding="utf-8") as f:
+                return f.read()
+        self.assertIn("DOMAIN,s.youtube.com,YouTube\n", read("loon.conf"))
+        self.assertIn("host, s.youtube.com, YouTube\n", read("quantumultx.conf"))
+        self.assertIn("- DOMAIN,s.youtube.com,YouTube\n", read("stash.yaml"))
+        self.assertIn("- DOMAIN,s.youtube.com,国外默认\n", read("mihomo-profile.yaml"))
+        sb = json.loads(read("sing-box-1.14.json"))
+        hits = [r.get("outbound") for r in sb["route"]["rules"] if "s.youtube.com" in (r.get("domain") or [])]
+        self.assertEqual(hits[:1], ["YouTube"], hits)
+
+    def test_nested_service_files_are_rejected(self):
+        """services 的子目录里的 YAML 改摘要、不进模型：以前只看 services 这一层，不报。source 这一层多出来的 YAML 同样报。"""
+        def nested(t):
+            os.makedirs(os.path.join(t.dir, "source", "services", "extra"))
+            t.write("services/extra/x.yaml", "services: []\n")
+        t, rc, err = self.build(setup=nested)
+        self.assertEqual(rc, 2, err)
+        self.assertIn("extra/x.yaml", err)
+        t, rc, err = self.build(setup=lambda t: t.write("more.yaml", "x: 1\n"))
+        self.assertEqual(rc, 2, err)
+        self.assertIn("more.yaml", err)
+
+    def test_singbox_sub_url_takes_exactly_one_link_before_any_network(self):
+        """README 以前教人把 SUB_URLS（可能有几个机场）整个交给 --singbox-sub-url：几个链接连在一起会整串发给第一家。
+        现在联网以前就拒绝，也不显示链接。"""
+        a = "https://a.example.invalid/sub?token=AAAASECRET1"
+        b = "https://b.example.invalid/sub?token=BBBBSECRET2"
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("不该联网")) as net:
+            for bad in (f"{a},{b}", f"{a} {b}", f"{a}\n{b}", f"{a}{b}", "ftp://a.example.invalid/x", "a.example.invalid/sub"):
+                t, rc, err = self.build(None, "--singbox-sub-url", bad)
+                self.assertEqual(rc, 2, (bad, err))
+                self.assertIn("只能给一个", err)
+                self.assertNotIn("SECRET", err)
+                self.assertFalse(os.path.exists(t.out), "什么都没写")
+            self.assertEqual(net.call_count, 0)
+
+    def test_errors_do_not_echo_subscription_text(self):
+        """订阅 / 节点文件解析失败、下载失败时，只显示位置和类型，不显示原文（以前整个异常打到终端：YAML 报错带出那一行订阅）。"""
+        secret = "pw-SECRET-12345"
+
+        def bad_yaml(t):
+            with open(os.path.join(t.dir, "nodes.yaml"), "w", encoding="utf-8") as f:
+                f.write(f"proxies:\n  - {{name: a, type: ss, password: {secret}, server: [\n")
+        t = TempRoot()
+        self.addCleanup(t.close)
+        bad_yaml(t)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = t.build("--singbox-nodes", os.path.join(t.dir, "nodes.yaml"))
+        self.assertEqual(rc, 3, err.getvalue())
+        self.assertNotIn(secret, err.getvalue())
+        self.assertRegex(err.getvalue(), r"不是合格的 YAML（第 \d+ 行第 \d+ 列附近）")
+        url = "https://a.example.invalid/sub?token=" + secret
+        for exc in (ValueError("unknown url type: " + url), OSError("cannot reach " + url)):
+            err = io.StringIO()
+            with mock.patch("urllib.request.urlopen", side_effect=exc), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(t.build("--singbox-sub-url", url), 3)
+            self.assertNotIn(secret, err.getvalue(), exc)
+            self.assertIn(type(exc).__name__, err.getvalue())
+
+    @unittest.skipIf(os.name == "nt", "Windows 的权限靠 ACL，不看这几位")
+    def test_old_private_files_tightened_on_public_only_build(self):
+        """只重新生成公开产物时，以前留下的 0755 / 0644 私密目录、文件也收紧（以前只在这一次要写私密产物时收紧）。"""
+        def old_private(t):
+            pdir = os.path.join(t.out, "private", "sub")
+            os.makedirs(pdir)
+            for p in (os.path.join(t.out, "private", "loon.conf"), os.path.join(pdir, "x.txt")):
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write("x\n")
+                os.chmod(p, 0o644)
+            os.chmod(pdir, 0o755)
+            os.chmod(os.path.join(t.out, "private"), 0o755)
+        t, rc, err = self.build(setup=old_private)
+        self.assertEqual(rc, 0, err)
+        pdir = os.path.join(t.out, "private")
+        self.assertEqual(os.stat(pdir).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(os.path.join(pdir, "sub")).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(os.path.join(pdir, "loon.conf")).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(os.path.join(pdir, "sub", "x.txt")).st_mode & 0o777, 0o600)
+
+    def test_mihomo_udp_never_falls_through_to_direct(self):
+        """第 28 轮审核第一部分第 1 条：mihomo 上选中的节点不支持 UDP 时，UDP 跳过这条规则往下找（v1.19.31 tunnel.go 的 match），
+        换到别的组的出口，一条都没有就直连。订阅上标成支持 UDP（override.udp），最后兜一条 MATCH,REJECT；写盘前检查拦住漏写的。
+        官方 mihomo 的实测：handoff/notes/r22_draft4/udp_fallthrough_probe.py（改前、改后两份日志）。"""
+        for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml"):
+            with open(os.path.join(ROOT, "dist", "mihomo", n), encoding="utf-8") as f:
+                text = f.read()
+            c = yaml.safe_load(text)
+            self.assertEqual(c["rules"][-2:], ["MATCH,国外默认", "MATCH,REJECT"], n)
+            self.assertTrue(all(p["override"]["udp"] is True for p in c["proxy-providers"].values()), n)
+            self.assertEqual(verify.check_mihomo(text), [], n)
+            self.assertIn("MATCH,REJECT", " ".join(verify.check_mihomo(text.replace("  - MATCH,REJECT\n", ""))), n)
+            self.assertIn("override.udp", " ".join(verify.check_mihomo(text.replace("    override:\n      udp: true\n", ""))), n)
+        # 带订阅的私密产物：每个订阅都带上
+        t = TempRoot()
+        self.addCleanup(t.close)
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(os.environ, {"SUB_URLS": ""}):
+            self.assertEqual(t.build("--sub-url", "https://a.example.invalid/s", "--sub-url", "https://b.example.invalid/s"), 0)
+        with open(os.path.join(t.out, "private", "mihomo-simple-profile.yaml"), encoding="utf-8") as f:
+            c = yaml.safe_load(f)
+        self.assertEqual(len(c["proxy-providers"]), 2)
+        self.assertTrue(all(p["override"]["udp"] is True for p in c["proxy-providers"].values()))
+        self.assertEqual(c["rules"][-1], "MATCH,REJECT")

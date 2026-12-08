@@ -131,8 +131,11 @@ def main():
             ("多一个缓存文件", dict(add=[(TOP + "generator/__pycache__/x.pyc", "x")]), ["包里有缓存、版本库、临时文件"]),
             ("改了一份产物", dict(change=(TOP + "dist/loon/loon.conf", lambda b: b + b"# changed\n")),
              ["内容和提交不同 1 个：dist/loon/loon.conf"]),
-            ("带一个令牌样子的字符串", dict(add=[(TOP + "docs/x.md", f"token {token}\n")]),
-             ["包里多出来的 1 个：docs/x.md", "不通过：扫描有命中：GitHub / API 令牌"]),
+            # 第 28 轮审核第一部分第 3 条：命中只报文件和行号，扫中的字样本身不显示
+            ("带一个令牌样子的字符串", dict(add=[(TOP + "docs/x.md", f"第一行\ntoken {token}\n")]),
+             ["包里多出来的 1 个：docs/x.md", "不通过：扫描有命中：GitHub / API 令牌", "proxy-rules/docs/x.md:2\n"], [token]),
+            ("带一个密码样子的字符串", dict(add=[(TOP + "docs/y.md", "password: " + "Pw9x" * 5 + "\n")]),
+             ["proxy-rules/docs/y.md:1\n", "不通过：扫描有命中：令牌、密码"], ["Pw9x" * 5]),
             ("名字带 ..", dict(add=[(TOP + "../evil.txt", "x\n")]), ["不解开"]),
             # GPT 审核 r22 送审稿 R22-F03、另一个 AI 的 F04：目录条目也要查；同名条目在解开之前就拒绝
             ("目录条目带 ..", dict(add=[(TOP + "../evil-dir/", "")]), ["不解开"]),
@@ -141,13 +144,14 @@ def main():
             # 另一个 AI 的 F-T1（2026-12-06 改）：多出来的空目录条目以前不进比对、照样建出来
             ("多一个空目录条目 dist/private/", dict(add=[(TOP + "dist/private/", "")]), ["包里有目录条目"]),
         ]
-        for i, (label, edit, needles) in enumerate(cases):
+        for i, (label, edit, needles, *absent) in enumerate(cases):
             bad = os.path.join(tmp, f"bad{i}.zip")
             rewrite(good, bad, **edit)
             rc, out = verify(bad, work, "--skip-tests")
-            check(f"坏包（{label}）：退出码 1，说出原因，不运行包里的程序",
+            check(f"坏包（{label}）：退出码 1，说出原因，不运行包里的程序" + ("，不显示扫中的字样" if absent else ""),
                   rc == 1 and all(n in out for n in needles) and "核对没有通过" in out and not_run in out
-                  and "产物与统一源一致" not in out, f"退出码 {rc}；" + out[-600:])
+                  and "产物与统一源一致" not in out and not any(x in out for x in (absent[0] if absent else [])),
+                  f"退出码 {rc}；" + out[-600:])
 
         # 另一个 AI 的 F-T2（2026-12-06 改）：校验和不对的包当场退出、不解开（以前 extractall 抛出没接住的 BadZipFile）。
         # 做法：好包里的 README.md 换成不压缩的写法，再把它正文里的一个字节改掉（中央目录里记的校验和不变）

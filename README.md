@@ -83,8 +83,10 @@ pip install pyyaml
 read -rs SUB_URLS && export SUB_URLS
 python3 build.py                                  # public outputs -> dist/, private outputs -> dist/private/
 
-# sing-box (SFA): convert a Clash/mihomo subscription into sing-box outbounds
-python3 build.py --singbox-sub-url "$SUB_URLS"    # or: --singbox-nodes downloaded-sub.yaml (keep it outside the project and delete it afterwards: it holds nodes and credentials)
+# sing-box (SFA): convert ONE Clash/mihomo subscription into sing-box outbounds. Don't pass a multi-provider SUB_URLS here:
+# joined links would all be sent to the first provider. Paste a single link; the generator refuses more than one before any network access
+read -rs SFA_SUB_URL
+python3 build.py --singbox-sub-url "$SFA_SUB_URL"  # or: --singbox-nodes downloaded-sub.yaml (keep it outside the project and delete it afterwards: it holds nodes and credentials)
 ```
 
 The node converter only accepts nodes it can represent exactly. Unsupported protocols or parameters, values sing-box does not accept and ambiguous values (such as a quoted `"false"` where a boolean belongs) are skipped and listed in `dist/private/sing-box-节点转换报告.txt`; TLS-only protocols such as Trojan keep TLS even when the subscription says `tls: false` (as mihomo does), with a note in the report. **Versions up to r21b did not manage this** (such a Trojan node lost TLS, a quoted `"false"` turned certificate checks off, and a few spellings broke the whole config; `docs/08`, rounds 21–23): if you used an SFA config built with an earlier version, rebuild it with this one and read the report.

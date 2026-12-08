@@ -153,8 +153,12 @@ class Structure(unittest.TestCase):
             self.assertIn("filter", g, client)
 
     def test_final_is_foreign_default(self):
-        for client in ("mihomo-profile", "mihomo-simple-profile", "stash", "stash-strict", "stash-simple", "stash-simple-strict"):
+        for client in ("stash", "stash-strict", "stash-simple", "stash-simple-strict"):
             self.assertEqual(parsed(client)["rules"][-1], "MATCH,国外默认", client)
+        # mihomo 在后面多一条 MATCH,REJECT，只有出口不能转发的 UDP 走到它（第 28 轮审核第一部分第 1 条；
+        # Stash 有没有同样的“跳到下一条规则”没有依据，没加，docs/06）
+        for client in ("mihomo-profile", "mihomo-simple-profile"):
+            self.assertEqual(parsed(client)["rules"][-2:], ["MATCH,国外默认", "MATCH,REJECT"], client)
         for client in ("singbox-1.14", "singbox-simple-1.14"):
             self.assertEqual(parsed(client)["route"]["final"], "国外默认", client)
         for client in LOON_CLIENTS + QX_CLIENTS:
