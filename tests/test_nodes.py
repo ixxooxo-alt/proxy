@@ -824,7 +824,11 @@ class Review28SimpleDraft3(unittest.TestCase):
         from generator import verify
         ob = {"type": "tuic", "tag": "n", "server": "x.example.net", "server_port": 443, "password": "p", "tls": {"enabled": True}}
         for bad in ("u", u[:-1], u + "0", "URN:UUID:" + u, "urn:uuid:{" + u + "}", "{" + u, u.replace("-", "_")):
-            self.assertIn("uuid 不是合格的 UUID", self.both({"type": "tuic", "uuid": bad, "password": "p"}), bad)
+            rep = self.both({"type": "tuic", "uuid": bad, "password": "p"})
+            # 转换器自己就要拦（它的说明里写 mihomo 怎么处理）；转换器漏了时，后面的写盘前检查也会让这个节点被跳过，
+            # 只查共同的那半句分不出是哪一层拦的（2026-12-08 变异试跑 M316 没被发现，补了这一句）
+            self.assertIn("uuid 不是合格的 UUID", rep, bad)
+            self.assertIn("mihomo 当成全零", rep, bad)
             self.assertTrue(verify.node_problems(dict(ob, uuid=bad)), f"写盘前检查也要拦：{bad!r}")
             if len(bad) > 8:             # uuid 是登录凭据：写盘前检查的说明里不写出它（第 28 轮自查）
                 self.assertNotIn(bad, "".join(verify.node_problems(dict(ob, uuid=bad))))
