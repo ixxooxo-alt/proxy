@@ -1,0 +1,119 @@
+请帮忙想办法：mihomo 上“规则选中的节点不能转发 UDP 时，UDP 换了出口”，怎么从设计上避免
+（2026-12-08 写。你是第一次接触这个项目，下面把要知道的都写全了；不需要看以前的对话。）
+
+======================================================================
+一、项目是什么、使用者最在意什么
+======================================================================
+- 公开的 GitHub 仓库 ixxooxo-alt/proxy。一份规则源（source/）用生成器（generator/、build.py）生成五种客户端的分流配置（dist/）：
+  Loon、Quantumult X、mihomo（Clash Verge Rev、Clash Meta for Android 里用的内核）、sing-box（SFA）、Stash。
+- 请看分支 claude/r22-draft3-fixes。配置和生成器以提交 60de915 为准（那是“第四份送审稿”的进行中版本，还没定稿）；
+  这份说明和下面的实测脚本、日志在同一分支更新的提交里，目录 handoff/notes/r22_draft4/udp_design/。
+  mihomo 的配置在 dist/mihomo/：mihomo-core.yaml、mihomo-profile.yaml（完整版）、mihomo-simple-core.yaml、mihomo-simple-profile.yaml（简易版）。
+  生成它们的代码是 generator/emit_mihomo.py。完整版有自动测速 / 故障转移 / 负载均衡组，简易版全是手选组。
+- 目标内核：mihomo v1.19.31（下面的源码行号都指这一版）。使用者实际用的是 Clash Verge Rev（Windows / macOS）和
+  Clash Meta for Android 里带的内核，版本不一定是这一版。
+- 使用者不是技术人员。他最在意：
+  1. 国内网站不能变慢；
+  2. 出口在国外的连接，域名不交给国内 DNS；
+  3. 每个服务的流量从它自己的组出去（2026-11-19 他定的标准：会让 Anthropic 看到 IP 的连接都要走 Claude 组）。
+     所以“悄悄从别的组的节点出去”和“悄悄直连”都不行；宁可连不上（拒绝），也不要换出口。
+
+======================================================================
+二、问题（事实，都对过 mihomo v1.19.31 源码）
+======================================================================
+1. tunnel/tunnel.go 的 match()（第 654 行起）：按顺序看规则，命中以后，如果这是 UDP 连接、而规则指向的出口不支持 UDP
+   （第 684–687 行 `if metadata.NetWork == C.UDP && !adapter.SupportUDP() { continue }`），就跳过这条、接着看下一条规则；
+   全部看完都没有可用的，返回 DIRECT（第 709 行）。
+2. 组的 SupportUDP 取当前选中的那个节点（adapter/outboundgroup/selector.go 第 42 行、urltest.go 第 152 行、fallback.go 第 66 行；
+   loadbalance.go 第 120 行例外：除非写了 disable-udp，总是 true）。节点的 SupportUDP 是 Base.udp（adapter/outbound/base.go 第 106 行），
+   来自节点的 udp 选项；SS、VMess、Trojan、VLESS 等大多数协议不写就是 false。
+3. 写死不能转发 UDP 的节点类型：HTTP（adapter/outbound/http.go 没有设 UDP 字段）、SSH（ssh.go 第 190 行 `UDP: false`）。
+   Snell v1、v2：节点上 udp 为 true 时构造失败（snell.go 第 253–258 行，报 “snell version %d not support UDP”）；
+   没写版本时默认是 v1（transport/snell/snell.go 第 23 行）。
+4. 结果：一条 UDP 连接（例如浏览器对 claude.ai 的 QUIC）命中“Claude”组，而 Claude 组当前选的节点不支持 UDP，
+   它就接着往下匹配，最后可能从“国外默认”等别的组的节点出去，或者直连。使用者看不出来。
+
+======================================================================
+三、我们现在的写法（第四份送审稿进行中，提交 60de915）和还剩的漏洞
+======================================================================
+写法：
+- 每个订阅（proxy-providers）上写 `override: {udp: true}`：订阅里的节点都按“能转发 UDP”算（adapter/provider/override.go 第 46–47 行）；
+- 规则最后是 `MATCH,国外默认`，后面再接一条 `MATCH,REJECT`：上面都转发不了时拒绝，不直连。
+
+实测方法：官方 mihomo v1.19.31 二进制，配置就是 dist 里的简易版 core 配置，只把订阅换成本机文件里的假节点（服务器是本机一个没人监听的端口，
+拨号必然失败）、DNS 换成本机替身，从 mixed 端口发 SOCKS5 UDP 和 TCP 请求，读日志里每个连接 “match … using …” 交给了谁。
+脚本 handoff/notes/r22_draft4/udp_design/udp_layout_probe.py，日志 udp-layouts-1-flat-sub-astra.log、udp-layouts-2-flat-sub-and.log。
+
+还剩的漏洞（都是实测）：
+(a) 组选到 HTTP 或 SSH 节点时（override 管不了这两类），这个组的 UDP 仍然跳到后面的规则：
+    Claude 组、Telegram 组选 HTTP 节点、“国外默认”选美国时，claude.ai 和 Telegram IP 段的 UDP 都从“国外默认”出去了（TCP 正常走自己的组）。
+(b) 这一稿新加的 override.udp 带来的问题（今天才发现）：订阅里只要有一个 Snell v1 / v2 节点（包括没写版本的 Snell 节点），
+    整份订阅读不进来：日志 `initial proxy provider 订阅1 error: proxy 2 error: snell version 1 not support UDP`，
+    所有地区组只剩 REJECT（adapter/provider/provider.go 第 443–452 行：一个节点构造失败，整个订阅返回错误）。
+    日志 provider-probe.log，脚本 provider_probe.py。不写 override 时同一份订阅能正常读进来。
+(c) override.udp 让服务端实际不转发 UDP 的节点也算“能转发”：这种节点上的 UDP 会失败（不会换出口）。我们认为可以接受，你如果不同意请说。
+
+======================================================================
+四、已经试过的几种写法（官方内核实测，同一套假节点）
+======================================================================
+① 子规则表（另一个 AI 的写法）：外层规则只有三条
+     SUB-RULE,(NETWORK,TCP),业务分流 / SUB-RULE,(NETWORK,UDP),业务分流 / MATCH,REJECT
+   全部业务规则放进 sub-rules 的“业务分流”表。rules/logic/logic.go 第 179–192 行 matchSubRules 只返回表里第一个命中的出口，
+   UDP 不支持时外层 match() 跳到外层下一条，也就是 MATCH,REJECT。
+   结果：HTTP 节点那种情况 UDP 被拒绝（好）；配合 override.udp 时普通节点照常。
+   坏处：每个连接命中的规则都变成 `SubRules((NETWORK,TCP))`，看不到具体是哪条规则（日志实测；连接列表 /connections 的 rule、rulePayload
+   来自外层规则，tunnel/statistic/tracker.go 第 149、241 行——客户端“连接”页显示的就是这两个字段，这一点是推断，没在真机上看）。
+   我们的工具 tools/check_connections.py 靠这两个字段认出“落到国外兜底（GeoSite geolocation-!cn / Match）”的主机，用来找漏掉的域名；
+   真机验收文档 docs/09 也让使用者看“连接”页的规则一栏。用 ① 这两样都失效。
+   另外：那个 AI 的版本没有 override.udp，订阅里没写 udp: true 的普通 SS 节点，境外 UDP 全部被拒（实测）。
+② 逐条守卫：平铺规则不变，每条交给代理组的规则后面紧跟一条
+     AND,((NETWORK,UDP),(<同一条件，带 no-resolve 的照带>)),REJECT
+   结果：HTTP 节点那种情况 UDP 被拒，日志写 `AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT`，看得出是哪条；
+   普通节点、国内网站照常，日志里仍是具体规则。坏处：规则从 1050 条变成 2066 条；对 TCP 连接多了约一千次“是不是 UDP”的判断（没测开销）。
+③ 订阅上写 `exclude-type: http|ssh`（adapter/provider/provider.go 第 344–346、401–414 行：构造节点之前按 type 去掉，不分大小写）：
+   HTTP、SSH 节点从所有组里消失（实测）。坏处：这两类节点 TCP 也用不了了；Snell v1/v2 的问题（三-(b)）不受影响。
+④ 订阅上用 override-expr（adapter/provider/override_expr.go，yq 子集），只给不是 snell 的节点打开 UDP：
+     override: {override-expr: ['(select(.type != "snell") | .udp) = true']}
+   再加 exclude-type: http|ssh。结果：订阅能读进来，Snell 节点保留（实测）。
+   还剩：Snell v1/v2 节点 udp 仍是 false，选中它时 UDP 仍会换出口；override-expr 是哪一版 mihomo 加的、Clash Verge Rev 和
+   Clash Meta for Android 里的内核认不认、不认的内核遇到这个键是报错还是忽略——都不知道。
+
+======================================================================
+五、约束（新办法要满足，满足不了的请说清楚取舍）
+======================================================================
+1. 不让国内网站变慢；不改变 DNS 的行为（出口在国外的域名不交给国内 DNS）。
+2. 不换出口：UDP 要么从规则指定的组出去，要么被拒绝；不能从别的组出去，也不能直连。
+3. 整份订阅不能因为一个节点读不进来（三-(b) 那种）。
+4. 连接记录里还能看到具体命中了哪条规则（tools/check_connections.py、docs/09 要用）。
+5. 尽量不丢掉能用的节点（TCP 能用的节点不要整个去掉），除非没有别的办法。
+6. 只能写在生成的静态配置里：生成时不知道订阅里有什么节点（客户端自己下载订阅）。完整版和简易版都要能用。
+7. 要在 Clash Verge Rev（Windows / macOS）和 Clash Meta for Android 当前稳定版带的内核上能用；只在很新的内核上才有的写法要说明。
+8. 仓库公开：不要要求、也不要使用任何订阅链接、节点、密码、令牌。
+
+======================================================================
+六、请回答
+======================================================================
+Q1 我们对源码的理解有没有错？除了 HTTP、SSH、Snell v1/v2，还有哪些情况 SupportUDP 是 false 或者 UDP 会换出口
+   （例如组的 disable-udp、relay 组、dialer-proxy、smux、udp-over-tcp、load-balance 选到不支持 UDP 的节点、客户端自己的覆写功能）？
+Q2 有没有更好的设计，能同时满足第五节的 1–5？可以考虑但不限于：
+   - 只让 UDP 走子规则表、TCP 保留平铺规则（TCP 记录仍有具体规则）；
+   - 把指向同一个组的相邻规则用 OR 合成一条守卫，减少行数；
+   - 用 rule-providers（inline 等）按服务归并域名，再给每个服务一条 UDP 守卫；
+   - 组上的 exclude-type / disable-udp；
+   - override-expr 按 Snell 的 version 决定 udp（例如只给 version 3 以上的 snell 打开），或别的写法；
+   - 你想到的其他办法。
+Q3 Snell v1/v2：怎么既不让整份订阅读不进来，又不让它们的 UDP 换出口？
+Q4 override-expr、exclude-type（订阅上和组上）、SUB-RULE、AND 规则分别从哪个 mihomo 版本开始有？Clash Verge Rev、
+   Clash Meta for Android 当前稳定版带的是哪个内核版本？老内核遇到不认识的键或规则是报错还是忽略？请给出处（发布说明、源码提交）。
+Q5 ② 那种逐条守卫对 TCP 匹配的开销：mihomo 的规则是不是逐条线性匹配？DOMAIN-SUFFIX 有没有合并成树？能不能给个量级？
+Q6 你推荐哪一种（可以组合），代价是什么；怎么验证：请给出能在 Linux 上用官方 mihomo 二进制复现的步骤
+   （可以参考我们的 udp_layout_probe.py、provider_probe.py），以及真机上要看什么。
+Q7 同一类问题在 Stash、Loon、Quantumult X 上：规则选中的节点不能转发 UDP 时，UDP 去哪里？官方文档写了吗？配置里能不能兜底？
+   （sing-box 1.14.1 不用管：route/route.go 里出口不支持 UDP 时报错、丢掉这个连接，不看下一条规则。）
+
+======================================================================
+七、回答的格式和不能做的事
+======================================================================
+- 先给结论，再给依据。每一条分开写：事实（附源码文件和行号、文档链接）、推断、没验证的。
+- 不确定的就说不确定，不要猜一个版本号或者行为。
+- 不要修改仓库，不要推送，不要开 PR；不要要求或使用任何订阅链接、节点信息、凭据；不要在回答里写使用者的个人信息。

@@ -1,0 +1,28 @@
+== 不写 override
+  “日本”组的成员：['日本 01', '日本 03', '日本 04', '日本 02']
+  日本 01：没有读进来（HTTPError）
+  日本 03：没有读进来（HTTPError）
+  日本 04：没有读进来（HTTPError）
+  日本 02：没有读进来（HTTPError）
+  日志里的错误： 无
+== override.udp: true（第四份送审稿进行中的写法）
+  “日本”组的成员：['REJECT']
+  日本 01：没有读进来（HTTPError）
+  日本 03：没有读进来（HTTPError）
+  日本 04：没有读进来（HTTPError）
+  日本 02：没有读进来（HTTPError）
+  日志里的错误： ['time="2026-12-08T13:18:54.393746799Z" level=error msg="initial proxy provider 订阅1 error: proxy 2 error: snell version 1 not support UDP"']
+== exclude-type: http|ssh + override.udp: true
+  “日本”组的成员：['REJECT']
+  日本 01：没有读进来（HTTPError）
+  日本 03：没有读进来（HTTPError）
+  日本 04：没有读进来（HTTPError）
+  日本 02：没有读进来（HTTPError）
+  日志里的错误： ['time="2026-12-08T13:18:55.846087782Z" level=error msg="initial proxy provider 订阅1 error: proxy 2 error: snell version 1 not support UDP"']
+== exclude-type: http|ssh + override-expr 不改 snell
+  “日本”组的成员：['日本 04', '日本 02']
+  日本 01：没有读进来（HTTPError）
+  日本 03：没有读进来（HTTPError）
+  日本 04：没有读进来（HTTPError）
+  日本 02：没有读进来（HTTPError）
+  日志里的错误： 无
