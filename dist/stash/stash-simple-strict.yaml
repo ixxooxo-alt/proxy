@@ -581,6 +581,8 @@ rules:
   - DOMAIN-SUFFIX,withpersona.com,Claude
   - DOMAIN-SUFFIX,yoti.com,Claude
   - DOMAIN-SUFFIX,workos.com,Claude
+  - DOMAIN-SUFFIX,bun.sh,Claude
+  - DOMAIN-SUFFIX,bun.com,Claude
   # -- cursor --
   - DOMAIN-SUFFIX,cursor.sh,Grok
   - DOMAIN-SUFFIX,cursor-cdn.com,Grok
@@ -1057,8 +1059,6 @@ rules:
   - DOMAIN-SUFFIX,nodejs.org,开发下载
   - DOMAIN-SUFFIX,deno.land,开发下载
   - DOMAIN-SUFFIX,jsr.io,开发下载
-  - DOMAIN-SUFFIX,bun.sh,开发下载
-  - DOMAIN-SUFFIX,bun.com,开发下载
   - DOMAIN,get.pnpm.io,开发下载
   # -- dev_python --
   - DOMAIN-SUFFIX,pypi.org,开发下载

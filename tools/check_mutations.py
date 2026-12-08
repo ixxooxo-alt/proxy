@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 327 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 337 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -1080,15 +1080,16 @@ cases = [
         '    failed=(${failed[@]+"${failed[@]}"})', '    failed=("${failed[@]}")', 1))],
      "test_no_gnu_or_bash4_only_features"),
     # ---- 2026-12-07：第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）。验包脚本整体的好包、坏包仍由 selftest_package.py 管
-    ("M303 mihomo 的订阅又不写 override.udp（没写 udp 的节点让 UDP 跳到下一条规则，第一部分第 1 条）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "override": {"udp": True},\n', '', 1))],
+    # M303–M305 是 2026-12-07 为“订阅上 override.udp + 最后 MATCH,REJECT”加的；2026-12-08 使用者选了逐条守卫 + override-expr 白名单，
+    # 跟着新写法改写（编号不变），新写法另加 M328–M337
+    ("M303 mihomo 的订阅又不写 override-expr（没写 udp 的 SS、VMess 等节点被当成不能转发 UDP，UDP 全被守卫拒绝）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},\n', '', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M304 mihomo 的规则最后又不兜 MATCH,REJECT（UDP 都不能转发时内核用 DIRECT）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '    lines.append("  - " + _scalar("MATCH,REJECT"))\n', '', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
-    ("M305 写盘前检查又不核对 mihomo 的 UDP 兜底", [("generator/verify.py", lambda s: s.replace(
-        '    if matches != [len(kinds) - 2, len(kinds) - 1] or', '    if False and matches != [len(kinds) - 2, len(kinds) - 1] or', 1).replace(
-        '        if not isinstance(pv, dict) or (pv.get("override") or {}).get("udp") is not True:', '        if False:', 1))],
+    ("M305 写盘前检查又不核对 mihomo 的 UDP 写法", [("generator/verify.py", lambda s: s.replace(
+        '    problems += _check_mihomo_udp(c)\n', '', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M306 --singbox-sub-url 又不在联网以前查是不是一个链接（第一部分第 2 条）", [("build.py", lambda s: s.replace(
         '        why = nodeconv.single_url_problem(a.singbox_sub_url)\n        if why:', '        why = ""\n        if why:', 1))],
@@ -1158,6 +1159,40 @@ cases = [
     ("M327 写盘前检查的说明里又写出 TUIC 的 uuid（登录凭据）", [("generator/verify.py", lambda s: s.replace(
         '的 uuid 不是合格的 UUID（{why}）：', '的 uuid 是 {o.get(\'uuid\')!r}，不是合格的 UUID（{why}）：', 1))],
      "test_tuic_uuid_forms_like_singbox"),
+    # 2026-12-08 使用者选的 mihomo UDP 写法（docs/00、docs/08 第 29 轮）；M328–M331 是 GPT 回答问题包时提的四种反例
+    ("M328 mihomo 的 GEOSITE 那几条后面又不跟 UDP 守卫（少一条守卫）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    rule("GEOSITE,geolocation-!cn,国外默认")\n', '    lines.append("  - " + _scalar("GEOSITE,geolocation-!cn,国外默认"))\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M329 UDP 守卫的条件又丢了 no-resolve（和前一条不同；UDP 走到这里会在本机解析域名）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    cond = ",".join(parts[:2] + (["no-resolve"] if no_resolve else []))\n', '    cond = ",".join(parts[:2])\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M330 UDP 守卫又写成 OR（TCP 也被拒绝，后面的 UDP 全被拒绝）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    return f"AND,((NETWORK,UDP),({cond})),REJECT"\n', '    return f"OR,((NETWORK,UDP),({cond})),REJECT"\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M331 mihomo 的订阅又写回无条件的 override.udp（有 Snell v1 / v2 节点时整份订阅读不进来）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},\n', '            "override": {"udp": True, "override-expr": [UDP_OVERRIDE_EXPR]},\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M332 写盘前检查又不查规则后面的 UDP 守卫（只查订阅和最后两条）", [("generator/verify.py", lambda s: s.replace(
+        '    while i < len(rules):\n', '    while False and i < len(rules):\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M333 写盘前检查又放过 override-expr 旁边的无条件 udp", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(ov, dict) or ov != {"override-expr": [MIHOMO_UDP_EXPR]}:\n',
+        '        if not isinstance(ov, dict) or ov.get("override-expr") != [MIHOMO_UDP_EXPR]:\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M334 白名单又加上 Snell（Snell v1 / v2 写了 udp 就读不进来）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        'or .type == "trojan") \'\n', 'or .type == "trojan" or .type == "snell") \'\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M335 交给 DIRECT 的规则后面也加 UDP 守卫（直连能转发 UDP，守卫多余；写盘前检查当成孤立的守卫）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    return parts[0] != "MATCH" and parts[-1] not in BUILTIN_TARGETS\n', '    return parts[0] != "MATCH" and parts[-1] != "REJECT"\n', 1).replace(
+        '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in BUILTIN_TARGETS:\n',
+        '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] == "REJECT":\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M336 连接记录分析又把被守卫拒绝的 UDP 算成“与统一源不一致”", [("tools/check_connections.py", lambda s: s.replace(
+        '    if is_udp_rejected(rec):\n        return "udp_rejected"\n', '', 1))],
+     "test_udp_rejected_by_guard_is_its_own_category"),
+    ("M337 版本对比又把一千多条 UDP 守卫逐条列出", [("tools/compare_versions.py", lambda s: s.replace(
+        '            out["规则（rules）"] = _mihomo_rule_units(v)\n', '            out["规则（rules）"] = [(None, r) for r in v]\n', 1))],
+     "test_mihomo_udp_guards_are_one_item"),
 ]
 
 

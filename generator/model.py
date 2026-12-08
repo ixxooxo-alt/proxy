@@ -483,6 +483,14 @@ def load(root: str, include_local: bool = True) -> Model:
                              "要用就放到这一层、登记进 SERVICE_FILES（位置决定规则先后），不用就删掉")
     for fn in SERVICE_FILES:
         data = _load_yaml(os.path.join(src, "services", fn)) or {}
+        # 顶层只能有 services 一个键，而且要有：写错成 servcies 之类时，以前整个文件的服务悄悄不见、不报
+        # （2026-12-08 对比另一个 AI 的重写版时发现）
+        if not isinstance(data, dict) or not isinstance(data.get("services"), list):
+            schema_errors.append(f"source/services/{fn}：顶层应该是 services: [服务列表]，现在没有这一项（拼错了？）"
+                                 "——这个文件里的服务一条都没读进来")
+            data = {}
+        else:
+            schema_errors += _unknown(f"source/services/{fn} 顶层", data, {"services"})
         for s in data.get("services", []):
             schema_errors += _unknown(f"{fn} 服务 {s.get('id', s)}", s, SERVICE_KEYS)
             for x in s.get("shared_excluded", []) or []:

@@ -176,6 +176,10 @@ def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional
         rules = _mihomo_drop_adblock(rules, fx.exception_values)
     ip = c.ip
     for line in rules:
+        if client == "mihomo" and is_mihomo_udp_guard(line):
+            # 2026-12-08：交给代理组的规则后面紧跟的 UDP 守卫只在“这个 UDP 连接的出口不能转发 UDP、原规则被内核跳过”时才命中
+            # （v1.19.31 tunnel/tunnel.go match()）。模拟器里的连接是 TCP，或者出口能转发的 UDP，原规则已经先命中，守卫轮不到
+            continue
         parts = [x.strip() for x in line.split(",")]
         t = parts[0]
         if t == "MATCH":
@@ -232,17 +236,31 @@ def stash_route(conf: dict, c: Conn, fx: Fixtures, trace: Optional[dict] = None)
     return _clash_route(conf, c, fx, "stash", trace=trace)
 
 
+_MIHOMO_UDP_GUARD = re.compile(r"AND,\(\(NETWORK,UDP\),\(([^()]+)\)\),REJECT")
+
+
+def is_mihomo_udp_guard(line: str) -> bool:
+    """mihomo 的 UDP 守卫：AND,((NETWORK,UDP),(前一条规则的条件)),REJECT（generator/emit_mihomo.py 的 udp_guard）。"""
+    return _MIHOMO_UDP_GUARD.fullmatch(line) is not None
+
+
 def _mihomo_drop_adblock(rules: List[str], exception_values) -> List[str]:
     """模拟“关闭广告规则”：去掉广告拦截条目与误杀例外（例外只为对抗广告规则而存在）。
-    误杀例外只出现在广告拦截条目之前；之后与例外同值的行是产品规则，必须保留。"""
+    误杀例外只出现在广告拦截条目之前；之后与例外同值的行是产品规则，必须保留。
+    去掉的规则后面紧跟的 UDP 守卫一起去掉。"""
     first_ad = next((i for i, line in enumerate(rules) if [x.strip() for x in line.split(",")][2:3] == ["广告拦截"]),
                     len(rules))
     out = []
+    dropped = False
     for i, line in enumerate(rules):
-        parts = [x.strip() for x in line.split(",")]
-        if len(parts) >= 3 and (parts[2] == "广告拦截" or (i < first_ad and parts[1] in exception_values)):
+        if is_mihomo_udp_guard(line):
+            if not dropped:
+                out.append(line)
             continue
-        out.append(line)
+        parts = [x.strip() for x in line.split(",")]
+        dropped = len(parts) >= 3 and (parts[2] == "广告拦截" or (i < first_ad and parts[1] in exception_values))
+        if not dropped:
+            out.append(line)
     return out
 
 

@@ -132,7 +132,7 @@ evidence:
     kind: official
     url: https://bun.com/docs/installation
     checked: 2026-12-07
-    note: Bun 官方安装说明：安装脚本是 https://bun.com/install，Windows 的 bun.sh/install.ps1 也在同一页。这台机器打不开 bun.com，读的是同一页的源文件 oven-sh/bun 提交 b3072c3 的 docs/installation.mdx 第 19、32、212、220 行（第 28 轮审核第二部分）。Bun 归开发下载还是 Claude 组，等使用者定（docs/06）
+    note: Bun 官方安装说明：安装脚本是 https://bun.com/install，Windows 的 bun.sh/install.ps1 也在同一页。这台机器打不开 bun.com，读的是同一页的源文件 oven-sh/bun 提交 b3072c3 的 docs/installation.mdx 第 19、32、212、220 行（第 28 轮审核第二部分）。使用者 2026-12-08 定归 Claude 组（待决第 26 项选 ②；归属的依据见 bun-anthropic）
   netflix-oc:
     kind: official-unfetched
     url: https://openconnect.netflix.com/
@@ -156,6 +156,10 @@ evidence:
     url: https://github.com/blackmatrix7/ios_rule_script
     checked: 2026-10-06
     note: 用于客户端直接从上游订阅的规则文件（内容不固定，以上游为准）：Loon / Quantumult X 的远程广告集合（AdvertisingLite）；Loon 严格版的国内域名集合（ChinaMax_Domain.list，2026-10-06 起）。2026-09-23 只抓了文件头；2026-10-04 按固定快照 51d2e1d 逐行读了 rule/Loon/AdvertisingLite 与 rule/QuantumultX/AdvertisingLite 下的文件（Loon 版拆成两个文件，README 要求一起用；上游常见问题 https://github.com/blackmatrix7/ios_rule_script/issues/131 也这样说）；2026-10-06 按同一个快照逐行读了 rule/Loon/ChinaMax 与 rule/QuantumultX/ChinaMax 下的文件（Loon 版有只含域名的 ChinaMax_Domain.list；Quantumult X 版只有混着关键词和 UA 规则的 ChinaMax.list）。仓库的许可是 GPL-2.0：本项目只引用它的地址，没有把它的数据放进自己的文件
+  bun-anthropic:
+    kind: official-unfetched
+    url: https://bun.com/blog/bun-joins-anthropic
+    note: Bun 自己的博客“Bun joins Anthropic”和 Anthropic 的公告都说 2025 年 12 月 Anthropic 收购了 Bun（2026-12-07 只看了搜索结果的标题和摘要；2026-12-08 GPT 对问题包的回答引用这篇博客，说日期是 2025-12-02）。这台机器打不开 bun.com，没有逐字核对。“连 bun.sh、bun.com 时 Anthropic 看得到访问者的 IP”是推断。使用者 2026-12-08 定 bun.sh、bun.com 归 Claude 组（待决第 26 项选 ②，docs/00）
   maintainer:
     kind: maintainer
     note: 维护者知识，未找到官方清单，两个上游快照的映射列表里也没有；需实测命中与功能后才能视为已验证

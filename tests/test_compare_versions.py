@@ -154,6 +154,24 @@ class Units(unittest.TestCase):
         self.assertIn("- 改动 6 条（`HK自动`、`JP自动`、`KR自动` 等，改法相同）：去掉 `F-<各自的地区>`；加上 `F-<各自的地区>-AUTO`", lines)
         self.assertNotIn("img.example", "\n".join(lines))
 
+    def test_mihomo_udp_guards_are_one_item(self):
+        """2026-12-08 起 mihomo 每条交给代理组的规则后面紧跟一条 UDP 守卫，一千多条：报告里合成一项（几条、是不是都对得上），
+        规则本身照常逐条比。上一版没有守卫时，报告里只多这一项，不是一千多条“加上”。"""
+        old = "rules:\n  - DOMAIN-SUFFIX,a.example,甲\n  - DOMAIN,b.example,DIRECT\n  - MATCH,甲\n"
+        new = ("rules:\n  - DOMAIN-SUFFIX,a.example,甲\n  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,a.example)),REJECT\n"
+               "  - DOMAIN,b.example,DIRECT\n  - IP-CIDR,10.1.0.0/16,甲,no-resolve\n"
+               "  - AND,((NETWORK,UDP),(IP-CIDR,10.1.0.0/16,no-resolve)),REJECT\n  - MATCH,甲\n  - MATCH,REJECT\n")
+        rows, _ = self.diff(old, new, "mihomo/mihomo-core.yaml")
+        added, removed, changed, order_ok = rows["规则（rules）"]
+        self.assertEqual(added, ["IP-CIDR,10.1.0.0/16,甲,no-resolve", "MATCH,REJECT",
+                                 "<UDP 守卫 AND,((NETWORK,UDP),(条件)),REJECT：2 条，都紧跟在条件相同的规则后面>"])
+        self.assertEqual((removed, changed, order_ok), ([], [], True))
+        # 有一条和前一条对不上（条件丢了 no-resolve）：这一项写出来
+        odd = new.replace("(IP-CIDR,10.1.0.0/16,no-resolve)", "(IP-CIDR,10.1.0.0/16)")
+        rows, _ = self.diff(new, odd, "mihomo/mihomo-core.yaml")
+        self.assertEqual([(k, b) for k, _, b in rows["规则（rules）"][2]],
+                         [("UDP 守卫", "<UDP 守卫 AND,((NETWORK,UDP),(条件)),REJECT：2 条，其中 1 条和前一条规则的条件对不上>")])
+
     def test_singbox_units(self):
         old = '{"dns": {"servers": [{"tag": "a"}], "rules": [{"rule_set": "x", "server": "a"}], "final": "a"},' \
               ' "route": {"rules": [{"domain_suffix": ["a.example", "b.example"], "outbound": "甲"}], "rule_set": [], "final": "甲"},' \

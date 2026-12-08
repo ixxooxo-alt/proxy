@@ -108,6 +108,8 @@ dns:
     +.withpersona.com: *dns-foreign
     +.yoti.com: *dns-foreign
     +.workos.com: *dns-foreign
+    +.bun.sh: *dns-foreign
+    +.bun.com: *dns-foreign
     +.cursor.sh: *dns-foreign
     +.cursor-cdn.com: *dns-foreign
     +.cursorapi.com: *dns-foreign
@@ -486,8 +488,6 @@ dns:
     +.nodejs.org: *dns-foreign
     +.deno.land: *dns-foreign
     +.jsr.io: *dns-foreign
-    +.bun.sh: *dns-foreign
-    +.bun.com: *dns-foreign
     get.pnpm.io: *dns-foreign
     +.pypi.org: *dns-foreign
     +.pythonhosted.org: *dns-foreign
@@ -847,7 +847,7 @@ proxy-providers:
       timeout: 5000
       lazy: true
     override:
-      udp: true
+      override-expr: [(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") and (has("udp") | not)) | .udp) = true]
 
 # 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。
 # 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；
@@ -1457,6 +1457,8 @@ proxy-groups:
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E7%BE%8E%E5%9B%BD%C2%B7%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1.png
 
 rules:
+  # 交给代理组的每一条规则后面都紧跟一条 AND,((NETWORK,UDP),(同样的条件)),REJECT：那个组当前选中的节点不能转发 UDP 时，
+  # 这个 UDP 在这里被拒绝，不会接着往下找、从别的组的出口出去或者直连（见 docs/06 2026-12-07 一节；TCP 不受影响）
   # ==== 2 局域网、内网与系统联网检测（固定直连） ====
   # -- lan --
   - DOMAIN-SUFFIX,lan,DIRECT
@@ -1495,1120 +1497,2135 @@ rules:
   - DOMAIN,id6.me,DIRECT
   # ==== 3a 广告误杀例外：按没有广告规则时的业务目标放行 ====
   - DOMAIN-SUFFIX,ct.sendgrid.net,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ct.sendgrid.net)),REJECT
   - DOMAIN-SUFFIX,app.link,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,app.link)),REJECT
   - DOMAIN,m.stripe.network,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN,m.stripe.network)),REJECT
   - DOMAIN,m.stripe.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN,m.stripe.com)),REJECT
   - DOMAIN,challenges.cloudflare.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN,challenges.cloudflare.com)),REJECT
   - DOMAIN-SUFFIX,hcaptcha.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hcaptcha.com)),REJECT
   - DOMAIN,s.youtube.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN,s.youtube.com)),REJECT
   - DOMAIN,copilot-telemetry.githubusercontent.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-telemetry.githubusercontent.com)),REJECT
   - DOMAIN-SUFFIX,collector.github.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,collector.github.com)),REJECT
   - DOMAIN-SUFFIX,graph.instagram.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,graph.instagram.com)),REJECT
   # ==== 3b 自有广告 / 跟踪拦截 ====
   - DOMAIN-SUFFIX,adservice.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adservice.google.com)),REJECT
   - DOMAIN-SUFFIX,googleadapis.l.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleadapis.l.google.com)),REJECT
   - DOMAIN-SUFFIX,pagead.l.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pagead.l.google.com)),REJECT
   - DOMAIN-SUFFIX,partnerad.l.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,partnerad.l.google.com)),REJECT
   - DOMAIN-SUFFIX,mobileads.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mobileads.google.com)),REJECT
   - DOMAIN-SUFFIX,mail-ads.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mail-ads.google.com)),REJECT
   - DOMAIN-SUFFIX,fcmatch.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fcmatch.google.com)),REJECT
   - DOMAIN-SUFFIX,marketingplatform.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,marketingplatform.google.com)),REJECT
   - DOMAIN-SUFFIX,ads.youtube.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ads.youtube.com)),REJECT
   - DOMAIN-SUFFIX,advertising.apple.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,advertising.apple.com)),REJECT
   - DOMAIN-SUFFIX,api-adservices.apple.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,api-adservices.apple.com)),REJECT
   - DOMAIN-SUFFIX,iad.apple.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,iad.apple.com)),REJECT
   - DOMAIN-SUFFIX,iadsdk.apple.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,iadsdk.apple.com)),REJECT
   - DOMAIN-SUFFIX,ad.games.dmm.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ad.games.dmm.com)),REJECT
   - DOMAIN,adstudio-assets.scdn.co,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,adstudio-assets.scdn.co)),REJECT
   - DOMAIN,an.facebook.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,an.facebook.com)),REJECT
   - DOMAIN-SUFFIX,adcolony.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adcolony.com)),REJECT
   - DOMAIN-SUFFIX,adform.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adform.net)),REJECT
   - DOMAIN-SUFFIX,adnxs.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adnxs.com)),REJECT
   - DOMAIN-SUFFIX,adotmob.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adotmob.com)),REJECT
   - DOMAIN-SUFFIX,adsafeprotected.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adsafeprotected.com)),REJECT
   - DOMAIN-SUFFIX,adsrvr.org,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adsrvr.org)),REJECT
   - DOMAIN-SUFFIX,adtechus.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,adtechus.com)),REJECT
   - DOMAIN-SUFFIX,advertising.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,advertising.com)),REJECT
   - DOMAIN-SUFFIX,amazon-adsystem.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amazon-adsystem.com)),REJECT
   - DOMAIN-SUFFIX,casalemedia.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,casalemedia.com)),REJECT
   - DOMAIN-SUFFIX,chartboost.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chartboost.com)),REJECT
   - DOMAIN-SUFFIX,criteo.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,criteo.com)),REJECT
   - DOMAIN-SUFFIX,doubleclick.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,doubleclick.com)),REJECT
   - DOMAIN-SUFFIX,doubleclick.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,doubleclick.net)),REJECT
   - DOMAIN-SUFFIX,doubleverify.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,doubleverify.com)),REJECT
   - DOMAIN-SUFFIX,everesttech.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,everesttech.net)),REJECT
   - DOMAIN-SUFFIX,flashtalking.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,flashtalking.com)),REJECT
   - DOMAIN-SUFFIX,googleadservices.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleadservices.com)),REJECT
   - DOMAIN-SUFFIX,googlesyndication.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googlesyndication.com)),REJECT
   - DOMAIN-SUFFIX,googletagservices.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googletagservices.com)),REJECT
   - DOMAIN-SUFFIX,inmobi.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,inmobi.com)),REJECT
   - DOMAIN-SUFFIX,inner-active.mobi,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,inner-active.mobi)),REJECT
   - DOMAIN-SUFFIX,ironsrc.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ironsrc.com)),REJECT
   - DOMAIN-SUFFIX,media.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,media.net)),REJECT
   - DOMAIN-SUFFIX,moatads.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,moatads.com)),REJECT
   - DOMAIN-SUFFIX,openx.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,openx.net)),REJECT
   - DOMAIN-SUFFIX,outbrain.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,outbrain.com)),REJECT
   - DOMAIN-SUFFIX,pubmatic.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pubmatic.com)),REJECT
   - DOMAIN-SUFFIX,quantserve.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,quantserve.com)),REJECT
   - DOMAIN-SUFFIX,rubiconproject.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,rubiconproject.com)),REJECT
   - DOMAIN-SUFFIX,scorecardresearch.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,scorecardresearch.com)),REJECT
   - DOMAIN-SUFFIX,smaato.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,smaato.com)),REJECT
   - DOMAIN-SUFFIX,smartadserver.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,smartadserver.com)),REJECT
   - DOMAIN-SUFFIX,taboola.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,taboola.com)),REJECT
   - DOMAIN-SUFFIX,tanx.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tanx.com)),REJECT
   - DOMAIN-SUFFIX,tapjoy.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tapjoy.com)),REJECT
   - DOMAIN-SUFFIX,teads.tv,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,teads.tv)),REJECT
   - DOMAIN-SUFFIX,vungle.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,vungle.com)),REJECT
   - DOMAIN-SUFFIX,pixel.facebook.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pixel.facebook.com)),REJECT
   - DOMAIN-SUFFIX,analytics.facebook.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,analytics.facebook.com)),REJECT
   - DOMAIN-SUFFIX,graph-fallback.instagram.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,graph-fallback.instagram.com)),REJECT
   - DOMAIN-SUFFIX,graph.whatsapp.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,graph.whatsapp.com)),REJECT
   - DOMAIN-SUFFIX,graph.whatsapp.net,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,graph.whatsapp.net)),REJECT
   - DOMAIN-SUFFIX,analytics-alv.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,analytics-alv.google.com)),REJECT
   - DOMAIN,analytics.google.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,analytics.google.com)),REJECT
   - DOMAIN-SUFFIX,browser.events.data.msn.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,browser.events.data.msn.com)),REJECT
   - DOMAIN,adeventtracker.spotify.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,adeventtracker.spotify.com)),REJECT
   - DOMAIN,bloodhound.spotify.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,bloodhound.spotify.com)),REJECT
   - DOMAIN,copilot-telemetry-service.githubusercontent.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-telemetry-service.githubusercontent.com)),REJECT
   - DOMAIN-SUFFIX,analytics.tiktok.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,analytics.tiktok.com)),REJECT
   - DOMAIN,bat.bing.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,bat.bing.com)),REJECT
   - DOMAIN,px.ads.linkedin.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,px.ads.linkedin.com)),REJECT
   - DOMAIN-SUFFIX,aaid.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aaid.umeng.com)),REJECT
   - DOMAIN-SUFFIX,alog.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alog.umeng.com)),REJECT
   - DOMAIN-SUFFIX,alogs.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alogs.umeng.com)),REJECT
   - DOMAIN-SUFFIX,alogus.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alogus.umeng.com)),REJECT
   - DOMAIN-SUFFIX,ar.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ar.umeng.com)),REJECT
   - DOMAIN-SUFFIX,aspect-upush.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aspect-upush.umeng.com)),REJECT
   - DOMAIN-SUFFIX,audid.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,audid.umeng.com)),REJECT
   - DOMAIN-SUFFIX,ccs.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ccs.umeng.com)),REJECT
   - DOMAIN-SUFFIX,cnlogs.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cnlogs.umeng.com)),REJECT
   - DOMAIN-SUFFIX,new-aaid.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,new-aaid.umeng.com)),REJECT
   - DOMAIN-SUFFIX,oc.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oc.umeng.com)),REJECT
   - DOMAIN-SUFFIX,plbslog.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,plbslog.umeng.com)),REJECT
   - DOMAIN-SUFFIX,resolve.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,resolve.umeng.com)),REJECT
   - DOMAIN-SUFFIX,ulogs.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ulogs.umeng.com)),REJECT
   - DOMAIN-SUFFIX,utoken.umeng.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,utoken.umeng.com)),REJECT
   - DOMAIN-SUFFIX,alog.umengcloud.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alog.umengcloud.com)),REJECT
   - DOMAIN-SUFFIX,cnlogs.umengcloud.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cnlogs.umengcloud.com)),REJECT
   - DOMAIN-SUFFIX,ulogs.umengcloud.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ulogs.umengcloud.com)),REJECT
   - DOMAIN,alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN,alimama.com)),REJECT
   - DOMAIN-SUFFIX,acookie.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,acookie.alimama.com)),REJECT
   - DOMAIN-SUFFIX,afpeng.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,afpeng.alimama.com)),REJECT
   - DOMAIN-SUFFIX,afpssp.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,afpssp.alimama.com)),REJECT
   - DOMAIN-SUFFIX,afptrack.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,afptrack.alimama.com)),REJECT
   - DOMAIN-SUFFIX,banner.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,banner.alimama.com)),REJECT
   - DOMAIN-SUFFIX,c.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,c.alimama.com)),REJECT
   - DOMAIN-SUFFIX,cpc.click.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cpc.click.alimama.com)),REJECT
   - DOMAIN-SUFFIX,p.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,p.alimama.com)),REJECT
   - DOMAIN-SUFFIX,static.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,static.alimama.com)),REJECT
   - DOMAIN-SUFFIX,t.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,t.alimama.com)),REJECT
   - DOMAIN-SUFFIX,afpapi.alimama.com,广告拦截
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,afpapi.alimama.com)),REJECT
   # ==== 3c 广告集合（远程数据） ====
   - GEOSITE,category-ads-all,广告拦截
+  - AND,((NETWORK,UDP),(GEOSITE,category-ads-all)),REJECT
   # ==== 4-5 产品专属、共享依赖与厂商规则（更具体的规则在前，由生成器排序） ====
   # -- openai --
   - DOMAIN-SUFFIX,openai.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,openai.com)),REJECT
   - DOMAIN-SUFFIX,chatgpt.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chatgpt.com)),REJECT
   - DOMAIN-SUFFIX,oaistatic.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oaistatic.com)),REJECT
   - DOMAIN-SUFFIX,oaiusercontent.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oaiusercontent.com)),REJECT
   - DOMAIN-SUFFIX,oaistatsig.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oaistatsig.com)),REJECT
   - DOMAIN,cdn.openaimerge.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN,cdn.openaimerge.com)),REJECT
   - DOMAIN-SUFFIX,chat.com,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chat.com)),REJECT
   - DOMAIN-SUFFIX,chatgpt.livekit.cloud,OpenAI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chatgpt.livekit.cloud)),REJECT
   # -- claude --
   - DOMAIN-SUFFIX,anthropic.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,anthropic.com)),REJECT
   - DOMAIN-SUFFIX,claude.ai,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT
   - DOMAIN-SUFFIX,claude.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.com)),REJECT
   - DOMAIN-SUFFIX,claudeusercontent.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudeusercontent.com)),REJECT
   - DOMAIN-SUFFIX,claudemcpclient.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudemcpclient.com)),REJECT
   - DOMAIN-SUFFIX,claudemcpcontent.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudemcpcontent.com)),REJECT
   - DOMAIN-SUFFIX,claude.app,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.app)),REJECT
   - DOMAIN-SUFFIX,clau.de,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,clau.de)),REJECT
   - DOMAIN-SUFFIX,ant.dev,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ant.dev)),REJECT
   - DOMAIN-SUFFIX,anthropic.team,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,anthropic.team)),REJECT
   - DOMAIN-SUFFIX,antspace.dev,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,antspace.dev)),REJECT
   - DOMAIN-SUFFIX,chatbotclaude.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chatbotclaude.com)),REJECT
   - DOMAIN-SUFFIX,claude.dev,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.dev)),REJECT
   - DOMAIN-SUFFIX,claude.new,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.new)),REJECT
   - DOMAIN-SUFFIX,claude.site,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.site)),REJECT
   - DOMAIN-SUFFIX,claudeacademy.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudeacademy.com)),REJECT
   - DOMAIN-SUFFIX,claudepages.dev,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudepages.dev)),REJECT
   - DOMAIN-SUFFIX,claudestudio.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claudestudio.com)),REJECT
   - DOMAIN,http-intake.logs.us5.datadoghq.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,http-intake.logs.us5.datadoghq.com)),REJECT
   - DOMAIN,browser-intake-us5-datadoghq.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,browser-intake-us5-datadoghq.com)),REJECT
   - DOMAIN,storage.googleapis.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,storage.googleapis.com)),REJECT
   - DOMAIN,api-iam.intercom.io,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,api-iam.intercom.io)),REJECT
   - DOMAIN,nexus-websocket-a.intercom.io,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,nexus-websocket-a.intercom.io)),REJECT
   - DOMAIN,r.stripe.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN,r.stripe.com)),REJECT
   - DOMAIN-SUFFIX,siftscience.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,siftscience.com)),REJECT
   - DOMAIN-SUFFIX,arkoselabs.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,arkoselabs.com)),REJECT
   - DOMAIN-SUFFIX,withpersona.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,withpersona.com)),REJECT
   - DOMAIN-SUFFIX,yoti.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yoti.com)),REJECT
   - DOMAIN-SUFFIX,workos.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,workos.com)),REJECT
+  - DOMAIN-SUFFIX,bun.sh,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bun.sh)),REJECT
+  - DOMAIN-SUFFIX,bun.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bun.com)),REJECT
   # -- cursor --
   - DOMAIN-SUFFIX,cursor.sh,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cursor.sh)),REJECT
   - DOMAIN-SUFFIX,cursor-cdn.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cursor-cdn.com)),REJECT
   - DOMAIN-SUFFIX,cursorapi.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cursorapi.com)),REJECT
   - DOMAIN-SUFFIX,cursor.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cursor.com)),REJECT
   - DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN,anysphere-binaries.s3.us-east-1.amazonaws.com)),REJECT
   - DOMAIN-SUFFIX,spacex.ai,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spacex.ai)),REJECT
   - DOMAIN-SUFFIX,spacexsi.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spacexsi.com)),REJECT
   - DOMAIN,agent-stores.s3.us-east-1.amazonaws.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN,agent-stores.s3.us-east-1.amazonaws.com)),REJECT
   - DOMAIN,agent-stores.s3.amazonaws.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN,agent-stores.s3.amazonaws.com)),REJECT
   - DOMAIN,cursor.blob.core.windows.net,Grok
+  - AND,((NETWORK,UDP),(DOMAIN,cursor.blob.core.windows.net)),REJECT
   # -- remote_control --
   - DOMAIN-SUFFIX,cursorvm.com,远程控制
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cursorvm.com)),REJECT
   # -- google_ai --
   - DOMAIN,gemini.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,gemini.google.com)),REJECT
   - DOMAIN-SUFFIX,gemini.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gemini.google)),REJECT
   - DOMAIN-SUFFIX,gemini.gstatic.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gemini.gstatic.com)),REJECT
   - DOMAIN-SUFFIX,geller-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,geller-pa.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com)),REJECT
   - DOMAIN,aistudio.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,aistudio.google.com)),REJECT
   - DOMAIN-SUFFIX,ai.studio,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ai.studio)),REJECT
   - DOMAIN-SUFFIX,generativeai.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,generativeai.google)),REJECT
   - DOMAIN,alkalimakersuite-pa.clients6.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,alkalimakersuite-pa.clients6.google.com)),REJECT
   - DOMAIN,alkalicore-pa.clients6.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,alkalicore-pa.clients6.google.com)),REJECT
   - DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com)),REJECT
   - DOMAIN,makersuite.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,makersuite.google.com)),REJECT
   - DOMAIN,bard.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,bard.google.com)),REJECT
   - DOMAIN-SUFFIX,ai.google.dev,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ai.google.dev)),REJECT
   - DOMAIN,generativelanguage.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,generativelanguage.googleapis.com)),REJECT
   - DOMAIN,cloudaicompanion.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,cloudaicompanion.googleapis.com)),REJECT
   - DOMAIN,cloudcode-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,cloudcode-pa.googleapis.com)),REJECT
   - DOMAIN,daily-cloudcode-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,daily-cloudcode-pa.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,aicode.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aicode.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,aida.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aida.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,antigravity.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,antigravity.google)),REJECT
   - DOMAIN,antigravity-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,antigravity-pa.googleapis.com)),REJECT
   - DOMAIN,antigravity.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,antigravity.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,antigravity-unleash.goog,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,antigravity-unleash.goog)),REJECT
   - DOMAIN,notebooklm.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,notebooklm.google.com)),REJECT
   - DOMAIN-SUFFIX,notebooklm.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,notebooklm.google)),REJECT
   - DOMAIN,notebooklm-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,notebooklm-pa.googleapis.com)),REJECT
   - DOMAIN,notebooklm.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN,notebooklm.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,notebook.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,notebook.google)),REJECT
   - DOMAIN-SUFFIX,notebook.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,notebook.google.com)),REJECT
   - DOMAIN-SUFFIX,jules.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,jules.google)),REJECT
   - DOMAIN-SUFFIX,jules.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,jules.google.com)),REJECT
   - DOMAIN-SUFFIX,labs.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,labs.google)),REJECT
   - DOMAIN-SUFFIX,labs.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,labs.google.com)),REJECT
   - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aisandbox-pa.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,flow.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,flow.google)),REJECT
   - DOMAIN-SUFFIX,flow.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,flow.google.com)),REJECT
   - DOMAIN-SUFFIX,opal.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,opal.google)),REJECT
   - DOMAIN-SUFFIX,opal.google.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,opal.google.com)),REJECT
   - DOMAIN-SUFFIX,stitch.withgoogle.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,stitch.withgoogle.com)),REJECT
   - DOMAIN-SUFFIX,deepmind.com,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,deepmind.com)),REJECT
   - DOMAIN-SUFFIX,deepmind.google,Google AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,deepmind.google)),REJECT
   # -- github_copilot --
   - DOMAIN-SUFFIX,githubcopilot.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,githubcopilot.com)),REJECT
   - DOMAIN,copilot-proxy.githubusercontent.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-proxy.githubusercontent.com)),REJECT
   - DOMAIN,origin-tracker.githubusercontent.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,origin-tracker.githubusercontent.com)),REJECT
   - DOMAIN,copilot-telemetry.githubusercontent.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-telemetry.githubusercontent.com)),REJECT
   - DOMAIN,copilot-reports.github.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-reports.github.com)),REJECT
   - DOMAIN,production-copilot-host.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-centralus.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-centralus.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-centralus-02.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-centralus-02.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-eastasia.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-eastasia.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-austriaeast.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-austriaeast.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-westus.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-westus.webpubsub.azure.com)),REJECT
   - DOMAIN,production-copilot-host-westus3.webpubsub.azure.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,production-copilot-host-westus3.webpubsub.azure.com)),REJECT
   - DOMAIN,copilot-workspace.githubnext.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilot-workspace.githubnext.com)),REJECT
   - DOMAIN,copilotprodattachments.blob.core.windows.net,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,copilotprodattachments.blob.core.windows.net)),REJECT
   # -- microsoft_copilot --
   - DOMAIN-SUFFIX,copilot.microsoft.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,copilot.microsoft.com)),REJECT
   - DOMAIN-SUFFIX,copilot.cloud.microsoft,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,copilot.cloud.microsoft)),REJECT
   - DOMAIN-SUFFIX,copilot.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,copilot.com)),REJECT
   - DOMAIN,sydney.bing.com,Copilot
+  - AND,((NETWORK,UDP),(DOMAIN,sydney.bing.com)),REJECT
   # -- perplexity --
   - DOMAIN-SUFFIX,perplexity.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,perplexity.ai)),REJECT
   - DOMAIN-SUFFIX,pplx.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pplx.ai)),REJECT
   - DOMAIN-SUFFIX,perplexity.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,perplexity.com)),REJECT
   - DOMAIN,ppl-ai-file-upload.s3.amazonaws.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN,ppl-ai-file-upload.s3.amazonaws.com)),REJECT
   - DOMAIN,pplx-res.cloudinary.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN,pplx-res.cloudinary.com)),REJECT
   # -- poe --
   - DOMAIN-SUFFIX,poe.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,poe.com)),REJECT
   - DOMAIN-SUFFIX,poecdn.net,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,poecdn.net)),REJECT
   # -- xai --
   - DOMAIN-SUFFIX,x.ai,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,x.ai)),REJECT
   - DOMAIN-SUFFIX,grok.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,grok.com)),REJECT
   - DOMAIN-SUFFIX,grokipedia.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,grokipedia.com)),REJECT
   - DOMAIN-SUFFIX,grokusercontent.com,Grok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,grokusercontent.com)),REJECT
   # -- mistral --
   - DOMAIN-SUFFIX,mistral.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mistral.ai)),REJECT
   # -- character_ai --
   - DOMAIN-SUFFIX,character.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,character.ai)),REJECT
   # -- midjourney --
   - DOMAIN-SUFFIX,midjourney.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,midjourney.com)),REJECT
   # -- openrouter --
   - DOMAIN-SUFFIX,openrouter.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,openrouter.ai)),REJECT
   # -- groq --
   - DOMAIN-SUFFIX,groq.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,groq.com)),REJECT
   # -- huggingface --
   - DOMAIN-SUFFIX,huggingface.co,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,huggingface.co)),REJECT
   - DOMAIN-SUFFIX,hf.co,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hf.co)),REJECT
   - DOMAIN-SUFFIX,hf.space,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hf.space)),REJECT
   # -- meta_ai --
   - DOMAIN-SUFFIX,meta.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,meta.ai)),REJECT
   # -- elevenlabs --
   - DOMAIN-SUFFIX,elevenlabs.io,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,elevenlabs.io)),REJECT
   - DOMAIN-SUFFIX,elevenlabs.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,elevenlabs.com)),REJECT
   # -- suno --
   - DOMAIN-SUFFIX,suno.com,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,suno.com)),REJECT
   - DOMAIN-SUFFIX,suno.ai,其他 AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,suno.ai)),REJECT
   # -- cn_ai --
   - DOMAIN-SUFFIX,deepseek.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,deepseek.com)),REJECT
   - DOMAIN-SUFFIX,doubao.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,doubao.com)),REJECT
   - DOMAIN,tongyi.aliyun.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN,tongyi.aliyun.com)),REJECT
   - DOMAIN,qianwen.aliyun.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN,qianwen.aliyun.com)),REJECT
   - DOMAIN-SUFFIX,tongyi.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tongyi.com)),REJECT
   - DOMAIN-SUFFIX,qianwen.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qianwen.com)),REJECT
   - DOMAIN-SUFFIX,qianwenai.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qianwenai.com)),REJECT
   - DOMAIN,yuanbao.tencent.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN,yuanbao.tencent.com)),REJECT
   - DOMAIN,yiyan.baidu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN,yiyan.baidu.com)),REJECT
   - DOMAIN-SUFFIX,moonshot.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,moonshot.cn)),REJECT
   - DOMAIN-SUFFIX,kimi.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,kimi.com)),REJECT
   - DOMAIN-SUFFIX,chatglm.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chatglm.cn)),REJECT
   - DOMAIN-SUFFIX,bigmodel.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bigmodel.cn)),REJECT
   - DOMAIN-SUFFIX,zhipuai.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,zhipuai.cn)),REJECT
   # -- qwen_intl --
   - DOMAIN-SUFFIX,qwen.ai,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qwen.ai)),REJECT
   - DOMAIN-SUFFIX,qwenlm.ai,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qwenlm.ai)),REJECT
   # -- youtube --
   - DOMAIN-SUFFIX,youtube.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtube.com)),REJECT
   - DOMAIN-SUFFIX,youtu.be,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtu.be)),REJECT
   - DOMAIN-SUFFIX,yt.be,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yt.be)),REJECT
   - DOMAIN-SUFFIX,ytimg.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ytimg.com)),REJECT
   - DOMAIN-SUFFIX,googlevideo.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googlevideo.com)),REJECT
   - DOMAIN-SUFFIX,youtube-nocookie.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtube-nocookie.com)),REJECT
   - DOMAIN-SUFFIX,youtubekids.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtubekids.com)),REJECT
   - DOMAIN,youtubei.googleapis.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN,youtubei.googleapis.com)),REJECT
   - DOMAIN,youtube.googleapis.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN,youtube.googleapis.com)),REJECT
   - DOMAIN-SUFFIX,youtubeembeddedplayer.googleapis.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtubeembeddedplayer.googleapis.com)),REJECT
   - DOMAIN,yt3.ggpht.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN,yt3.ggpht.com)),REJECT
   - DOMAIN,yt3.googleusercontent.com,YouTube
+  - AND,((NETWORK,UDP),(DOMAIN,yt3.googleusercontent.com)),REJECT
   # -- netflix --
   - DOMAIN-SUFFIX,netflix.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflix.com)),REJECT
   - DOMAIN-SUFFIX,netflix.net,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflix.net)),REJECT
   - DOMAIN-SUFFIX,nflxext.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflxext.com)),REJECT
   - DOMAIN-SUFFIX,nflximg.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflximg.com)),REJECT
   - DOMAIN-SUFFIX,nflximg.net,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflximg.net)),REJECT
   - DOMAIN-SUFFIX,nflxso.net,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflxso.net)),REJECT
   - DOMAIN-SUFFIX,nflxvideo.net,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflxvideo.net)),REJECT
   - DOMAIN-SUFFIX,nflxsearch.net,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nflxsearch.net)),REJECT
   - DOMAIN-SUFFIX,fast.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fast.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest0.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest0.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest1.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest1.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest2.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest2.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest3.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest3.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest4.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest4.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest5.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest5.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest6.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest6.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest7.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest7.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest8.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest8.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest9.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest9.com)),REJECT
   - DOMAIN-SUFFIX,netflixdnstest10.com,Netflix
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netflixdnstest10.com)),REJECT
   # -- disney_plus --
   - DOMAIN-SUFFIX,disneyplus.com,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,disneyplus.com)),REJECT
   - DOMAIN-SUFFIX,disney-plus.net,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,disney-plus.net)),REJECT
   - DOMAIN-SUFFIX,dssott.com,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dssott.com)),REJECT
   - DOMAIN-SUFFIX,disneystreaming.com,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,disneystreaming.com)),REJECT
   - DOMAIN-SUFFIX,registerdisney.go.com,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,registerdisney.go.com)),REJECT
   # -- max --
   - DOMAIN-SUFFIX,max.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,max.com)),REJECT
   - DOMAIN-SUFFIX,hbomax.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hbomax.com)),REJECT
   - DOMAIN-SUFFIX,hbomaxcdn.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hbomaxcdn.com)),REJECT
   - DOMAIN-SUFFIX,hbo.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hbo.com)),REJECT
   - DOMAIN-SUFFIX,hbogo.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hbogo.com)),REJECT
   - DOMAIN-SUFFIX,discomax.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discomax.com)),REJECT
   - DOMAIN,hbomax-images.warnermediacdn.com,Max
+  - AND,((NETWORK,UDP),(DOMAIN,hbomax-images.warnermediacdn.com)),REJECT
   # -- prime_video --
   - DOMAIN-SUFFIX,primevideo.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,primevideo.com)),REJECT
   - DOMAIN-SUFFIX,aiv-cdn.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aiv-cdn.net)),REJECT
   - DOMAIN-SUFFIX,aiv-delivery.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aiv-delivery.net)),REJECT
   - DOMAIN-SUFFIX,amazonvideo.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amazonvideo.com)),REJECT
   - DOMAIN-SUFFIX,pv-cdn.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pv-cdn.net)),REJECT
   - DOMAIN,atv-ps.amazon.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,atv-ps.amazon.com)),REJECT
   - DOMAIN-SUFFIX,atv-ps-eu.amazon.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,atv-ps-eu.amazon.com)),REJECT
   - DOMAIN-SUFFIX,atv-ps-eu.amazon.co.uk,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,atv-ps-eu.amazon.co.uk)),REJECT
   - DOMAIN-SUFFIX,atv-ps-fe.amazon.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,atv-ps-fe.amazon.com)),REJECT
   - DOMAIN-SUFFIX,atv-ps-fe.amazon.co.jp,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,atv-ps-fe.amazon.co.jp)),REJECT
   - DOMAIN,msh.amazon.co.uk,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,msh.amazon.co.uk)),REJECT
   - DOMAIN-SUFFIX,prod.service.minerva.devices.a2z.com,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,prod.service.minerva.devices.a2z.com)),REJECT
   - DOMAIN,d1v5ir2lpwr8os.cloudfront.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,d1v5ir2lpwr8os.cloudfront.net)),REJECT
   - DOMAIN,d22qjgkvxw22r6.cloudfront.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,d22qjgkvxw22r6.cloudfront.net)),REJECT
   - DOMAIN,d25xi40x97liuc.cloudfront.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,d25xi40x97liuc.cloudfront.net)),REJECT
   - DOMAIN,d27xxe7juh1us6.cloudfront.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,d27xxe7juh1us6.cloudfront.net)),REJECT
   - DOMAIN,dmqdd6hw24ucf.cloudfront.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,dmqdd6hw24ucf.cloudfront.net)),REJECT
   - DOMAIN,avodmp4s3ww-a.akamaihd.net,Prime Video
+  - AND,((NETWORK,UDP),(DOMAIN,avodmp4s3ww-a.akamaihd.net)),REJECT
   # -- hulu_us --
   - DOMAIN-SUFFIX,hulu.com,Hulu US
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hulu.com)),REJECT
   - DOMAIN-SUFFIX,hulustream.com,Hulu US
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hulustream.com)),REJECT
   - DOMAIN-SUFFIX,huluim.com,Hulu US
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,huluim.com)),REJECT
   - DOMAIN,hulu.playback.edge.bamgrid.com,Hulu US
+  - AND,((NETWORK,UDP),(DOMAIN,hulu.playback.edge.bamgrid.com)),REJECT
   # -- disney_plus --
   - DOMAIN-SUFFIX,bamgrid.com,Disney+
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bamgrid.com)),REJECT
   # -- hulu_jp --
   - DOMAIN-SUFFIX,hulu.jp,Hulu Japan
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hulu.jp)),REJECT
   - DOMAIN-SUFFIX,happyon.jp,Hulu Japan
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,happyon.jp)),REJECT
   - DOMAIN-SUFFIX,hjholdings.jp,Hulu Japan
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hjholdings.jp)),REJECT
   - DOMAIN-SUFFIX,prod.hjholdings.tv,Hulu Japan
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,prod.hjholdings.tv)),REJECT
   - DOMAIN-SUFFIX,streaks.jp,Hulu Japan
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,streaks.jp)),REJECT
   # -- abema --
   - DOMAIN-SUFFIX,abema.tv,Abema
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,abema.tv)),REJECT
   - DOMAIN-SUFFIX,abema.io,Abema
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,abema.io)),REJECT
   - DOMAIN-SUFFIX,abema-tv.com,Abema
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,abema-tv.com)),REJECT
   - DOMAIN-SUFFIX,hayabusa.io,Abema
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hayabusa.io)),REJECT
   - DOMAIN,abematv.akamaized.net,Abema
+  - AND,((NETWORK,UDP),(DOMAIN,abematv.akamaized.net)),REJECT
   - DOMAIN,linear-abematv.akamaized.net,Abema
+  - AND,((NETWORK,UDP),(DOMAIN,linear-abematv.akamaized.net)),REJECT
   - DOMAIN,ds-linear-abematv.akamaized.net,Abema
+  - AND,((NETWORK,UDP),(DOMAIN,ds-linear-abematv.akamaized.net)),REJECT
   - DOMAIN,vod-abematv.akamaized.net,Abema
+  - AND,((NETWORK,UDP),(DOMAIN,vod-abematv.akamaized.net)),REJECT
   - DOMAIN,ds-vod-abematv.akamaized.net,Abema
+  - AND,((NETWORK,UDP),(DOMAIN,ds-vod-abematv.akamaized.net)),REJECT
   # -- dmm --
   - DOMAIN-SUFFIX,dmm.com,DMM
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dmm.com)),REJECT
   - DOMAIN-SUFFIX,dmm.co.jp,DMM
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dmm.co.jp)),REJECT
   - DOMAIN-SUFFIX,dmm-extension.com,DMM
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dmm-extension.com)),REJECT
   - DOMAIN-SUFFIX,dmmapis.com,DMM
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dmmapis.com)),REJECT
   # -- niconico --
   - DOMAIN-SUFFIX,nicovideo.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nicovideo.jp)),REJECT
   - DOMAIN-SUFFIX,nimg.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nimg.jp)),REJECT
   - DOMAIN-SUFFIX,dmc.nico,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dmc.nico)),REJECT
   - DOMAIN-SUFFIX,niconico.com,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,niconico.com)),REJECT
   - DOMAIN-SUFFIX,nicochannel.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nicochannel.jp)),REJECT
   - DOMAIN-SUFFIX,nicoseiga.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nicoseiga.jp)),REJECT
   - DOMAIN-SUFFIX,nicomanga.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nicomanga.jp)),REJECT
   - DOMAIN-SUFFIX,nicodic.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nicodic.jp)),REJECT
   - DOMAIN-SUFFIX,nico.ms,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nico.ms)),REJECT
   - DOMAIN-SUFFIX,simg.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,simg.jp)),REJECT
   # -- tver --
   - DOMAIN-SUFFIX,tver.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tver.jp)),REJECT
   # -- unext --
   - DOMAIN-SUFFIX,unext.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,unext.jp)),REJECT
   - DOMAIN-SUFFIX,nxtv.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nxtv.jp)),REJECT
   # -- radiko --
   - DOMAIN-SUFFIX,radiko.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,radiko.jp)),REJECT
   - DOMAIN-SUFFIX,radiko-cf.com,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,radiko-cf.com)),REJECT
   - DOMAIN-SUFFIX,smartstream.ne.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,smartstream.ne.jp)),REJECT
   # -- telasa --
   - DOMAIN-SUFFIX,telasa.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telasa.jp)),REJECT
   # -- fod --
   - DOMAIN-SUFFIX,fod.fujitv.co.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fod.fujitv.co.jp)),REJECT
   # -- wowow --
   - DOMAIN-SUFFIX,wowow.co.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,wowow.co.jp)),REJECT
   # -- lemino --
   - DOMAIN-SUFFIX,lemino.docomo.ne.jp,日本影音
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,lemino.docomo.ne.jp)),REJECT
   # -- spotify --
   - DOMAIN-SUFFIX,spotify.com,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spotify.com)),REJECT
   - DOMAIN-SUFFIX,scdn.co,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,scdn.co)),REJECT
   - DOMAIN-SUFFIX,spotifycdn.com,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spotifycdn.com)),REJECT
   - DOMAIN-SUFFIX,spotifycdn.net,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spotifycdn.net)),REJECT
   - DOMAIN-SUFFIX,pscdn.co,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pscdn.co)),REJECT
   - DOMAIN-SUFFIX,spoti.fi,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spoti.fi)),REJECT
   - DOMAIN-SUFFIX,spotify.link,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,spotify.link)),REJECT
   - DOMAIN,audio-ak-spotify-com.akamaized.net,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN,audio-ak-spotify-com.akamaized.net)),REJECT
   - DOMAIN,audio4-ak-spotify-com.akamaized.net,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN,audio4-ak-spotify-com.akamaized.net)),REJECT
   - DOMAIN,heads-ak-spotify-com.akamaized.net,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN,heads-ak-spotify-com.akamaized.net)),REJECT
   - DOMAIN,heads4-ak-spotify-com.akamaized.net,Spotify
+  - AND,((NETWORK,UDP),(DOMAIN,heads4-ak-spotify-com.akamaized.net)),REJECT
   # -- tiktok --
   - DOMAIN-SUFFIX,tiktok.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktok.com)),REJECT
   - DOMAIN-SUFFIX,tiktokv.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokv.com)),REJECT
   - DOMAIN-SUFFIX,tiktokv.us,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokv.us)),REJECT
   - DOMAIN-SUFFIX,tiktokv.eu,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokv.eu)),REJECT
   - DOMAIN-SUFFIX,tiktokw.us,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokw.us)),REJECT
   - DOMAIN-SUFFIX,tiktokw.eu,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokw.eu)),REJECT
   - DOMAIN-SUFFIX,tiktokd.net,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokd.net)),REJECT
   - DOMAIN-SUFFIX,tiktokd.org,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokd.org)),REJECT
   - DOMAIN-SUFFIX,tik-tokapi.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tik-tokapi.com)),REJECT
   - DOMAIN-SUFFIX,tiktok-row.net,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktok-row.net)),REJECT
   - DOMAIN-SUFFIX,ttoverseaus.net,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttoverseaus.net)),REJECT
   - DOMAIN-SUFFIX,tiktokcdn.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokcdn.com)),REJECT
   - DOMAIN-SUFFIX,tiktokcdn-us.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokcdn-us.com)),REJECT
   - DOMAIN-SUFFIX,tiktokcdn-eu.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokcdn-eu.com)),REJECT
   - DOMAIN-SUFFIX,tiktokeu-cdn.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokeu-cdn.com)),REJECT
   - DOMAIN-SUFFIX,tiktokrow-cdn.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokrow-cdn.com)),REJECT
   - DOMAIN-SUFFIX,ttcdn-us.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttcdn-us.com)),REJECT
   - DOMAIN-SUFFIX,ttlivecdn.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttlivecdn.com)),REJECT
   - DOMAIN,p16-tiktokcdn-com.akamaized.net,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN,p16-tiktokcdn-com.akamaized.net)),REJECT
   - DOMAIN-SUFFIX,tiktok-minis.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktok-minis.com)),REJECT
   - DOMAIN-SUFFIX,tiktokminis.us,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokminis.us)),REJECT
   - DOMAIN-SUFFIX,tiktokglobalshopv.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tiktokglobalshopv.com)),REJECT
   - DOMAIN-SUFFIX,bytedapm.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bytedapm.com)),REJECT
   - DOMAIN-SUFFIX,ibytedtos.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ibytedtos.com)),REJECT
   - DOMAIN-SUFFIX,ibyteimg.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ibyteimg.com)),REJECT
   - DOMAIN-SUFFIX,ipstatp.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ipstatp.com)),REJECT
   - DOMAIN-SUFFIX,sgpstatp.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sgpstatp.com)),REJECT
   - DOMAIN-SUFFIX,isnssdk.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,isnssdk.com)),REJECT
   - DOMAIN-SUFFIX,byteintlapi.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,byteintlapi.com)),REJECT
   - DOMAIN-SUFFIX,bytegecko-i18n.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bytegecko-i18n.com)),REJECT
   - DOMAIN-SUFFIX,ttwebview.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttwebview.com)),REJECT
   - DOMAIN,lf16-effectcdn.byteeffecttos-g.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN,lf16-effectcdn.byteeffecttos-g.com)),REJECT
   - DOMAIN-SUFFIX,muscdn.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,muscdn.com)),REJECT
   - DOMAIN-SUFFIX,musical.ly,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,musical.ly)),REJECT
   - DOMAIN-SUFFIX,ttwstatic.com,TikTok
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttwstatic.com)),REJECT
   # -- twitch --
   - DOMAIN-SUFFIX,twitch.tv,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twitch.tv)),REJECT
   - DOMAIN-SUFFIX,ttvnw.net,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ttvnw.net)),REJECT
   - DOMAIN-SUFFIX,jtvnw.net,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,jtvnw.net)),REJECT
   - DOMAIN-SUFFIX,twitchcdn.net,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twitchcdn.net)),REJECT
   - DOMAIN-SUFFIX,twitchsvc.net,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twitchsvc.net)),REJECT
   - DOMAIN-SUFFIX,ext-twitch.tv,Twitch
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ext-twitch.tv)),REJECT
   # -- bilibili_hmt --
   - DOMAIN,api.bilibili.com,Bilibili 港澳台
+  - AND,((NETWORK,UDP),(DOMAIN,api.bilibili.com)),REJECT
   - DOMAIN,app.bilibili.com,Bilibili 港澳台
+  - AND,((NETWORK,UDP),(DOMAIN,app.bilibili.com)),REJECT
   - DOMAIN,bangumi.bilibili.com,Bilibili 港澳台
+  - AND,((NETWORK,UDP),(DOMAIN,bangumi.bilibili.com)),REJECT
   - DOMAIN,upos-hz-mirrorakam.akamaized.net,Bilibili 港澳台
+  - AND,((NETWORK,UDP),(DOMAIN,upos-hz-mirrorakam.akamaized.net)),REJECT
   # -- bilibili_cn --
   - DOMAIN-SUFFIX,bilibili.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bilibili.com)),REJECT
   - DOMAIN-SUFFIX,bilivideo.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bilivideo.com)),REJECT
   - DOMAIN-SUFFIX,bilivideo.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bilivideo.cn)),REJECT
   - DOMAIN-SUFFIX,hdslb.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hdslb.com)),REJECT
   - DOMAIN-SUFFIX,biliapi.net,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,biliapi.net)),REJECT
   - DOMAIN-SUFFIX,biliapi.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,biliapi.com)),REJECT
   - DOMAIN-SUFFIX,b23.tv,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,b23.tv)),REJECT
   # -- bahamut --
   - DOMAIN-SUFFIX,gamer.com.tw,Bahamut
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gamer.com.tw)),REJECT
   - DOMAIN-SUFFIX,bahamut.com.tw,Bahamut
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bahamut.com.tw)),REJECT
   - DOMAIN,bahamut.akamaized.net,Bahamut
+  - AND,((NETWORK,UDP),(DOMAIN,bahamut.akamaized.net)),REJECT
   - DOMAIN,gamer-cds.cdn.hinet.net,Bahamut
+  - AND,((NETWORK,UDP),(DOMAIN,gamer-cds.cdn.hinet.net)),REJECT
   - DOMAIN,gamer2-cds.cdn.hinet.net,Bahamut
+  - AND,((NETWORK,UDP),(DOMAIN,gamer2-cds.cdn.hinet.net)),REJECT
   # -- dazn --
   - DOMAIN-SUFFIX,dazn.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dazn.com)),REJECT
   - DOMAIN-SUFFIX,dazn-api.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dazn-api.com)),REJECT
   - DOMAIN-SUFFIX,dazndn.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dazndn.com)),REJECT
   - DOMAIN-SUFFIX,daznfeeds.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,daznfeeds.com)),REJECT
   - DOMAIN-SUFFIX,daznplayer.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,daznplayer.com)),REJECT
   - DOMAIN-SUFFIX,daznservices.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,daznservices.com)),REJECT
   # -- vimeo --
   - DOMAIN-SUFFIX,vimeo.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,vimeo.com)),REJECT
   - DOMAIN-SUFFIX,vimeocdn.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,vimeocdn.com)),REJECT
   # -- soundcloud --
   - DOMAIN-SUFFIX,soundcloud.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,soundcloud.com)),REJECT
   - DOMAIN-SUFFIX,sndcdn.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sndcdn.com)),REJECT
   # -- deezer --
   - DOMAIN-SUFFIX,deezer.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,deezer.com)),REJECT
   - DOMAIN-SUFFIX,dzcdn.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dzcdn.net)),REJECT
   # -- tidal --
   - DOMAIN-SUFFIX,tidal.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tidal.com)),REJECT
   # -- pandora --
   - DOMAIN-SUFFIX,pandora.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pandora.com)),REJECT
   - DOMAIN-SUFFIX,p-cdn.us,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,p-cdn.us)),REJECT
   # -- crunchyroll --
   - DOMAIN-SUFFIX,crunchyroll.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,crunchyroll.com)),REJECT
   # -- paramount --
   - DOMAIN-SUFFIX,paramountplus.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,paramountplus.com)),REJECT
   # -- peacock --
   - DOMAIN-SUFFIX,peacocktv.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,peacocktv.com)),REJECT
   # -- pluto --
   - DOMAIN-SUFFIX,pluto.tv,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pluto.tv)),REJECT
   - DOMAIN-SUFFIX,plutotv.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,plutotv.net)),REJECT
   # -- tubi --
   - DOMAIN-SUFFIX,tubi.tv,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tubi.tv)),REJECT
   - DOMAIN-SUFFIX,tubitv.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tubitv.com)),REJECT
   - DOMAIN-SUFFIX,tubi.io,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tubi.io)),REJECT
   - DOMAIN-SUFFIX,tubi.video,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tubi.video)),REJECT
   # -- viu --
   - DOMAIN-SUFFIX,viu.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,viu.com)),REJECT
   - DOMAIN-SUFFIX,viu.tv,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,viu.tv)),REJECT
   - DOMAIN,api.viu.now.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,api.viu.now.com)),REJECT
   - DOMAIN,dfp6rglgjqszk.cloudfront.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,dfp6rglgjqszk.cloudfront.net)),REJECT
   - DOMAIN,d1k2us671qcoau.cloudfront.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,d1k2us671qcoau.cloudfront.net)),REJECT
   - DOMAIN,d2anahhhmp1ffz.cloudfront.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,d2anahhhmp1ffz.cloudfront.net)),REJECT
   # -- mytvsuper --
   - DOMAIN-SUFFIX,mytvsuper.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mytvsuper.com)),REJECT
   # -- kktv --
   - DOMAIN-SUFFIX,kktv.me,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,kktv.me)),REJECT
   - DOMAIN-SUFFIX,kktv.com.tw,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,kktv.com.tw)),REJECT
   - DOMAIN,theater-kktv.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,theater-kktv.cdn.hinet.net)),REJECT
   # -- litv --
   - DOMAIN-SUFFIX,litv.tv,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,litv.tv)),REJECT
   - DOMAIN-SUFFIX,ofiii.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ofiii.com)),REJECT
   - DOMAIN-SUFFIX,litvfreepc.akamaized.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,litvfreepc.akamaized.net)),REJECT
   - DOMAIN,ntdfreemobile-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdfreemobile-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdfreepc-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdfreepc-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdfreetv-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdfreetv-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdfreevcpc-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdfreevcpc-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdofifreemobile-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdofifreemobile-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdofifreepc-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdofifreepc-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdofifreetv-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdofifreetv-tgc.cdn.hinet.net)),REJECT
   - DOMAIN,ntdofifreevcpc-tgc.cdn.hinet.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN,ntdofifreevcpc-tgc.cdn.hinet.net)),REJECT
   # -- catchplay --
   - DOMAIN-SUFFIX,catchplay.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,catchplay.com)),REJECT
   - DOMAIN-SUFFIX,tra-ww000-cp.akamaized.net,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tra-ww000-cp.akamaized.net)),REJECT
   # -- iqiyi_intl --
   - DOMAIN-SUFFIX,iq.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,iq.com)),REJECT
   # -- wetv --
   - DOMAIN-SUFFIX,wetv.vip,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,wetv.vip)),REJECT
   # -- viki --
   - DOMAIN-SUFFIX,viki.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,viki.com)),REJECT
   # -- bstation --
   - DOMAIN-SUFFIX,bilibili.tv,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bilibili.tv)),REJECT
   - DOMAIN-SUFFIX,biliintl.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,biliintl.com)),REJECT
   - DOMAIN-SUFFIX,bstarstatic.com,其他流媒体
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bstarstatic.com)),REJECT
   # -- telegram --
   - DOMAIN-SUFFIX,telegram.org,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telegram.org)),REJECT
   - DOMAIN-SUFFIX,t.me,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,t.me)),REJECT
   - DOMAIN-SUFFIX,telegram.me,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telegram.me)),REJECT
   - DOMAIN-SUFFIX,telesco.pe,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telesco.pe)),REJECT
   - DOMAIN-SUFFIX,telegra.ph,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telegra.ph)),REJECT
   - DOMAIN-SUFFIX,tdesktop.com,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tdesktop.com)),REJECT
   - DOMAIN-SUFFIX,telegram-cdn.org,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,telegram-cdn.org)),REJECT
   - DOMAIN-SUFFIX,cdn-telegram.org,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cdn-telegram.org)),REJECT
   - DOMAIN-SUFFIX,fragment.com,Telegram
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fragment.com)),REJECT
   # -- x --
   - DOMAIN-SUFFIX,x.com,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,x.com)),REJECT
   - DOMAIN-SUFFIX,twitter.com,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twitter.com)),REJECT
   - DOMAIN-SUFFIX,twimg.com,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twimg.com)),REJECT
   - DOMAIN-SUFFIX,t.co,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,t.co)),REJECT
   - DOMAIN-SUFFIX,twttr.com,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,twttr.com)),REJECT
   - DOMAIN-SUFFIX,tweetdeck.com,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tweetdeck.com)),REJECT
   - DOMAIN-SUFFIX,pscp.tv,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pscp.tv)),REJECT
   - DOMAIN-SUFFIX,periscope.tv,X
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,periscope.tv)),REJECT
   # -- meta_social --
   - DOMAIN-SUFFIX,facebook.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,facebook.com)),REJECT
   - DOMAIN-SUFFIX,facebook.net,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,facebook.net)),REJECT
   - DOMAIN-SUFFIX,fb.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fb.com)),REJECT
   - DOMAIN-SUFFIX,fb.me,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fb.me)),REJECT
   - DOMAIN-SUFFIX,fbcdn.net,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fbcdn.net)),REJECT
   - DOMAIN-SUFFIX,fbsbx.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fbsbx.com)),REJECT
   - DOMAIN-SUFFIX,instagram.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,instagram.com)),REJECT
   - DOMAIN-SUFFIX,cdninstagram.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cdninstagram.com)),REJECT
   - DOMAIN-SUFFIX,ig.me,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ig.me)),REJECT
   - DOMAIN-SUFFIX,threads.net,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,threads.net)),REJECT
   - DOMAIN-SUFFIX,threads.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,threads.com)),REJECT
   - DOMAIN-SUFFIX,messenger.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,messenger.com)),REJECT
   - DOMAIN-SUFFIX,m.me,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,m.me)),REJECT
   - DOMAIN-SUFFIX,meta.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,meta.com)),REJECT
   - DOMAIN-SUFFIX,oculus.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oculus.com)),REJECT
   - DOMAIN-SUFFIX,oculuscdn.com,Meta 社交
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,oculuscdn.com)),REJECT
   # -- whatsapp --
   - DOMAIN-SUFFIX,whatsapp.com,WhatsApp
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,whatsapp.com)),REJECT
   - DOMAIN-SUFFIX,whatsapp.net,WhatsApp
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,whatsapp.net)),REJECT
   - DOMAIN-SUFFIX,wa.me,WhatsApp
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,wa.me)),REJECT
   # -- line --
   - DOMAIN-SUFFIX,line.me,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,line.me)),REJECT
   - DOMAIN-SUFFIX,line-apps.com,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,line-apps.com)),REJECT
   - DOMAIN-SUFFIX,line-scdn.net,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,line-scdn.net)),REJECT
   - DOMAIN-SUFFIX,line-cdn.net,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,line-cdn.net)),REJECT
   - DOMAIN-SUFFIX,lin.ee,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,lin.ee)),REJECT
   - DOMAIN-SUFFIX,linecorp.com,LINE
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,linecorp.com)),REJECT
   - DOMAIN,line.naver.jp,LINE
+  - AND,((NETWORK,UDP),(DOMAIN,line.naver.jp)),REJECT
   # -- discord --
   - DOMAIN-SUFFIX,discord.com,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discord.com)),REJECT
   - DOMAIN-SUFFIX,discord.gg,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discord.gg)),REJECT
   - DOMAIN-SUFFIX,discord.co,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discord.co)),REJECT
   - DOMAIN-SUFFIX,discord.dev,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discord.dev)),REJECT
   - DOMAIN-SUFFIX,discord.media,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discord.media)),REJECT
   - DOMAIN-SUFFIX,discordapp.com,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discordapp.com)),REJECT
   - DOMAIN-SUFFIX,discordapp.net,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discordapp.net)),REJECT
   - DOMAIN-SUFFIX,discordstatus.com,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,discordstatus.com)),REJECT
   - DOMAIN-SUFFIX,dis.gd,Discord
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dis.gd)),REJECT
   # -- reddit --
   - DOMAIN-SUFFIX,reddit.com,Reddit
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,reddit.com)),REJECT
   - DOMAIN-SUFFIX,redd.it,Reddit
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,redd.it)),REJECT
   - DOMAIN-SUFFIX,redditmedia.com,Reddit
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,redditmedia.com)),REJECT
   - DOMAIN-SUFFIX,redditstatic.com,Reddit
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,redditstatic.com)),REJECT
   - DOMAIN-SUFFIX,redditmail.com,Reddit
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,redditmail.com)),REJECT
   # -- linkedin --
   - DOMAIN-SUFFIX,linkedin.com,LinkedIn
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,linkedin.com)),REJECT
   - DOMAIN-SUFFIX,licdn.com,LinkedIn
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,licdn.com)),REJECT
   - DOMAIN-SUFFIX,lnkd.in,LinkedIn
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,lnkd.in)),REJECT
   # -- dev_js --
   - DOMAIN-SUFFIX,npmjs.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,npmjs.org)),REJECT
   - DOMAIN-SUFFIX,npmjs.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,npmjs.com)),REJECT
   - DOMAIN-SUFFIX,yarnpkg.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yarnpkg.com)),REJECT
   - DOMAIN-SUFFIX,nodejs.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nodejs.org)),REJECT
   - DOMAIN-SUFFIX,deno.land,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,deno.land)),REJECT
   - DOMAIN-SUFFIX,jsr.io,开发下载
-  - DOMAIN-SUFFIX,bun.sh,开发下载
-  - DOMAIN-SUFFIX,bun.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,jsr.io)),REJECT
   - DOMAIN,get.pnpm.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,get.pnpm.io)),REJECT
   # -- dev_python --
   - DOMAIN-SUFFIX,pypi.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pypi.org)),REJECT
   - DOMAIN-SUFFIX,pythonhosted.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pythonhosted.org)),REJECT
   - DOMAIN-SUFFIX,python.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,python.org)),REJECT
   - DOMAIN-SUFFIX,anaconda.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,anaconda.org)),REJECT
   - DOMAIN-SUFFIX,anaconda.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,anaconda.com)),REJECT
   - DOMAIN,pip.pypa.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,pip.pypa.io)),REJECT
   - DOMAIN,bootstrap.pypa.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,bootstrap.pypa.io)),REJECT
   - DOMAIN,download.pytorch.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,download.pytorch.org)),REJECT
   # -- dev_go --
   - DOMAIN,proxy.golang.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,proxy.golang.org)),REJECT
   - DOMAIN,sum.golang.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,sum.golang.org)),REJECT
   - DOMAIN-SUFFIX,go.dev,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,go.dev)),REJECT
   - DOMAIN-SUFFIX,golang.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,golang.org)),REJECT
   # -- dev_rust --
   - DOMAIN-SUFFIX,crates.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,crates.io)),REJECT
   - DOMAIN-SUFFIX,rust-lang.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,rust-lang.org)),REJECT
   - DOMAIN-SUFFIX,rustup.rs,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,rustup.rs)),REJECT
   # -- dev_jvm --
   - DOMAIN-SUFFIX,maven.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,maven.org)),REJECT
   - DOMAIN,repo.maven.apache.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,repo.maven.apache.org)),REJECT
   - DOMAIN-SUFFIX,gradle.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gradle.org)),REJECT
   - DOMAIN,api.adoptium.net,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,api.adoptium.net)),REJECT
   # -- dev_other --
   - DOMAIN-SUFFIX,rubygems.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,rubygems.org)),REJECT
   - DOMAIN-SUFFIX,packagist.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,packagist.org)),REJECT
   - DOMAIN-SUFFIX,cocoapods.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cocoapods.org)),REJECT
   - DOMAIN-SUFFIX,pub.dev,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pub.dev)),REJECT
   - DOMAIN-SUFFIX,nuget.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,nuget.org)),REJECT
   - DOMAIN-SUFFIX,brew.sh,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,brew.sh)),REJECT
   - DOMAIN-SUFFIX,docker.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,docker.io)),REJECT
   - DOMAIN-SUFFIX,docker.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,docker.com)),REJECT
   - DOMAIN,production.cloudflare.docker.com,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,production.cloudflare.docker.com)),REJECT
   - DOMAIN-SUFFIX,dhi.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dhi.io)),REJECT
   - DOMAIN-SUFFIX,quay.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,quay.io)),REJECT
   - DOMAIN-SUFFIX,gcr.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gcr.io)),REJECT
   - DOMAIN-SUFFIX,pkg.dev,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pkg.dev)),REJECT
   - DOMAIN-SUFFIX,k8s.io,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,k8s.io)),REJECT
   - DOMAIN-SUFFIX,getcomposer.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,getcomposer.org)),REJECT
   - DOMAIN,download.swift.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,download.swift.org)),REJECT
   - DOMAIN,cache.ruby-lang.org,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,cache.ruby-lang.org)),REJECT
   - DOMAIN,cdn.playwright.dev,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,cdn.playwright.dev)),REJECT
   - DOMAIN,dotnetcli.blob.core.windows.net,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,dotnetcli.blob.core.windows.net)),REJECT
   - DOMAIN,nugetregistryv2prod.blob.core.windows.net,开发下载
+  - AND,((NETWORK,UDP),(DOMAIN,nugetregistryv2prod.blob.core.windows.net)),REJECT
   # -- paypal --
   - DOMAIN-SUFFIX,paypal.com,PayPal
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,paypal.com)),REJECT
   - DOMAIN-SUFFIX,paypalobjects.com,PayPal
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,paypalobjects.com)),REJECT
   - DOMAIN-SUFFIX,paypal.me,PayPal
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,paypal.me)),REJECT
   # -- vendor_cn_cdn --
   - DOMAIN-SUFFIX,windowsupdate.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,windowsupdate.com)),REJECT
   - DOMAIN-SUFFIX,delivery.mp.microsoft.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,delivery.mp.microsoft.com)),REJECT
   # -- umeng --
   - DOMAIN-SUFFIX,umeng.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,umeng.com)),REJECT
   - DOMAIN-SUFFIX,umengcloud.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,umengcloud.com)),REJECT
   # -- cn_common --
   - DOMAIN-SUFFIX,10010.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,10010.com)),REJECT
   - DOMAIN-SUFFIX,12306.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,12306.cn)),REJECT
   - DOMAIN-SUFFIX,126.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,126.com)),REJECT
   - DOMAIN-SUFFIX,163.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,163.com)),REJECT
   - DOMAIN-SUFFIX,1688.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,1688.com)),REJECT
   - DOMAIN-SUFFIX,360.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,360.com)),REJECT
   - DOMAIN-SUFFIX,36kr.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,36kr.com)),REJECT
   - DOMAIN-SUFFIX,4399.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,4399.com)),REJECT
   - DOMAIN-SUFFIX,58.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,58.com)),REJECT
   - DOMAIN-SUFFIX,abchina.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,abchina.com)),REJECT
   - DOMAIN-SUFFIX,alipay.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alipay.com)),REJECT
   - DOMAIN-SUFFIX,alipayobjects.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,alipayobjects.com)),REJECT
   - DOMAIN-SUFFIX,aliyun.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aliyun.com)),REJECT
   - DOMAIN-SUFFIX,aliyundrive.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aliyundrive.com)),REJECT
   - DOMAIN-SUFFIX,amap.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amap.com)),REJECT
   - DOMAIN-SUFFIX,autonavi.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,autonavi.com)),REJECT
   - DOMAIN-SUFFIX,baidu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,baidu.com)),REJECT
   - DOMAIN-SUFFIX,bankcomm.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bankcomm.com)),REJECT
   - DOMAIN-SUFFIX,bdstatic.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bdstatic.com)),REJECT
   - DOMAIN-SUFFIX,biligame.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,biligame.com)),REJECT
   - DOMAIN-SUFFIX,ccb.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ccb.com)),REJECT
   - DOMAIN-SUFFIX,cctv.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cctv.com)),REJECT
   - DOMAIN-SUFFIX,chinaunicom.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chinaunicom.com)),REJECT
   - DOMAIN-SUFFIX,cmbchina.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cmbchina.com)),REJECT
   - DOMAIN-SUFFIX,csdn.net,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,csdn.net)),REJECT
   - DOMAIN-SUFFIX,ctrip.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ctrip.com)),REJECT
   - DOMAIN-SUFFIX,dianping.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dianping.com)),REJECT
   - DOMAIN-SUFFIX,dingtalk.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,dingtalk.com)),REJECT
   - DOMAIN-SUFFIX,douban.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,douban.com)),REJECT
   - DOMAIN-SUFFIX,douyin.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,douyin.com)),REJECT
   - DOMAIN-SUFFIX,eastmoney.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,eastmoney.com)),REJECT
   - DOMAIN-SUFFIX,ele.me,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ele.me)),REJECT
   - DOMAIN-SUFFIX,gitee.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gitee.com)),REJECT
   - DOMAIN-SUFFIX,hao123.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hao123.com)),REJECT
   - DOMAIN-SUFFIX,hupu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,hupu.com)),REJECT
   - DOMAIN-SUFFIX,ifeng.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ifeng.com)),REJECT
   - DOMAIN-SUFFIX,iqiyi.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,iqiyi.com)),REJECT
   - DOMAIN-SUFFIX,ixigua.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ixigua.com)),REJECT
   - DOMAIN-SUFFIX,jd.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,jd.com)),REJECT
   - DOMAIN-SUFFIX,kuaishou.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,kuaishou.com)),REJECT
   - DOMAIN-SUFFIX,meituan.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,meituan.com)),REJECT
   - DOMAIN-SUFFIX,mgtv.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mgtv.com)),REJECT
   - DOMAIN-SUFFIX,mihoyo.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mihoyo.com)),REJECT
   - DOMAIN-SUFFIX,netease.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,netease.com)),REJECT
   - DOMAIN-SUFFIX,pinduoduo.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,pinduoduo.com)),REJECT
   - DOMAIN-SUFFIX,qpic.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qpic.cn)),REJECT
   - DOMAIN-SUFFIX,qq.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,qq.com)),REJECT
   - DOMAIN-SUFFIX,sina.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sina.cn)),REJECT
   - DOMAIN-SUFFIX,sina.com.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sina.com.cn)),REJECT
   - DOMAIN-SUFFIX,smzdm.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,smzdm.com)),REJECT
   - DOMAIN-SUFFIX,so.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,so.com)),REJECT
   - DOMAIN-SUFFIX,sogou.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sogou.com)),REJECT
   - DOMAIN-SUFFIX,sohu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sohu.com)),REJECT
   - DOMAIN-SUFFIX,suning.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,suning.com)),REJECT
   - DOMAIN-SUFFIX,taobao.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,taobao.com)),REJECT
   - DOMAIN-SUFFIX,tmall.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tmall.com)),REJECT
   - DOMAIN-SUFFIX,toutiao.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,toutiao.com)),REJECT
   - DOMAIN-SUFFIX,unionpay.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,unionpay.com)),REJECT
   - DOMAIN-SUFFIX,vip.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,vip.com)),REJECT
   - DOMAIN-SUFFIX,weibo.cn,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,weibo.cn)),REJECT
   - DOMAIN-SUFFIX,weibo.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,weibo.com)),REJECT
   - DOMAIN-SUFFIX,xiaohongshu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xiaohongshu.com)),REJECT
   - DOMAIN-SUFFIX,xiaojukeji.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xiaojukeji.com)),REJECT
   - DOMAIN-SUFFIX,xinhuanet.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xinhuanet.com)),REJECT
   - DOMAIN-SUFFIX,xueqiu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xueqiu.com)),REJECT
   - DOMAIN-SUFFIX,yangkeduo.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yangkeduo.com)),REJECT
   - DOMAIN-SUFFIX,youdao.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youdao.com)),REJECT
   - DOMAIN-SUFFIX,youku.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youku.com)),REJECT
   - DOMAIN-SUFFIX,zhihu.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,zhihu.com)),REJECT
   - DOMAIN-SUFFIX,zhimg.com,国内直连
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,zhimg.com)),REJECT
   # -- apple_ai --
   - DOMAIN,guzzoni.apple.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN,guzzoni.apple.com)),REJECT
   - DOMAIN,mask-api.fe.apple-dns.net,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN,mask-api.fe.apple-dns.net)),REJECT
   - DOMAIN,mask-api.icloud.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN,mask-api.icloud.com)),REJECT
   - DOMAIN,mask-t.apple-dns.net,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN,mask-t.apple-dns.net)),REJECT
   - DOMAIN,mask.apple-dns.net,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN,mask.apple-dns.net)),REJECT
   - DOMAIN-SUFFIX,apple-relay.apple.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-relay.apple.com)),REJECT
   - DOMAIN-SUFFIX,apple-relay.cloudflare.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-relay.cloudflare.com)),REJECT
   - DOMAIN-SUFFIX,apple-relay.fastly-edge.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-relay.fastly-edge.com)),REJECT
   - DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net)),REJECT
   - DOMAIN-SUFFIX,cp4.cloudflare.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cp4.cloudflare.com)),REJECT
   - DOMAIN-SUFFIX,gspe1-ssl.ls.apple.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gspe1-ssl.ls.apple.com)),REJECT
   - DOMAIN-SUFFIX,mask-h2.icloud.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mask-h2.icloud.com)),REJECT
   - DOMAIN-SUFFIX,mask.icloud.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mask.icloud.com)),REJECT
   - DOMAIN-SUFFIX,smoot.apple.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,smoot.apple.com)),REJECT
   - DOMAIN-SUFFIX,siri.apple.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,siri.apple.com)),REJECT
   - DOMAIN-SUFFIX,siri.com,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,siri.com)),REJECT
   - DOMAIN-SUFFIX,applesiri.cn,Apple AI
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,applesiri.cn)),REJECT
   # -- apple_media --
   - DOMAIN-SUFFIX,music.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,music.apple.com)),REJECT
   - DOMAIN-SUFFIX,tv.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,tv.apple.com)),REJECT
   - DOMAIN,aod.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,aod.itunes.apple.com)),REJECT
   - DOMAIN,aod-ssl.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,aod-ssl.itunes.apple.com)),REJECT
   - DOMAIN,audio-ssl.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,audio-ssl.itunes.apple.com)),REJECT
   - DOMAIN,hls.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,hls.itunes.apple.com)),REJECT
   - DOMAIN,hls-svod.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,hls-svod.itunes.apple.com)),REJECT
   - DOMAIN,hls-amt.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,hls-amt.itunes.apple.com)),REJECT
   - DOMAIN,play-edge.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,play-edge.itunes.apple.com)),REJECT
   - DOMAIN,np-edge.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,np-edge.itunes.apple.com)),REJECT
   - DOMAIN,uts-api.itunes.apple.com,Apple Music/TV
+  - AND,((NETWORK,UDP),(DOMAIN,uts-api.itunes.apple.com)),REJECT
   # -- apple_push --
   - DOMAIN-SUFFIX,push.apple.com,Apple Push
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,push.apple.com)),REJECT
   # -- apple --
   - DOMAIN-SUFFIX,apple.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple.com)),REJECT
   - DOMAIN-SUFFIX,apple.com.cn,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple.com.cn)),REJECT
   - DOMAIN-SUFFIX,apple.co,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple.co)),REJECT
   - DOMAIN-SUFFIX,apple.news,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple.news)),REJECT
   - DOMAIN-SUFFIX,apple-cloudkit.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-cloudkit.com)),REJECT
   - DOMAIN-SUFFIX,apple-dns.net,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-dns.net)),REJECT
   - DOMAIN-SUFFIX,apple-mapkit.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,apple-mapkit.com)),REJECT
   - DOMAIN-SUFFIX,aaplimg.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aaplimg.com)),REJECT
   - DOMAIN-SUFFIX,cdn-apple.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cdn-apple.com)),REJECT
   - DOMAIN-SUFFIX,icloud.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,icloud.com)),REJECT
   - DOMAIN-SUFFIX,icloud.com.cn,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,icloud.com.cn)),REJECT
   - DOMAIN-SUFFIX,icloud-content.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,icloud-content.com)),REJECT
   - DOMAIN-SUFFIX,me.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,me.com)),REJECT
   - DOMAIN-SUFFIX,mzstatic.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mzstatic.com)),REJECT
   - DOMAIN-SUFFIX,itunes.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,itunes.com)),REJECT
   - DOMAIN-SUFFIX,appstore.com,Apple
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,appstore.com)),REJECT
   # -- google --
   - DOMAIN-SUFFIX,google.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com)),REJECT
   - DOMAIN-SUFFIX,googleapis.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleapis.com)),REJECT
   - DOMAIN-SUFFIX,gstatic.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gstatic.com)),REJECT
   - DOMAIN-SUFFIX,googleusercontent.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleusercontent.com)),REJECT
   - DOMAIN-SUFFIX,ggpht.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ggpht.com)),REJECT
   - DOMAIN-SUFFIX,gvt1.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gvt1.com)),REJECT
   - DOMAIN-SUFFIX,gvt2.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gvt2.com)),REJECT
   - DOMAIN-SUFFIX,googlesource.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googlesource.com)),REJECT
   - DOMAIN-SUFFIX,google.dev,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.dev)),REJECT
   - DOMAIN-SUFFIX,withgoogle.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,withgoogle.com)),REJECT
   - DOMAIN-SUFFIX,goo.gl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,goo.gl)),REJECT
   - DOMAIN-SUFFIX,g.co,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,g.co)),REJECT
   - DOMAIN-SUFFIX,android.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,android.com)),REJECT
   - DOMAIN-SUFFIX,chrome.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chrome.com)),REJECT
   - DOMAIN-SUFFIX,chromium.org,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,chromium.org)),REJECT
   - DOMAIN-SUFFIX,gmail.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gmail.com)),REJECT
   - DOMAIN-SUFFIX,googlemail.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googlemail.com)),REJECT
   - DOMAIN-SUFFIX,blogger.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,blogger.com)),REJECT
   - DOMAIN-SUFFIX,blogspot.com,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,blogspot.com)),REJECT
   - DOMAIN-SUFFIX,recaptcha.net,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,recaptcha.net)),REJECT
   - DOMAIN-SUFFIX,google.com.hk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.hk)),REJECT
   - DOMAIN-SUFFIX,google.com.tw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.tw)),REJECT
   - DOMAIN-SUFFIX,google.co.jp,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.jp)),REJECT
   - DOMAIN-SUFFIX,google.co.kr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.kr)),REJECT
   - DOMAIN-SUFFIX,google.com.sg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.sg)),REJECT
   - DOMAIN-SUFFIX,google.co.uk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.uk)),REJECT
   - DOMAIN-SUFFIX,google.ad,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ad)),REJECT
   - DOMAIN-SUFFIX,google.ae,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ae)),REJECT
   - DOMAIN-SUFFIX,google.al,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.al)),REJECT
   - DOMAIN-SUFFIX,google.am,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.am)),REJECT
   - DOMAIN-SUFFIX,google.as,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.as)),REJECT
   - DOMAIN-SUFFIX,google.at,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.at)),REJECT
   - DOMAIN-SUFFIX,google.az,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.az)),REJECT
   - DOMAIN-SUFFIX,google.ba,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ba)),REJECT
   - DOMAIN-SUFFIX,google.be,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.be)),REJECT
   - DOMAIN-SUFFIX,google.bf,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bf)),REJECT
   - DOMAIN-SUFFIX,google.bg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bg)),REJECT
   - DOMAIN-SUFFIX,google.bi,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bi)),REJECT
   - DOMAIN-SUFFIX,google.bj,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bj)),REJECT
   - DOMAIN-SUFFIX,google.bs,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bs)),REJECT
   - DOMAIN-SUFFIX,google.bt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.bt)),REJECT
   - DOMAIN-SUFFIX,google.by,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.by)),REJECT
   - DOMAIN-SUFFIX,google.ca,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ca)),REJECT
   - DOMAIN-SUFFIX,google.cat,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cat)),REJECT
   - DOMAIN-SUFFIX,google.cd,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cd)),REJECT
   - DOMAIN-SUFFIX,google.cf,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cf)),REJECT
   - DOMAIN-SUFFIX,google.cg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cg)),REJECT
   - DOMAIN-SUFFIX,google.ch,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ch)),REJECT
   - DOMAIN-SUFFIX,google.ci,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ci)),REJECT
   - DOMAIN-SUFFIX,google.cl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cl)),REJECT
   - DOMAIN-SUFFIX,google.cm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cm)),REJECT
   - DOMAIN-SUFFIX,google.cn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cn)),REJECT
   - DOMAIN-SUFFIX,google.co.ao,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ao)),REJECT
   - DOMAIN-SUFFIX,google.co.bw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.bw)),REJECT
   - DOMAIN-SUFFIX,google.co.ck,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ck)),REJECT
   - DOMAIN-SUFFIX,google.co.cr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.cr)),REJECT
   - DOMAIN-SUFFIX,google.co.id,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.id)),REJECT
   - DOMAIN-SUFFIX,google.co.il,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.il)),REJECT
   - DOMAIN-SUFFIX,google.co.in,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.in)),REJECT
   - DOMAIN-SUFFIX,google.co.ke,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ke)),REJECT
   - DOMAIN-SUFFIX,google.co.ls,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ls)),REJECT
   - DOMAIN-SUFFIX,google.co.ma,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ma)),REJECT
   - DOMAIN-SUFFIX,google.co.mz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.mz)),REJECT
   - DOMAIN-SUFFIX,google.co.nz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.nz)),REJECT
   - DOMAIN-SUFFIX,google.co.th,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.th)),REJECT
   - DOMAIN-SUFFIX,google.co.tz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.tz)),REJECT
   - DOMAIN-SUFFIX,google.co.ug,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ug)),REJECT
   - DOMAIN-SUFFIX,google.co.uz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.uz)),REJECT
   - DOMAIN-SUFFIX,google.co.ve,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.ve)),REJECT
   - DOMAIN-SUFFIX,google.co.vi,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.vi)),REJECT
   - DOMAIN-SUFFIX,google.co.za,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.za)),REJECT
   - DOMAIN-SUFFIX,google.co.zm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.zm)),REJECT
   - DOMAIN-SUFFIX,google.co.zw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.co.zw)),REJECT
   - DOMAIN-SUFFIX,google.com.af,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.af)),REJECT
   - DOMAIN-SUFFIX,google.com.ag,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ag)),REJECT
   - DOMAIN-SUFFIX,google.com.ar,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ar)),REJECT
   - DOMAIN-SUFFIX,google.com.au,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.au)),REJECT
   - DOMAIN-SUFFIX,google.com.bd,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.bd)),REJECT
   - DOMAIN-SUFFIX,google.com.bh,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.bh)),REJECT
   - DOMAIN-SUFFIX,google.com.bn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.bn)),REJECT
   - DOMAIN-SUFFIX,google.com.bo,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.bo)),REJECT
   - DOMAIN-SUFFIX,google.com.br,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.br)),REJECT
   - DOMAIN-SUFFIX,google.com.bz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.bz)),REJECT
   - DOMAIN-SUFFIX,google.com.co,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.co)),REJECT
   - DOMAIN-SUFFIX,google.com.cu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.cu)),REJECT
   - DOMAIN-SUFFIX,google.com.cy,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.cy)),REJECT
   - DOMAIN-SUFFIX,google.com.do,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.do)),REJECT
   - DOMAIN-SUFFIX,google.com.ec,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ec)),REJECT
   - DOMAIN-SUFFIX,google.com.eg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.eg)),REJECT
   - DOMAIN-SUFFIX,google.com.et,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.et)),REJECT
   - DOMAIN-SUFFIX,google.com.fj,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.fj)),REJECT
   - DOMAIN-SUFFIX,google.com.gh,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.gh)),REJECT
   - DOMAIN-SUFFIX,google.com.gi,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.gi)),REJECT
   - DOMAIN-SUFFIX,google.com.gt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.gt)),REJECT
   - DOMAIN-SUFFIX,google.com.jm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.jm)),REJECT
   - DOMAIN-SUFFIX,google.com.kh,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.kh)),REJECT
   - DOMAIN-SUFFIX,google.com.kw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.kw)),REJECT
   - DOMAIN-SUFFIX,google.com.lb,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.lb)),REJECT
   - DOMAIN-SUFFIX,google.com.ly,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ly)),REJECT
   - DOMAIN-SUFFIX,google.com.mm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.mm)),REJECT
   - DOMAIN-SUFFIX,google.com.mt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.mt)),REJECT
   - DOMAIN-SUFFIX,google.com.mx,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.mx)),REJECT
   - DOMAIN-SUFFIX,google.com.my,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.my)),REJECT
   - DOMAIN-SUFFIX,google.com.na,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.na)),REJECT
   - DOMAIN-SUFFIX,google.com.ng,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ng)),REJECT
   - DOMAIN-SUFFIX,google.com.ni,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ni)),REJECT
   - DOMAIN-SUFFIX,google.com.np,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.np)),REJECT
   - DOMAIN-SUFFIX,google.com.om,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.om)),REJECT
   - DOMAIN-SUFFIX,google.com.pa,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.pa)),REJECT
   - DOMAIN-SUFFIX,google.com.pe,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.pe)),REJECT
   - DOMAIN-SUFFIX,google.com.pg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.pg)),REJECT
   - DOMAIN-SUFFIX,google.com.ph,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ph)),REJECT
   - DOMAIN-SUFFIX,google.com.pk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.pk)),REJECT
   - DOMAIN-SUFFIX,google.com.pr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.pr)),REJECT
   - DOMAIN-SUFFIX,google.com.py,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.py)),REJECT
   - DOMAIN-SUFFIX,google.com.qa,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.qa)),REJECT
   - DOMAIN-SUFFIX,google.com.sa,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.sa)),REJECT
   - DOMAIN-SUFFIX,google.com.sb,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.sb)),REJECT
   - DOMAIN-SUFFIX,google.com.sl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.sl)),REJECT
   - DOMAIN-SUFFIX,google.com.sv,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.sv)),REJECT
   - DOMAIN-SUFFIX,google.com.tj,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.tj)),REJECT
   - DOMAIN-SUFFIX,google.com.tr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.tr)),REJECT
   - DOMAIN-SUFFIX,google.com.ua,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.ua)),REJECT
   - DOMAIN-SUFFIX,google.com.uy,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.uy)),REJECT
   - DOMAIN-SUFFIX,google.com.vc,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.vc)),REJECT
   - DOMAIN-SUFFIX,google.com.vn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com.vn)),REJECT
   - DOMAIN-SUFFIX,google.cv,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cv)),REJECT
   - DOMAIN-SUFFIX,google.cz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cz)),REJECT
   - DOMAIN-SUFFIX,google.de,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.de)),REJECT
   - DOMAIN-SUFFIX,google.dj,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.dj)),REJECT
   - DOMAIN-SUFFIX,google.dk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.dk)),REJECT
   - DOMAIN-SUFFIX,google.dm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.dm)),REJECT
   - DOMAIN-SUFFIX,google.dz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.dz)),REJECT
   - DOMAIN-SUFFIX,google.ee,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ee)),REJECT
   - DOMAIN-SUFFIX,google.es,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.es)),REJECT
   - DOMAIN-SUFFIX,google.fi,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.fi)),REJECT
   - DOMAIN-SUFFIX,google.fm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.fm)),REJECT
   - DOMAIN-SUFFIX,google.fr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.fr)),REJECT
   - DOMAIN-SUFFIX,google.ga,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ga)),REJECT
   - DOMAIN-SUFFIX,google.ge,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ge)),REJECT
   - DOMAIN-SUFFIX,google.gg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.gg)),REJECT
   - DOMAIN-SUFFIX,google.gl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.gl)),REJECT
   - DOMAIN-SUFFIX,google.gm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.gm)),REJECT
   - DOMAIN-SUFFIX,google.gr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.gr)),REJECT
   - DOMAIN-SUFFIX,google.gy,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.gy)),REJECT
   - DOMAIN-SUFFIX,google.hn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.hn)),REJECT
   - DOMAIN-SUFFIX,google.hr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.hr)),REJECT
   - DOMAIN-SUFFIX,google.ht,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ht)),REJECT
   - DOMAIN-SUFFIX,google.hu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.hu)),REJECT
   - DOMAIN-SUFFIX,google.ie,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ie)),REJECT
   - DOMAIN-SUFFIX,google.im,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.im)),REJECT
   - DOMAIN-SUFFIX,google.iq,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.iq)),REJECT
   - DOMAIN-SUFFIX,google.is,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.is)),REJECT
   - DOMAIN-SUFFIX,google.it,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.it)),REJECT
   - DOMAIN-SUFFIX,google.je,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.je)),REJECT
   - DOMAIN-SUFFIX,google.jo,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.jo)),REJECT
   - DOMAIN-SUFFIX,google.kg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.kg)),REJECT
   - DOMAIN-SUFFIX,google.ki,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ki)),REJECT
   - DOMAIN-SUFFIX,google.kz,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.kz)),REJECT
   - DOMAIN-SUFFIX,google.la,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.la)),REJECT
   - DOMAIN-SUFFIX,google.li,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.li)),REJECT
   - DOMAIN-SUFFIX,google.lk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.lk)),REJECT
   - DOMAIN-SUFFIX,google.lt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.lt)),REJECT
   - DOMAIN-SUFFIX,google.lu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.lu)),REJECT
   - DOMAIN-SUFFIX,google.lv,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.lv)),REJECT
   - DOMAIN-SUFFIX,google.md,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.md)),REJECT
   - DOMAIN-SUFFIX,google.me,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.me)),REJECT
   - DOMAIN-SUFFIX,google.mg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mg)),REJECT
   - DOMAIN-SUFFIX,google.mk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mk)),REJECT
   - DOMAIN-SUFFIX,google.ml,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ml)),REJECT
   - DOMAIN-SUFFIX,google.mn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mn)),REJECT
   - DOMAIN-SUFFIX,google.mu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mu)),REJECT
   - DOMAIN-SUFFIX,google.mv,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mv)),REJECT
   - DOMAIN-SUFFIX,google.mw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.mw)),REJECT
   - DOMAIN-SUFFIX,google.ne,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ne)),REJECT
   - DOMAIN-SUFFIX,google.nl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.nl)),REJECT
   - DOMAIN-SUFFIX,google.no,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.no)),REJECT
   - DOMAIN-SUFFIX,google.nr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.nr)),REJECT
   - DOMAIN-SUFFIX,google.nu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.nu)),REJECT
   - DOMAIN-SUFFIX,google.pl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.pl)),REJECT
   - DOMAIN-SUFFIX,google.pn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.pn)),REJECT
   - DOMAIN-SUFFIX,google.ps,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ps)),REJECT
   - DOMAIN-SUFFIX,google.pt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.pt)),REJECT
   - DOMAIN-SUFFIX,google.ro,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ro)),REJECT
   - DOMAIN-SUFFIX,google.rs,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.rs)),REJECT
   - DOMAIN-SUFFIX,google.ru,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ru)),REJECT
   - DOMAIN-SUFFIX,google.rw,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.rw)),REJECT
   - DOMAIN-SUFFIX,google.sc,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sc)),REJECT
   - DOMAIN-SUFFIX,google.se,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.se)),REJECT
   - DOMAIN-SUFFIX,google.sh,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sh)),REJECT
   - DOMAIN-SUFFIX,google.si,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.si)),REJECT
   - DOMAIN-SUFFIX,google.sk,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sk)),REJECT
   - DOMAIN-SUFFIX,google.sm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sm)),REJECT
   - DOMAIN-SUFFIX,google.sn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sn)),REJECT
   - DOMAIN-SUFFIX,google.so,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.so)),REJECT
   - DOMAIN-SUFFIX,google.sr,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.sr)),REJECT
   - DOMAIN-SUFFIX,google.st,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.st)),REJECT
   - DOMAIN-SUFFIX,google.td,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.td)),REJECT
   - DOMAIN-SUFFIX,google.tg,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.tg)),REJECT
   - DOMAIN-SUFFIX,google.tl,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.tl)),REJECT
   - DOMAIN-SUFFIX,google.tm,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.tm)),REJECT
   - DOMAIN-SUFFIX,google.tn,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.tn)),REJECT
   - DOMAIN-SUFFIX,google.to,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.to)),REJECT
   - DOMAIN-SUFFIX,google.tt,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.tt)),REJECT
   - DOMAIN-SUFFIX,google.vu,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.vu)),REJECT
   - DOMAIN-SUFFIX,google.ws,Google
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.ws)),REJECT
   # -- microsoft --
   - DOMAIN-SUFFIX,microsoft.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,microsoft.com)),REJECT
   - DOMAIN-SUFFIX,microsoftonline.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,microsoftonline.com)),REJECT
   - DOMAIN-SUFFIX,microsoftonline-p.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,microsoftonline-p.com)),REJECT
   - DOMAIN-SUFFIX,msauth.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msauth.net)),REJECT
   - DOMAIN-SUFFIX,msftauth.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msftauth.net)),REJECT
   - DOMAIN-SUFFIX,live.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,live.com)),REJECT
   - DOMAIN-SUFFIX,live.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,live.net)),REJECT
   - DOMAIN-SUFFIX,msn.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msn.com)),REJECT
   - DOMAIN-SUFFIX,bing.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bing.com)),REJECT
   - DOMAIN-SUFFIX,bing.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,bing.net)),REJECT
   - DOMAIN-SUFFIX,office.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,office.com)),REJECT
   - DOMAIN-SUFFIX,office.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,office.net)),REJECT
   - DOMAIN-SUFFIX,office365.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,office365.com)),REJECT
   - DOMAIN-SUFFIX,microsoft365.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,microsoft365.com)),REJECT
   - DOMAIN-SUFFIX,cloud.microsoft,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,cloud.microsoft)),REJECT
   - DOMAIN-SUFFIX,outlook.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,outlook.com)),REJECT
   - DOMAIN-SUFFIX,onedrive.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,onedrive.com)),REJECT
   - DOMAIN-SUFFIX,1drv.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,1drv.com)),REJECT
   - DOMAIN-SUFFIX,1drv.ms,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,1drv.ms)),REJECT
   - DOMAIN-SUFFIX,sharepoint.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sharepoint.com)),REJECT
   - DOMAIN-SUFFIX,skype.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,skype.com)),REJECT
   - DOMAIN-SUFFIX,xbox.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xbox.com)),REJECT
   - DOMAIN-SUFFIX,xboxlive.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,xboxlive.com)),REJECT
   - DOMAIN-SUFFIX,windows.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,windows.com)),REJECT
   - DOMAIN-SUFFIX,visualstudio.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,visualstudio.com)),REJECT
   - DOMAIN-SUFFIX,vsassets.io,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,vsassets.io)),REJECT
   - DOMAIN-SUFFIX,aka.ms,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aka.ms)),REJECT
   - DOMAIN-SUFFIX,gfx.ms,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gfx.ms)),REJECT
   - DOMAIN-SUFFIX,sfx.ms,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sfx.ms)),REJECT
   - DOMAIN,autologon.microsoftazuread-sso.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,autologon.microsoftazuread-sso.com)),REJECT
   - DOMAIN,clientconfig.microsoftonline-p.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,clientconfig.microsoftonline-p.net)),REJECT
   - DOMAIN,join.secure.skypeassets.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,join.secure.skypeassets.com)),REJECT
   - DOMAIN,partnerservices.getmicrosoftkey.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,partnerservices.getmicrosoftkey.com)),REJECT
   - DOMAIN,sway.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,sway.com)),REJECT
   - DOMAIN,www.sway.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN,www.sway.com)),REJECT
   - DOMAIN-SUFFIX,aadrm.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,aadrm.com)),REJECT
   - DOMAIN-SUFFIX,acompli.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,acompli.net)),REJECT
   - DOMAIN-SUFFIX,assets-yammer.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,assets-yammer.com)),REJECT
   - DOMAIN-SUFFIX,lync.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,lync.com)),REJECT
   - DOMAIN-SUFFIX,microsoftusercontent.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,microsoftusercontent.com)),REJECT
   - DOMAIN-SUFFIX,msauthimages.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msauthimages.net)),REJECT
   - DOMAIN-SUFFIX,msftauthimages.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msftauthimages.net)),REJECT
   - DOMAIN-SUFFIX,msftidentity.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msftidentity.com)),REJECT
   - DOMAIN-SUFFIX,msidentity.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msidentity.com)),REJECT
   - DOMAIN-SUFFIX,msocdn.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,msocdn.com)),REJECT
   - DOMAIN-SUFFIX,mx.microsoft,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,mx.microsoft)),REJECT
   - DOMAIN-SUFFIX,o365weve.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,o365weve.com)),REJECT
   - DOMAIN-SUFFIX,onenote.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,onenote.com)),REJECT
   - DOMAIN-SUFFIX,onmicrosoft.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,onmicrosoft.com)),REJECT
   - DOMAIN-SUFFIX,outlookmobile.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,outlookmobile.com)),REJECT
   - DOMAIN-SUFFIX,phonefactor.net,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,phonefactor.net)),REJECT
   - DOMAIN-SUFFIX,portal.cloudappsecurity.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,portal.cloudappsecurity.com)),REJECT
   - DOMAIN-SUFFIX,powerapps.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,powerapps.com)),REJECT
   - DOMAIN-SUFFIX,powerautomate.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,powerautomate.com)),REJECT
   - DOMAIN-SUFFIX,sharepointonline.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sharepointonline.com)),REJECT
   - DOMAIN-SUFFIX,static.microsoft,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,static.microsoft)),REJECT
   - DOMAIN-SUFFIX,svc.ms,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,svc.ms)),REJECT
   - DOMAIN-SUFFIX,usercontent.microsoft,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,usercontent.microsoft)),REJECT
   - DOMAIN-SUFFIX,yammer.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yammer.com)),REJECT
   - DOMAIN-SUFFIX,yammerusercontent.com,Microsoft
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,yammerusercontent.com)),REJECT
   # -- github --
   - DOMAIN-SUFFIX,github.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,github.com)),REJECT
   - DOMAIN-SUFFIX,githubusercontent.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,githubusercontent.com)),REJECT
   - DOMAIN-SUFFIX,githubassets.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,githubassets.com)),REJECT
   - DOMAIN-SUFFIX,githubapp.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,githubapp.com)),REJECT
   - DOMAIN-SUFFIX,github.dev,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,github.dev)),REJECT
   - DOMAIN-SUFFIX,github.blog,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,github.blog)),REJECT
   - DOMAIN-SUFFIX,githubstatus.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,githubstatus.com)),REJECT
   - DOMAIN-SUFFIX,ghcr.io,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ghcr.io)),REJECT
   - DOMAIN,github-cloud.s3.amazonaws.com,GitHub
+  - AND,((NETWORK,UDP),(DOMAIN,github-cloud.s3.amazonaws.com)),REJECT
   # -- amazon --
   - DOMAIN-SUFFIX,amazon.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amazon.com)),REJECT
   - DOMAIN-SUFFIX,amazon.co.jp,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amazon.co.jp)),REJECT
   - DOMAIN-SUFFIX,amazon.co.uk,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,amazon.co.uk)),REJECT
   - DOMAIN-SUFFIX,media-amazon.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,media-amazon.com)),REJECT
   - DOMAIN-SUFFIX,ssl-images-amazon.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ssl-images-amazon.com)),REJECT
   - DOMAIN-SUFFIX,images-amazon.com,国外默认
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,images-amazon.com)),REJECT
   # ==== 6 国内外域名分类 ====
   - GEOSITE,cn,国内直连
+  - AND,((NETWORK,UDP),(GEOSITE,cn)),REJECT
   - GEOSITE,geolocation-!cn,国外默认
+  - AND,((NETWORK,UDP),(GEOSITE,geolocation-!cn)),REJECT
   # ==== 7 服务专属 IP（不触发 DNS 解析） ====
   # -- claude --
   - IP-CIDR,160.79.104.0/23,Claude,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,160.79.104.0/23,no-resolve)),REJECT
   - IP-CIDR,153.61.224.0/22,Claude,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,153.61.224.0/22,no-resolve)),REJECT
   - IP-CIDR6,2607:6bc0::/48,Claude,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2607:6bc0::/48,no-resolve)),REJECT
   # -- telegram --
   - IP-CIDR,91.105.192.0/23,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.105.192.0/23,no-resolve)),REJECT
   - IP-CIDR,91.108.4.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.4.0/22,no-resolve)),REJECT
   - IP-CIDR,91.108.8.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.8.0/22,no-resolve)),REJECT
   - IP-CIDR,91.108.12.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.12.0/22,no-resolve)),REJECT
   - IP-CIDR,91.108.16.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.16.0/22,no-resolve)),REJECT
   - IP-CIDR,91.108.20.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.20.0/22,no-resolve)),REJECT
   - IP-CIDR,91.108.56.0/22,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,91.108.56.0/22,no-resolve)),REJECT
   - IP-CIDR,149.154.160.0/20,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,149.154.160.0/20,no-resolve)),REJECT
   - IP-CIDR,185.76.151.0/24,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR,185.76.151.0/24,no-resolve)),REJECT
   - IP-CIDR6,2001:67c:4e8::/48,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2001:67c:4e8::/48,no-resolve)),REJECT
   - IP-CIDR6,2001:b28:f23c::/48,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2001:b28:f23c::/48,no-resolve)),REJECT
   - IP-CIDR6,2001:b28:f23d::/48,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2001:b28:f23d::/48,no-resolve)),REJECT
   - IP-CIDR6,2001:b28:f23f::/48,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2001:b28:f23f::/48,no-resolve)),REJECT
   - IP-CIDR6,2a0a:f280::/32,Telegram,no-resolve
+  - AND,((NETWORK,UDP),(IP-CIDR6,2a0a:f280::/32,no-resolve)),REJECT
   # ==== 8 国内 IP 兜底 ====
   - GEOIP,CN,国内直连
+  - AND,((NETWORK,UDP),(GEOIP,CN)),REJECT
   # ==== 9 其余目标 ====
   - MATCH,国外默认
-  # ==== 10 UDP 兜底：上面的出口都不能转发这个 UDP 包时拒绝，不直连 ====
+  # ==== 10 UDP 兜底：“国外默认”转发不了这个 UDP 包时拒绝，不直连 ====
   - MATCH,REJECT

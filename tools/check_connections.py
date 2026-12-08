@@ -45,6 +45,7 @@ CATEGORY_ZH = OrderedDict([
     ("mismatch", "与统一源不一致"),
     ("ads_over_product", "上游广告集合拦截了产品规则里的主机"),
     ("unexpected_rule", "命中了统一源里没有的规则"),
+    ("udp_rejected", "UDP 被拒绝（组里选中的节点不能转发 UDP）"),
     ("fallback_foreign", "落入国外兜底（可能漏掉的域名）"),
     ("fallback_cn", "落入国内兜底"),
     ("ads_upstream", "上游广告集合拦截"),
@@ -61,6 +62,7 @@ class Record:
     node: str          # 最终节点（或 DIRECT / REJECT）
     process: str = ""
     source: str = ""   # 来自哪个文件
+    net: str = ""      # TCP / UDP（日志里有；连接快照里没有被拒绝的连接，不填）
 
 
 def _host_of(dst: str) -> str:
@@ -107,7 +109,7 @@ def parse_log_line(line: str, source: str = "") -> Optional[Record]:
     else:
         rtype, payload, chain = "(特殊出站)", "", chain_special
     group, node = _split_chain(chain)
-    return Record(_host_of(dst), rtype, payload, group, node, source=source)
+    return Record(_host_of(dst), rtype, payload, group, node, source=source, net=_net)
 
 
 def parse_connections(obj: dict, source: str = "") -> List[Record]:
@@ -163,7 +165,18 @@ class Expectation:
         return None
 
 
+def is_udp_rejected(rec: Record) -> bool:
+    """2026-12-08 起 mihomo 配置的 UDP 守卫：交给代理组的规则后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT，
+    最后 MATCH,国外默认 后面再接 MATCH,REJECT。组里选中的节点不能转发 UDP 时，内核跳过原规则（v1.19.31 tunnel/tunnel.go match()），
+    由守卫拒绝；日志写成 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT 或 match Match using REJECT。"""
+    if rec.group != "REJECT" or rec.node != "REJECT":
+        return False
+    return (rec.rule == "AND" and rec.payload.startswith("((Network,udp) && ")) or (rec.rule == "Match" and rec.net == "UDP")
+
+
 def classify(rec: Record, expected: Optional[str]) -> str:
+    if is_udp_rejected(rec):
+        return "udp_rejected"
     ads_remote = rec.rule == "GeoSite" and rec.payload == "category-ads-all"
     if expected is not None:
         if rec.group == expected:
@@ -258,7 +271,7 @@ def render(result, m, files) -> str:
         L.append(head)
         L.append("|" + "---|" * (head.count("|") - 1))
         for x in items:
-            L.append(f"| `{x['host']}` | " + (f"{x['expected']} | " if with_expected else "")
+            L.append(f"| `{x['host']}` | " + (f"{x['expected'] or '（没有专门规则，应进国外默认）'} | " if with_expected else "")
                      + f"{_rule_text(x)} | {x['group']} | {x['count']} | {_join(x['nodes'])} | {_join(x['processes'])} |")
         L.append("")
 
@@ -267,6 +280,12 @@ def render(result, m, files) -> str:
           "统一源把这些主机归给了业务组，但客户端先用上游广告集合拦掉了（上游新加的条目？）。确认是否误杀，"
           "需要的话加进 `source/adblock.yaml` 的误杀例外或自有拦截。", True)
     table("unexpected_rule", "命中了统一源里没有的规则", "通常说明客户端用的不是这一版配置。")
+    table("udp_rejected", "UDP 被拒绝（组里选中的节点不能转发 UDP）",
+          "这些是 UDP 连接（多是浏览器的 HTTP/3、语音视频通话）。它们该进的组当前选中的节点不能转发 UDP"
+          "（HTTP、SSH、Snell v1/v2 类型的节点，或订阅里写了 `udp: false` 的节点），配置按设计在这里拒绝，"
+          "不直连、也不换到别的组的出口；网页和多数 App 会自动改用 TCP，一般不影响使用。"
+          "想让它们走 UDP，在“应进的组”里换一个能转发 UDP 的节点。“命中的规则”是 AND(…) 的，是紧跟在那个组的规则后面的守卫；"
+          "是 Match 的，是最后的 MATCH,REJECT（“国外默认”选中的节点不能转发 UDP）。", True)
     note = ("本项目没有专门规则、最后走国外默认的主机。"
             + ("测试这个服务时出现的这类主机，就是可能漏掉的域名，" if result["label"] else "")
             + "请逐个判断：属于该服务自己的（接口、播放、CDN）应补进 `source/services/*.yaml`；"

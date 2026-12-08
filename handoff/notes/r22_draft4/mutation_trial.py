@@ -2,7 +2,8 @@
 """r22 第四份送审稿的变异试跑（不是全套：全部 327 类等使用者通知再跑，见 handoff/README.md 第 21 节第 3 条）。
 照 handoff/notes/r22_draft3/mutation_trial.py 改，只换了要试跑的编号。
 
-试跑的是这一轮新加的 M303–M327，和这一轮跟着代码改写的 M212、M215、M217、M224、M228、M248、M250、M255、M257、M273
+试跑的是这一轮新加的 M303–M327（M303–M305 在 2026-12-08 跟着新的 mihomo UDP 写法改写过）、M328 起的
+（2026-12-08 以后加的），和这一轮跟着代码改写的 M212、M215、M217、M224、M228、M248、M250、M255、M257、M273
 （写盘前检查拆出 node_problems、转换器报告改用转义后的节点名，这几类要找的代码缩进或写法变了）。
 预设是一项测试的名字时只跑那一项（先在没改的副本上把这些测试一起跑一遍当基线）；预设是一段文字的，要看哪项测试的
 输出里有它，只能跑全部测试。“发现”的判据和 tools/check_mutations.py 完全相同（直接调它的 run_case）。
@@ -19,7 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_mutations as cm  # noqa: E402
 
-TRIAL = ["M212", "M215", "M217", "M224", "M228", "M248", "M250", "M255", "M257", "M273"] + [f"M{i}" for i in range(303, 328)]
+TRIAL = ["M212", "M215", "M217", "M224", "M228", "M248", "M250", "M255", "M257", "M273"] + [f"M{i}" for i in range(303, 328)] + [
+    c[0].split()[0] for c in cm.cases if int(c[0].split()[0][1:]) >= 328]
 
 
 def locate(test):

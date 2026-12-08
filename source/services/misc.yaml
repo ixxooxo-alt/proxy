@@ -2,7 +2,7 @@ services:
   # ---------- 开发下载：只收经核实的通用开发依赖 ----------
   - id: dev_js
     group: 开发下载
-    title: JavaScript 生态（npm / Yarn / Node.js / Deno / Bun / JSR）
+    title: JavaScript 生态（npm / Yarn / Node.js / Deno / JSR；Bun 2026-12-08 起归 Claude 组）
     upstream: {dlc: [npmjs, nodejs, category-dev]}
     rules:
       - {suffix: npmjs.org, ev: claude-net, note: registry.npmjs.org；Claude Code 放行清单也列出，但它是通用依赖，不把访问者的 IP 交给 Anthropic，不归 Claude}
@@ -11,8 +11,6 @@ services:
       - {suffix: nodejs.org, ev: dlc}
       - {suffix: deno.land, ev: dlc}
       - {suffix: jsr.io, ev: maintainer, note: 两个上游快照都未收录}
-      - {suffix: bun.sh, ev: maintainer, note: 两个上游快照都未收录}
-      - {suffix: bun.com, ev: bun-install, note: Bun 现在的官网和安装脚本（bun.com/install）；两个上游快照都未收录（第 28 轮审核第二部分补）}
       - {domain: get.pnpm.io, ev: gh-agent-allowlist, note: pnpm 安装脚本（2026-09-30 补）}
   - id: dev_python
     group: 开发下载

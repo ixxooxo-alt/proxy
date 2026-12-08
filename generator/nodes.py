@@ -412,6 +412,34 @@ def _http_over_tls(d: dict, ob: dict) -> None:
         raise Unsupported("network: http 又开了 TLS：mihomo 是 TLS 里的 HTTP/1.1 伪装，sing-box 的 HTTP 传输带 TLS 时是 HTTP/2，没有等效写法")
 
 
+def _h2_without_tls(d: dict, ob: dict) -> None:
+    """VMess、VLESS 的 network: h2 没开 TLS 的跳过（2026-12-08 对比另一个 AI 的重写版时发现，对照官方源码确认）：
+    mihomo 不开 TLS 时直接在 TCP 上说 HTTP/2（h2c，v1.19.31 adapter/outbound/vmess.go 第 262–273 行、vless.go 第 242–253 行，
+    streamTLSConn 不开 TLS 时原样返回；transport/vmess/h2.go 第 107–113 行 SetUnencryptedHTTP2）；sing-box 的 HTTP 传输
+    不带 TLS 时用 HTTP/1.1（v1.14.1 transport/v2rayhttp/client.go 第 40–45、86 行）。两边说的不是同一种话，转出来能导入、连不上。"""
+    if d.get("network") == "h2" and not (isinstance(ob.get("tls"), dict) and ob["tls"].get("enabled")):
+        raise Unsupported("network: h2 没开 TLS：mihomo 用明文 HTTP/2（h2c），sing-box 的 HTTP 传输不带 TLS 时是 HTTP/1.1，没有等效写法")
+
+
+# mihomo 的 Trojan 只认这两种传输，别的（h2、http）写了也不用，按普通 TLS 连（v1.19.31 adapter/outbound/trojan.go 第 79、211 行
+# 只分 ws、grpc；TrojanOption 里没有 h2-opts、http-opts）
+TROJAN_IGNORED_NETWORKS = ("h2", "http")
+
+
+def _trojan_ignored_network(d: dict, used: set, notes: list) -> bool:
+    """Trojan 写了 network: h2 / http 时照 mihomo 当成没写（2026-12-08 对比另一个 AI 的重写版时发现）：以前转成 sing-box 的
+    HTTP/2 传输（h2）或者跳过（http 加 TLS），SFA 上要么连不上、要么少一个节点，mihomo 那边却是普通 Trojan，能用。"""
+    net = d.get("network")
+    if net not in TROJAN_IGNORED_NETWORKS:
+        return False
+    used.add("network")
+    for k in ("h2-opts", "http-opts"):
+        if k in d:
+            used.add(k)
+    notes.append(f"network 写的是 {net}：mihomo 的 Trojan 只认 ws、grpc，写了 {net} 也按普通 TLS 连，这里照它转成普通 Trojan")
+    return True
+
+
 def _ws_host_and_sni(ob: dict, notes: list) -> None:
     """WebSocket / HTTP Upgrade 加 TLS 时，Host 头和 SNI 互相补的规矩照 mihomo（第 28 轮审核第二部分“SFA 能导入、未必能连”）。
     sing-box 两样都不互相补：没写 server_name 时 SNI 用服务器地址，没写 Host 时 Host 头也用服务器地址。
@@ -802,6 +830,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if tr:
             ob["transport"] = tr
         _http_over_tls(d, ob)
+        _h2_without_tls(d, ob)
         _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "vless":
@@ -836,6 +865,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if tr:
             ob["transport"] = tr
         _http_over_tls(d, ob)
+        _h2_without_tls(d, ob)
         _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "trojan":
@@ -846,10 +876,10 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             raise Unsupported("trojan ss-opts（trojan-go）不支持")
         # 普通 TCP 和 ws 都总是走 TLS；以前按订阅里的 tls: false 把 TLS 关掉（全项目复核 F01），见 _forced_tls
         ob["tls"] = _forced_tls(d, used, notes, "Trojan")
-        tr = _transport(d, used)
-        if tr:
-            ob["transport"] = tr
-        _http_over_tls(d, ob)
+        if not _trojan_ignored_network(d, used, notes):
+            tr = _transport(d, used)          # 只剩 ws、grpc（和没写 / tcp）
+            if tr:
+                ob["transport"] = tr
         _ws_host_and_sni(ob, notes)
         _dial(d, used, ob, False)
     elif t == "hysteria2":
@@ -910,8 +940,15 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
         if _bool(d, used, "reduce-rtt", False):
             ob["zero_rtt_handshake"] = True
         hb = _take(d, used, "heartbeat-interval")
-        if hb:
-            ob["heartbeat"] = _duration(_go_int(hb, "heartbeat-interval"), "ms", "heartbeat-interval")
+        if hb is not None and hb != "":
+            n = _go_int(hb, "heartbeat-interval")
+            if n <= 0:
+                # mihomo 把 0 和负数当成没写，用 10 秒（v1.19.31 adapter/outbound/tuic.go 第 161–163 行）；以前负数原样写成
+                # “-5ms”交给 sing-box，0 不写、交给 sing-box 自己的默认（它的默认值这里没有源码可查）。照 mihomo 明写 10 秒
+                # （2026-12-08 对比另一个 AI 的重写版时发现）
+                notes.append(f"heartbeat-interval 写的是 {n}：mihomo 当成没写、用 10 秒，这里照写 10 秒")
+                n = 10000
+            ob["heartbeat"] = _duration(n, "ms", "heartbeat-interval")
         if _bool(d, used, "disable-sni", False):
             raise Unsupported("disable-sni 暂未映射")
         for k in ("request-timeout", "max-udp-relay-packet-size", "max-open-streams", "fast-open", "ip"):

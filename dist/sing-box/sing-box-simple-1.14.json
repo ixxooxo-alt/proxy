@@ -1139,7 +1139,9 @@
           "arkoselabs.com",
           "withpersona.com",
           "yoti.com",
-          "workos.com"
+          "workos.com",
+          "bun.sh",
+          "bun.com"
         ],
         "domain": [
           "http-intake.logs.us5.datadoghq.com",
@@ -1762,8 +1764,6 @@
           "nodejs.org",
           "deno.land",
           "jsr.io",
-          "bun.sh",
-          "bun.com",
           "pypi.org",
           "pythonhosted.org",
           "python.org",
@@ -2356,6 +2356,8 @@
               "withpersona.com",
               "yoti.com",
               "workos.com",
+              "bun.sh",
+              "bun.com",
               "cursor.sh",
               "cursor-cdn.com",
               "cursorapi.com",
@@ -2657,8 +2659,6 @@
               "nodejs.org",
               "deno.land",
               "jsr.io",
-              "bun.sh",
-              "bun.com",
               "pypi.org",
               "pythonhosted.org",
               "python.org",

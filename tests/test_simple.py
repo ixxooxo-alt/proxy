@@ -170,7 +170,8 @@ class SameAsFullOutsideGroups(unittest.TestCase):
             self.assertEqual(json.loads(dns_text.replace("#" + DNS_GROUP, "")), b["dns"], client)
             hosts = sorted({u.split("://", 1)[1].split("/", 1)[0] for u in a["geox-url"].values()})
             self.assertEqual(hosts, ["testingcf.jsdelivr.net"])
-            extra = [f"DOMAIN,{h},{DNS_GROUP}" for h in hosts]
+            # 每条后面紧跟它的 UDP 守卫（2026-12-08 起交给代理组的规则都有）
+            extra = [x for h in hosts for x in (f"DOMAIN,{h},{DNS_GROUP}", f"AND,((NETWORK,UDP),(DOMAIN,{h})),REJECT")]
             self.assertEqual([r for r in extra if r not in a["rules"]], [], client)
             self.assertEqual([r for r in a["rules"] if r not in extra], b["rules"], client)
             for name, pv in a["proxy-providers"].items():
@@ -219,8 +220,10 @@ class OfficialRecordsApply(unittest.TestCase):
             t = text(client)
             if fam == "mihomo":
                 c = yaml.safe_load(t)
-                extra = [r for r in c["rules"] if r.endswith("," + DNS_GROUP)]
-                self.assertEqual(extra, [f"DOMAIN,testingcf.jsdelivr.net,{DNS_GROUP}"], client)
+                i = c["rules"].index(f"DOMAIN,testingcf.jsdelivr.net,{DNS_GROUP}")
+                extra = c["rules"][i:i + 2]            # 连同紧跟的 UDP 守卫（2026-12-08 起）
+                self.assertEqual([r for r in c["rules"] if r.endswith("," + DNS_GROUP)], extra[:1], client)
+                self.assertEqual(extra[1:], ["AND,((NETWORK,UDP),(DOMAIN,testingcf.jsdelivr.net)),REJECT"], client)
                 c["rules"] = [r for r in c["rules"] if r not in extra]
                 c = json.loads(json.dumps(c, ensure_ascii=False).replace("#" + DNS_GROUP, ""))
                 norm = yaml.safe_dump(c, allow_unicode=True)
@@ -598,7 +601,9 @@ class Verifier(unittest.TestCase):
             # mihomo：境外 DNS 没经内部组、组名拼错（mihomo 会把它当网卡名）、GEO 数据主机没交给它、内部组没藏、检查间隔不对
             ("mihomo-simple-profile", lambda t: t.replace("https://1.1.1.1/dns-query#境外DNS", "https://1.1.1.1/dns-query"), "#境外DNS"),
             ("mihomo-simple-profile", lambda t: t.replace("#境外DNS'", "#境外DN'"), "网卡名"),
-            ("mihomo-simple-profile", lambda t: t.replace("- DOMAIN,testingcf.jsdelivr.net,境外DNS\n", ""), "GEO 数据"),
+            # 连同紧跟的 UDP 守卫一起去掉（只去掉规则那一行，剩下的守卫缩进不对，YAML 都读不出来）
+            ("mihomo-simple-profile", lambda t: t.replace("  - DOMAIN,testingcf.jsdelivr.net,境外DNS\n"
+                                                          "  - AND,((NETWORK,UDP),(DOMAIN,testingcf.jsdelivr.net)),REJECT\n", ""), "GEO 数据"),
             ("mihomo-simple-profile", lambda t: t.replace("- DOMAIN,testingcf.jsdelivr.net,境外DNS\n",
                                                           "- DOMAIN-SUFFIX,jsdelivr.net,国外默认\n  - DOMAIN,testingcf.jsdelivr.net,境外DNS\n"),
              "先被"),

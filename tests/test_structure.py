@@ -178,7 +178,9 @@ class Structure(unittest.TestCase):
                     self.assertIn(mem, known, f"{client} 组 {name} 引用了不存在的 {mem}")
             # 规则目标
             if client.startswith(("mihomo", "stash")):
-                targets = {r.split(",")[2] if not r.startswith("MATCH") else r.split(",")[1] for r in parsed(client)["rules"]}
+                # AND,((NETWORK,UDP),(条件)),REJECT（2026-12-08 起的 UDP 守卫）：出口是最后一段
+                targets = {r.split(",")[1] if r.startswith("MATCH") else r.split(",")[-1] if r.startswith("AND,") else r.split(",")[2]
+                           for r in parsed(client)["rules"]}
             elif client.startswith("singbox"):
                 targets = {r["outbound"] for r in parsed(client)["route"]["rules"] if "outbound" in r}
             elif family(client) == "loon":

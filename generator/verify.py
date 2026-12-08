@@ -69,6 +69,55 @@ def _cycles(graph: Dict[str, List[str]]) -> List[str]:
     return []
 
 
+# mihomo 的 UDP（第 28 轮审核第一部分第 1 条；使用者 2026-12-08 选的写法，docs/00、docs/08 第 29 轮）。
+# 这里照 docs/08 第 29 轮的文字另写一遍，不引用生成器里的同名常量，生成器写错时这里能发现
+MIHOMO_UDP_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
+                   'and (has("udp") | not)) | .udp) = true')
+_MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
+
+
+def _check_mihomo_udp(c: dict) -> List[str]:
+    """v1.19.31 tunnel/tunnel.go 的 match()：UDP 命中规则、出口选中的节点不能转发 UDP 时跳过这条往下找，最后返回 DIRECT。
+    1. 订阅：只能用 override-expr 给没写 udp 的 SS / VMess / VLESS / Trojan 补 udp: true；不能有无条件的 override.udp
+       （它先于 override-expr 执行；有 Snell v1 / v2 节点时整份订阅读不进来，写了 false 的也被改掉）。
+    2. 规则：交给代理组的每一条后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT；拒绝规则不能单独出现、不能条件对不上
+       （写成 OR、换了条件、少了 no-resolve 都算对不上）。
+    3. 最后是 MATCH,国外默认 再接 MATCH,REJECT（“国外默认”转发不了时拒绝，不直连）。"""
+    problems: List[str] = []
+    for name, pv in (c.get("proxy-providers") or {}).items():
+        ov = (pv or {}).get("override") if isinstance(pv, dict) else None
+        if not isinstance(ov, dict) or ov != {"override-expr": [MIHOMO_UDP_EXPR]}:
+            problems.append(f"订阅 {name} 的 override 应该只有那一条 override-expr（只给没写 udp 的 SS、VMess、VLESS、Trojan 补 udp: true），"
+                            "不能有无条件的 udp：有 Snell v1 / v2 节点时整份订阅读不进来")
+    rules = [str(r) for r in c.get("rules", [])]
+    i = 0
+    while i < len(rules):
+        r = rules[i]
+        parts = [x.strip() for x in r.split(",")]
+        if parts[0] == "AND":
+            problems.append(f"第 {i + 1} 条规则 {r} 前面没有同样条件的规则（UDP 拒绝规则只能紧跟在它管的那条后面）")
+            i += 1
+            continue
+        nr = parts[-1] == "no-resolve"
+        core = parts[:-1] if nr else parts
+        if parts[0] != "MATCH" and len(core) == 3 and core[2] not in _MIHOMO_BUILTIN_OUT:
+            want = "AND,((NETWORK,UDP),(" + ",".join(core[:2] + (["no-resolve"] if nr else [])) + ")),REJECT"
+            nxt = rules[i + 1] if i + 1 < len(rules) else None
+            if nxt != want:
+                problems.append(f"第 {i + 1} 条规则 {r} 后面应该紧跟 {want}：这个组选中的节点不能转发 UDP 时，"
+                                "UDP 会接着往下找、从别的组出去或者直连")
+                i += 1
+                continue
+            i += 2
+            continue
+        i += 1
+    kinds = [[x.strip() for x in r.split(",")] for r in rules]
+    matches = [i for i, r in enumerate(kinds) if r[0] == "MATCH"]
+    if matches != [len(kinds) - 2, len(kinds) - 1] or kinds[-1] != ["MATCH", "REJECT"] or kinds[-2][1:] in (["REJECT"], ["DIRECT"]):
+        problems.append("规则最后应该是 MATCH,国外默认 再接 MATCH,REJECT（UDP 兜底：上面的出口都不能转发时拒绝，不直连）")
+    return problems
+
+
 def check_mihomo(text: str) -> List[str]:
     c = yaml.safe_load(text)
     problems = []
@@ -89,21 +138,16 @@ def check_mihomo(text: str) -> List[str]:
             problems.append(f"组 {g['name']} 引用了自己")
     for r in c.get("rules", []):
         parts = [x.strip() for x in r.split(",")]
-        target = parts[1] if parts[0] == "MATCH" else (parts[2] if len(parts) > 2 else None)
+        if parts[0] in ("AND", "OR", "NOT"):
+            target = parts[-1]
+        else:
+            target = parts[1] if parts[0] == "MATCH" else (parts[2] if len(parts) > 2 else None)
         if target is None or target not in known:
             problems.append(f"规则 {r} 的目标不存在")
     loop = _cycles(groups)
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
-    # 第 28 轮审核第一部分第 1 条：mihomo 上选中的节点不支持 UDP 时，这个 UDP 包跳过这条规则往下找（v1.19.31 tunnel.go 的 match），
-    # 找到别的组就换了出口，一条都没有就直连。订阅上统一标成支持 UDP（Loon 订阅行的 udp=true 同一个意思），最后再兜一条拒绝
-    for name, pv in (c.get("proxy-providers") or {}).items():
-        if not isinstance(pv, dict) or (pv.get("override") or {}).get("udp") is not True:
-            problems.append(f"订阅 {name} 没有 override.udp: true：节点没写 udp 时 UDP 会跳到下一条规则，最后直连")
-    kinds = [[x.strip() for x in str(r).split(",")] for r in c.get("rules", [])]
-    matches = [i for i, r in enumerate(kinds) if r[0] == "MATCH"]
-    if matches != [len(kinds) - 2, len(kinds) - 1] or kinds[-1] != ["MATCH", "REJECT"] or kinds[-2][1:] in (["REJECT"], ["DIRECT"]):
-        problems.append("规则最后应该是 MATCH,国外默认 再接 MATCH,REJECT（UDP 兜底：上面的出口都不能转发时拒绝，不直连）")
+    problems += _check_mihomo_udp(c)
     # DNS 服务器地址后面的 #名字（简易版的境外 DNS 用它指定经哪个组去问）：名字必须是已有的组或节点，或者 RULES。
     # 不是的话 mihomo 不报错，而是把它当成网卡名（v1.19.31 tunnel/dns_dialer.go 的 DialContext），DNS 就悄悄断了
     for where, server in _mihomo_dns_servers(c.get("dns") or {}):

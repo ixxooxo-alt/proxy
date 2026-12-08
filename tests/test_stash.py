@@ -34,8 +34,13 @@ class StashStructure(unittest.TestCase):
     def test_standard_rules_are_the_mihomo_rules(self):
         """标准版的规则和 mihomo 的逐条相同（同一份产品规则、同样的 GEOSITE 和 GEOIP 写法；顺序也一样）。
         Stash 的规则按书写顺序匹配（文档“规则类型”），和 mihomo 一样，所以不需要像 Loon / Quantumult X 那样另排。
-        只差 mihomo 最后的 MATCH,REJECT（UDP 兜底，第 28 轮审核；Stash 的 UDP 怎么退，文档没写，没加，docs/06）。"""
-        self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], conf("mihomo-core")["rules"])
+        只差 mihomo 的 UDP 兜底：最后的 MATCH,REJECT（第 28 轮审核），和 2026-12-08 起交给代理组的规则后面紧跟的
+        AND,((NETWORK,UDP),(同样的条件)),REJECT。Stash 的 UDP 碰到不能转发的节点怎么办，文档没写，没加（docs/06，待决第 28 项）。"""
+        mihomo = conf("mihomo-core")["rules"]
+        guards = [r for r in mihomo if r.startswith("AND,((NETWORK,UDP),")]
+        self.assertGreater(len(guards), 1000)
+        self.assertFalse([r for r in conf("stash")["rules"] if r.startswith(("AND,", "OR,", "NOT,"))])
+        self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], [r for r in mihomo if r not in guards])
 
     def test_groups_are_the_mihomo_groups(self):
         """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），没有 hidden（10-13 的文档快照没写；审核方说现行页面有，没有核实、没有用）、

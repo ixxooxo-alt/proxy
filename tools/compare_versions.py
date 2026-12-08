@@ -407,6 +407,37 @@ def _dump(v) -> str:
     return json.dumps(v, ensure_ascii=False, sort_keys=False, separators=(", ", ": "))
 
 
+_UDP_GUARD_RX = re.compile(r"AND,\(\(NETWORK,UDP\),\(([^()]+)\)\),REJECT")
+
+
+def _rule_condition(rule: str) -> str:
+    """mihomo 规则去掉出口以后的条件：DOMAIN-SUFFIX,claude.ai,Claude → DOMAIN-SUFFIX,claude.ai；no-resolve 留着。"""
+    parts = rule.split(",")
+    if parts[-1] == "no-resolve":
+        return ",".join(parts[:-2] + ["no-resolve"])
+    return ",".join(parts[:-1])
+
+
+def _mihomo_rule_units(rules):
+    """2026-12-08 起每条交给代理组的规则后面紧跟一条 UDP 守卫 AND,((NETWORK,UDP),(同样的条件)),REJECT，一千多条。
+    逐条列出来，报告里全是这些；这里合成一项“守卫多少条、是不是都紧跟在条件相同的规则后面”，规则本身照常逐条比。
+    守卫和前一条对不对得上，写盘前检查（generator/verify.py）逐条查；这里只数。"""
+    out, guards, odd, prev = [], 0, 0, None
+    for r in rules:
+        m = _UDP_GUARD_RX.fullmatch(r)
+        if m:
+            guards += 1
+            if prev is None or m.group(1) != _rule_condition(prev):
+                odd += 1
+            continue
+        out.append((None, r))
+        prev = r
+    if guards:
+        tail = "都紧跟在条件相同的规则后面" if not odd else f"其中 {odd} 条和前一条规则的条件对不上"
+        out.append(("UDP 守卫", f"<UDP 守卫 AND,((NETWORK,UDP),(条件)),REJECT：{guards} 条，{tail}>"))
+    return out
+
+
 def _mihomo_units(text: str, rel: str, labels: Labels):
     c = yaml.safe_load(text)
     out = collections.OrderedDict()
@@ -421,7 +452,7 @@ def _mihomo_units(text: str, rel: str, labels: Labels):
                 groups.append((g["name"], _dump(g)))
             out["策略组（proxy-groups）"] = groups
         elif k == "rules":
-            out["规则（rules）"] = [(None, r) for r in v]
+            out["规则（rules）"] = _mihomo_rule_units(v)
         elif k == "dns":
             out["DNS（dns）"] = [(kk, f"{kk}: {_dump(vv)}") for kk, vv in v.items()]
         else:

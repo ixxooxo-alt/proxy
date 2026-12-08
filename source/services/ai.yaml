@@ -81,6 +81,10 @@ services:
       - {suffix: withpersona.com, ev: anthropic-subprocessors, nature: shared, note: Persona 身份核验}
       - {suffix: yoti.com, ev: anthropic-subprocessors, nature: shared, note: Yoti 身份核验、年龄验证}
       - {suffix: workos.com, ev: anthropic-subprocessors, nature: shared, note: WorkOS 单点登录（Claude for Work、开发者平台）}
+      # Bun（JavaScript 运行时）2025 年 12 月归 Anthropic（bun-anthropic）。使用者 2026-12-08 定归 Claude 组（待决第 26 项选 ②，docs/00）：
+      # 连官网、下载安装脚本时看到你 IP 的是 Bun 的服务器，现在属于 Anthropic（推断）。安装脚本接着从哪里下载程序本身（GitHub 还是 Bun 自己的服务器）没有核对
+      - {suffix: bun.sh, ev: bun-anthropic, note: Bun 以前的官网，Windows 安装脚本 bun.sh/install.ps1（bun-install）；两个上游快照都未收录}
+      - {suffix: bun.com, ev: bun-install, note: Bun 现在的官网和安装脚本（bun.com/install）；两个上游快照都未收录（第 28 轮审核第二部分补）}
       # Anthropic 官方公布的、它的服务接收连接的地址（清单里的 34.8.0.0/16 不在其中，没有收，见 shared_excluded）
       - {ip4: 160.79.104.0/23, ev: claude-ip}
       - {ip4: 153.61.224.0/22, ev: claude-ip}

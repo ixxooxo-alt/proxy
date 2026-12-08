@@ -154,6 +154,41 @@ def rule_line(r: Rule) -> str:
     raise ValueError(r.kind)
 
 
+# 内置出口：本身就能接 UDP（DIRECT、REJECT 的 SupportUDP 是 true，v1.19.31 adapter/outbound/direct.go、reject.go），后面不用跟拒绝规则
+BUILTIN_TARGETS = ("DIRECT", "REJECT", "REJECT-DROP")
+# 订阅上只给“常见协议、而且没写 udp 这个键”的节点补 udp: true（使用者 2026-12-08 选的 ②，docs/00）。
+# 写了 udp: false 的、Snell（v1/v2 写了 udp 会构造失败，整份订阅读不进来）、HTTP / SSH（写死不能）、别的类型都不动。
+# override 里的 udp 先于 override-expr 执行（v1.19.31 adapter/provider/override.go 的 Apply），所以不能再写无条件的 udp。
+# override-expr 从 v1.19.29 起有（官方仓库 6d96163e 最早被 v1.19.29 包含，docs/08 第 29 轮）
+UDP_OVERRIDE_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
+                     'and (has("udp") | not)) | .udp) = true')
+
+
+def udp_guard(line: str) -> str:
+    """紧跟在一条规则后面的“同样的条件、并且是 UDP 就拒绝”。
+
+    v1.19.31 tunnel/tunnel.go 的 match()：UDP 命中一条规则、出口当前选中的节点又不能转发 UDP 时，跳过这条接着往下找，
+    最后返回 DIRECT——UDP 就从别的组的出口出去，或者直连（第 28 轮审核，官方内核复现）。下一条就是这条拒绝规则，
+    条件和上一条相同，上一条命中而被跳过时它一定命中，REJECT 能接 UDP，所以停在这里：不换出口、不直连，
+    日志和连接记录里看得到是哪一条（AND(((Network,udp) && (DomainSuffix,claude.ai)))）。TCP 在 NETWORK,UDP 那里就不命中。
+    使用者 2026-12-08 选的 ②：每条都跟一条（不按段合并），被拒绝的连接也能对到具体的规则（docs/00、docs/08 第 29 轮）。"""
+    parts = line.split(",")
+    no_resolve = parts[-1] == "no-resolve"
+    if no_resolve:
+        parts = parts[:-1]
+    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in BUILTIN_TARGETS:
+        raise ValueError(f"不该给这条规则加 UDP 拒绝：{line}")
+    cond = ",".join(parts[:2] + (["no-resolve"] if no_resolve else []))
+    return f"AND,((NETWORK,UDP),({cond})),REJECT"
+
+
+def needs_udp_guard(line: str) -> bool:
+    parts = line.split(",")
+    if parts[-1] == "no-resolve":
+        parts = parts[:-1]
+    return parts[0] != "MATCH" and parts[-1] not in BUILTIN_TARGETS
+
+
 FILTER_MARK = "NODEFILTERPLACEHOLDER"      # 先占位，写出 YAML 后再换成正则或锚点引用（见 _filter_lines）
 
 
@@ -243,13 +278,21 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
     def section(title: str):
         lines.append(f"  # ==== {title} ====")
 
+    def rule(line: str):
+        lines.append("  - " + _scalar(line))
+        if needs_udp_guard(line):
+            lines.append("  - " + _scalar(udp_guard(line)))
+
     def emit(rules: List[Rule], by_service=True):
         last = None
         for r in rules:
             if by_service and r.service != last:
                 lines.append(f"  # -- {r.service} --")
                 last = r.service
-            lines.append("  - " + _scalar(rule_line(r)))
+            rule(rule_line(r))
+
+    lines.append("  # 交给代理组的每一条规则后面都紧跟一条 AND,((NETWORK,UDP),(同样的条件)),REJECT：那个组当前选中的节点不能转发 UDP 时，")
+    lines.append("  # 这个 UDP 在这里被拒绝，不会接着往下找、从别的组的出口出去或者直连（见 docs/06 2026-12-07 一节；TCP 不受影响）")
 
     section("2 局域网、内网与系统联网检测（固定直连）")
     emit(plan.lan_for("mihomo"))
@@ -260,29 +303,28 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
         # 跟着手选的节点走；那个节点挂了，GEO 数据就更新不了（docs/10 第六节）
         section(f"2c 内核下载 GEO 数据（geox-url 的主机）：交给内部的“{dns_group}”，不跟着“国外默认”里手选的节点（简易版）")
         for host in geox_hosts():
-            lines.append("  - " + _scalar(f"DOMAIN,{host},{dns_group}"))
+            rule(f"DOMAIN,{host},{dns_group}")
     section("3a 广告误杀例外：按没有广告规则时的业务目标放行")
     emit(plan.exceptions_for("mihomo"), by_service=False)
     section("3b 自有广告 / 跟踪拦截")
     emit(plan.ads_local, by_service=False)
     section("3c 广告集合（远程数据）")
     for x in m.adblock["remote_lists"]["mihomo"]:
-        lines.append("  - " + _scalar(f"GEOSITE,{x['value']},广告拦截"))
+        rule(f"GEOSITE,{x['value']},广告拦截")
     section("4-5 产品专属、共享依赖与厂商规则（更具体的规则在前，由生成器排序）")
     emit(plan.product_for("mihomo"))
     section("6 国内外域名分类")
-    lines.append("  - " + _scalar("GEOSITE,cn,国内直连"))
-    lines.append("  - " + _scalar("GEOSITE,geolocation-!cn,国外默认"))
+    rule("GEOSITE,cn,国内直连")
+    rule("GEOSITE,geolocation-!cn,国外默认")
     section("7 服务专属 IP（不触发 DNS 解析）")
     emit(plan.service_ip_for("mihomo"))
     section("8 国内 IP 兜底")
-    lines.append("  - " + _scalar("GEOIP,CN,国内直连"))
+    rule("GEOIP,CN,国内直连")
     section("9 其余目标")
     lines.append("  - " + _scalar("MATCH,国外默认"))
-    # 第 28 轮审核：只有 UDP 会走到这里（规则交给的出口不支持 UDP 时 match() 跳过那一条；订阅上已经写了 override.udp，
-    # 剩下的是本来就不能转发 UDP 的节点类型，例如 HTTP 代理）。没有这一条时内核最后用 DIRECT，这里改成拒绝，
-    # 和 Loon 的 udp-fallback-mode = REJECT、Quantumult X 的 fallback_udp_policy=reject 一致
-    section("10 UDP 兜底：上面的出口都不能转发这个 UDP 包时拒绝，不直连")
+    # 第 28 轮审核：“国外默认”当前选中的节点不能转发 UDP 时，没有专门规则的 UDP 走到这里（上面每条规则后面的拒绝规则管的是有专门规则的）。
+    # 没有这一条时内核最后用 DIRECT，这里改成拒绝，和 Loon 的 udp-fallback-mode = REJECT、Quantumult X 的 fallback_udp_policy=reject 一致
+    section("10 UDP 兜底：“国外默认”转发不了这个 UDP 包时拒绝，不直连")
     lines.append("  - " + _scalar("MATCH,REJECT"))
     return lines
 
@@ -423,12 +465,11 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
                 "timeout": hc["timeout_ms"],
                 "lazy": True,
             },
-            # 订阅里的节点都按“能转发 UDP”算（v1.19.31 adapter/provider/override.go 的 udp），同 Loon 订阅行上的 udp=true。
-            # 不写时，订阅里没写 udp: true 的 SS、VMess、Trojan、VLESS、AnyTLS 节点算“不支持 UDP”（各协议 udp 默认 false），
-            # 而 tunnel/tunnel.go 的 match() 遇到“UDP + 出口不支持 UDP”会跳过这条规则往下找、找不到就用 DIRECT：
-            # 境外的 UDP（QUIC、语音、游戏）直接直连，或者跳到别的组的出口（第 28 轮审核，官方内核复现：
-            # handoff/notes/r22_draft4/logs/udp-fallthrough-before.log）。节点服务器真不转发 UDP 时，这些包发不出去，程序一般退回 TCP
-            "override": {"udp": True},
+            # 订阅里没写 udp 的 SS、VMess、VLESS、Trojan 节点 mihomo 算“不能转发 UDP”（各协议 udp 默认 false），选中它们时
+            # 境外的 UDP（QUIC、语音、游戏）会被规则后面的拒绝规则拦下。这里只给这四种、而且没写 udp 这个键的补上 udp: true（UDP_OVERRIDE_EXPR）。
+            # 2026-12-08 以前写的是无条件的 override: {udp: true}：有 Snell v1 / v2 节点时整份订阅读不进来（官方内核实测，docs/08 第 29 轮）。
+            # 节点服务器真不转发 UDP 时，这些包发不出去，程序一般退回 TCP；不会换出口
+            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},
         }
 
     out: List[str] = []

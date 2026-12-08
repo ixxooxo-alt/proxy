@@ -101,6 +101,35 @@ class ConnectionLogTool(unittest.TestCase):
         ok_file = _write(self.tmp, "ok.jsonl", json.dumps(LOG_LINES[0], ensure_ascii=False) + "\n")
         self.assertEqual(cc.main(["--out", out, ok_file]), 0)
 
+    def test_udp_rejected_by_guard_is_its_own_category(self):
+        """2026-12-08 起 mihomo 配置的 UDP 守卫：组里选中的节点不能转发 UDP 时，UDP 被紧跟的守卫或最后的 MATCH,REJECT 拒绝。
+        日志的写法取自官方 mihomo v1.19.31 的实测（handoff/notes/r22_draft4/logs/udp-dist-probe.log）。
+        这是按设计拒绝，不算“与统一源不一致”，也不让退出码变成 1；报告里单独列出，写明应进的组。"""
+        lines = [
+            {"type": "info", "payload": "[UDP] 127.0.0.1:50011 --> claude.ai:443 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT"},
+            {"type": "info", "payload": "[UDP] 127.0.0.1:50012 --> 203.0.113.10:443 match Match using REJECT"},
+            {"type": "info", "payload": "[UDP] 127.0.0.1:50013 --> 91.108.4.1:443 match AND(((Network,udp) && (IPCIDR,91.108.4.0/22))) using REJECT"},
+        ]
+        p = _write(self.tmp, "udp.jsonl", "\n".join(json.dumps(x, ensure_ascii=False) for x in lines) + "\n")
+        recs = cc.read_records([p])
+        self.assertEqual([(r.net, r.rule, r.group) for r in recs], [("UDP", "AND", "REJECT"), ("UDP", "Match", "REJECT"),
+                                                                     ("UDP", "AND", "REJECT")])
+        res = cc.analyze(recs, self.m, self.plan)
+        self.assertEqual({k: [x["host"] for x in v] for k, v in res["by_cat"].items()},
+                         {"udp_rejected": ["203.0.113.10", "91.108.4.1", "claude.ai"]})
+        claude = [x for x in res["by_cat"]["udp_rejected"] if x["host"] == "claude.ai"][0]
+        self.assertEqual(claude["expected"], "Claude")
+        report = cc.render(res, self.m, [p])
+        self.assertIn("UDP 被拒绝（组里选中的节点不能转发 UDP）：3 个主机", report)
+        self.assertIn("| `claude.ai` | Claude | AND(", report)
+        self.assertIn("| `203.0.113.10` | （没有专门规则，应进国外默认） | Match |", report)
+        self.assertEqual(cc.main(["--out", os.path.join(self.tmp, "udp.md"), p]), 0)
+        # TCP 的 Match → REJECT 不是守卫（只有 UDP 的才是）；AND 但不是 UDP 守卫的也不算
+        tcp = cc.Record("x.example", "Match", "", "REJECT", "REJECT", net="TCP")
+        other = cc.Record("x.example", "AND", "((Network,tcp) && (DomainSuffix,x.example))", "REJECT", "REJECT", net="UDP")
+        self.assertFalse(cc.is_udp_rejected(tcp))
+        self.assertFalse(cc.is_udp_rejected(other))
+
     def test_expectation_agrees_with_generated_mihomo_config(self):
         """用模拟器按生成的 mihomo 配置路由 cases.yaml 的全部主机，把结果当作日志喂给工具：
         凡是统一源有专门规则的主机，工具都应判定为“符合统一源”。"""

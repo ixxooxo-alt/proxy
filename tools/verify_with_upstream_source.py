@@ -87,7 +87,8 @@ class Checker:
 def check_mihomo(src: str, c: Checker):
     cfg, _ = parse_structs([os.path.join(src, "config", "config.go")], "yaml")
     grp, ga = parse_structs(glob.glob(os.path.join(src, "adapter", "outboundgroup", "*.go")), "group")
-    prov, pa = parse_structs([os.path.join(src, "adapter", "provider", "parser.go")], "provider")
+    prov, pa = parse_structs([os.path.join(src, "adapter", "provider", "parser.go"),
+                              os.path.join(src, "adapter", "provider", "override.go")], "provider")   # override：2026-12-08 起写 override-expr
     top = fields(cfg, {}, "RawConfig")
     with open(os.path.join(src, "rules", "parser.go"), encoding="utf-8") as f:
         rules_src = f.read()
@@ -107,6 +108,8 @@ def check_mihomo(src: str, c: Checker):
         for name, p in conf["proxy-providers"].items():
             c.keys(fn + f" provider {name}", p, fields(prov, pa, "proxyProviderSchema"))
             c.keys(fn + f" provider {name}.health-check", p["health-check"], fields(prov, pa, "healthCheckSchema"))
+            if "override" in p:
+                c.keys(fn + f" provider {name}.override", p["override"], fields(prov, pa, "overrideSchema"))
         common = fields(grp, ga, "GroupCommonOption")
         extra = {"url-test": "URLTestOption", "select": "SelectorOption", "fallback": "FallbackOption",
                  "load-balance": "LoadBalanceOption"}
@@ -116,10 +119,12 @@ def check_mihomo(src: str, c: Checker):
             if g["type"] == "load-balance":
                 c.value(fn + " strategy", g["strategy"], {"round-robin", "consistent-hashing", "sticky-sessions"})
         for r in conf["rules"]:
-            t = r.split(",")[0]
-            c.checked += 1
-            if f'"{t}"' not in rules_src:
-                c.errors.append(f"{fn}: 规则类型 {t} 未在 rules/parser.go 中找到")
+            # 2026-12-08 起的 UDP 守卫 AND,((NETWORK,UDP),(条件)),REJECT：AND 和括号里的每种规则类型都要在 parser.go 里
+            types = [r.split(",")[0]] + (re.findall(r"\(\(?([A-Z][A-Z0-9-]*),", r) if r.startswith(("AND,", "OR,", "NOT,")) else [])
+            for t in types:
+                c.checked += 1
+                if f'"{t}"' not in rules_src:
+                    c.errors.append(f"{fn}: 规则类型 {t} 未在 rules/parser.go 中找到")
         # empty-fallback 默认值与 COMPATIBLE 行为来自源码，已在报告中说明
 
 

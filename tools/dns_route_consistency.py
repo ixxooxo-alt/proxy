@@ -107,6 +107,8 @@ class FastMihomo:
         self.geosites: List[tuple] = []
         self.first_resolving = len(rules)
         for i, line in enumerate(rules):
+            if emulate.is_mihomo_udp_guard(line):     # UDP 守卫：域名连接这里按 TCP 算，轮不到它（见 tests/emulate.py）
+                continue
             parts = [x.strip() for x in line.split(",")]
             t = parts[0]
             if t == "MATCH":

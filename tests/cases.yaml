@@ -285,7 +285,8 @@ cases:
   - {host: bootstrap.pypa.io, expect: 开发下载}
   - {host: get.pnpm.io, expect: 开发下载}
   - {host: dhi.io, expect: 开发下载, why: Docker Hardened Images 的镜像仓库（第 28 轮审核补）}
-  - {host: bun.com, expect: 开发下载, why: Bun 的官网和安装脚本（第 28 轮审核补；归不归 Claude 组等使用者定，docs/06）}
+  - {host: bun.com, expect: Claude, why: Bun 的官网和安装脚本（第 28 轮审核补）；Bun 归 Anthropic，使用者 2026-12-08 定归 Claude 组（待决第 26 项选 ②）}
+  - {host: bun.sh, expect: Claude, why: Bun 以前的官网、Windows 安装脚本；同上}
   - {host: dotnetcli.blob.core.windows.net, expect: 开发下载, why: .NET 下载专属存储主机}
   - {host: someone.blob.core.windows.net, expect: 国外默认, why: 不收整个 blob.core.windows.net}
   - {host: graph.instagram.com, expect: Meta 社交, why: 误杀例外：Instagram 官方 API 主机（审核 F05），上游广告集合会拦}

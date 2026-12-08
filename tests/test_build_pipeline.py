@@ -604,18 +604,19 @@ class Verifier(unittest.TestCase):
             return "\n".join(verify.check_singbox(json.dumps(conf)))
 
         base = {"tag": "n", "server": "x.example.net", "server_port": 443}
+        UUID = "b831381d-6324-4d53-ad4f-8cda48b30811"     # 写盘前检查 2026-12-07 起也查 uuid 的写法（sing-box 读不出来就启动不了）
         for t, extra in (("trojan", {"password": "p"}), ("hysteria2", {"password": "p"}),
-                         ("tuic", {"uuid": "u", "password": "p"}), ("anytls", {"password": "p"})):
+                         ("tuic", {"uuid": UUID, "password": "p"}), ("anytls", {"password": "p"})):
             self.assertIn("节点 n（" + t + "）没有开 TLS", probs({"type": t, **base, **extra}))
             self.assertIn("没有开 TLS", probs({"type": t, **base, **extra, "tls": {"enabled": False}}))
             self.assertEqual(probs({"type": t, **base, **extra, "tls": {"enabled": True}}), "")
         for t in ("vmess", "vless", "http"):
-            self.assertEqual(probs({"type": t, **base, "uuid": "u"} if t != "http" else {"type": t, **base}), "", f"{t} 可以不加密")
+            self.assertEqual(probs({"type": t, **base, "uuid": UUID} if t != "http" else {"type": t, **base}), "", f"{t} 可以不加密")
         for t in ("vmess", "vless"):
             for v in ("packet", "foo"):
-                self.assertIn(f"节点 n 的 packet_encoding 是 '{v}'", probs({"type": t, **base, "uuid": "u", "packet_encoding": v}))
+                self.assertIn(f"节点 n 的 packet_encoding 是 '{v}'", probs({"type": t, **base, "uuid": UUID, "packet_encoding": v}))
             for v in ("packetaddr", "xudp", ""):
-                self.assertEqual(probs({"type": t, **base, "uuid": "u", "packet_encoding": v}), "", (t, v))
+                self.assertEqual(probs({"type": t, **base, "uuid": UUID, "packet_encoding": v}), "", (t, v))
         for v in (False, "true", 1):
             self.assertIn("节点 n 的 tls.insecure 是", probs({"type": "http", **base, "tls": {"enabled": True, "insecure": v}}))
         self.assertEqual(probs({"type": "http", **base, "tls": {"enabled": True, "insecure": True}}), "")
@@ -628,32 +629,33 @@ class Verifier(unittest.TestCase):
             return "\n".join(verify.check_singbox(json.dumps(conf)))
 
         base = {"tag": "n", "server": "x.example.net", "server_port": 443}
+        UUID = "b831381d-6324-4d53-ad4f-8cda48b30811"     # 写盘前检查 2026-12-07 起也查 uuid 的写法（sing-box 读不出来就启动不了）
         tls = {"enabled": True}
         pk = "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA"
         for ob, needle in (({"type": "shadowsocks", "method": "aes-128-ccm", "password": "p"}, "节点 n 的 method 是"),
-                           ({"type": "vmess", "uuid": "u", "security": "aes-128-ctr"}, "节点 n 的 security 是"),
-                           ({"type": "vless", "uuid": "u", "flow": "xtls-rprx-direct"}, "节点 n 的 flow 是"),
-                           ({"type": "tuic", "uuid": "u", "password": "p", "congestion_control": "newreno", "tls": tls},
+                           ({"type": "vmess", "uuid": UUID, "security": "aes-128-ctr"}, "节点 n 的 security 是"),
+                           ({"type": "vless", "uuid": UUID, "flow": "xtls-rprx-direct"}, "节点 n 的 flow 是"),
+                           ({"type": "tuic", "uuid": UUID, "password": "p", "congestion_control": "newreno", "tls": tls},
                             "节点 n 的 congestion_control 是"),
                            ({"type": "trojan", "password": "p", "tls": {**tls, "utls": {"enabled": True, "fingerprint": "none"}}},
                             "节点 n 的 tls.utls.fingerprint 是"),
-                           ({"type": "vmess", "uuid": "u", "multiplex": {"enabled": True, "protocol": "mplex"}},
+                           ({"type": "vmess", "uuid": UUID, "multiplex": {"enabled": True, "protocol": "mplex"}},
                             "节点 n 的 multiplex.protocol 是"),
-                           ({"type": "vless", "uuid": "u", "tls": {**tls, "reality": {"enabled": True, "public_key": pk, "short_id": ""}}},
+                           ({"type": "vless", "uuid": UUID, "tls": {**tls, "reality": {"enabled": True, "public_key": pk, "short_id": ""}}},
                             "用了 Reality 却没有 uTLS"),
                            ({"type": "socks", "multiplex": {"enabled": True, "protocol": "h2mux"}}, "写了 multiplex"),
                            ({"type": "hysteria2", "password": "p", "tls": tls, "server_ports": ["443", "20000:30000"]},
                             "server_ports 每一项都要写成 a:b"),
-                           ({"type": "vless", "uuid": "u", "tls": {**tls, "utls": {"enabled": True, "fingerprint": "chrome"},
+                           ({"type": "vless", "uuid": UUID, "tls": {**tls, "utls": {"enabled": True, "fingerprint": "chrome"},
                                                                     "reality": {"enabled": True, "public_key": pk, "short_id": "None"}}},
                             "Reality 公钥或 short_id 写法不对")):
             self.assertIn(needle, probs({**base, **ob}), ob)
         for ob in ({"type": "shadowsocks", "method": "none", "password": "p"},
-                   {"type": "vmess", "uuid": "u", "security": "zero", "multiplex": {"enabled": False, "protocol": "mplex"}},
-                   {"type": "vless", "uuid": "u", "flow": "", "tls": {**tls, "utls": {"enabled": True, "fingerprint": "chrome"},
+                   {"type": "vmess", "uuid": UUID, "security": "zero", "multiplex": {"enabled": False, "protocol": "mplex"}},
+                   {"type": "vless", "uuid": UUID, "flow": "", "tls": {**tls, "utls": {"enabled": True, "fingerprint": "chrome"},
                                                                        "reality": {"enabled": True, "public_key": pk, "short_id": "ab"}}},
                    {"type": "hysteria2", "password": "p", "tls": tls, "server_ports": ["443:443", "20000:30000"]},
-                   {"type": "tuic", "uuid": "u", "password": "p", "tls": tls}):
+                   {"type": "tuic", "uuid": UUID, "password": "p", "tls": tls}):
             self.assertEqual(probs({**base, **ob}), "", ob)
 
     def test_detects_loon_values_and_deprecated_parameters(self):
@@ -678,7 +680,10 @@ class Verifier(unittest.TestCase):
         proxy-server-nameserver 不能为空，否则拒绝加载（v1.19.31 config/config.go 的 parseDNS；用官方内核试过，三种写法都被拒绝）。
         写盘前就拦住。当前生成的配置两项都开着、服务器不为空，所以没有问题。"""
         def problems(dns):
-            return "\n".join(verify.check_mihomo(yaml.safe_dump({"dns": dns, "proxy-groups": [], "rules": []}, allow_unicode=True)))
+            # 规则写成合格的最小样子（2026-12-07 起写盘前检查也查最后的 MATCH,国外默认 + MATCH,REJECT），只看 DNS 的问题
+            conf = {"dns": dns, "proxy-groups": [{"name": "国外默认", "type": "select", "proxies": ["DIRECT"]}],
+                    "rules": ["MATCH,国外默认", "MATCH,REJECT"]}
+            return "\n".join(verify.check_mihomo(yaml.safe_dump(conf, allow_unicode=True)))
 
         servers = ["https://223.5.5.5/dns-query"]
         policy = {"+.lan": ["system"], "*": ["system"]}
@@ -837,17 +842,51 @@ class Review28SimpleDraft3(unittest.TestCase):
 
     def test_mihomo_udp_never_falls_through_to_direct(self):
         """第 28 轮审核第一部分第 1 条：mihomo 上选中的节点不支持 UDP 时，UDP 跳过这条规则往下找（v1.19.31 tunnel.go 的 match），
-        换到别的组的出口，一条都没有就直连。订阅上标成支持 UDP（override.udp），最后兜一条 MATCH,REJECT；写盘前检查拦住漏写的。
-        官方 mihomo 的实测：handoff/notes/r22_draft4/udp_fallthrough_probe.py（改前、改后两份日志）。"""
+        换到别的组的出口，一条都没有就直连。2026-12-08 使用者选的写法（docs/00、docs/08 第 29 轮）：
+          - 交给代理组的每条规则后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT；最后 MATCH,国外默认 再接 MATCH,REJECT；
+          - 订阅只用 override-expr 给没写 udp 的 SS / VMess / VLESS / Trojan 补 udp: true，不用无条件的 override.udp
+            （有 Snell v1 / v2 节点时整份订阅读不进来）。
+        写盘前检查拦住：少一条守卫、守卫的条件和前一条不同、AND 换成 OR、又写回无条件的 override.udp（GPT 回答问题包时提的四种反例）。
+        官方 mihomo 的实测：handoff/notes/r22_draft4/udp_design/udp_dist_probe.py（日志 handoff/notes/r22_draft4/logs/udp-dist-probe.log）。"""
+        expr = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
+                'and (has("udp") | not)) | .udp) = true')
+        builtin = {"DIRECT", "REJECT", "REJECT-DROP"}
         for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml"):
-            with open(os.path.join(ROOT, "dist", "mihomo", n), encoding="utf-8") as f:
-                text = f.read()
+            # 这次生成的产物（不读 dist/：变异检查的副本里没有 dist/，读到的也可能是旧的）
+            text = outputs()["mihomo/" + n]
             c = yaml.safe_load(text)
-            self.assertEqual(c["rules"][-2:], ["MATCH,国外默认", "MATCH,REJECT"], n)
-            self.assertTrue(all(p["override"]["udp"] is True for p in c["proxy-providers"].values()), n)
+            rules = c["rules"]
+            self.assertEqual(rules[-2:], ["MATCH,国外默认", "MATCH,REJECT"], n)
+            self.assertTrue(all(p["override"] == {"override-expr": [expr]} for p in c["proxy-providers"].values()), n)
+            # 这里自己按字面重算一遍：交给代理组的规则后面紧跟守卫，别的地方没有守卫
+            plain = [r for r in rules if not r.startswith("AND,")]
+            want = []
+            for r in plain:
+                want.append(r)
+                parts = r.split(",")
+                nr = parts[-1] == "no-resolve"
+                core = parts[:-1] if nr else parts
+                if core[0] != "MATCH" and core[-1] not in builtin:
+                    want.append("AND,((NETWORK,UDP),(" + ",".join(core[:2] + (["no-resolve"] if nr else [])) + ")),REJECT")
+            self.assertEqual(rules, want, n)
+            self.assertGreater(len(rules) - len(plain), 1000, n)
+            self.assertIn("AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT", rules, n)
+            self.assertIn("AND,((NETWORK,UDP),(IP-CIDR,91.108.4.0/22,no-resolve)),REJECT", rules, n)
             self.assertEqual(verify.check_mihomo(text), [], n)
+            # 反例：最后少了 MATCH,REJECT
             self.assertIn("MATCH,REJECT", " ".join(verify.check_mihomo(text.replace("  - MATCH,REJECT\n", ""))), n)
-            self.assertIn("override.udp", " ".join(verify.check_mihomo(text.replace("    override:\n      udp: true\n", ""))), n)
+            # 反例 1：少一条守卫
+            g = "  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT\n"
+            self.assertEqual(text.count(g), 1, n)
+            self.assertIn("后面应该紧跟", " ".join(verify.check_mihomo(text.replace(g, ""))), n)
+            # 反例 2：守卫的条件和前一条不同
+            self.assertTrue(verify.check_mihomo(text.replace(g, g.replace("claude.ai)", "claude.com)"))), n)
+            # 反例 3：AND 换成 OR（TCP 也会被拒绝）
+            self.assertTrue(verify.check_mihomo(text.replace(g, g.replace("AND,", "OR,"))), n)
+            # 反例 4：又写回无条件的 override.udp
+            ov = "    override:\n"
+            self.assertIn(ov, text, n)
+            self.assertIn("override-expr", " ".join(verify.check_mihomo(text.replace(ov, ov + "      udp: true\n"))), n)
         # 带订阅的私密产物：每个订阅都带上
         t = TempRoot()
         self.addCleanup(t.close)
@@ -856,5 +895,6 @@ class Review28SimpleDraft3(unittest.TestCase):
         with open(os.path.join(t.out, "private", "mihomo-simple-profile.yaml"), encoding="utf-8") as f:
             c = yaml.safe_load(f)
         self.assertEqual(len(c["proxy-providers"]), 2)
-        self.assertTrue(all(p["override"]["udp"] is True for p in c["proxy-providers"].values()))
+        self.assertTrue(all(p["override"] == {"override-expr": [expr]} for p in c["proxy-providers"].values()))
         self.assertEqual(c["rules"][-1], "MATCH,REJECT")
+        self.assertIn("AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT", c["rules"])

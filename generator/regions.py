@@ -192,9 +192,15 @@ def _check_words(where: str, words: List[str], latin: List[str], patterns: List[
         if "(?=" in p or "(?<=" in p:
             errors.append(f"{where} patterns：{p!r} 用了肯定前瞻 / 后顾（含等号），请改用否定形式")
         try:
-            re.compile(p)
+            rx = re.compile(p)
         except re.error as e:
             errors.append(f"{where} patterns：{p!r} 不是合法正则（{e}）")
+            continue
+        # 能匹配空字符串的片段（“北?”“(?!x)”）：每个位置都算命中，节点分类逐个找命中的位置时停不下来（2026-12-08 复现：超时），
+        # 筛选正则也会把所有节点都算进去。拿几个样子不同的名字试，有零长度的命中就不收
+        if any(m.start() == m.end() for t in ("", "x", "Node 01", "节点 01", "香港 01") for m in rx.finditer(t)):
+            errors.append(f"{where} patterns：{p!r} 能匹配空字符串（例如末尾的 ? 或 *、只有前瞻 / 后顾），"
+                          "会让每个节点都算命中、节点分类停不下来；请写成至少要有一个字的样子")
     for label, items in (("words", words), ("latin", [x.lower() for x in latin])):
         dup = sorted({x for x in items if items.count(x) > 1})
         if dup:
@@ -450,7 +456,11 @@ _LEADING_LOOKBEHINDS = re.compile(r"^(?:\(\?<![^()]*\))*")
 
 
 def _pattern_first(p: str) -> Optional[str]:
-    """patterns 里的正则片段：能看出第一个字符的范围时，返回这个范围（字符类内部的写法）；看不出来返回 None。"""
+    """patterns 里的正则片段：能看出第一个字符的范围时，返回这个范围（字符类内部的写法）；看不出来返回 None。
+    片段里有“|”时一律返回 None：“TPE|福尔摩沙”的第一个字符可以是 T，也可以是“福”，只看开头会把“福尔摩沙 01”挡在
+    筛选外面（节点报告却说它是台湾；2026-12-08 对比另一个 AI 的重写版时发现、在这里复现）。只少一步提速，结果不变。"""
+    if "|" in p:
+        return None
     rest = p[_LEADING_LOOKBEHINDS.match(p).end():]
     if rest.startswith("[") and not rest.startswith("[^"):
         end = rest.find("]", 2)
