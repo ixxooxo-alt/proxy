@@ -6,8 +6,9 @@ import os
 from collections import OrderedDict
 
 from . import strict as strict_mod
-from .model import COMMUNITY_EV_SOURCE, Model, Plan
+from .model import ALL_CLIENTS, COMMUNITY_EV_SOURCE, Model, Plan
 
+CLIENT_ZH = {"mihomo": "mihomo", "singbox": "sing-box", "loon": "Loon", "quantumultx": "Quantumult X", "stash": "Stash"}
 KIND_ZH = {"domain": "精确域名", "suffix": "域名后缀", "keyword": "关键词", "ip4": "IPv4 段", "ip6": "IPv6 段"}
 EV_ZH = {"official": "官方（已查阅）", "official-unfetched": "官方（未能重新抓取，需复核）",
          "community": "社区规则集", "maintainer": "维护者知识（需实测）",
@@ -132,8 +133,18 @@ def render_audit(m: Model, plan: Plan) -> str:
         L.append(f"- `{r.value}`（{KIND_ZH[r.kind]}，证据 `{r.ev}`）{r.note}")
     L.append("")
     L.append("误杀例外（排在广告拦截之前，按业务目标放行）：")
+    # 去向按每一端自己写出的产品规则推导（第 28 轮起分端生成）。以前这里读不分端的那份，某个服务只写给部分客户端时，
+    # 五端去向不同也只写出一个（第 32 轮 R11）。五端相同时合起来写，不同时逐端列出
     for r in plan.exceptions:
-        L.append(f"- `{r.value}`（{KIND_ZH[r.kind]}）→ **{r.target}**，证据 `{r.ev}`；{r.note}")
+        per = OrderedDict()
+        for fam in ALL_CLIENTS:
+            hit = [e for e in plan.exceptions_for(fam) if (e.kind, e.value) == (r.kind, r.value)]
+            per[fam] = hit[0].target if hit else None
+        if len(set(per.values())) == 1 and None not in per.values():
+            to = f"**{r.target if per[ALL_CLIENTS[0]] is None else per[ALL_CLIENTS[0]]}**"
+        else:
+            to = "；".join(f"{CLIENT_ZH[f]} **{t}**" if t else f"{CLIENT_ZH[f]} 不写" for f, t in per.items())
+        L.append(f"- `{r.value}`（{KIND_ZH[r.kind]}）→ {to}，证据 `{r.ev}`；{r.note}")
     L.append("")
     L.append("HTTPDNS：暂无经过验证的条目，未启用。复写 / 脚本 / MITM：未内置。")
     L.append("")

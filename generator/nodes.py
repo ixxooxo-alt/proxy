@@ -182,6 +182,31 @@ def _go_int(v, key: str) -> int:
     raise Unsupported(f"{key} 写成了 {json.dumps(v, ensure_ascii=False, default=str)}，按 mihomo 的读法读不出数字")
 
 
+# sing-box 里是 Go 的 int 的字段（第 32 轮 R07）：VMess 的 alter_id、AnyTLS 的 min_idle_session、multiplex 的
+# max_connections / min_streams / max_streams（1.14.1、1.12.0 的 option/vmess.go、anytls.go、multiplex.go 都是 int），
+# Hysteria2 的 up_mbps / down_mbps（option/hysteria2.go 也是 int）。以前已经是整数的就照抄：2^63 这种值转换、写盘前检查都放过，
+# 官方 sing-box 1.14.1、1.12.0 读配置时报 cannot unmarshal number，整份配置启动不了（这里实测，docs/08 第 32 轮）。
+# Go 的 int 在 64 位系统上是 64 位、32 位系统上只有 32 位，这里保守按 32 位：大到这个程度的值本来就不合理
+SINGBOX_INT_MIN, SINGBOX_INT_MAX = -(1 << 31), (1 << 31) - 1
+
+
+def singbox_int_problem(v) -> str | None:
+    """合格返回 None。转换器和写盘前检查共用。"""
+    if isinstance(v, bool) or not isinstance(v, int):
+        return f"不是整数（{type(v).__name__}）"
+    if not SINGBOX_INT_MIN <= v <= SINGBOX_INT_MAX:
+        return f"是 {v}，超出 sing-box 的整数范围（保守按 32 位：{SINGBOX_INT_MIN}–{SINGBOX_INT_MAX}）"
+    return None
+
+
+def _singbox_int(v, key: str) -> int:
+    n = _go_int(v, key)
+    why = singbox_int_problem(n)
+    if why:
+        raise Unsupported(f"{key} {why}：sing-box 读配置时报错，整份配置启动不了")
+    return n
+
+
 # SS2022 的密钥（GPT 审核 r22 送审稿 R22-F07）：sing-box 1.14.1、1.12.0 都用 sing-shadowsocks2 v0.2.1，
 # shadowaead_2022/method.go 的 NewMethod 把 password 按冒号分段，每段按标准 base64 解（要补齐 =），解出来 aes-128-gcm 要 16 字节、
 # 另两种要 32 字节，chacha20-poly1305 只能有一段。不合就在建出站时报错（decode key / bad key length），整份配置启动不了。
@@ -618,7 +643,7 @@ def _dial(d: dict, used: set, ob: dict, udp_capable_default: bool):
         mx = {"enabled": True, "protocol": _enum(_text(smux.get("protocol", "h2mux"), "smux.protocol"), MUX_PROTOCOLS, "smux.protocol")}
         for a, b in (("max-connections", "max_connections"), ("min-streams", "min_streams"), ("max-streams", "max_streams")):
             if a in smux:
-                mx[b] = _go_int(smux[a], f"smux.{a}")
+                mx[b] = _singbox_int(smux[a], f"smux.{a}")
         if _bool_value(smux.get("padding", False), "smux.padding"):
             mx["padding"] = True
         ob["multiplex"] = mx
@@ -804,7 +829,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
     elif t == "vmess":
         ob["type"] = "vmess"
         ob["uuid"] = _req(d, used, "uuid")
-        ob["alter_id"] = _go_int(_take(d, used, "alterId", 0), "alterId")
+        ob["alter_id"] = _singbox_int(_take(d, used, "alterId", 0), "alterId")
         # mihomo 先把 cipher 转成小写（adapter/outbound/vmess.go 的 NewVmess：strings.ToLower），AES-128-GCM 和 aes-128-gcm 一样（R22-F08）
         cipher = _take(d, used, "cipher")
         ob["security"] = _enum("auto" if cipher is None or cipher == "" else _text(cipher, "cipher").lower(), VMESS_SECURITY, "cipher")
@@ -906,6 +931,9 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             if key in d:
                 mbps = _mbps(_take(d, used, key), key, notes)
                 if mbps is not None:
+                    why = singbox_int_problem(mbps)
+                    if why:
+                        raise Unsupported(f"{key} 换算成 Mbps {why}：sing-box 读配置时报错，整份配置启动不了")
                     ob[field] = mbps
         obfs = _take(d, used, "obfs")
         if obfs:
@@ -968,7 +996,7 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
                 ob[b] = _duration(_go_int(v, a), "s", a)
         v = _take(d, used, "min-idle-session")
         if v is not None:
-            ob["min_idle_session"] = _go_int(v, "min-idle-session")
+            ob["min_idle_session"] = _singbox_int(v, "min-idle-session")
         ob["tls"] = _forced_tls(d, used, notes, "AnyTLS")
         _dial(d, used, ob, False)
     elif t in ("socks5", "http"):
@@ -1179,7 +1207,26 @@ SubscriptionLoader.add_constructor(GO_PLAIN_TAG, lambda loader, node: go_plain_s
 
 
 class SafeError(ValueError):
-    """消息里只有位置、键名、类型这类信息，不带订阅链接、节点密码等原文，可以原样显示在终端上（第 28 轮审核第一部分第 3 条）。"""
+    """消息里只有位置、类型这类信息，不带订阅链接、节点密码等原文，可以原样显示在终端上（第 28 轮审核第一部分第 3 条）。
+    键名也算订阅里的原文（第 32 轮 R05），只有下面 _SHOWABLE_KEYS 里的才显示。"""
+
+
+# 重复的键报错时可以显示名字的键：mihomo 订阅里常见的字段名（字段名本身不是凭据）。别的键名是订阅写的，
+# 可以是任意文字——有人把整条链接、密码写成了键（第 32 轮 R05：GPT 用一个无害的标记复现，报错原样带出了它），只报行号
+_SHOWABLE_KEYS = frozenset({
+    "proxies", "proxy-groups", "rules", "proxy-providers", "name", "type", "server", "port", "password", "uuid", "alterId",
+    "cipher", "udp", "tls", "sni", "servername", "skip-cert-verify", "client-fingerprint", "fingerprint", "alpn", "network",
+    "ws-opts", "h2-opts", "http-opts", "grpc-opts", "path", "headers", "Host", "host", "plugin", "plugin-opts", "mode",
+    "flow", "reality-opts", "public-key", "short-id", "username", "version", "psk", "obfs", "obfs-password", "up", "down",
+    "smux", "enabled", "protocol", "max-connections", "min-streams", "max-streams", "padding", "token", "congestion-controller",
+    "udp-relay-mode", "reduce-rtt", "heartbeat-interval", "request-timeout", "ip-version", "packet-encoding",
+    "udp-over-tcp", "udp-over-tcp-version", "idle-session-check-interval", "idle-session-timeout", "min-idle-session",
+    "ports", "hop-interval", "dialer-proxy", "interface-name", "routing-mark", "tfo", "mptcp",
+})
+
+
+def _dup_key_shown(key) -> str:
+    return f" {key}" if isinstance(key, str) and key in _SHOWABLE_KEYS else "一个键（键名是订阅里写的，不显示）"
 
 
 def load_clash_proxies(text: str) -> List[dict]:
@@ -1188,7 +1235,7 @@ def load_clash_proxies(text: str) -> List[dict]:
         root = loader.get_single_node()
         dups = duplicate_keys(root)
         if dups:
-            shown = "；".join(f"第 {line} 行的 {key}（第 {first} 行已经有了）" for key, first, line in dups[:5])
+            shown = "；".join(f"第 {line} 行的{_dup_key_shown(key)}（第 {first} 行已经有了）" for key, first, line in dups[:5])
             more = f"等 {len(dups)} 处" if len(dups) > 5 else ""
             raise SafeError(f"订阅里同一个键在同一处写了两次：{shown}{more}。mihomo 读这样的订阅会整份报错（mapping key already defined），"
                              "这里也不猜用哪一个，整份不转换；请让机场修正订阅")
@@ -1226,12 +1273,18 @@ def fetch_subscription(url: str) -> str:
 
 
 # 报告里显示节点名：名字里有控制字符、换行、改变文字方向的字符时，换成带引号、转义过的写法，免得终端上一行报告被拆开、
-# 前后颠倒，看起来像另一个节点（第 28 轮审核第二部分；配置里写的仍是原名，sing-box 的 JSON 本来就转义）
-_UNSAFE_SHOWN = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+# 前后颠倒，看起来像另一个节点（第 28 轮审核第二部分；配置里写的仍是原名，sing-box 的 JSON 本来就转义）。
+# 第 32 轮 R06：节点分组报告（regions.render_report）以前用的是原名，换行照样把一行拆成两行；两份报告现在共用 regions 里的这一个
+from .regions import UNSAFE_SHOWN as _UNSAFE_SHOWN, shown_name as _shown  # noqa: E402
+
+# 名字里有换行：mihomo、Stash 等的节点筛选正则里的“.”不匹配换行，逐步分类却看整个名字，两边分到的地区不一样
+# （第 32 轮 R06：“香港\n01”逐步分类是香港，筛选正则哪个地区都不进）。哪个算对没有可靠的依据，SFA 里不收这种节点、写进报告
+_LINE_BREAKS = re.compile("[\n\r\x0b\x0c\x85\u2028\u2029]")
 
 
-def _shown(name: str) -> str:
-    return json.dumps(name, ensure_ascii=True) if _UNSAFE_SHOWN.search(name) else name
+def _type_shown(d: dict) -> str:
+    t = d.get("type")
+    return _shown(t) if isinstance(t, str) else type(t).__name__
 
 
 def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List[str], Dict[str, str]]:
@@ -1240,35 +1293,45 @@ def convert(proxies: List[dict], reserved=frozenset()) -> Tuple[List[dict], List
     所以改名并写进报告，筛选和固定节点仍按原名匹配（审核 F02）。"""
     out, report, seen, renamed = [], [], set(), {}
     taken = set(reserved)
+    from .verify import node_problems   # 放在这里：verify 也引用本模块
     for i, d in enumerate(proxies, 1):
         if not isinstance(d, dict):
             report.append(f"跳过第 {i} 项：不是节点（{type(d).__name__}）")
             continue
-        name = d.get("name", "?")
-        name = name if isinstance(name, str) else json.dumps(name, ensure_ascii=False, default=str)   # 只用在报告里
+        name = d.get("name")
+        if not isinstance(name, str):
+            # 第 32 轮 R06：以前把不是文字的名字 json.dumps 成文字再显示——名字是“以日期为键的表”时 json.dumps 本身就抛 TypeError，
+            # 而且在下面逐个节点的 try 外面，整份 SFA 配置都不生成、好节点也没了。现在只报第几项、名字是什么类型，不转换原对象
+            report.append(f"跳过第 {i} 项（{_type_shown(d)}）：名称不是文字（{'没写名称' if name is None else type(name).__name__}）")
+            continue
         shown = _shown(name)
+        if _LINE_BREAKS.search(name):
+            report.append(f"跳过 {shown}（{_type_shown(d)}）：名称里有换行。各客户端的节点筛选正则遇到换行，和这里的逐步分类结果不一样"
+                          "（哪个地区都不进，或者进了别的地区），不确定该进哪组，不收；请让机场改名")
+            continue
         notes = []
+        # 转换、写盘前的逐节点检查、提示的格式化都在这一个 try 里：哪一步出了没料到的错，都只跳过这一个节点
+        # （以前写盘前检查和提示在 try 外面，第 32 轮 R06）
         try:
             if name in seen:
                 raise Unsupported("节点名称重复")
             ob = convert_one(d, notes)
+            # 写盘前检查对每个节点出站查的那些，这里逐个节点先查一遍：有问题只跳过这一个，不拖累整批
+            # （第 28 轮审核第一部分第 4 条：以前空的 Host 列表转换器收下、写盘前检查不收，整份 SFA 配置都不生成）
+            bad = node_problems(dict(ob, tag=shown))
+            if bad:
+                raise Unsupported(f"转出来的节点过不了写盘前检查（{'；'.join(bad)}）")
+            hints = [f"提示 {shown}（{_type_shown(d)}）：{_shown(str(x))}" for x in notes]
         except Unsupported as e:
-            report.append(f"跳过 {shown}（{d.get('type')}）：{e}")
+            report.append(f"跳过 {shown}（{_type_shown(d)}）：{_shown(str(e))}")
             continue
         except Exception as e:       # noqa: BLE001
             # 转换器没料到的写法（以前是 OverflowError 漏过去，整份 SFA 配置都不生成：GPT 审核 r22 第二份送审稿 A02）：
             # 只跳过这一个节点、写进报告，别的节点照常生成
-            report.append(f"跳过 {shown}（{d.get('type')}）：字段缺失或格式错误（{type(e).__name__}：{e}）")
-            continue
-        # 写盘前检查对每个节点出站查的那些，这里逐个节点先查一遍：有问题只跳过这一个，不拖累整批
-        # （第 28 轮审核第一部分第 4 条：以前空的 Host 列表转换器收下、写盘前检查不收，整份 SFA 配置都不生成）
-        from .verify import node_problems   # 放在这里：verify 也引用本模块
-        bad = node_problems(dict(ob, tag=shown))
-        if bad:
-            report.append(f"跳过 {shown}（{d.get('type')}）：转出来的节点过不了写盘前检查（{'；'.join(bad)}）")
+            report.append(f"跳过 {shown}（{_type_shown(d)}）：字段缺失或格式错误（{type(e).__name__}：{_shown(str(e))}）")
             continue
         seen.add(name)
-        report += [f"提示 {shown}（{d.get('type')}）：{x}" for x in notes]
+        report += hints
         tag = name
         if tag in taken:
             n = 1

@@ -17,6 +17,10 @@
   - 日志里的 “组[节点]” 是 mihomo 的链路写法：前面是规则指向的组，方括号里是最终节点
     （mihomo 源码 constant/adapters.go 的 Chain.String()）；/connections 的 chains 数组里，最后一项是组、第一项是节点。
   - 与统一源不一致：客户端用的配置和统一源不是同一版，或者规则顺序有问题。退出码 1。
+  - UDP 被拒绝：组里选中的节点不能转发 UDP，被紧跟在那个组的规则后面的守卫（或最后的 MATCH,REJECT）拒绝，按设计。
+    拒绝它的守卫按生成的配置核对：得正是它该进的组那条规则的守卫；是别的规则的守卫、或者有专门规则却落到了最后的
+    MATCH,REJECT，单独列出，退出码 1（第 32 轮 R03）。组本来选不到 DIRECT、最后却是 DIRECT 的，同样列出、退出码 1。
+  - 每条记录先单独判，再按结论汇总：同一批记录换个先后，结论和退出码不变（第 32 轮 R03）。
   - 落入国外兜底（GeoSite geolocation-!cn / Match）：本项目没有专门规则的主机。测某个服务时出现的这类主机，
     就是可能漏掉的域名，需要人工判断（第三方统计、验证码、公共 CDN 走国外默认属于正常）。
 报告只包含主机名、命中的规则、组、节点名和进程名，不含来源地址、控制接口密钥或订阅信息。
@@ -34,6 +38,8 @@ from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
 from typing import Iterable, List, Optional
 
+import yaml
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
@@ -45,6 +51,9 @@ CATEGORY_ZH = OrderedDict([
     ("mismatch", "与统一源不一致"),
     ("ads_over_product", "上游广告集合拦截了产品规则里的主机"),
     ("unexpected_rule", "命中了统一源里没有的规则"),
+    ("udp_wrong_stage", "UDP 被拒绝，但拒绝它的不是它该进的组那一条"),
+    ("direct_unexpected", "组本来选不到 DIRECT，最后却是 DIRECT"),
+    ("direct_selected", "默认不直连的组，这次是 DIRECT（菜单里有 DIRECT，要确认是不是你选的）"),
     ("udp_rejected", "UDP 被拒绝（组里选中的节点不能转发 UDP）"),
     ("fallback_foreign", "落入国外兜底（可能漏掉的域名）"),
     ("fallback_cn", "落入国内兜底"),
@@ -118,9 +127,11 @@ def parse_connections(obj: dict, source: str = "") -> List[Record]:
         md = c.get("metadata") or {}
         host = (md.get("host") or md.get("sniffHost") or md.get("destinationIP") or "").lower()
         chains = c.get("chains") or []
+        # metadata.network 是 "tcp" / "udp"（v1.19.31 constant/metadata.go 的 NetWork.MarshalJSON）；以前没留，
+        # 同一个主机的 TCP、UDP 混在一起判（第 32 轮 R03）
         out.append(Record(host, c.get("rule", ""), c.get("rulePayload", ""),
                           chains[-1] if chains else "", chains[0] if chains else "",
-                          md.get("process", ""), source))
+                          md.get("process", ""), source, str(md.get("network") or "").upper()))
     return out
 
 
@@ -168,15 +179,85 @@ class Expectation:
 def is_udp_rejected(rec: Record) -> bool:
     """2026-12-08 起 mihomo 配置的 UDP 守卫：交给代理组的规则后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT，
     最后 MATCH,国外默认 后面再接 MATCH,REJECT。组里选中的节点不能转发 UDP 时，内核跳过原规则（v1.19.31 tunnel/tunnel.go match()），
-    由守卫拒绝；日志写成 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT 或 match Match using REJECT。"""
-    if rec.group != "REJECT" or rec.node != "REJECT":
+    由守卫拒绝；日志写成 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT 或 match Match using REJECT。
+    这里只认样子；拒绝它的是不是它该进的组那一条，classify 再按配置核对（第 32 轮 R03）。"""
+    if rec.group != "REJECT" or rec.node != "REJECT" or rec.net != "UDP":
         return False
-    return (rec.rule == "AND" and rec.payload.startswith("((Network,udp) && ")) or (rec.rule == "Match" and rec.net == "UDP")
+    return (rec.rule == "AND" and rec.payload.startswith(GUARD_PREFIX)) or rec.rule == "Match"
 
 
-def classify(rec: Record, expected: Optional[str]) -> str:
+GUARD_PREFIX = "((Network,udp) && "
+# 配置里的规则类型 → 日志里的写法（v1.19.31 constant/rule.go 的 RuleType.String；IP-CIDR6 也是 IPCIDR）
+LOG_RULE_TYPE = {"DOMAIN": "Domain", "DOMAIN-SUFFIX": "DomainSuffix", "DOMAIN-KEYWORD": "DomainKeyword", "GEOSITE": "GeoSite",
+                 "GEOIP": "GeoIP", "IP-CIDR": "IPCIDR", "IP-CIDR6": "IPCIDR"}
+
+
+class ConfigFacts:
+    """按统一源生成的 mihomo 配置（完整版和简易版）里查两件事（第 32 轮 R03）：
+    - guard：每条 UDP 守卫的条件（日志写法，如 ("DomainSuffix", "claude.ai")）→ 它紧跟的那条规则交给的组；
+    - direct：哪些组顺着成员能选到 DIRECT（直接列着 DIRECT，或者经过别的组）。
+    以前只看日志“像不像”守卫，拒绝它的是别的域名的守卫、或者业务规则和它的守卫都没命中、落到最后的 MATCH,REJECT，都算正常。"""
+
+    def __init__(self, m, plan):
+        from generator import emit_mihomo
+        self.guard, members = {}, defaultdict(set)
+        for simple in (False, True):
+            conf = yaml.safe_load(emit_mihomo.build(m, plan, "profile", simple=simple))
+            rules = conf.get("rules") or []
+            for prev, cur in zip(rules, rules[1:]):
+                if cur.startswith("AND,((NETWORK,UDP),("):
+                    parts = [x.strip() for x in prev.split(",")]
+                    if parts[-1] == "no-resolve":
+                        parts = parts[:-1]
+                    kind = LOG_RULE_TYPE.get(parts[0])
+                    if kind and len(parts) == 3:
+                        self.guard.setdefault((kind, parts[1]), set()).add(parts[2])
+            for g in conf.get("proxy-groups") or []:
+                members[g["name"]] |= set(g.get("proxies") or [])
+        self.direct = set()
+        changed = True
+        while changed:
+            changed = False
+            for g, mem in members.items():
+                if g not in self.direct and ("DIRECT" in mem or mem & self.direct):
+                    self.direct.add(g)
+                    changed = True
+        self.direct.add("DIRECT")
+        self.direct_default = emit_mihomo.direct_default_groups(m)      # 默认就直连的组（国内直连、Apple 等）
+
+    def guard_groups(self, payload: str) -> set:
+        """“((Network,udp) && (DomainSuffix,claude.ai))” → 这条守卫紧跟的规则交给的组（找不到时是空集合）。"""
+        inner = payload[len(GUARD_PREFIX):] if payload.startswith(GUARD_PREFIX) else ""
+        m = re.match(r"^\(([A-Za-z0-9]+),(.*)\)\)$", inner)
+        return self.guard.get((m.group(1), m.group(2)), set()) if m else set()
+
+
+# 退出码 1 的几类：都说明客户端实际用的配置、或者内核的行为和这一版统一源对不上
+BAD = ("mismatch", "unexpected_rule", "udp_wrong_stage", "direct_unexpected")
+
+
+def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] = None) -> str:
+    """一条记录一条记录地判（第 32 轮 R03：以前同一个主机、同一条规则的几条记录只按第一条判，TCP、UDP 换个先后，退出码就变）。
+    facts 是 None 时不核对守卫对应的组、不核对 DIRECT（只给单独测分类的调用方用；main 和 analyze 都会给）。"""
     if is_udp_rejected(rec):
-        return "udp_rejected"
+        if rec.rule == "Match":
+            # 业务规则和紧跟它的守卫都没接住、一路落到最后：有专门规则的主机不该这样（它自己的守卫应该先拒绝）
+            return "udp_rejected" if expected is None else "udp_wrong_stage"
+        if facts is None:
+            return "udp_rejected"
+        groups = facts.guard_groups(rec.payload)
+        if not groups:
+            return "unexpected_rule"
+        if expected is not None:
+            return "udp_rejected" if expected in groups else "udp_wrong_stage"
+        # 没有专门规则的主机：只该被兜底那几条（GeoSite / GeoIP）的守卫拒绝
+        return "udp_rejected" if re.match(r"^\(\((?:Network),udp\) && \((?:GeoSite|GeoIP),", rec.payload) else "udp_wrong_stage"
+    if rec.rule == "AND" and rec.payload.startswith(GUARD_PREFIX):
+        return "mismatch"                       # TCP 不会命中 UDP 守卫；命中了说明配置或日志不对
+    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default:
+        # 第 32 轮 R03：以前只看组名，Claude[DIRECT] 也算符合。组顺着成员根本选不到 DIRECT 的，是配置被改过；
+        # 菜单里有 DIRECT、默认不是它的（Claude 等组的最后一项），单独列出来让人确认是不是自己选的，不算错
+        return "direct_unexpected" if rec.group not in facts.direct else "direct_selected"
     ads_remote = rec.rule == "GeoSite" and rec.payload == "category-ads-all"
     if expected is not None:
         if rec.group == expected:
@@ -203,16 +284,19 @@ def resolve_service(m, key: Optional[str]):
     raise SystemExit(f"找不到服务或组：{key}（服务 id 见 docs/04-规则清单与证据.md）")
 
 
-def analyze(records: List[Record], m, plan, service: Optional[str] = None):
+def analyze(records: List[Record], m, plan, service: Optional[str] = None, facts: Optional[ConfigFacts] = None):
     exp = Expectation(plan)
+    facts = facts or ConfigFacts(m, plan)
     label, groups = resolve_service(m, service)
-    rows = OrderedDict()                      # (host, rule, payload, group) -> 统计
+    rows = OrderedDict()                      # (host, 网络, rule, payload, group, 结论) -> 统计
     for r in records:
         e = exp.target(r.host)
-        key = (r.host, r.rule, r.payload, r.group)
+        cat = classify(r, e, facts)
+        # 先逐条判、再按结论分桶：同一批记录换个先后，结论和退出码都一样（第 32 轮 R03）
+        key = (r.host, r.net, r.rule, r.payload, r.group, cat)
         if key not in rows:
-            rows[key] = {"host": r.host, "rule": r.rule, "payload": r.payload, "group": r.group,
-                         "expected": e, "category": classify(r, e), "count": 0,
+            rows[key] = {"host": r.host, "net": r.net, "rule": r.rule, "payload": r.payload, "group": r.group,
+                         "expected": e, "category": cat, "count": 0,
                          "nodes": set(), "processes": set(), "files": set()}
         x = rows[key]
         x["count"] += 1
@@ -226,13 +310,14 @@ def analyze(records: List[Record], m, plan, service: Optional[str] = None):
     for x in rows.values():
         by_cat[x["category"]].append(x)
     for v in by_cat.values():
-        v.sort(key=lambda x: (-x["count"], x["host"]))
+        v.sort(key=lambda x: (-x["count"], x["host"], x["net"], x["rule"], x["payload"], x["group"]))
     return {"label": label, "groups": groups, "records": len(records),
             "hosts": len({r.host for r in records}), "by_cat": by_cat}
 
 
 def _rule_text(x):
-    return f"{x['rule']}({x['payload']})" if x["payload"] else x["rule"]
+    text = f"{x['rule']}({x['payload']})" if x["payload"] else x["rule"]
+    return f"[{x['net']}] {text}" if x.get("net") else text
 
 
 def _join(values, limit=3):
@@ -253,7 +338,7 @@ def render(result, m, files) -> str:
     for k, zh in CATEGORY_ZH.items():
         L.append(f"- {zh}：{len(cats.get(k, []))} 个主机")
     L.append("")
-    if cats.get("mismatch") or cats.get("unexpected_rule"):
+    if any(cats.get(k) for k in BAD):
         L.append("**有与统一源不一致的连接。** 先确认客户端正在用的是这一版生成的配置（`dist/manifest.json` 的版本），"
                  "如果版本一致，把这份报告发回来排查。")
         L.append("")
@@ -271,7 +356,7 @@ def render(result, m, files) -> str:
         L.append(head)
         L.append("|" + "---|" * (head.count("|") - 1))
         for x in items:
-            L.append(f"| `{x['host']}` | " + (f"{x['expected'] or '（没有专门规则，应进国外默认）'} | " if with_expected else "")
+            L.append(f"| `{x['host']}` | " + (f"{x['expected'] or '（没有专门规则：由 GeoSite / GeoIP / Match 兜底）'} | " if with_expected else "")
                      + f"{_rule_text(x)} | {x['group']} | {x['count']} | {_join(x['nodes'])} | {_join(x['processes'])} |")
         L.append("")
 
@@ -280,12 +365,23 @@ def render(result, m, files) -> str:
           "统一源把这些主机归给了业务组，但客户端先用上游广告集合拦掉了（上游新加的条目？）。确认是否误杀，"
           "需要的话加进 `source/adblock.yaml` 的误杀例外或自有拦截。", True)
     table("unexpected_rule", "命中了统一源里没有的规则", "通常说明客户端用的不是这一版配置。")
+    table("udp_wrong_stage", "UDP 被拒绝，但拒绝它的不是它该进的组那一条",
+          "这些 UDP 没被它该进的组那条规则、或紧跟那条的拒绝规则接住：拒绝它的是别的域名 / 地址段的拒绝规则，"
+          "或者一路落到了最后的 MATCH,REJECT。结果仍是拒绝、没有直连，但说明客户端实际用的配置和这一版不一样"
+          "（规则被覆写、脚本改过，或者不是这一版），请把这份报告发回来。", True)
+    table("direct_unexpected", "组本来选不到 DIRECT，最后却是 DIRECT",
+          "这一版配置里，这些组顺着成员选不到 DIRECT，连接记录里最后却是 DIRECT："
+          "客户端改过配置（覆写、脚本、自己加的成员），或者用的不是这一版。请把这份报告发回来。", True)
+    table("direct_selected", "默认不直连的组，这次是 DIRECT",
+          "这些组的菜单里有 DIRECT（一般是最后一项），默认不选它；连接记录里最后是 DIRECT，说明当时选的是直连。"
+          "是你自己选的就没问题；不是的话，看看 App 有没有改过这个组的选择，把这份报告发回来。", True)
     table("udp_rejected", "UDP 被拒绝（组里选中的节点不能转发 UDP）",
           "这些是 UDP 连接（多是浏览器的 HTTP/3、语音视频通话）。它们该进的组当前选中的节点不能转发 UDP"
           "（HTTP、SSH、Snell v1/v2 类型的节点，或订阅里写了 `udp: false` 的节点），配置按设计在这里拒绝，"
           "不直连、也不换到别的组的出口；网页和多数 App 会自动改用 TCP，一般不影响使用。"
-          "想让它们走 UDP，在“应进的组”里换一个能转发 UDP 的节点。“命中的规则”是 AND(…) 的，是紧跟在那个组的规则后面的守卫；"
-          "是 Match 的，是最后的 MATCH,REJECT（“国外默认”选中的节点不能转发 UDP）。", True)
+          "想让它们走 UDP，在“应进的组”里换一个能转发 UDP 的节点。“命中的规则”是 AND(…) 的，是紧跟在那个组的规则后面的守卫"
+          "（已核对：正是“应进的组”那条规则的守卫）；是 Match 的，是最后的 MATCH,REJECT（没有专门规则的主机，"
+          "“国外默认”选中的节点不能转发 UDP）。", True)
     note = ("本项目没有专门规则、最后走国外默认的主机。"
             + ("测试这个服务时出现的这类主机，就是可能漏掉的域名，" if result["label"] else "")
             + "请逐个判断：属于该服务自己的（接口、播放、CDN）应补进 `source/services/*.yaml`；"
@@ -335,7 +431,7 @@ def main(argv=None):
         print(f"报告已写入 {a.out}")
     else:
         print(report)
-    bad = len(result["by_cat"].get("mismatch", [])) + len(result["by_cat"].get("unexpected_rule", []))
+    bad = sum(len(result["by_cat"].get(k, [])) for k in BAD)
     return 1 if bad else 0
 
 

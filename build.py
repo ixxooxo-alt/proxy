@@ -11,6 +11,9 @@
   python3 build.py --singbox-sub-url URL          同上，直接在本机下载订阅（UA: clash.meta）
                                                   （--singbox-nodes 和 --singbox-sub-url 只能给一个）
 订阅链接也可以放在环境变量 SUB_URLS（多个用英文逗号分隔），避免留在命令历史里。
+--sub-url 和 --singbox-sub-url 写成 -（一个减号）时，链接不写在命令里，运行以后再粘贴：在终端里运行时输入不显示；
+不是终端时（例如用管道交给它）从标准输入逐行读，两个都写 - 时先读 --sub-url 的、再读 --singbox-sub-url 的。
+链接写在命令里时，本机别的程序在它运行期间能从进程列表里看到（第 32 轮 R05）。
 
 source/local.yaml（个人覆盖：固定节点、已验证解锁节点、公司内网等）只进入 dist/private/，公开产物始终不含它。
 
@@ -34,7 +37,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.17.0"
+GENERATOR_VERSION = "1.18.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -315,6 +318,17 @@ def _private_manifest(public_manifest: str, private: dict, root: str, not_refres
     }, ensure_ascii=False, indent=2) + "\n"
 
 
+def _read_hidden(prompt: str) -> str:
+    """读一行订阅链接：终端里用 getpass（输入不显示），不是终端时从标准输入读一行。读不到时抛 EOFError。"""
+    if sys.stdin is not None and sys.stdin.isatty():
+        import getpass
+        return getpass.getpass(prompt)
+    line = sys.stdin.readline() if sys.stdin is not None else ""
+    if not line:
+        raise EOFError
+    return line.rstrip("\r\n")
+
+
 def main(argv=None, root: str = ROOT) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
@@ -351,6 +365,25 @@ def main(argv=None, root: str = ROOT) -> int:
         return 0
 
     # ---------- 2. 私密产物（订阅、节点、local.yaml），全部在内存里生成 ----------
+    # 写成 - 的链接：运行以后再读，不出现在进程列表、命令历史里（第 32 轮 R05）。读到的内容不显示
+    if "-" in a.sub_url or a.singbox_sub_url == "-":
+        if a.singbox_nodes is not None and a.singbox_sub_url is not None:
+            pass        # 下面报“只能给一个”，不必先读
+        else:
+            try:
+                if "-" in a.sub_url:
+                    got = _read_hidden("粘贴订阅链接（几个用英文逗号分开；输入不显示，粘贴完按回车）：")
+                    a.sub_url = [u for u in a.sub_url if u != "-"] + [u.strip() for u in got.split(",") if u.strip()]
+                    if not got.strip():
+                        raise ValueError("--sub-url -")
+                if a.singbox_sub_url == "-":
+                    a.singbox_sub_url = _read_hidden("粘贴一个订阅链接给 SFA（输入不显示，粘贴完按回车）：").strip()
+                    if not a.singbox_sub_url:
+                        raise ValueError("--singbox-sub-url -")
+            except (EOFError, KeyboardInterrupt, ValueError) as e:
+                which = str(e) if isinstance(e, ValueError) else "写成 - 的订阅链接"
+                print(f"{which}：没有读到订阅链接。没有联网，未改动任何产物。", file=sys.stderr)
+                return 2
     if a.singbox_nodes is not None and a.singbox_sub_url is not None:
         # 两个都是 sing-box 节点的来源，只能用一个。以前悄悄只用节点文件、不管链接（2026-12-08，对比另一个 AI 的重写版时发现）。
         # 不显示链接（第 28 轮审核第一部分第 2 条）
@@ -422,7 +455,8 @@ def main(argv=None, root: str = ROOT) -> int:
             print(f"sing-box：转换 {len(converted)}/{len(proxies)} 个节点；{len(empty)} 个组没有节点。"
                   "详情见 sing-box-节点转换报告.txt")
             # 这份订阅里每个节点按名称进了哪个地区组（各客户端用的是同一套规则；只用到节点名称）
-            names = list(dict.fromkeys(str(p["name"]) for p in proxies if isinstance(p, dict) and p.get("name") is not None))
+            # 只收是文字的名字：以前 str() 一下，名字是表、日期这类的也当成名字分组（第 32 轮 R06；SFA 的转换报告里会写跳过了哪一项）
+            names = list(dict.fromkeys(p["name"] for p in proxies if isinstance(p, dict) and isinstance(p.get("name"), str)))
             rep_lines, stats = regions.render_report(pmodel.region_spec, names, show_all=True)
             private["节点分组报告.txt"] = "\n".join(rep_lines) + "\n"
             print(f"节点分组：没认出地区 {stats['unrecognized']} 个，说不清落地 {stats['ambiguous']} 个，"

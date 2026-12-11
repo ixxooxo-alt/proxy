@@ -919,7 +919,8 @@ class Review28SimpleDraft3(unittest.TestCase):
         for name in ("a\nb", "a\x1b[2Jb", "a‮b", "a⁦b"):
             out, report, _ = convert([{"name": name, **self.BASE, "type": "trojan", "password": "p", "tls": False},
                                       {"name": name, **self.BASE, "type": "trojan", "password": "p"}])
-            self.assertEqual([o["tag"] for o in out], [name])
+            # 第 32 轮 R06：名字里有换行的不收（各端筛选正则和逐步分类对它的结果不一样），两条都写进报告
+            self.assertEqual([o["tag"] for o in out], [] if "\n" in name else [name])
             text = "\n".join(report)
             self.assertNotIn(name, text)
             self.assertIn(json.dumps(name), text)
@@ -982,3 +983,107 @@ class SmallFixes20261208(unittest.TestCase):
         self.assertEqual((ob["heartbeat"], rep), ("3000ms", ""))
         ob, rep = self.node(**tuic)
         self.assertNotIn("heartbeat", ob)
+
+
+class Review32Draft4(unittest.TestCase):
+    """GPT 审核第四份送审稿（docs/08 第 32 轮）属实、在转换器里改的：R05 重复键的键名不再原样显示；R06 名字不是文字、
+    名字里有换行时只跳过这一个节点（以前整批停下 / 两边分组对不上），两份报告共用转义；R07 sing-box 里是 Go 的 int 的字段
+    按 32 位范围检查（以前 2^63 转换、写盘前检查都放过，官方 sing-box 1.14.1、1.12.0 读配置就报错）。"""
+    BASE = {"server": "x.example.net", "port": 443}
+    UUID = "00000000-0000-4000-8000-000000000001"
+    GOOD = {"name": "good", "type": "trojan", "server": "g.example.net", "port": 443, "password": "p"}
+
+    def test_duplicate_key_names_are_not_echoed(self):
+        """R05：重复键报错以前把键名原样写出来——键名也是订阅里的原文（审核方用一个标记键名复现）。现在只显示常见字段名。"""
+        from generator.nodes import SafeError
+        for key, shown in (("MARKER-SECRET-KEY", False), ("password", True), ("smux", True)):
+            text = f"proxies:\n  - {{name: n, type: ss, {key}: 1, {key}: 2}}\n"
+            with self.assertRaises(SafeError) as cm:
+                load_clash_proxies(text)
+            msg = str(cm.exception)
+            self.assertNotIn("SECRET", msg)
+            if shown:
+                self.assertIn(key, msg)
+            else:
+                self.assertIn("键名是订阅里写的，不显示", msg)
+
+    def test_name_that_is_not_text_skips_only_that_node(self):
+        """R06：名字误写成映射（审核方的例子：以日期为键）、数字、列表时，以前格式化名字就抛 TypeError，整次生成退出、正常节点也没导出。"""
+        text = "proxies:\n  - {name: good, type: trojan, server: g.example.net, port: 443, password: p}\n" \
+               "  - {name: {2024-01-01: SECRET-x}, type: trojan, server: x.example.net, port: 443, password: p}\n" \
+               "  - {name: 5, type: trojan, server: x.example.net, port: 443, password: p}\n" \
+               "  - {name: [a], type: trojan, server: x.example.net, port: 443, password: p}\n" \
+               "  - {type: trojan, server: x.example.net, port: 443, password: p}\n"
+        out, report, _ = convert(load_clash_proxies(text))
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        text_r = "\n".join(report)
+        self.assertNotIn("SECRET", text_r)
+        for i, typ in ((2, "dict"), (3, "int"), (4, "list")):
+            self.assertIn(f"跳过第 {i} 项（trojan）：名称不是文字（{typ}）", text_r)
+
+    def test_names_with_line_breaks_are_skipped(self):
+        """R06：名字里有换行（\\n、\\r、U+2028 等）时，逐步分类看整个名字，各端筛选正则里的“.”不匹配换行，两边分到的地区不一样
+        （审核方复现：“香港\\n01”逐步分类是香港、筛选正则哪个都不进）。不收、写进报告（报告里转义）。"""
+        for name in ("香港\n01", "香港\r01", "香港 01", "香港\x8501", "香港\x0b01"):
+            out, report, _ = convert([dict(self.GOOD), {"name": name, **self.BASE, "type": "trojan", "password": "p"}])
+            self.assertEqual([o["tag"] for o in out], ["good"], (name, report))
+            self.assertEqual(len(report), 1, report)
+            self.assertIn("名称里有换行", report[0])
+            self.assertNotIn(name, report[0])
+            self.assertEqual(len(report[0].splitlines()), 1, "报告还是一行")
+
+    def test_region_report_escapes_names(self):
+        """R06：节点分组报告（regions.render_report）以前用原名，换行把一行拆成两行、改变文字方向的字符让一行颠倒。现在和转换报告
+        共用 regions.shown_name：只转义不安全的字符，中文照常显示。"""
+        from generator import regions
+        m, _ = model_and_plan()
+        names = ["香港 01", "日本‮01", "美国\x1b[2J01"]
+        lines, _ = regions.render_report(m.region_spec, names, show_all=True)
+        text = "\n".join(lines)
+        self.assertIn("香港 01", text)
+        self.assertNotIn("‮", text)
+        self.assertNotIn("\x1b", text)
+        self.assertIn('"日本\\u202e01"', text)
+        self.assertIn('"美国\\u001b[2J01"', text)
+        self.assertEqual(regions.shown_name("香港 01"), "香港 01")
+        self.assertEqual(regions.shown_name('a"\\\n'), '"a\\"\\\\\\n"')
+
+    def test_go_int_fields_are_bounded(self):
+        """R07：VMess 的 alterId、AnyTLS 的 min-idle-session、smux 的 max-connections / min-streams / max-streams、Hysteria2 的 up / down，
+        在 sing-box 里是 Go 的 int。以前已经是整数就照抄，2^63 转换、写盘前检查都放过；官方 sing-box 1.14.1、1.12.0 读配置时报
+        cannot unmarshal number，整份配置启动不了（docs/08 第 32 轮，本机实测）。现在按 32 位范围检查，超出的只跳过这一个节点。"""
+        from generator import verify
+        from generator.nodes import SINGBOX_INT_MAX, SINGBOX_INT_MIN
+        self.assertEqual((SINGBOX_INT_MIN, SINGBOX_INT_MAX), (-2 ** 31, 2 ** 31 - 1))
+        vm = {"type": "vmess", "uuid": self.UUID, "cipher": "auto"}
+        ss = {"type": "ss", "cipher": "aes-128-gcm", "password": "p"}
+        any_ = {"type": "anytls", "password": "p", "udp": True}
+        hy = {"type": "hysteria2", "password": "p"}
+        cases = [(vm, "alterId", "alter_id", None), (any_, "min-idle-session", "min_idle_session", None),
+                 (hy, "up", "up_mbps", None), (hy, "down", "down_mbps", None)]
+        for k in ("max-connections", "min-streams", "max-streams"):
+            cases.append((ss, k, k.replace("-", "_"), "smux"))
+        for base, key, field, nest in cases:
+            for value, ok in ((2 ** 63, False), (2 ** 31, False), (2 ** 31 - 1, True), (8, True)):
+                d = {**base, "smux": {"enabled": True, key: value}} if nest else {**base, key: value}
+                out, report, _ = convert([dict(self.GOOD), {"name": "n", **self.BASE, **d}])
+                tags = [o["tag"] for o in out]
+                if base is hy and value == 2 ** 63:
+                    # Hysteria2 的带宽超出 64 位时 mihomo 读成 0、等于没写（以前就照这个转换：不写这个字段，报告里提一句）
+                    self.assertEqual(tags, ["good", "n"], report)
+                    self.assertNotIn(field, out[1])
+                    self.assertIn("mihomo 读成 0", "\n".join(report))
+                    continue
+                if not ok:
+                    self.assertEqual(tags, ["good"], (key, value, report))
+                    self.assertIn("超出 sing-box 的整数范围", "\n".join(report), (key, value))
+                    continue
+                self.assertEqual(tags, ["good", "n"], (key, value, report))
+                ob = out[1]
+                got = ob["multiplex"][field] if nest else ob[field]
+                self.assertEqual(got, value, (key, value))
+                self.assertEqual(verify.node_problems(ob), [], (key, value))
+                # 写盘前检查：同一个出站把值改大就报（转换器以外的来源也拦得住）
+                big = json.loads(json.dumps(ob))
+                (big["multiplex"] if nest else big)[field] = 2 ** 63
+                self.assertTrue(any(field in p and "整数范围" in p for p in verify.node_problems(big)), (key, verify.node_problems(big)))

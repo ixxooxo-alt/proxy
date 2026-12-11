@@ -314,8 +314,13 @@ def run(dlc_repo: str, bm7_repo: str):
         if prods:
             p = max(prods, key=lambda x: (x.kind == "domain", x.value.count(".")))
             by_local = [a for a in plan.ads_local if covers_host(a, kind, value)]
-            by_exc = [e for e in plan.exceptions if covers_host(e, kind, value)]
-            handled = "自有拦截" if by_local else ("误杀例外 → " + by_exc[0].target if by_exc else "")
+            # 例外按端看：只看写出这条产品规则的 Loon / Quantumult X 各自的那份（第 32 轮 R11：以前用不分端的那份，
+            # 去向可能写成别的端的）。每一端都要有，才算处理了
+            fams = [f for f in ("loon", "quantumultx") if plan.emitted_to(p, f)]
+            by_exc = {f: [e for e in plan.exceptions_for(f) if covers_host(e, kind, value)] for f in fams}
+            exc_to = sorted({x[0].target for x in by_exc.values() if x})
+            exc_ok = bool(fams) and all(by_exc.values())
+            handled = "自有拦截" if by_local else ("误杀例外 → " + "、".join(exc_to) if exc_ok else "")
             under.append(OrderedDict([("entry", fmt_entry("dlc", "", kind, value, attrs)[1:]), ("product_rule", f"{p.kind},{p.value}"),
                                       ("group", p.target), ("handled_by", handled or "未处理")]))
             if not handled:
@@ -324,7 +329,12 @@ def run(dlc_repo: str, bm7_repo: str):
         if kind == "domain":
             for p in plan.product:          # 误杀例外本来就排在广告之前，不在此列
                 if p.kind in ("suffix", "domain") and suffix_match(p.value, value):
-                    exc = [e for e in plan.exceptions if covers_host(e, "full" if p.kind == "domain" else "domain", p.value)]
+                    # 例外按端看：写出这条产品规则的 mihomo / sing-box 每一端都要有（第 32 轮 R11）
+                    fams = [f for f in ("mihomo", "singbox") if plan.emitted_to(p, f)]
+                    if not fams:        # 这条产品规则不写给 mihomo / sing-box：那两端没有这个冲突
+                        continue
+                    exc = all(any(covers_host(e, "full" if p.kind == "domain" else "domain", p.value)
+                                                 for e in plan.exceptions_for(f)) for f in fams)
                     covering.append(OrderedDict([("entry", value), ("rule", f"{p.kind},{p.value}"), ("group", p.target),
                                                  ("exception", bool(exc))]))
                     if not exc:

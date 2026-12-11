@@ -113,7 +113,9 @@ def _check_mihomo_udp(c: dict) -> List[str]:
         i += 1
     kinds = [[x.strip() for x in r.split(",")] for r in rules]
     matches = [i for i, r in enumerate(kinds) if r[0] == "MATCH"]
-    if matches != [len(kinds) - 2, len(kinds) - 1] or kinds[-1] != ["MATCH", "REJECT"] or kinds[-2][1:] in (["REJECT"], ["DIRECT"]):
+    # 倒数第二条以前只排除了 REJECT、DIRECT：写成 MATCH,PASS、MATCH,COMPATIBLE 或别的组也放过（第 32 轮 R09）。
+    # 现在要求逐字一样；“国外默认”这个名字和生成器（emit_mihomo）写的是同一个
+    if matches != [len(kinds) - 2, len(kinds) - 1] or kinds[-1] != ["MATCH", "REJECT"] or kinds[-2] != ["MATCH", "国外默认"]:
         problems.append("规则最后应该是 MATCH,国外默认 再接 MATCH,REJECT（UDP 兜底：上面的出口都不能转发时拒绝，不直连）")
     return problems
 
@@ -360,6 +362,14 @@ def node_problems(o: dict) -> List[str]:
                          ("transport.host", tr.get("host") if tr.get("type") == "http" else None)):
         if value is not None and not (isinstance(value, list) and value and all(isinstance(x, str) and x for x in value)):
             problems.append(f"节点 {o.get('tag')} 的 {field} 应该是非空的文字列表：{value!r}")
+    # sing-box 里是 Go 的 int 的字段：以前这里只查到 64 位，2^63 照样放过（第 32 轮 R07，官方 sing-box 两个版本实测读配置报错）
+    for field, value in (("alter_id", o.get("alter_id")), ("min_idle_session", o.get("min_idle_session")),
+                         ("up_mbps", o.get("up_mbps")), ("down_mbps", o.get("down_mbps")),
+                         *((f"multiplex.{k}", mux.get(k)) for k in ("max_connections", "min_streams", "max_streams")
+                           if isinstance(mux, dict))):
+        why = nodes.singbox_int_problem(value) if value is not None else None
+        if why:
+            problems.append(f"节点 {o.get('tag')} 的 {field} {why}")
     if "max_early_data" in tr and not (isinstance(tr["max_early_data"], int) and 0 <= tr["max_early_data"] <= nodes.UINT32_MAX):
         problems.append(f"节点 {o.get('tag')} 的 transport.max_early_data 是 {tr['max_early_data']!r}：sing-box 只认 0–{nodes.UINT32_MAX}")
     # 第 28 轮审核第一部分第 4 条：TUIC 的 uuid 认不出来、时长超出 Go 的范围，sing-box 读配置时就报错，整份配置启动不了

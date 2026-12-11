@@ -769,6 +769,13 @@ class Review28SimpleDraft3(unittest.TestCase):
         sb = json.loads(read("sing-box-1.14.json"))
         hits = [r.get("outbound") for r in sb["route"]["rules"] if "s.youtube.com" in (r.get("domain") or [])]
         self.assertEqual(hits[:1], ["YouTube"], hits)
+        # 第 32 轮 R11：规则清单（docs/04）里的例外说明以前读不分端的那份，只写出一个去向；现在五端不同时逐端列出
+        from generator.audit import render_audit
+        line = [x for x in render_audit(load(t.dir), plan).splitlines() if x.startswith("- `s.youtube.com`")]
+        self.assertEqual(len(line), 1, line)
+        self.assertIn("mihomo **国外默认**；sing-box **YouTube**；Loon **YouTube**；Quantumult X **YouTube**；Stash **YouTube**", line[0])
+        same = [x for x in render_audit(load(t.dir), plan).splitlines() if x.startswith("- `") and "（精确域名）→ **" in x]
+        self.assertTrue(same, "五端相同的例外照旧只写一个去向")
 
     def test_nested_service_files_are_rejected(self):
         """services 的子目录里的 YAML 改摘要、不进模型：以前只看 services 这一层，不报。source 这一层多出来的 YAML 同样报。"""
@@ -816,6 +823,48 @@ class Review28SimpleDraft3(unittest.TestCase):
                 self.assertNotIn("SECRET", err)
                 self.assertFalse(os.path.exists(t.out), "什么都没写")
             self.assertEqual(net.call_count, 0)
+
+    def test_links_can_be_pasted_after_start(self):
+        """第 32 轮 R05：链接写在命令里时，运行期间本机别的程序能从进程列表看到；Windows 以前教的 Read-Host 会把粘贴的链接显示在屏幕上。
+        现在 --sub-url、--singbox-sub-url 可以写成 -，运行以后再读（终端里不显示输入；不是终端时一行一个，--sub-url 的在前）。
+        读到的链接照常检查（不止一个时联网以前就拒绝），出错时不显示链接；没读到时退出 2，什么都不写。"""
+        a = "https://a.example.invalid/sub?token=AAAASECRET1"
+        b = "https://b.example.invalid/sub?token=BBBBSECRET2"
+        with open(os.path.join(ROOT, "tests", "node_samples.yaml"), encoding="utf-8") as f:
+            nodes_yaml = f.read()
+        fetched = []
+
+        def fake_fetch(url):
+            fetched.append(url)
+            return nodes_yaml
+        with mock.patch("generator.nodes.fetch_subscription", side_effect=fake_fetch), \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("不该联网")):
+            # 两个都写 -：先读 --sub-url 的（逗号分开的两个）、再读 --singbox-sub-url 的
+            with mock.patch("sys.stdin", io.StringIO(f"{a}, {b}\n{a}\n")):
+                t, rc, err = self.build(None, "--sub-url", "-", "--singbox-sub-url", "-")
+            self.assertEqual(rc, 0, err)
+            self.assertEqual(fetched, [a])
+            with open(os.path.join(t.out, "private", "loon.conf"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("AAAASECRET1", text)
+            self.assertIn("BBBBSECRET2", text)
+            self.assertTrue(os.path.exists(os.path.join(t.out, "private", "sing-box-1.14.json")))
+            self.assertNotIn("SECRET", err)
+            # 读到的给 SFA 的不止一个链接：联网以前就拒绝，不显示链接
+            with mock.patch("sys.stdin", io.StringIO(f"{a},{b}\n")):
+                t, rc, err = self.build(None, "--singbox-sub-url", "-")
+            self.assertEqual(rc, 2, err)
+            self.assertIn("只能给一个", err)
+            self.assertNotIn("SECRET", err)
+            self.assertFalse(os.path.exists(t.out), "什么都没写")
+            # 没读到（空行、没有输入）
+            for stdin, args in (("\n", ("--sub-url", "-")), ("", ("--singbox-sub-url", "-")), ("\n", ("--singbox-sub-url", "-"))):
+                with mock.patch("sys.stdin", io.StringIO(stdin)):
+                    t, rc, err = self.build(None, *args)
+                self.assertEqual(rc, 2, (stdin, args, err))
+                self.assertIn("没有读到订阅链接", err)
+                self.assertFalse(os.path.exists(t.out), "什么都没写")
+        self.assertEqual(fetched, [a])
 
     def test_singbox_nodes_and_sub_url_are_exclusive(self):
         """10 处小修改第 10 处（2026-12-08，对比另一个 AI 的重写版时发现）：--singbox-nodes 和 --singbox-sub-url 都是 sing-box 节点的
@@ -911,6 +960,11 @@ class Review28SimpleDraft3(unittest.TestCase):
             self.assertEqual(verify.check_mihomo(text), [], n)
             # 反例：最后少了 MATCH,REJECT
             self.assertIn("MATCH,REJECT", " ".join(verify.check_mihomo(text.replace("  - MATCH,REJECT\n", ""))), n)
+            # 反例（第 32 轮 R09）：倒数第二条换成别的出口。以前只排除 REJECT、DIRECT，PASS、COMPATIBLE、别的组都放过
+            self.assertEqual(text.count("  - MATCH,国外默认\n"), 1, n)
+            for other in ("PASS", "COMPATIBLE", "REJECT-DROP", "Google", "国内直连"):
+                self.assertIn("规则最后应该是 MATCH,国外默认", " ".join(verify.check_mihomo(
+                    text.replace("  - MATCH,国外默认\n", f"  - MATCH,{other}\n"))), (n, other))
             # 反例 1：少一条守卫
             g = "  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT\n"
             self.assertEqual(text.count(g), 1, n)

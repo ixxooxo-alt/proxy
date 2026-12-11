@@ -1,0 +1,26 @@
+Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
+Use tags: with_gvisor
+每一遍启动以后先等 11 秒再发包（自动测速组的结果缓存 10 秒，见脚本里的说明）
+日本·负载均衡：type=load-balance，strategy=consistent-hashing，disable-udp=（没写）
+
+== 1. 日本·手动 → 日本 01（HTTP）（预期：被紧跟的那条拒绝）
+  订阅读进来的节点：{'日本 01': ('Http', False), '日本 06': ('Shadowsocks', False), '美国 01': ('Socks5', True)}
+  UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT  ✓
+  TCP：交给 Claude（拨号失败是预期的）  ✓
+
+== 2. 日本·自动（预期：被紧跟的那条拒绝）
+  订阅读进来的节点：{'日本 01': ('Http', False), '日本 06': ('Shadowsocks', False), '美国 01': ('Socks5', True)}
+  UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT  ✓
+  TCP：交给 Claude（拨号失败是预期的）  ✓
+
+== 3. 日本·负载均衡（原样）（预期：UDP 交给 Claude 组）
+  订阅读进来的节点：{'日本 01': ('Http', False), '日本 06': ('Shadowsocks', False), '美国 01': ('Socks5', True)}
+  UDP：交给 Claude（拨号失败是预期的）  ✓
+  TCP：交给 Claude（拨号失败是预期的）  ✓
+
+== 4. 日本·负载均衡 + disable-udp: true（预期：被紧跟的那条拒绝）
+  订阅读进来的节点：{'日本 01': ('Http', False), '日本 06': ('Shadowsocks', False), '美国 01': ('Socks5', True)}
+  UDP：match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT  ✓
+  TCP：交给 Claude（拨号失败是预期的）  ✓
+
+全部符合预期。

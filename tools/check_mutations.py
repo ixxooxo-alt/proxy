@@ -816,8 +816,9 @@ cases = [
     ("M223 .gitignore 又只认点开头的临时文件名（F09）", [(".gitignore", lambda s: s.replace(
         "*.new-*\n*.bak-*\n", ".new-*\n.bak-*\n", 1))],
      "test_git_really_ignores_them"),
+    # 第 32 轮 R06 起提示在逐个节点的 try 里先格式化好（hints），try 外面再并进报告
     ("M224 只能走 TLS 的节点写了 tls: false 时报告里不再提（F01）", [("generator/nodes.py", lambda s: s.replace(
-        "        report += [f\"提示 {shown}（{d.get('type')}）：{x}\" for x in notes]\n", "", 1))],
+        "        report += hints\n", "", 1))],
      "test_tls_only_protocols_keep_tls_whatever_the_subscription_says"),
     # 2026-11-18 F03 的同一类自查、第二份复核（C1、C2、C3、C5、C7、C9）、第三份复核（F01–F06）、使用者给的 Claude 域名
     ("M225 原样写给 sing-box 的取值又不核对（加密方式、flow、指纹……）", [("generator/nodes.py", lambda s: s.replace(
@@ -1153,8 +1154,9 @@ cases = [
     ("M325 http 伪装的空 Host 列表又照抄（写盘前检查不收，整份生成失败）", [("generator/nodes.py", lambda s: s.replace(
         '                if host:\n                    t["host"] = host\n', '                t["host"] = host\n', 1))],
      "test_node_that_fails_the_write_check_is_skipped_alone"),
-    ("M326 报告里的节点名又不转义（换行、改变文字方向的字符原样显示）", [("generator/nodes.py", lambda s: s.replace(
-        '    return json.dumps(name, ensure_ascii=True) if _UNSAFE_SHOWN.search(name) else name\n', '    return name\n', 1))],
+    # 第 32 轮 R06 起两份报告共用 generator/regions.py 的 shown_name（以前是 nodes.py 自己的 _shown），变异改到那里
+    ("M326 报告里的节点名又不转义（换行、改变文字方向的字符原样显示）", [("generator/regions.py", lambda s: s.replace(
+        '    if not UNSAFE_SHOWN.search(name):\n        return name\n', '    return name\n', 1))],
      "test_unsafe_names_are_escaped_in_the_report"),
     ("M327 写盘前检查的说明里又写出 TUIC 的 uuid（登录凭据）", [("generator/verify.py", lambda s: s.replace(
         '的 uuid 不是合格的 UUID（{why}）：', '的 uuid 是 {o.get(\'uuid\')!r}，不是合格的 UUID（{why}）：', 1))],
@@ -1187,8 +1189,9 @@ cases = [
         '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in BUILTIN_TARGETS:\n',
         '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] == "REJECT":\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
+    # 第 32 轮 R03 起 classify 先核对守卫对应的组，变异改成整段不认守卫
     ("M336 连接记录分析又把被守卫拒绝的 UDP 算成“与统一源不一致”", [("tools/check_connections.py", lambda s: s.replace(
-        '    if is_udp_rejected(rec):\n        return "udp_rejected"\n', '', 1))],
+        '    if is_udp_rejected(rec):\n        if rec.rule == "Match":', '    if False:\n        if rec.rule == "Match":', 1))],
      "test_udp_rejected_by_guard_is_its_own_category"),
     ("M337 版本对比又把一千多条 UDP 守卫逐条列出", [("tools/compare_versions.py", lambda s: s.replace(
         '            out["规则（rules）"] = _mihomo_rule_units(v)\n', '            out["规则（rules）"] = [(None, r) for r in v]\n', 1))],
@@ -1198,7 +1201,7 @@ cases = [
         '    if "|" in p:\n        return None\n    rest = p[_LEADING_LOOKBEHINDS', '    rest = p[_LEADING_LOOKBEHINDS', 1))],
      "test_alternation_in_a_pattern_does_not_hide_nodes"),
     ("M339 地区片段能匹配空字符串时又不拦（节点分类停不下来）", [("generator/regions.py", lambda s: s.replace(
-        '        if any(m.start() == m.end() for t in', '        if False and any(m.start() == m.end() for t in', 1))],
+        '        if _min_width(p) == 0 or any(', '        if False and any(', 1))],
      "test_pattern_that_matches_the_empty_string"),
     ("M340 服务清单文件的顶层键拼错时又不报（整个文件的服务悄悄不见）", [("generator/model.py", lambda s: s.replace(
         '        if not isinstance(data, dict) or not isinstance(data.get("services"), list):\n',
@@ -1241,6 +1244,59 @@ cases = [
     ("M352 --singbox-nodes 和 --singbox-sub-url 同时给时又悄悄只用节点文件", [("build.py", lambda s: s.replace(
         '    if a.singbox_nodes is not None and a.singbox_sub_url is not None:\n', '    if False:\n', 1))],
      "test_singbox_nodes_and_sub_url_are_exclusive"),
+    # 2026-12-11 GPT 审核第四份送审稿（docs/08 第 32 轮）属实、改了的
+    ("M353 连接记录分析又不核对守卫是不是它该进的组那一条（别的组的守卫拒绝也算按设计）", [("tools/check_connections.py", lambda s: s.replace(
+        '            return "udp_rejected" if expected in groups else "udp_wrong_stage"\n', '            return "udp_rejected"\n', 1))],
+     "test_guard_is_checked_against_the_rule_it_follows"),
+    ("M354 连接记录分析又按主机和规则只判第一条（TCP、UDP 换个先后，退出码就变）", [("tools/check_connections.py", lambda s: s.replace(
+        '        key = (r.host, r.net, r.rule, r.payload, r.group, cat)\n', '        key = (r.host, r.rule, r.payload, r.group)\n', 1))],
+     "test_same_records_in_any_order_give_the_same_result"),
+    ("M355 连接记录分析又只看组名（Claude[DIRECT]、国外默认[DIRECT] 也算符合）", [("tools/check_connections.py", lambda s: s.replace(
+        '    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default:\n',
+        '    if False and facts is not None:\n', 1))],
+     "test_direct_at_the_end_is_not_passed_on_the_group_name"),
+    ("M356 连接记录分析又不看网络（TCP 记录命中 Match,REJECT 也算 UDP 按设计拒绝）", [("tools/check_connections.py", lambda s: s.replace(
+        '    if rec.group != "REJECT" or rec.node != "REJECT" or rec.net != "UDP":\n', '    if rec.group != "REJECT" or rec.node != "REJECT":\n', 1))],
+     "test_guard_is_checked_against_the_rule_it_follows"),
+    ("M357 订阅里的重复键又把键名原样显示（键名也是订阅原文）", [("generator/nodes.py", lambda s: s.replace(
+        '    return f" {key}" if isinstance(key, str) and key in _SHOWABLE_KEYS else', '    return f" {key}" if True else', 1))],
+     "test_duplicate_key_names_are_not_echoed"),
+    ("M358 名字不是文字时又先格式化名字（以日期为键的表抛 TypeError，整批停下）", [("generator/nodes.py", lambda s: s.replace(
+        '        if not isinstance(name, str):\n            # 第 32 轮 R06', '        if False:\n            # 第 32 轮 R06', 1))],
+     "test_name_that_is_not_text_skips_only_that_node"),
+    ("M359 名字里有换行的节点又照收（逐步分类和筛选正则分到的地区不一样）", [("generator/nodes.py", lambda s: s.replace(
+        '        if _LINE_BREAKS.search(name):\n', '        if False:\n', 1))],
+     "test_names_with_line_breaks_are_skipped"),
+    ("M360 节点分组报告又显示原名（换行把一行拆成两行）", [("generator/regions.py", lambda s: s.replace(
+        '        sn = shown_name(n)', '        sn = n', 1))],
+     "test_region_report_escapes_names"),
+    ("M361 sing-box 的 int 字段又不查范围（2^63 照抄，官方 sing-box 读配置就报错）", [("generator/nodes.py", lambda s: s.replace(
+        '    if not SINGBOX_INT_MIN <= v <= SINGBOX_INT_MAX:\n', '    if False:\n', 1))],
+     "test_go_int_fields_are_bounded"),
+    ("M362 写盘前检查又不查 sing-box 的 int 字段的范围（转换器以外的来源漏过）", [("generator/verify.py", lambda s: s.replace(
+        '        why = nodes.singbox_int_problem(value) if value is not None else None\n', '        why = None\n', 1))],
+     "test_go_int_fields_are_bounded"),
+    ("M363 Hysteria2 的带宽又只查 64 位（2^31 照抄）", [("generator/nodes.py", lambda s: s.replace(
+        '                    why = singbox_int_problem(mbps)\n', '                    why = None\n', 1))],
+     "test_go_int_fields_are_bounded"),
+    ("M364 地区片段开头的字符类后面跟 ? 时又按字符类做快速判断（“[新旧]?宝岛”漏掉“宝岛 01”）", [("generator/regions.py", lambda s: s.replace(
+        ' and rest[end + 1:end + 2] not in ("?", "*", "{"):', ':', 1))],
+     "test_optional_first_character_does_not_hide_nodes"),
+    ("M365 地区片段又只拿几个名字试空命中（“(?<![^中])”漏过）", [("generator/regions.py", lambda s: s.replace(
+        '        if _min_width(p) == 0 or any(', '        if any(', 1))],
+     "test_pattern_empty_only_in_some_contexts"),
+    ("M366 节点分类又把空命中算成找到了词", [("generator/regions.py", lambda s: s.replace(
+        '                if m.end() > m.start():\n                    spans.add', '                if True:\n                    spans.add', 1))],
+     "test_pattern_empty_only_in_some_contexts"),
+    ("M367 写盘前检查又只排除 MATCH,REJECT / DIRECT（MATCH,PASS、别的组也放过）", [("generator/verify.py", lambda s: s.replace(
+        'or kinds[-2] != ["MATCH", "国外默认"]:', 'or kinds[-2][1:] in (["REJECT"], ["DIRECT"]):', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M368 规则清单的广告例外又只写不分端的那个去向", [("generator/audit.py", lambda s: s.replace(
+        '        if len(set(per.values())) == 1 and None not in per.values():\n', '        if True:\n', 1))],
+     "test_ad_exception_target_per_client"),
+    ("M369 订阅链接写成 - 时又当成链接本身（不读输入）", [("build.py", lambda s: s.replace(
+        '    if "-" in a.sub_url or a.singbox_sub_url == "-":\n', '    if False:\n', 1))],
+     "test_links_can_be_pasted_after_start"),
 ]
 
 

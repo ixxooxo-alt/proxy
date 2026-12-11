@@ -898,6 +898,36 @@ class SourceValidation(unittest.TestCase):
             self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
             self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
 
+    def test_optional_first_character_does_not_hide_nodes(self):
+        """第 32 轮 R08：片段开头是字符类、后面跟着 ? * {（“[新旧]?宝岛”）时，第一个字可以不出现，以前仍按字符类做快速判断，
+        “宝岛 01”进不了台湾的筛选（节点报告却说它是台湾）。现在这种开头不做这一步，筛选、分类结果一致。"""
+        for p in ("[新旧]?宝岛", "[新舊]*福尔摩沙", "[新旧]{0,1}宝岛"):
+            self.assertIsNone(regions._pattern_first(p), p)
+        self.assertEqual(regions._pattern_first("[新旧]宝岛"), "新旧")
+        self.assertEqual(regions._pattern_first("[新旧]+宝岛"), "新旧")
+        t = TempSource()
+        try:
+            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).extend(["[新旧]?宝岛", "[新舊]?福尔摩莎"]))
+            m = load(t.dir, include_local=False)
+        finally:
+            t.close()
+        cl = regions.Classifier(m.region_spec)
+        for name in ("宝岛 01", "新宝岛 02", "福尔摩莎 03", "舊福尔摩莎 04"):
+            self.assertEqual(sorted(cl.classify(name).groups), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
+
+    def test_pattern_empty_only_in_some_contexts(self):
+        """第 32 轮 R08：以前只拿几个名字试有没有空命中，“(?<![^中])”这种只在某些字后面才是空命中的片段漏过去（试的名字里没有“中”）。
+        现在再按正则本身算最短能匹配几个字。节点分类找命中的位置时，起点超过名字末尾就停、空命中不算（规则源以外的兜底）。"""
+        for p in ("(?<![^中])", "(?<!x)(?![^港])", "中?(?<![^中])"):
+            self.assertRejected(lambda d, p=p: self.region(d, "tw").update(patterns=[p]), "能匹配空字符串")
+        spec = model_and_plan()[0].region_spec
+        cl = regions.Classifier(spec)
+        w = spec.regions[0]
+        cl._rx[w.id] = cl._rx[w.id] + [(re.compile("(?<![^中])"), False)]
+        self.assertEqual([s for s in cl._spans(w, "中 01") if s[0] == s[1]], [], "空命中不算")
+
     def test_unknown_field_and_yaml_boolean(self):
         self.assertRejected(lambda d: self.region(d, "us").update(wrods=["x"]), "未知字段")
         self.assertRejected(lambda d: self.region(d, "us")["flags"].append(False), "加引号")

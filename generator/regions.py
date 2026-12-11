@@ -176,6 +176,15 @@ def _str_list(where: str, v, errors: List[str]) -> List[str]:
     return out
 
 
+def _min_width(p: str) -> int:
+    """正则片段最短能匹配几个字（Python 自带的正则解析器算的；不同 Python 版本这个模块的位置不同）。"""
+    try:
+        from re import _parser as sre
+    except ImportError:  # Python 3.10 及以前
+        import sre_parse as sre
+    return sre.parse(p).getwidth()[0]
+
+
 def _check_words(where: str, words: List[str], latin: List[str], patterns: List[str], errors: List[str]) -> None:
     for w in words:
         if any(c in w for c in ("\n", "\r", "\t")):
@@ -197,8 +206,10 @@ def _check_words(where: str, words: List[str], latin: List[str], patterns: List[
             errors.append(f"{where} patterns：{p!r} 不是合法正则（{e}）")
             continue
         # 能匹配空字符串的片段（“北?”“(?!x)”）：每个位置都算命中，节点分类逐个找命中的位置时停不下来（2026-12-08 复现：超时），
-        # 筛选正则也会把所有节点都算进去。拿几个样子不同的名字试，有零长度的命中就不收
-        if any(m.start() == m.end() for t in ("", "x", "Node 01", "节点 01", "香港 01") for m in rx.finditer(t)):
+        # 筛选正则也会把所有节点都算进去。拿几个样子不同的名字试，有零长度的命中就不收。
+        # 只拿几个名字试会漏掉“只在某些字后面才是空命中”的片段（“(?<![^中])”：前面是“中”时才命中，试的名字里都没有“中”），
+        # 第 32 轮 R08 指出；再按正则本身算一遍最短能匹配几个字，0 个就不收
+        if _min_width(p) == 0 or any(m.start() == m.end() for t in ("", "x", "Node 01", "节点 01", "香港 01") for m in rx.finditer(t)):
             errors.append(f"{where} patterns：{p!r} 能匹配空字符串（例如末尾的 ? 或 *、只有前瞻 / 后顾），"
                           "会让每个节点都算命中、节点分类停不下来；请写成至少要有一个字的样子")
     for label, items in (("words", words), ("latin", [x.lower() for x in latin])):
@@ -464,7 +475,9 @@ def _pattern_first(p: str) -> Optional[str]:
     rest = p[_LEADING_LOOKBEHINDS.match(p).end():]
     if rest.startswith("[") and not rest.startswith("[^"):
         end = rest.find("]", 2)
-        if end != -1 and "\\" not in rest[:end]:
+        # 字符类后面跟着 ? * {：这个字可以不出现，第一个字就不一定在字符类里（“[新旧]?宝岛”能匹配“宝岛 01”）。
+        # 以前没看后面，把“宝岛 01”挡在筛选外面，节点报告却说它是台湾（第 32 轮 R08 复现）
+        if end != -1 and "\\" not in rest[:end] and rest[end + 1:end + 2] not in ("?", "*", "{"):
             return rest[1:end]
     elif rest and (rest[0].isalnum() or ord(rest[0]) > 0x7F) and not (len(rest) > 1 and rest[1] in "?*{"):
         return _cls(rest[0].lower())
@@ -836,11 +849,14 @@ class Classifier:
         spans = set()
         for rx, core in self._rx[w.id]:
             pos = 0
-            while True:
+            # 起点超过名字末尾就停：search 会把超出的起点当成末尾，能匹配空字符串的片段在末尾反复命中、停不下来。
+            # 规则源校验已经不收这种片段（_check_words），这里再兜一层；空命中也不算找到了词（第 32 轮 R08）
+            while pos <= len(name):
                 m = rx.search(name, pos)
                 if not m:
                     break
-                spans.add((m.start(), m.end(), core))
+                if m.end() > m.start():
+                    spans.add((m.start(), m.end(), core))
                 pos = m.start() + 1
         return sorted(spans)
 
@@ -1052,6 +1068,24 @@ class Classifier:
 # 报告：一批节点名各进了哪个组、为什么
 # ---------------------------------------------------------------------------
 
+# 报告里显示节点名：名字里有控制字符、换行、改变文字方向的字符时，换成带引号、转义过的写法（JSON 字符串的写法），
+# 免得终端上一行报告被拆开、前后颠倒，看起来像另一个节点。SFA 的转换报告（nodes.convert）和下面的节点分组报告共用
+# （第 28 轮审核第二部分；第 32 轮 R06：节点分组报告以前用的是原名）
+UNSAFE_SHOWN = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+_ESC = {"\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def shown_name(name: str) -> str:
+    """普通名字原样；有上面那些字符时加引号、只把那些字符写成 \\n、\\u202e 这样（其余照原样，中文名仍看得懂）。
+    以前整个名字按 JSON 转义，中文也变成 \\u9999 这种（第 32 轮改 R06 时顺手改的）。"""
+    if not UNSAFE_SHOWN.search(name):
+        return name
+    body = name.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + UNSAFE_SHOWN.sub(lambda m: _ESC.get(m.group(), f"\\u{ord(m.group()):04x}"), body) + '"'
+
+
 def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple[List[str], Dict[str, int]]:
     """返回 (报告的各行, 统计)。只用到节点名称。统计的键：地区 id、其他地区 id、none（不进任何组），
     以及 unrecognized / ambiguous / relay / info / kept / assigned / inconsistent。"""
@@ -1067,10 +1101,11 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
     rows = []
     for n in names:
         v = cl.classify(n)
+        sn = shown_name(n)          # 报告里显示的写法；分类、正则都用原名
         by_rx = [k for k in order if rx[k].search(n)]
         by_strict = [k for k in spec.ids if rx_strict[k].search(n)]
         if sorted(by_rx) != sorted(v.groups) or sorted(by_strict) != sorted(v.auto):
-            buckets["inconsistent"].append(f"{n}：正则 {by_rx} / {by_strict}，逐步判断 {v.groups} / {v.auto}")
+            buckets["inconsistent"].append(f"{sn}：正则 {by_rx} / {by_strict}，逐步判断 {v.groups} / {v.auto}")
         for g in v.groups:
             count[g] += 1
         for g in v.auto:
@@ -1082,14 +1117,14 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
         if manual_only:
             where += "（只进手动组）"
         note = "；".join(v.notes)
-        line = f"{n} → {where}" + (f"（{note}）" if note else "")
+        line = f"{sn} → {where}" + (f"（{note}）" if note else "")
         rows.append(line)
         if v.basis == "assign":
-            buckets["assigned"].append(f"{n} → {where}")
+            buckets["assigned"].append(f"{sn} → {where}")
         elif v.basis == "info":
-            buckets["info"].append(f"{n}（{note.split('：', 1)[-1]}）")
+            buckets["info"].append(f"{sn}（{note.split('：', 1)[-1]}）")
         elif v.basis == "none":
-            buckets["unrecognized"].append(n)
+            buckets["unrecognized"].append(sn)
         elif manual_only:
             buckets["ambiguous"].append(line)
         elif v.groups == [spec.other.id] and len(v.notes) < 2:
@@ -1097,7 +1132,7 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
         elif v.notes:
             buckets["relay"].append(line)           # 含“其他国家 + 地区词”的中转写法
         if v.weak and v.basis not in ("assign", "info"):
-            buckets["kept"].append(f"{n} → {where}（含“{v.weak}”）")
+            buckets["kept"].append(f"{sn} → {where}（含“{v.weak}”）")
 
     L = [f"节点 {len(names)} 个。各组数量（括号里是其中进自动 / 故障转移 / 负载均衡的）："
          + "、".join(f"{spec.name_of(k)} {count[k]}" + (f"（{auto_count[k]}）" if k in auto_count else "") for k in order)

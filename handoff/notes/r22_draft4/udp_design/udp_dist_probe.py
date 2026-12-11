@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 """一次性核对（2026-12-08）：使用者选定 mihomo 的 UDP 写法（12-08，“拒绝规则按二来”“按你的第二个常见协议补上”）以后，
-直接拿生成出来的 dist/mihomo/*-core.yaml 原样（规则、订阅的 override 都不改）在官方 mihomo 上实测。
+直接拿生成出来的 dist/mihomo/*-core.yaml 在官方 mihomo 上实测：规则、组、订阅的 override 原样不改。
 
 和 udp_guard_probe.py 的区别：那一份是按 GPT 的分段守卫自己拼规则；这一份不拼，规则和 override-expr 都是生成器写的。
-只把订阅换成本机文件（节点是连不上的假节点）、DNS 换成本机假 DNS、端口换成空闲端口。
+改了的（第 32 轮 R12：以前只写了前三样，笼统说“原样”）：订阅换成本机文件（节点是连不上的假节点）、DNS 换成本机假 DNS、
+端口换成空闲端口、去掉 tun、日志改成 debug、只监听本机、关掉 GEO 自动更新和查进程、不存选择。
+“32 项”是 2 份配置（简易版、完整版）× 16 个指定的格子，不是 32 种网络环境；没指定期望的格子只打印、不判。
+
+判据（第 32 轮 R12 改严）：指定了期望的格子，日志里必须有这个主机这种连接的记录，而且每一条记录都要含期望的片段——
+以前只要有一条含就算过，同一格里同时有一条冲突的记录（例如一条被守卫拒绝、一条交给了别的组）也算过。
+“交给某组（拨号失败是预期的）”和“match … using 某组[节点]”是两种不同的记录：前者是交给了这个组、节点连不上，
+后者是规则命中、连上了（这里的节点都连不上，所以只在 UDP 由内核自己处理时出现）。期望写的是哪一种就只认哪一种。
+r22_draft4/logs/udp-dist-probe.log 是改判据以前跑的；改了以后重跑的日志在 r22_draft5/logs/udp-dist-probe.log。
 
 核对的事：
   1. 订阅里有 HTTP、SSH、Snell（不写版本、写 2）、SS（不写 udp / 写 false）、VMess、Trojan、SOCKS5 时，整份订阅读得进来，
@@ -173,8 +181,9 @@ def main():
                     exp = expect.get((host, net))
                     mark = ""
                     if exp is not None:
-                        ok = exp in shown
-                        mark = "  ✓" if ok else f"  ✗ 期望含：{exp}"
+                        recs = res[(host, net)]
+                        ok = recs != ["日志里没有"] and all(exp in r for r in recs)
+                        mark = "  ✓" if ok else f"  ✗ 期望每条记录都含：{exp}"
                         if not ok:
                             bad.append(f"{label}｜{title}｜{host} {net}")
                     print(f"  {host if net == 'UDP' else '':16} {net}：{shown}{mark}")
