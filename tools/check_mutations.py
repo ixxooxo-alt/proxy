@@ -1282,7 +1282,7 @@ cases = [
     ("M364 地区片段开头的字符类后面跟 ? 时又按字符类做快速判断（“[新旧]?宝岛”漏掉“宝岛 01”）", [("generator/regions.py", lambda s: s.replace(
         ' and rest[end + 1:end + 2] not in ("?", "*", "{"):', ':', 1))],
      "test_optional_first_character_does_not_hide_nodes"),
-    ("M365 地区片段又只拿几个名字试空命中（“(?<![^中])”漏过）", [("generator/regions.py", lambda s: s.replace(
+    ("M365 地区片段又只拿几个名字试空命中（“(?<!^)(?<![^中])”漏过）", [("generator/regions.py", lambda s: s.replace(
         '        if _min_width(p) == 0 or any(', '        if any(', 1))],
      "test_pattern_empty_only_in_some_contexts"),
     ("M366 节点分类又把空命中算成找到了词", [("generator/regions.py", lambda s: s.replace(
