@@ -1,0 +1,12 @@
+运行时间（UTC）：2026-12-11 22:46:51
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：1d19d26；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+命令：python3 -B handoff/notes/r22_draft5/private_vs_draft4.py <draft4> <repo> <work>/private-cmp
+
+第四份送审稿：build.py 退出码 0
+当前：build.py 退出码 0
+私密产物 24 份：loon-simple-strict.conf、loon-simple.conf、loon-strict.conf、loon.conf、manifest.json、mihomo-core.yaml、mihomo-profile.yaml、mihomo-simple-core.yaml、mihomo-simple-profile.yaml、quantumultx-simple-strict.conf、quantumultx-simple.conf、quantumultx-strict.conf、quantumultx.conf、sing-box-1.12.json、sing-box-1.14.json、sing-box-simple-1.12.json、sing-box-simple-1.14.json、sing-box-节点转换报告.txt、stash-simple-strict.yaml、stash-simple.yaml、stash-strict.yaml、stash.yaml、节点分组报告.txt、请勿分享.txt
+  manifest.json：不逐项比；本身核对：outputs 列了 22 个文件，摘要都相符，版本和公开 manifest 相同，not_refreshed 是空的
+逐字节相同 23 份；只差生成器版本号 0 份
+全部符合：24 份私密产物，相对第四份送审稿只差生成器版本号；私密 manifest 本身核对过
+退出码：0

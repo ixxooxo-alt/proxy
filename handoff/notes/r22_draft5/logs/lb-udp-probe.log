@@ -1,3 +1,8 @@
+运行时间（UTC）：2026-12-11 22:47:13
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：1d19d26；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+命令：python3 -I handoff/notes/r22_draft5/lb_udp_probe.py <repo> /root/proxy-vendor/bin/mihomo-linux-amd64-v1.19.31 /root/proxy-vendor/geodata dist/mihomo/mihomo-core.yaml
+
 Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
 Use tags: with_gvisor
 每一遍启动以后先等 11 秒再发包（自动测速组的结果缓存 10 秒，见脚本里的说明）
@@ -24,3 +29,4 @@ Use tags: with_gvisor
   TCP：交给 Claude（拨号失败是预期的）  ✓
 
 全部符合预期。
+退出码：0
