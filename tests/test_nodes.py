@@ -1076,6 +1076,9 @@ class Review32Draft4(unittest.TestCase):
                     continue
                 if not ok:
                     self.assertEqual(tags, ["good"], (key, value, report))
+                    # 要是转换器自己拦下的（报告里写订阅里的键名）；只靠后面的写盘前检查（写 sing-box 的字段名）兜住不算
+                    own = f"{key} 换算成 Mbps 是 {value}，超出" if base is hy else f"{key} 是 {value}，超出"
+                    self.assertIn(own, "\n".join(report), (key, value))
                     self.assertIn("超出 sing-box 的整数范围", "\n".join(report), (key, value))
                     continue
                 self.assertEqual(tags, ["good", "n"], (key, value, report))

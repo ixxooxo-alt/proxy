@@ -1,0 +1,30 @@
+运行时间（UTC）：2026-12-11 22:24 前后开始（和 run_quick.sh 同时跑）
+Python：Python 3.13.18
+提交：56ee183（工作区和提交相同；变异在复制出来的临时目录里改，不动仓库）
+命令：python3 -B handoff/notes/r22_draft5/mutation_trial.py targeted
+
+预设是测试名的 21 类，每类只跑预设的那一项测试
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 17 tests in 65.618s / OK
+[发现] M224 只能走 TLS 的节点写了 tls: false 时报告里不再提（F01）：Ran 1 test in 0.002s / FAILED (failures=1)；失败项 ['test_tls_only_protocols_keep_tls_whatever_the_subscription_says.test_tls_only_protocols_keep_tls_whatever_the_subscription_says']（只跑了 test_tls_only_protocols_keep_tls_whatever_the_subscription_says）；失败项里有预设的信息
+[发现] M326 报告里的节点名又不转义（换行、改变文字方向的字符原样显示）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_unsafe_names_are_escaped_in_the_report.test_unsafe_names_are_escaped_in_the_report']（只跑了 test_unsafe_names_are_escaped_in_the_report）；失败项里有预设的信息
+[发现] M336 连接记录分析又把被守卫拒绝的 UDP 算成“与统一源不一致”：Ran 1 test in 2.103s / FAILED (failures=1)；失败项 ['test_udp_rejected_by_guard_is_its_own_category.test_udp_rejected_by_guard_is_its_own_category']（只跑了 test_udp_rejected_by_guard_is_its_own_category）；失败项里有预设的信息
+[发现] M339 地区片段能匹配空字符串时又不拦（节点分类停不下来）：Ran 1 test in 0.715s / FAILED (failures=1)；失败项 ['test_pattern_that_matches_the_empty_string.test_pattern_that_matches_the_empty_string']（只跑了 test_pattern_that_matches_the_empty_string）；失败项里有预设的信息
+[发现] M353 连接记录分析又不核对守卫是不是它该进的组那一条（别的组的守卫拒绝也算按设计）：Ran 1 test in 4.726s / FAILED (failures=1)；失败项 ['test_guard_is_checked_against_the_rule_it_follows.test_guard_is_checked_against_the_rule_it_follows']（只跑了 test_guard_is_checked_against_the_rule_it_follows）；失败项里有预设的信息
+[发现] M354 连接记录分析又按主机和规则只判第一条（TCP、UDP 换个先后，退出码就变）：Ran 1 test in 4.814s / FAILED (failures=1)；失败项 ['test_same_records_in_any_order_give_the_same_result.test_same_records_in_any_order_give_the_same_result']（只跑了 test_same_records_in_any_order_give_the_same_result）；失败项里有预设的信息
+[发现] M355 连接记录分析又只看组名（Claude[DIRECT]、国外默认[DIRECT] 也算符合）：Ran 1 test in 3.358s / FAILED (failures=1)；失败项 ['test_direct_at_the_end_is_not_passed_on_the_group_name.test_direct_at_the_end_is_not_passed_on_the_group_name']（只跑了 test_direct_at_the_end_is_not_passed_on_the_group_name）；失败项里有预设的信息
+[发现] M356 连接记录分析又不看网络（TCP 记录命中 Match,REJECT 也算 UDP 按设计拒绝）：Ran 1 test in 7.328s / FAILED (failures=1)；失败项 ['test_guard_is_checked_against_the_rule_it_follows.test_guard_is_checked_against_the_rule_it_follows']（只跑了 test_guard_is_checked_against_the_rule_it_follows）；失败项里有预设的信息
+[发现] M357 订阅里的重复键又把键名原样显示（键名也是订阅原文）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_duplicate_key_names_are_not_echoed.test_duplicate_key_names_are_not_echoed']（只跑了 test_duplicate_key_names_are_not_echoed）；失败项里有预设的信息
+[发现] M358 名字不是文字时又先格式化名字（以日期为键的表抛 TypeError，整批停下）：Ran 1 test in 0.003s / FAILED (errors=1)；失败项 ['test_name_that_is_not_text_skips_only_that_node.test_name_that_is_not_text_skips_only_that_node']（只跑了 test_name_that_is_not_text_skips_only_that_node）；失败项里有预设的信息
+[发现] M359 名字里有换行的节点又照收（逐步分类和筛选正则分到的地区不一样）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_names_with_line_breaks_are_skipped.test_names_with_line_breaks_are_skipped']（只跑了 test_names_with_line_breaks_are_skipped）；失败项里有预设的信息
+[发现] M360 节点分组报告又显示原名（换行把一行拆成两行）：Ran 1 test in 1.011s / FAILED (failures=1)；失败项 ['test_region_report_escapes_names.test_region_report_escapes_names']（只跑了 test_region_report_escapes_names）；失败项里有预设的信息
+[发现] M361 sing-box 的 int 字段又不查范围（2^63 照抄，官方 sing-box 读配置就报错）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_go_int_fields_are_bounded.test_go_int_fields_are_bounded']（只跑了 test_go_int_fields_are_bounded）；失败项里有预设的信息
+[发现] M362 写盘前检查又不查 sing-box 的 int 字段的范围（转换器以外的来源漏过）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_go_int_fields_are_bounded.test_go_int_fields_are_bounded']（只跑了 test_go_int_fields_are_bounded）；失败项里有预设的信息
+[未发现] M363 Hysteria2 的带宽又只查 64 位（2^31 照抄）：Ran 1 test in 0.002s / OK；失败项 []（只跑了 test_go_int_fields_are_bounded）；失败项里没有预设的信息（test_go_int_fields_are_bounded）
+[发现] M364 地区片段开头的字符类后面跟 ? 时又按字符类做快速判断（“[新旧]?宝岛”漏掉“宝岛 01”）：Ran 1 test in 0.001s / FAILED (failures=1)；失败项 ['test_optional_first_character_does_not_hide_nodes.test_optional_first_character_does_not_hide_nodes']（只跑了 test_optional_first_character_does_not_hide_nodes）；失败项里有预设的信息
+[未发现] M365 地区片段又只拿几个名字试空命中（“(?<![^中])”漏过）：Ran 1 test in 1.813s / OK；失败项 []（只跑了 test_pattern_empty_only_in_some_contexts）；失败项里没有预设的信息（test_pattern_empty_only_in_some_contexts）
+[发现] M366 节点分类又把空命中算成找到了词：Ran 1 test in 1.897s / FAILED (failures=1)；失败项 ['test_pattern_empty_only_in_some_contexts.test_pattern_empty_only_in_some_contexts']（只跑了 test_pattern_empty_only_in_some_contexts）；失败项里有预设的信息
+[发现] M367 写盘前检查又只排除 MATCH,REJECT / DIRECT（MATCH,PASS、别的组也放过）：Ran 1 test in 3.669s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M368 规则清单的广告例外又只写不分端的那个去向：Ran 1 test in 10.104s / FAILED (failures=1)；失败项 ['test_ad_exception_target_per_client.test_ad_exception_target_per_client']（只跑了 test_ad_exception_target_per_client）；失败项里有预设的信息
+[发现] M369 订阅链接写成 - 时又当成链接本身（不读输入）：Ran 1 test in 2.817s / FAILED (failures=1)；失败项 ['test_links_can_be_pasted_after_start.test_links_can_be_pasted_after_start']（只跑了 test_links_can_be_pasted_after_start）；失败项里有预设的信息
+合计 19/21 被发现
+退出码：1

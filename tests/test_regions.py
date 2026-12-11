@@ -918,15 +918,21 @@ class SourceValidation(unittest.TestCase):
             self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
 
     def test_pattern_empty_only_in_some_contexts(self):
-        """第 32 轮 R08：以前只拿几个名字试有没有空命中，“(?<![^中])”这种只在某些字后面才是空命中的片段漏过去（试的名字里没有“中”）。
-        现在再按正则本身算最短能匹配几个字。节点分类找命中的位置时，起点超过名字末尾就停、空命中不算（规则源以外的兜底）。"""
-        for p in ("(?<![^中])", "(?<!x)(?![^港])", "中?(?<![^中])"):
+        """第 32 轮 R08：以前只拿几个名字试有没有空命中，只在某些字后面才是空命中的片段会漏过去。
+        “(?<!^)(?<![^中])”：开头不算、前面是“中”时才是空命中；试的五个名字里没有“中”，以前的检查放过它（Python 3.11–3.13 上都核对过）。
+        现在再按正则本身算最短能匹配几个字。另外三种在试的名字上就有空命中，以前也拦得住，留作对照。
+        节点分类找命中的位置时，起点超过名字末尾就停、空命中不算（规则源以外的兜底）。"""
+        sneaky = "(?<!^)(?<![^中])"
+        samples = ("", "x", "Node 01", "节点 01", "香港 01")      # 和 regions._check_words 试的名字相同
+        self.assertFalse([m for t in samples for m in re.finditer(sneaky, t) if m.start() == m.end()], "这个片段应当骗得过只试样本的检查")
+        self.assertTrue([m for m in re.finditer(sneaky, "台中 01") if m.start() == m.end()])
+        for p in (sneaky, "(?<![^中])", "(?<!x)(?![^港])", "中?(?<![^中])"):
             self.assertRejected(lambda d, p=p: self.region(d, "tw").update(patterns=[p]), "能匹配空字符串")
         spec = model_and_plan()[0].region_spec
         cl = regions.Classifier(spec)
         w = spec.regions[0]
-        cl._rx[w.id] = cl._rx[w.id] + [(re.compile("(?<![^中])"), False)]
-        self.assertEqual([s for s in cl._spans(w, "中 01") if s[0] == s[1]], [], "空命中不算")
+        cl._rx[w.id] = cl._rx[w.id] + [(re.compile(sneaky), False)]
+        self.assertEqual([s for s in cl._spans(w, "台中 01") if s[0] == s[1]], [], "空命中不算")
 
     def test_unknown_field_and_yaml_boolean(self):
         self.assertRejected(lambda d: self.region(d, "us").update(wrods=["x"]), "未知字段")

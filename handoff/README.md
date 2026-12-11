@@ -22,6 +22,7 @@
 | `r12` | 第一个提交 `beae635`：r12，统一源 `2026.10.06-1`，生成器 1.5.0，与交付包 `proxy-rules-review-2026.10.06-r12.zip` 逐文件相同（150 个文件；包的 SHA-256 是 `bb92d97b6a9f53bfe970d255337c503bd73d03fdee7fa315e55ab4c4b1a7210e`）。之后的提交只加了 `CLAUDE.md` 和 `handoff/` | 从这个分支接着做 |
 | `baseline-r7` | r7（统一源 `2026.10.02-1`）的工程，提交 `f8bfa92` | 只给 `tools/compare_versions.py` 当旧版本用，不是给客户端用的 |
 | `claude/r12-gpt-review-handling-q4onlv` | r13–r19（2026-10-07 接手的云端会话做的）。r13 处理 GPT 对 r12 的审核：配置与 r12 逐字节相同（统一源仍是 `2026.10.06-1`，生成器 1.5.0），改的是测试、核对工具和文档，提交 `4510096`（之后 `bf42e8b` 只改了文档）。r14 处理 GPT 对 r13 的审核（mihomo 两份配置的 DNS 策略加了“走代理组的产品域名”一层），再加上使用者 2026-10-07 一次定下的待决事项，四个客户端的配置都变了：统一源 `2026.10.07-2`，生成器 1.7.0（只做了前一半的 `2026.10.07-1` / 1.6.0 没有交付）；提交 `3f45668`。r15 处理 GPT 对 r14 的审核：统一源 `2026.10.13-1`，生成器 1.8.0，分流只多了一条拦截（`afpapi.alimama.com`），其余是核对工具和文档；提交 `dc90da7`。r16 处理 GPT 对 r15 的审核（核对工具和文档），另加 Stash 的两份配置：统一源 `2026.10.13-2`，生成器 1.9.0；提交 `a999d81`。r17 处理 GPT 对 r16 的审核（Stash 的节点筛选排除内置策略名、核对工具、文档）：统一源 `2026.10.14-1`，生成器 1.10.0；提交 `88a1e38`。r18 处理 GPT 对 r17 的审核（核对工具的收尾、严格版注释的说法），并核对了 sing-box 1.14.3（第 22 项 ③）：统一源 `2026.10.15-1`，生成器 1.10.1。r19 处理 GPT 对 r18 和对 r19 送审稿的两次审核（先审后跑，见第 16 节）：统一源 `2026.10.17-1`，生成器 1.10.2；代码状态哈希见 `docs/05`。r20 加了简易版（见第 17 节）：送审稿 `4d3349d`（生成器 1.11.0、简易版 2026.10.21-1）经 GPT 审核以后定稿，统一源仍是 `2026.10.17-1`，生成器 1.11.1，简易版 `2026.10.23-1`；代码状态哈希见 `docs/05`。2026-10-29 GPT 审了 r20（PR #7），只改了文档，重新打包成 r20b | 下一版从这个分支接着做（见第 10–18 节） |
+| `claude/r22-draft3-fixes` | r22 第三至第五份送审稿（2026-12-06 起）。从 `60acfa6` 开；第三份 `ff735b4`、第四份 `289a187`、第五份的代码和配置停在 `56ee183`（统一源、简易版 `2026.12.08-1`，生成器 1.18.0） | 现在接着做的分支（见第 21–24 节）；`main` 仍是 r21b |
 
 怎么确认拿到的是 r12：
 
@@ -321,3 +322,21 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 5. **官方内核结果快照**（`tests/data/real_sets.json`）在 Bun 改组、加拒绝以后重录过（`cbe57ef`），版本号改成 2026.12.08-1 以后又重录了一次；12-11 写进 mihomo 配置的那句说明改了（指向 `docs/06` 的一节写错了），配置的摘要变了，又重录了一次（路由结果不变），日志 `handoff/notes/r22_draft4/logs/real-routes-snapshot.log`。
 6. **第 31 轮**（2026-12-08 问、12-11 处理）：给 GPT 的四个问题（`handoff/notes/r22_draft4/给GPT的问题-2026-12-08.txt`）有了回答，原文和日志在 `docs/evidence/review-r22-draft4-questions2/`（附带的脚本没收、没跑）。逐条对过源码；规则计时按它的口径自己重写（`udp_design/rule_scan_timing.py`，日志 `udp_design/rule-scan-timing-simple.log`、`-full.log`）。改的是文档（`docs/06`、`docs/09` 第 0c 节、`docs/01`）和生成器的两处注释；版本号没动（这一稿还没交出去）。
 7. **还没做的**：`docs/06` 第 27 项（Stash 的 `dns.ipv6`）、第 28 项（Stash 的 UDP）等使用者决定；AnyTLS、SSR 要不要也补 `udp: true`（先在官方内核上试过再问）；Stash 选中不支持 UDP 的节点时怎样（GPT 也没能测，第 31 轮）；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。
+
+## 24. r22 第五份送审稿：GPT 审核第四份送审稿（2026-12-11，同一个云端会话；先改、轻量自测，全套变异检查等使用者通知）
+
+1. **来源**：使用者 12-11 上传了 GPT 在 GitHub 上审第四份送审稿 `289a187` 的报告，没有附话（`docs/00` 最后一节；原文在 `docs/evidence/review-r22-draft4/`）。12 条 R01–R12 都属实，逐条核实和处理在 `docs/08` 第 32 轮。同一节还记了使用者 12-11 的要求：**交东西时把文件作为附件直接发到对话里，不要列这边机器上的路径**。
+2. **R01 交使用者定**（`docs/06` 待决第 29 项）：负载均衡组的 `SupportUDP()` 只看组上的 `disable-udp`（v1.19.31 `adapter/outboundgroup/loadbalance.go` 第 120–122 行），完整版 6 个地区选到“负载均衡”时紧跟的 UDP 拒绝不起作用。官方内核实测（`handoff/notes/r22_draft5/lb_udp_probe.py`）：UDP 交给这个组、拨分到的节点，没有直连、没有换组；加 `disable-udp: true` 时被拒绝。选项 ① 维持（文档已改窄）② 6 组加 `disable-udp: true`。**不要替使用者选**。
+3. **改了的**：
+   - `tools/check_connections.py`（R03）：逐条判、再分桶；`ConfigFacts` 从生成的配置读“每条守卫前面那条规则交给哪个组”、哪些组能直连；新类别“拒绝在了错的一条”“不该直连却直连”“选中的是直连”算不通过。
+   - `generator/nodes.py`（R05–R07）：重复键只显示常见字段名（`_SHOWABLE_KEYS`）；名字不是文字、有换行的只跳过这一个（逐节点的 `try` 包住转换、写盘前检查、提示）；`singbox_int_problem` 按保守的 32 位范围查 `alterId`、smux 三个数、`min-idle-session`、Hysteria2 换算后的带宽。`generator/verify.py` 的 `node_problems` 也查这几个字段。
+   - `build.py`（R05）：`--sub-url -`、`--singbox-sub-url -` 从输入读（终端里用 getpass 不显示）；生成器 1.18.0。
+   - `generator/regions.py`（R06、R08）：报告里的名字用 `shown_name` 转义；`_min_width` 按正则本身算最短长度；字符类后面跟 `?` `*` `{` 时不做首字判断；`_spans` 遇空命中往后挪。
+   - `generator/verify.py`（R09）：mihomo 最后两条逐字核对。
+   - `generator/audit.py`、`tools/check_upstream_evidence.py`（R11）：按端读广告例外。`check_upstream_evidence.py` 没有单元测试（记在 `docs/08`），这一稿只拿固定快照跑过一次“检查通过”。
+   - 文档（R02、R04、R10、R12）：`docs/09` 第 0c 节重写；`docs/02`、`docs/06` 的保证改窄；`docs/07` 补 11-21 到 12-11；`docs/01` FlClash 的“追加系统DNS”。
+4. **配置文件一个字没变**：20 份配置和第四份送审稿逐字节相同，统一源、简易版仍是 2026.12.08-1；`dist/manifest.json` 只变了生成器版本和统一源摘要。所以官方内核结果快照（`tests/data/real_sets.json`）没有重录。
+5. **变异 369 类**：M353–M369 新加；M224、M326、M336、M339 跟着代码改写。试跑用 `handoff/notes/r22_draft5/mutation_trial.py targeted`（这 21 类，预设都是测试名）。全套仍等使用者通知（第 21 节第 3 条）。
+6. **一次性核对**（`handoff/notes/r22_draft5/`）：`lb_udp_probe.py`（R01，四种情况）、`int_range_probe.py`（R07，两版官方 sing-box 和转换器对照，加审核方的例子跑 `build.py --singbox-nodes`）、`private_vs_draft4.py`（私密产物相对第四份只该差生成器版本号）；`run_quick.sh` 要给三个目录（r21b、第三份 `ff735b4`、第四份 `289a187`；`r28_probes.py` 仍拿第三份对照）。`udp_design/udp_dist_probe.py` 的判据第 32 轮改严了，日志写到 `r22_draft5/logs/`。
+7. **核实时看到的**：自动测速组把“选哪个”的结果缓存 10 秒（`urltest.go` 第 213 行），刚启动时可能先拒绝 10 秒。探针都改成启动后等 11 秒再发包；真机上会不会被注意到没看过。
+8. **还没做的**：待决第 27、28、29 项等使用者；全套 369 类变异等使用者通知；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了；审核方的反例（R03 的 6 个、R05、R06、R08、R09、R11 的复现）是在第四份送审稿的代码上交互跑的，没有存成日志——现在的测试里各有对应的用例。
