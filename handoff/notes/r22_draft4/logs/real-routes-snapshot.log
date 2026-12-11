@@ -1,5 +1,5 @@
-运行时间（UTC）：2026-12-08 17:08:55
-提交：4e8d683（代码、规则源与提交相同）；命令：python3 tools/check_real_routes.py … --write-snapshot
+运行时间（UTC）：2026-12-11 14:18:25（14:32:21 结束）
+提交：99ec161 加上两处还没提交的注释改动（generator/emit_mihomo.py 写进 mihomo 配置的那句说明、generator/nodes.py 的一段注释；和这份快照一起提交），规则源与提交相同；命令：python3 tools/check_real_routes.py … --write-snapshot
 
 统一源 2026.12.08-1；用例与排除项共 336 条，不同的目标 313 个；DNS 去向用例 sing-box 22 条、mihomo 15 条，拨号解析用例 sing-box 12 条、mihomo 12 条
 数据文件：

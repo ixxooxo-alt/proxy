@@ -944,8 +944,9 @@ def convert_one(d: dict, notes: list | None = None) -> dict:
             n = _go_int(hb, "heartbeat-interval")
             if n <= 0:
                 # mihomo 把 0 和负数当成没写，用 10 秒（v1.19.31 adapter/outbound/tuic.go 第 161–163 行）；以前负数原样写成
-                # “-5ms”交给 sing-box，0 不写、交给 sing-box 自己的默认（它的默认值这里没有源码可查）。照 mihomo 明写 10 秒
-                # （2026-12-08 对比另一个 AI 的重写版时发现）
+                # “-5ms”交给 sing-box，0 不写、交给 sing-box 自己的默认。照 mihomo 明写 10 秒（2026-12-08 对比另一个 AI 的重写版时发现）。
+                # sing-box 自己的默认也是 10 秒，但只管 0：sing-quic tuic/client.go（1.12.0 用的 v0.5.0-beta.3 第 54–56 行、1.14.1 用的
+                # v0.7.0 第 55–57 行）只把 0 改成 10 秒，负数原样交给定时器（docs/08 第 31 轮）。所以订阅没写时仍不写
                 notes.append(f"heartbeat-interval 写的是 {n}：mihomo 当成没写、用 10 秒，这里照写 10 秒")
                 n = 10000
             ob["heartbeat"] = _duration(n, "ms", "heartbeat-interval")

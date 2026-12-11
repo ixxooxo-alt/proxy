@@ -18,6 +18,9 @@ run_checks.sh 会重写 docs/evidence/ 里 r21 正式版的日志，出正式版
   udp_design/                  12-08 UDP 写法的设计和核对：udp_guard_probe.py（按 GPT 的分段守卫自己拼规则，第 29 轮核实用）、udp_layout_probe.py（几种写法对照）、
                                provider_probe.py（无条件 override.udp 遇到 Snell v1 / v2 时整份订阅读不进来）、udp_dist_probe.py（生成出来的配置原样核对，已加进 run_quick.sh）
   与r21b的对比.md、与第三份送审稿的对比.md   版本对比报告
-  给GPT的问题-2026-12-08.txt   我们问 GPT 的四个问题（规则数翻倍的代价、旧内核和客户端带的内核版本、Stash、TUIC 心跳默认值），还没有回答
+  给GPT的问题-2026-12-08.txt   我们问 GPT 的四个问题（规则数翻倍的代价、旧内核和客户端带的内核版本、Stash、TUIC 心跳默认值）；
+                               回答在 docs/evidence/review-r22-draft4-questions2/，核实在 docs/08 第 31 轮
+  udp_design/rule_scan_timing.py   第 31 轮：规则数翻倍以后 TCP 选出口多花多少时间（按 GPT 写的口径自己重写，官方 mihomo v1.19.31）；
+                               日志 udp_design/rule-scan-timing-simple.log、rule-scan-timing-full.log（2026-12-11，提交 99ec161 的产物；之后只改了配置里的一句注释）
   全部难题汇总-给其他AI.txt、项目现状与待决问题-给其他AI.txt、给其他AI的问题包-先读我.txt、make_ai_bundle.py
                                2026-12-08 交给其他 AI 的问题包（第 29 轮的来源）；写的是当时的状态（还是 12-07 的 override.udp 写法），留作记录

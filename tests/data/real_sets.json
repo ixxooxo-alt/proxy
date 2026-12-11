@@ -147,7 +147,7 @@
    "to_domestic": 17701
   }
  },
- "generated": "2026-12-08",
+ "generated": "2026-12-11",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -4493,7 +4493,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "551cd9076cc328ba4aa8b1a8257997d298bf0dbf830c8c3c14526f2fc6e1c73c",
+   "config_sha256": "df1dc2a7c91bcfdac2ea06a1433e9e99bf11584b244515863fb2d6da7e1cd8ba",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",

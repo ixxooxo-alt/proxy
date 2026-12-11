@@ -292,7 +292,7 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
             rule(rule_line(r))
 
     lines.append("  # 交给代理组的每一条规则后面都紧跟一条 AND,((NETWORK,UDP),(同样的条件)),REJECT：那个组当前选中的节点不能转发 UDP 时，")
-    lines.append("  # 这个 UDP 在这里被拒绝，不会接着往下找、从别的组的出口出去或者直连（见 docs/06 2026-12-07 一节；TCP 不受影响）")
+    lines.append("  # 这个 UDP 在这里被拒绝，不会接着往下找、从别的组的出口出去或者直连（见 docs/06 2026-12-08 一节；TCP 不受影响）")
 
     section("2 局域网、内网与系统联网检测（固定直连）")
     emit(plan.lan_for("mihomo"))
