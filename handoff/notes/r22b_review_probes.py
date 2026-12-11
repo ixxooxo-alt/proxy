@@ -97,11 +97,15 @@ def mihomo_provider_names(mihomo, work, provider_text):
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/providers/proxies", timeout=1) as r:
                     data = json.load(r)["providers"]
-                if not up:
-                    up, start_up = True, time.time()
-                names = [x["name"] for x in (data.get("sub") or {}).get("proxies") or []]
-                if names or time.time() - start_up >= 3:
-                    break
+                # 2026-12-11：控制接口先于订阅就绪（mihomo v1.19.31 hub/hub.go 的 ApplyConfig 先 applyRoute、再 executor.ApplyConfig；
+                # tunnel.go 第 49 行 providers 没赋值以前是 nil），这时读到的是 "providers": null，还不算起来了。
+                # 以前没有这一条，第四份送审稿最后一次快速检查碰上了这个窗口（AttributeError 退出）；tools/check_official.py 早就这样处理
+                if data is not None:
+                    if not up:
+                        up, start_up = True, time.time()
+                    names = [x["name"] for x in (data.get("sub") or {}).get("proxies") or []]
+                    if names or time.time() - start_up >= 3:
+                        break
             except OSError:
                 pass
             time.sleep(0.1)
