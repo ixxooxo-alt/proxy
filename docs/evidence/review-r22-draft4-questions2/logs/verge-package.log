@@ -1,0 +1,6 @@
+verge-win.exe 929da9303b643b80ce309ab29f618e37a5562f515d1fa55ebf5b86c822504450 uncompressed bytes 223962668
+PE 55080960 33a968393bb03b707192b1bbb68c5aa6da7d5ebfefb574be8d82b2a5c98f4ab5 Go revisions [] stable .33 string False
+PE 61300224 1404a25b977251c90693543da6e83320355ee2fe9d24d2727f20751329a127c9 Go revisions ['vcs.revision=69c16319b12d10ec1ed05eefca3a482357f5ffbb'] stable .33 string False
+PE 61271040 0b4c7353057a78de8a09db445351aadec7d72a4f48adc7d99691f3c5ff74d3da Go revisions ['vcs.revision=3f27ef39f8c96bbfbc8b0b9bb10f5c9ef60149d8'] stable .33 string True
+verge-mac.tar.gz 1c7583766decb0cf9a77033676f155630cdb37e1b66324f824c3a68ebb7f97a1
+Clash Verge.app/Contents/MacOS/verge-mihomo 56893280 94c6fe434317ae5c00c6bc3dd6761fe0734edbd78ae205910108be186b0d968c ['vcs.revision=3f27ef39f8c96bbfbc8b0b9bb10f5c9ef60149d8', 'vcs.revision=3f27ef39f8c96bbfbc8b0b9bb10f5c9ef60149d8']

@@ -1,0 +1,4 @@
+cmfa-2.11.37-meta-arm64-v8a-release.apk 84be4f17a166a966828f1674a5e9a063211e855c6d066d660c72fc7489b053a4 https://github.com/MetaCubeX/ClashMetaForAndroid/releases/download/v2.11.37/cmfa-2.11.37-meta-arm64-v8a-release.apk
+lib/arm64-v8a/libclash.so 63718696 c6e2bfa88f1cf68b2d2074a57c86d337483f901b5a4d45dbceb33a888442a3b2 core module found v1.19.34 literal? False Go build revisions []
+FlClash-0.9.5-android-arm64.apk a5b6d3a59f307c1689b96b757086c59ecd8f3addd99cbc707999db7fba08bd06 https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-android-arm64.apk
+lib/arm64-v8a/libclash.so 74072072 5fd96015e12b3fde299b0dac757f1b8b4a05251ce2d85bba7919ff3b121d86e4 core module found v1.19.34 literal? True Go build revisions []

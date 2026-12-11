@@ -1,0 +1,19 @@
+profile SHA-256: ad4ad48b5aa1f3e863de5f5154604a76833e6ddecc768b082b8b4593be1bfa6c 97686449be7b8317d1c8c113013cdfed2155bf3feefd157b559d3ff3a0989300
+0 old core_ms 449 process_ms 490.702 maxRSS_KiB 96840
+0 new core_ms 407 process_ms 450.383 maxRSS_KiB 97868
+1 new core_ms 390 process_ms 426.063 maxRSS_KiB 97480
+1 old core_ms 310 process_ms 333.616 maxRSS_KiB 96904
+2 old core_ms 300 process_ms 328.61 maxRSS_KiB 98056
+2 new core_ms 344 process_ms 372.26 maxRSS_KiB 98188
+3 new core_ms 324 process_ms 351.697 maxRSS_KiB 97872
+3 old core_ms 306 process_ms 329.015 maxRSS_KiB 97680
+4 old core_ms 308 process_ms 351.601 maxRSS_KiB 96204
+4 new core_ms 285 process_ms 312.184 maxRSS_KiB 97608
+5 new core_ms 364 process_ms 417.672 maxRSS_KiB 96836
+5 old core_ms 328 process_ms 354.056 maxRSS_KiB 97356
+6 old core_ms 306 process_ms 328.237 maxRSS_KiB 96196
+6 new core_ms 298 process_ms 325.131 maxRSS_KiB 98056
+7 new core_ms 331 process_ms 365.724 maxRSS_KiB 97224
+7 old core_ms 333 process_ms 356.85 maxRSS_KiB 97100
+medians old [309.0, 342.608, 97002.0]
+medians new [337.5, 368.992, 97738.0]

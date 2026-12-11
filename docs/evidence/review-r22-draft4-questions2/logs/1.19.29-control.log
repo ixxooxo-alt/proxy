@@ -1,0 +1,8 @@
+time="2026-12-08T08:56:49.647111168-08:00" level=info msg="Start initial configuration in progress"
+time="2026-12-08T08:56:49.648680302-08:00" level=info msg="Geodata Loader mode: memconservative"
+time="2026-12-08T08:56:49.648721028-08:00" level=info msg="Geosite Matcher implementation: succinct"
+time="2026-12-08T08:56:49.648776692-08:00" level=info msg="Initial configuration complete, total time: 1ms"
+time="2026-12-08T08:56:49.649730951-08:00" level=info msg="RESTful API listening at: 127.0.0.1:55929"
+time="2026-12-08T08:56:49.669065602-08:00" level=info msg="Sniffer is closed"
+time="2026-12-08T08:56:49.669199500-08:00" level=info msg="Start initial compatible provider default"
+time="2026-12-08T08:56:49.669215569-08:00" level=info msg="Start initial provider fixture"

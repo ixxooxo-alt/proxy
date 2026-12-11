@@ -1,0 +1,27 @@
+
+ 1.19.28 control 08df1464bde7d16936ad086a29b12c435fc6b1cf6554d3b7669433fc13f6fc68
+Mihomo Meta v1.19.28 linux amd64 with go1.26.5 Wed Jul  8 00:20:38 UTC 2026
+Use tags: with_gvisor
+members 16 udp {"http": false, "snell": false, "socks5": true, "ss-false": false, "ss-missing": false, "ss-true": true, "ssh": false, "trojan-false": false, "trojan-missing": false, "trojan-true": true, "vless-false": false, "vless-missing": false, "vless-true": true, "vmess-false": false, "vmess-missing": false, "vmess-true": true}
+warning/error/fatal lines 1
+time="2026-12-08T08:56:49.321912539-08:00" level=warning msg="Mihomo shutting down"
+
+ 1.19.28 expr 08df1464bde7d16936ad086a29b12c435fc6b1cf6554d3b7669433fc13f6fc68
+Mihomo Meta v1.19.28 linux amd64 with go1.26.5 Wed Jul  8 00:20:38 UTC 2026
+Use tags: with_gvisor
+members 16 udp {"http": false, "snell": false, "socks5": true, "ss-false": false, "ss-missing": false, "ss-true": true, "ssh": false, "trojan-false": false, "trojan-missing": false, "trojan-true": true, "vless-false": false, "vless-missing": false, "vless-true": true, "vmess-false": false, "vmess-missing": false, "vmess-true": true}
+warning/error/fatal lines 1
+time="2026-12-08T08:56:49.528487278-08:00" level=warning msg="Mihomo shutting down"
+
+ 1.19.29 control 9c397be7489538628fae781bc005e4c5b8cd7b0961b8bb2ca815c8150f193577
+Mihomo Meta v1.19.29 linux amd64 with go1.26.5 Sat Jul 18 12:23:23 UTC 2026
+Use tags: with_gvisor
+members 16 udp {"http": false, "snell": false, "socks5": true, "ss-false": false, "ss-missing": false, "ss-true": true, "ssh": false, "trojan-false": false, "trojan-missing": false, "trojan-true": true, "vless-false": false, "vless-missing": false, "vless-true": true, "vmess-false": false, "vmess-missing": false, "vmess-true": true}
+warning/error/fatal lines 0
+
+ 1.19.29 expr 9c397be7489538628fae781bc005e4c5b8cd7b0961b8bb2ca815c8150f193577
+Mihomo Meta v1.19.29 linux amd64 with go1.26.5 Sat Jul 18 12:23:23 UTC 2026
+Use tags: with_gvisor
+members 16 udp {"http": false, "snell": false, "socks5": true, "ss-false": false, "ss-missing": true, "ss-true": true, "ssh": false, "trojan-false": false, "trojan-missing": true, "trojan-true": true, "vless-false": false, "vless-missing": true, "vless-true": true, "vmess-false": false, "vmess-missing": true, "vmess-true": true}
+warning/error/fatal lines 1
+time="2026-12-08T08:56:49.917792469-08:00" level=warning msg="Mihomo shutting down"

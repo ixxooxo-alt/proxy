@@ -1,0 +1,31 @@
+clash-verge-rev v2.5.10 2026-11-03T10:04:21Z https://github.com/clash-verge-rev/clash-verge-rev/releases/tag/v2.5.10
+ClashMetaForAndroid v2.11.37 2026-11-11T06:52:15Z https://github.com/MetaCubeX/ClashMetaForAndroid/releases/tag/v2.11.37
+FlClash v0.9.5 2026-11-26T08:31:49Z https://github.com/concord-net/FlClash/releases/tag/v0.9.5
+fl git HEAD deba70d80d2af509171f9c6465de9d14719f0399
+flcore git HEAD fea29264f541cba170bb8b7dda84697aa1dbcc3b
+cmfa git HEAD f454fa8c569ea2a2396f2fe453ac8263832001d8
+verge git HEAD c83f7ad529c7c9cb3d2d54a0955ef8c1b22a411b
+sb120 git HEAD 2dcb86941f5db01bbe296acae555a3b1f38c0441
+sb141 git HEAD 1ac1a339cb1223e9c70eae14c44411c75033c02d
+quic-v0.5.0 git HEAD 246b446cfc50563a3527e96878ef601515b44c83
+quic-v0.5.0-beta.3 git HEAD c482ff0886ce4bc4ba6b746d71692257e8a94d3a
+quic-v0.5.2 git HEAD c46312ca175bd6bd5c7ca0e90832fc114a57e308
+quic-v0.5.3 git HEAD 5f4bd67aff0b6cca68f4eeb511900d4baf3b0b36
+quic-v0.7.0 git HEAD 4ab2eceaac81e073f53b22ec72ff56aaea89a3d1
+fl 160000 commit fea29264f541cba170bb8b7dda84697aa1dbcc3b	core/Clash.Meta
+cmfa 160000 commit 0455d0d28c4526937380505153e65a843d8612e8	core/src/foss/golang/clash
+q-pseudo.go SHA256 6e031bd79aa5a58666eb4a657c309ee1ac6990b124a7006bedcb2a6507a1ac50
+1.19.28.gz d5967e079d9f793515a5a8193aabda455f7e012427eccd567dbc4f2f15498204
+1.19.29.gz 60de76a35a6cbf7b4fa4a20f5c257c24345d1d635ab1aa3877022a1997ef413c
+mh-1.19.28 08df1464bde7d16936ad086a29b12c435fc6b1cf6554d3b7669433fc13f6fc68
+mh-1.19.29 9c397be7489538628fae781bc005e4c5b8cd7b0961b8bb2ca815c8150f193577
+mihomo.gz d5e74bbddbdfff49a1aef7775bf5911da59f0d7196ed509a0ac914b3653dd5f1
+mihomo 08787faafea19c1ab0f83fa5a1b22363b7d03ea78da18091a4c883aecaaa5979
+geosite.dat 79e7a395c57da61aeb3f68db01121c1a0730ab2bd1c8bbe4c0c327786e225134
+geoip.metadb 2f9c61b9f261f0a06c2391500d4056d1ab27e738260a5531704c8625234821e2
+sing141.tar.gz 12cb2816b52febb356f6a885b740cc8758c3f30b8ae0ca8edba80f0d2d35343f
+sing141 9334a1c1fe97234911afaedd37226667ebdb3dab2abe383f2c4ae1387706dad9
+sing120 84b23a2304a6c4efa41dc027a78b7226a94ef6c63566b56a5a2721bdfe473446
+sing-box 1.12.0 compressed sha256:f59b1253ae0143997cb46915af30d14a33431dcbd7e39edacfcde8d73050faaf
+v1.19.31 Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
+Use tags: with_gvisor

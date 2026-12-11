@@ -1,0 +1,59 @@
+Python 3.12.16 PyYAML 6.0.3 Linux x86_64 rules source ad4ad48b5aa1f3e863de5f5154604a76833e6ddecc768b082b8b4593be1bfa6c affinity CPUs 9
+0 old 203.0.113.10 MATCH,国外默认 samples 20
+0 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+0 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+0 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+0 new 203.0.113.10 MATCH,国外默认 samples 20
+0 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+0 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+0 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+1 new 203.0.113.10 MATCH,国外默认 samples 20
+1 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+1 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+1 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+1 old 203.0.113.10 MATCH,国外默认 samples 20
+1 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+1 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+1 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+2 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+2 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+2 old 203.0.113.10 MATCH,国外默认 samples 20
+2 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+2 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+2 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+2 new 203.0.113.10 MATCH,国外默认 samples 20
+2 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+3 new 203.0.113.10 MATCH,国外默认 samples 20
+3 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+3 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+3 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+3 old 203.0.113.10 MATCH,国外默认 samples 20
+3 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+3 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+3 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+4 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+4 old 203.0.113.10 MATCH,国外默认 samples 20
+4 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+4 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+4 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+4 new 203.0.113.10 MATCH,国外默认 samples 20
+4 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+4 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+5 new fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+5 new 203.0.113.10 MATCH,国外默认 samples 20
+5 new www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+5 new 202.38.64.1 GEOIP,CN,国内直连 samples 20
+5 old fixture.local DOMAIN-SUFFIX,local,DIRECT samples 20
+5 old 203.0.113.10 MATCH,国外默认 samples 20
+5 old www.nju.edu.cn GEOSITE,cn,国内直连 samples 20
+5 old 202.38.64.1 GEOIP,CN,国内直连 samples 20
+old www.nju.edu.cn 120 [median,p95,min,max] us scan= [89.886, 147.748, 78.443, 392.766] connect-to-hit= [246.774, 423.296, 198.321, 1370.747]
+new www.nju.edu.cn 120 [median,p95,min,max] us scan= [189.37, 360.706, 145.521, 727.078] connect-to-hit= [377.968, 697.523, 268.194, 2075.836]
+old 202.38.64.1 120 [median,p95,min,max] us scan= [81.389, 180.511, 76.999, 1216.881] connect-to-hit= [271.618, 551.777, 196.029, 1891.336]
+new 202.38.64.1 120 [median,p95,min,max] us scan= [192.364, 406.668, 142.01, 5980.928] connect-to-hit= [371.111, 1163.226, 275.382, 8826.33]
+old 203.0.113.10 120 [median,p95,min,max] us scan= [80.66, 165.133, 76.923, 379.355] connect-to-hit= [247.504, 502.286, 171.14, 2436.45]
+new 203.0.113.10 120 [median,p95,min,max] us scan= [188.542, 363.905, 141.737, 723.292] connect-to-hit= [387.262, 644.099, 269.336, 1607.313]
+old fixture.local 120 [median,p95,min,max] us scan= [0.273, 0.327, 0.174, 0.431] connect-to-hit= [159.093, 387.084, 105.826, 1248.229]
+new fixture.local 120 [median,p95,min,max] us scan= [0.283, 0.512, 0.202, 46.078] connect-to-hit= [182.222, 363.102, 124.733, 2801.917]
+startup old {'core_config_ms': [284.0, 364, 270, 364], 'provider_ready_ms': [327.849, 416.631, 301.844, 416.631], 'idle_rss_KiB': [95910.0, 96340, 95256, 96340], 'idle_hwm_KiB': [97456.0, 97992, 97096, 97992], 'measured_hwm_KiB': [107126.0, 108552, 105660, 108552]}
+startup new {'core_config_ms': [283.5, 311, 269, 311], 'provider_ready_ms': [320.455, 362.291, 309.62, 362.291], 'idle_rss_KiB': [95188.0, 97616, 93336, 97616], 'idle_hwm_KiB': [97010.0, 97700, 96532, 97700], 'measured_hwm_KiB': [113916.0, 117400, 113104, 117400]}

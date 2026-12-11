@@ -1,0 +1,10 @@
+sing-box version 1.12.0 84b23a2304a6c4efa41dc027a78b7226a94ef6c63566b56a5a2721bdfe473446
+1.12.0 heartbeat None rc 0 output ''
+1.12.0 heartbeat '0s' rc 0 output ''
+1.12.0 heartbeat '-1s' rc 0 output ''
+1.12.0 heartbeat '10s' rc 0 output ''
+sing-box version 1.14.1 9334a1c1fe97234911afaedd37226667ebdb3dab2abe383f2c4ae1387706dad9
+1.14.1 heartbeat None rc 0 output ''
+1.14.1 heartbeat '0s' rc 0 output ''
+1.14.1 heartbeat '-1s' rc 0 output ''
+1.14.1 heartbeat '10s' rc 0 output ''
