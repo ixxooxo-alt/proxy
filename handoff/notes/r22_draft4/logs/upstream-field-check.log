@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:35:06
+运行时间（UTC）：2026-12-11 15:00:56
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：python3 tools/verify_with_upstream_source.py --mihomo-src /root/proxy-vendor/src/mihomo --singbox-src /root/proxy-vendor/src/sing-box
 
 检查了 20774 个字段 / 取值

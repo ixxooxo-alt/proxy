@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:42:26
+运行时间（UTC）：2026-12-11 15:07:21
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：python3 -I handoff/notes/r22_draft4/udp_design/udp_dist_probe.py <repo> /root/proxy-vendor/bin/mihomo-linux-amd64-v1.19.31 /root/proxy-vendor/geodata dist/mihomo/mihomo-simple-core.yaml dist/mihomo/mihomo-core.yaml
 
 Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026

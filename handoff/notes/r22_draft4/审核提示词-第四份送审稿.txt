@@ -32,14 +32,14 @@
 
 ==================== 一、审哪一版 ====================
 
-- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 〔提交〕，之后的提交只加了日志和文档（包括这份提示词）。
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 6e57ace，之后的提交只改了日志、文档（包括这份提示词）和快速检查用的一个探针（handoff/notes/，不在代码状态里）。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，应输出
-  〔代码状态〕
+  4bdd711aee0a50ec92847f1a6c892be1a18d6e7dce2f5e38e8bdae43f8f0fadc
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部文件内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的两处 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
 - 生成的配置开头注释里写着版本：统一源 2026.12.08-1、生成器 1.17.0、简易版 2026.12.08-1。
 - 对比页面（只看代码和配置的变化）：
-  相对上一份送审稿（第三份，ff735b4；它的代码和配置是 f6c446f）：https://github.com/ixxooxo-alt/proxy/compare/f6c446fe76dd6f26397b7ef9998f118eceab1009...〔提交〕
-  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1...〔提交〕
+  相对上一份送审稿（第三份，ff735b4；它的代码和配置是 f6c446f）：https://github.com/ixxooxo-alt/proxy/compare/f6c446fe76dd6f26397b7ef9998f118eceab1009...6e57ace211a37e5a39000de8afaf4c7f267980d8
+  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1...6e57ace211a37e5a39000de8afaf4c7f267980d8
 - 打不开 GitHub、又收到了我附的 ZIP（proxy-rules-review-…-r22-draft4….zip）的话，审 ZIP 里的 proxy-rules/ 目录：它是从这个分支的一个提交打出来的，包里没有 .git，上面的代码状态值同样适用。
 
 
@@ -156,7 +156,7 @@ docs/06 最前面“需要你决定的事项”表里的各项，特别是：
 
 基本检查（命令都在仓库根目录运行；括号里是我们在 Linux 上的结果，日志在 handoff/notes/r22_draft4/logs/）：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”
-  python3 -m unittest discover -s tests            # 〔测试数〕 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  python3 -m unittest discover -s tests            # 441 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
   bash handoff/release/code_state.sh               # 应是上面第一节的值
   python3 tools/check_mutations.py --check-edits   # 352/352 个变异的改动能套到当前代码上（几秒钟）
   python3 tools/check_mutations.py M328 M338 M350  # 只跑几类变异（先跑一遍全部测试当基线，之后每类约 8 分钟）；全套 352 类要十几个小时，不用跑
@@ -171,6 +171,8 @@ docs/06 最前面“需要你决定的事项”表里的各项，特别是：
   python3 tools/check_official.py --mihomo <mihomo> --singbox <sing-box 1.14.1> --singbox-112 <sing-box 1.12.0> --geodata-dir <目录>
   python3 -I handoff/notes/r22_draft4/udp_design/udp_dist_probe.py . <mihomo> <geodata 目录> dist/mihomo/mihomo-simple-core.yaml dist/mihomo/mihomo-core.yaml
                                                    # 生成出来的 core 配置原样在官方 mihomo 上核对 UDP：订阅读得进来、白名单补对了、选到不能转发 UDP 的节点时被紧跟的拒绝拦下（32 项）
+  python3 -I handoff/notes/r22_draft4/udp_design/rule_scan_timing.py "$PWD" <mihomo> <geodata 目录> <ff735b4 的目录>/dist/mihomo/mihomo-simple-core.yaml "$PWD"/dist/mihomo/mihomo-simple-core.yaml 6 20
+                                                   # 第 31 轮：规则数翻倍以后 TCP 选出口多花的时间（新旧交替启动，只打印结果；第一个参数写仓库的绝对路径）
   python3 -B handoff/notes/r22_draft4/private_vs_draft3.py <ff735b4 的目录> . <临时目录>   # 带虚构订阅和节点的私密产物，相对第三份送审稿只差有意改的地方（每条拒绝都和上一条对得上）
   python3 -B handoff/notes/r22_draft4/r28_probes.py <ff735b4 的目录> <sing-box 1.14.1> <sing-box 1.12.0> <新建的工作目录>   # 第 28 轮的 SFA 几条
   其余（tools/check_real_routes.py、tools/check_icu.py 等）的用法见 00-审核说明.md“可以运行的检查”和各脚本开头的说明。
@@ -178,8 +180,19 @@ docs/06 最前面“需要你决定的事项”表里的各项，特别是：
 
 ==================== 八、我们这边跑了什么、没跑什么 ====================
 
-在 Linux 云端机器上（Python 3.13 / 3.12 / 3.11），提交 〔提交〕：
-〔跑了什么〕
+在 Linux 云端机器上（Python 3.13 / 3.12 / 3.11），2026-12-11，提交 9eafd77（代码和配置与 6e57ace 相同）：
+- 快速检查（handoff/notes/r22_draft4/run_quick.sh）全部通过：
+  - 自动测试各 441 项；
+  - 官方 mihomo v1.19.31 / sing-box v1.14.1、v1.12.0 的配置检查和字段核对，ICU、图标、规则证据、国内域名清单；
+  - 生成出来的 core 配置在官方 mihomo 上的 UDP 核对（32 项）；
+  - 带虚构订阅的私密产物和第三份送审稿比；
+  - 前几份送审稿的探针重跑；
+  - 打包验包自测（32 项）；
+  - 版本对比报告。
+- 第一次在 6e57ace 上跑时，一个旧探针碰上 mihomo 启动时的竞态退出；修好探针以后整套重跑（docs/08 第 31 轮“我自己的错”第 4 条）。
+- 官方内核结果快照重录：313 个目标全部一致。
+- 变异试跑：这一稿新加和改写的 60 类，每类只跑预设的那一项测试，60/60 被发现。
+- 规则计时（第 31 轮）：两份 core 配置，新旧各 6 轮 × 每个目标 20 次。
 - 没跑的：
   - 全部 352 类变异检查（等我通知再跑）；
   - macOS、Windows、Python 3.10；

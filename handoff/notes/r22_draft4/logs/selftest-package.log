@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:37:07
+运行时间（UTC）：2026-12-11 15:02:25
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：env -u PYTHONUNBUFFERED python3 -B handoff/release/selftest_package.py
 
 /usr/local/lib/python3.13/zipfile/__init__.py:1686: UserWarning: Duplicate name: 'proxy-rules/README.md'

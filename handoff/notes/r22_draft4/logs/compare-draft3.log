@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:35:24
+运行时间（UTC）：2026-12-11 15:01:09
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：python3 tools/compare_versions.py --old <draft3> --old-label 第三份送审稿 --new-label 第四份送审稿 --write --out handoff/notes/r22_draft4/与第三份送审稿的对比.md
 
 已写入 handoff/notes/r22_draft4/与第三份送审稿的对比.md（887 行）

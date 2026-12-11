@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:44:15
+运行时间（UTC）：2026-12-11 15:09:09
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：python3 -B handoff/notes/r22_singbox_enum_sweep.py /root/proxy-vendor/bin/sing-box-1.14.1-linux-amd64/sing-box /root/proxy-vendor/bin/sing-box-1.12.0-linux-amd64/sing-box
 
 sing-box version 1.14.1

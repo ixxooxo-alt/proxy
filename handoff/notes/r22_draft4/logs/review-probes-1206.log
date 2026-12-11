@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-08 17:43:51
+运行时间（UTC）：2026-12-11 15:08:44
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：aeddb07；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
+提交：9eafd77；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同
 命令：python3 -B handoff/notes/r22_gpt1206_probes.py /root/proxy-vendor/bin/mihomo-linux-amd64-v1.19.31 /root/proxy-vendor/bin/sing-box-1.14.1-linux-amd64/sing-box /root/proxy-vendor/bin/sing-box-1.12.0-linux-amd64/sing-box <work>/r22c-probes
 
 
