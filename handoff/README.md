@@ -94,6 +94,8 @@ bash tools/run_checks.sh           # 7–10 分钟；最后一行应是“全部
    - 下载这个分支全部文件的地址：`https://github.com/ixxooxo-alt/proxy/archive/refs/heads/<分支名>.zip`（或者在 GitHub 的分支页面点 Code → Download ZIP）——他拿这个 zip 去给 GPT 审核；
    - 这一版改了什么、什么没验证、他需要决定什么（先结论）。
    如果会话里有办法直接把文件发给使用者，就照原来的做法另发 `pack.py` 打的 zip，并报它的 SHA-256。
+   **2026-12-12 起使用者说“后面不用给压缩包”**（`docs/00` 最后一节）：交送审稿时只发审核提示词（作为附件，见下一条），不再发 `pack.py` 打的 zip；审核方在 GitHub 上看这个分支。`pack.py` 打包、`verify_package.sh` 验包照旧做（它核对的是“从提交解出来也能通过检查”），包留在会话里，不发。审核提示词第一节里“打不开 GitHub 时看 ZIP”那一句以后的稿子删掉。
+   使用者 2026-12-11 说过，交东西要直接作为附件发到对话里，不要列这边机器上的路径（`docs/00` 2026-12-11 一节）。
 3. `main`：使用者说可以以后才更新。更新完看一眼 `main` 上 `dist/manifest.json` 的 `source_version`，再告诉他严格版可以开始按 `docs/09` 第 1b 节验收了。
 
 GitHub 那边生成的 zip 没有固定的校验值，所以一版的身份以**提交号**和 `dist/manifest.json` 里的摘要为准。
