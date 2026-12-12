@@ -1,0 +1,42 @@
+运行时间（UTC）：2026-12-12 12:24:56
+Python：Python 3.13.18
+提交：06da2b4（第七份送审稿的代码定稿）
+命令：python3 -B handoff/notes/r22_draft7/mutation_trial.py targeted
+
+要试跑 31 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 25 tests in 37.384s / OK
+[发现] M400 第 0c 节的分步判定又不把最后是 DIRECT 当反例（国内直连[DIRECT] 也算符合本步）：Ran 1 test in 2.002s / FAILED (failures=1)；失败项 ['test_step_direct_is_never_a_pass.test_step_direct_is_never_a_pass']（只跑了 test_step_direct_is_never_a_pass）；失败项里有预设的信息
+[发现] M401 第 0c 节的分步判定又把只有拨号失败当成正证据：Ran 1 test in 1.958s / FAILED (failures=1)；失败项 ['test_step_dial_errors_alone_do_not_pass.test_step_dial_errors_alone_do_not_pass']（只跑了 test_step_dial_errors_alone_do_not_pass）；失败项里有预设的信息
+[发现] M402 分步判定又不把证据放进分桶的依据（只见组名的记录借另一条的节点，换个先后结论就变）：Ran 1 test in 1.925s / FAILED (failures=1)；失败项 ['test_step_verdict_does_not_depend_on_order_or_borrowed_nodes.test_step_verdict_does_not_depend_on_order_or_borrowed_nodes']（只跑了 test_step_verdict_does_not_depend_on_order_or_borrowed_nodes）；失败项里有预设的信息
+[发现] M403 分步判定又是任一个名字对上就算这一步的（借别的网站的记录通关）：Ran 1 test in 1.859s / FAILED (failures=1)；失败项 ['test_step_records_must_belong_to_the_step_and_rule_must_exist.test_step_records_must_belong_to_the_step_and_rule_must_exist']（只跑了 test_step_records_must_belong_to_the_step_and_rule_must_exist）；失败项里有预设的信息
+[发现] M404 连接记录分析又不核对规则在不在这一版配置里（Match → Claude 也算符合）：Ran 1 test in 1.920s / FAILED (failures=1)；失败项 ['test_step_records_must_belong_to_the_step_and_rule_must_exist.test_step_records_must_belong_to_the_step_and_rule_must_exist']（只跑了 test_step_records_must_belong_to_the_step_and_rule_must_exist）；失败项里有预设的信息
+[发现] M405 目标写成“[”开头、没有右括号的行又让工具抛异常：Ran 1 test in 1.365s / FAILED (failures=1)；失败项 ['test_bad_lines_and_snapshot_addresses.test_bad_lines_and_snapshot_addresses']（只跑了 test_bad_lines_and_snapshot_addresses）；失败项里有预设的信息
+[发现] M406 连接快照又丢掉目标地址（IP 段规则核对不了）：Ran 1 test in 1.852s / FAILED (failures=1)；失败项 ['test_bad_lines_and_snapshot_addresses.test_bad_lines_and_snapshot_addresses']（只跑了 test_bad_lines_and_snapshot_addresses）；失败项里有预设的信息
+[发现] M407 连接记录报告又写完才收紧权限（写到一半出错时留着原来的宽权限）：Ran 1 test in 1.380s / FAILED (failures=1)；失败项 ['test_report_permissions_are_tightened_before_writing.test_report_permissions_are_tightened_before_writing']（只跑了 test_report_permissions_are_tightened_before_writing）；失败项里有预设的信息
+[发现] M408 变异检查又把只有报错（ERROR）算成发现：Ran 1 test in 0.013s / FAILED (failures=1)；失败项 ['test_assertion_failures_and_errors_are_told_apart.test_assertion_failures_and_errors_are_told_apart']（只跑了 test_assertion_failures_and_errors_are_told_apart）；失败项里有预设的信息
+[发现] M409 分步判定又把只见组名的兜底记录当成正证据：Ran 1 test in 2.875s / FAILED (failures=1)；失败项 ['test_step_modes.test_step_modes']（只跑了 test_step_modes）；失败项里有预设的信息
+[发现] M410 分步判定又不要求规则条件核对得上（IP 段规则、只有名字也算正证据）：Ran 1 test in 3.074s / FAILED (failures=1)；失败项 ['test_step_records_must_belong_to_the_step_and_rule_must_exist.test_step_records_must_belong_to_the_step_and_rule_must_exist']（只跑了 test_step_records_must_belong_to_the_step_and_rule_must_exist）；失败项里有预设的信息
+[发现] M411 改本文件的变异又只要求 .replace() 在文件里某处命中（改到变异清单里自己那一行也算生效）：Ran 1 test in 0.017s / FAILED (failures=1)；失败项 ['test_replace_in_this_file_must_hit_the_code.test_replace_in_this_file_must_hit_the_code']（只跑了 test_replace_in_this_file_must_hit_the_code）；失败项里有预设的信息
+[发现] M354 连接记录分析又按主机和规则只判第一条（TCP、UDP 换个先后，退出码就变）：Ran 1 test in 4.068s / FAILED (failures=1)；失败项 ['test_same_records_in_any_order_give_the_same_result.test_same_records_in_any_order_give_the_same_result']（只跑了 test_same_records_in_any_order_give_the_same_result）；失败项里有预设的信息
+[发现] M374 连接记录分析又不核对规则条件对不对得上主机：Ran 1 test in 4.123s / FAILED (failures=1)；失败项 ['test_rule_condition_must_match_the_host.test_rule_condition_must_match_the_host']（只跑了 test_rule_condition_must_match_the_host）；失败项里有预设的信息
+[发现] M377 第 0c 节的分步判定又把证据不足当成符合：Ran 1 test in 2.050s / FAILED (failures=1)；失败项 ['test_step_modes.test_step_modes']（只跑了 test_step_modes）；失败项里有预设的信息
+[发现] M378 连接记录报告文件又谁都能读：Ran 1 test in 2.742s / FAILED (failures=1)；失败项 ['test_report_file_is_private.test_report_file_is_private']（只跑了 test_report_file_is_private）；失败项里有预设的信息
+[发现] M268 变异检查的预设文字又在全部输出里找（R22-F16）：Ran 1 test in 0.012s / FAILED (failures=1)；失败项 ['test_expected_text_must_be_in_a_failure_of_its_own.test_expected_text_must_be_in_a_failure_of_its_own']（只跑了 test_expected_text_must_be_in_a_failure_of_its_own）；失败项里有预设的信息
+[发现] M269 变异检查的预设测试名又按开头匹配（R22-F16）：Ran 1 test in 0.015s / FAILED (failures=1)；失败项 ['test_expected_test_name_must_match_exactly.test_expected_test_name_must_match_exactly']（只跑了 test_expected_test_name_must_match_exactly）；失败项里有预设的信息
+[发现] M291 Python 3.10 的失败行又不补方法名（预设“模块.类.方法”的变异判成没发现，F-T4）：Ran 1 test in 0.012s / FAILED (failures=1)；失败项 ['test_python_310_failure_lines.test_python_310_failure_lines']（只跑了 test_python_310_failure_lines）；失败项里有预设的信息
+[发现] M292 变异的 .replace() 没命中又不报（F-T5）：Ran 1 test in 0.014s / FAILED (failures=1)；失败项 ['test_every_replace_must_hit.test_every_replace_must_hit']（只跑了 test_every_replace_must_hit）；失败项里有预设的信息
+[发现] M395 变异检查又不分断言失败和报错：Ran 1 test in 0.014s / FAILED (failures=1)；失败项 ['test_assertion_failures_and_errors_are_told_apart.test_assertion_failures_and_errors_are_told_apart']（只跑了 test_assertion_failures_and_errors_are_told_apart）；失败项里有预设的信息
+[发现] M336 连接记录分析又把被守卫拒绝的 UDP 算成“与统一源不一致”：Ran 1 test in 1.955s / FAILED (failures=1)；失败项 ['test_udp_rejected_by_guard_is_its_own_category.test_udp_rejected_by_guard_is_its_own_category']（只跑了 test_udp_rejected_by_guard_is_its_own_category）；失败项里有预设的信息
+[发现] M353 连接记录分析又不核对守卫是不是它该进的组那一条（别的组的守卫拒绝也算按设计）：Ran 1 test in 4.126s / FAILED (failures=1)；失败项 ['test_guard_is_checked_against_the_rule_it_follows.test_guard_is_checked_against_the_rule_it_follows']（只跑了 test_guard_is_checked_against_the_rule_it_follows）；失败项里有预设的信息
+[发现] M355 连接记录分析又只看组名（Claude[DIRECT]、国外默认[DIRECT] 也算符合）：Ran 1 test in 3.704s / FAILED (failures=1)；失败项 ['test_direct_at_the_end_is_not_passed_on_the_group_name.test_direct_at_the_end_is_not_passed_on_the_group_name']（只跑了 test_direct_at_the_end_is_not_passed_on_the_group_name）；失败项里有预设的信息
+[发现] M356 连接记录分析又不看网络（TCP 记录命中 Match,REJECT 也算 UDP 按设计拒绝）：Ran 1 test in 7.748s / FAILED (failures=1)；失败项 ['test_guard_is_checked_against_the_rule_it_follows.test_guard_is_checked_against_the_rule_it_follows']（只跑了 test_guard_is_checked_against_the_rule_it_follows）；失败项里有预设的信息
+[发现] M370 连接记录分析又不认带空格的来源（mihomo 写的“地址(进程, uid=N)”整行读不出来）：Ran 1 test in 3.017s / FAILED (failures=1)；失败项 ['test_source_detail_with_spaces_is_read.test_source_detail_with_spaces_is_read']（只跑了 test_source_detail_with_spaces_is_read）；失败项里有预设的信息
+[发现] M371 连接记录分析有读不出来的行时又照样退出 0：Ran 1 test in 3.970s / FAILED (failures=1)；失败项 ['test_unreadable_candidate_lines_are_counted.test_unreadable_candidate_lines_are_counted']（只跑了 test_unreadable_candidate_lines_are_counted）；失败项里有预设的信息
+[发现] M372 连接记录分析又不读拨号失败的行：Ran 1 test in 2.488s / FAILED (failures=1)；失败项 ['test_dial_errors_are_checked_but_not_forwarded.test_dial_errors_are_checked_but_not_forwarded']（只跑了 test_dial_errors_are_checked_but_not_forwarded）；失败项里有预设的信息
+[发现] M373 连接记录分析又先看最后是 DIRECT、后比组（Google[DIRECT] 归到“选中的是直连”）：Ran 1 test in 3.075s / FAILED (failures=1)；失败项 ['test_group_is_checked_before_direct_and_reject.test_group_is_checked_before_direct_and_reject']（只跑了 test_group_is_checked_before_direct_and_reject）；失败项里有预设的信息
+[发现] M375 连接记录分析又拿连接的主机、不拿嗅探到的名字核对规则：Ran 1 test in 1.898s / FAILED (failures=1)；失败项 ['test_sniff_host_is_what_rules_match.test_sniff_host_is_what_rules_match']（只跑了 test_sniff_host_is_what_rules_match）；失败项里有预设的信息
+[发现] M376 连接记录分析又不照内核把 GeoIP / 域名规则的内容转成小写：Ran 1 test in 1.910s / FAILED (failures=1)；失败项 ['test_payload_case_follows_the_kernel.test_payload_case_follows_the_kernel']（只跑了 test_payload_case_follows_the_kernel）；失败项里有预设的信息
+合计 31/31 被发现
+没算发现、只有报错的（待核）0 类
+退出码：0
+结束：mutations-trial-targeted

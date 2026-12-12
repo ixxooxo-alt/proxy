@@ -1,0 +1,72 @@
+运行时间（UTC）：2026-12-12 12:21:20
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：06da2b4；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 2caa569e11b4ee48
+命令：python3 -B handoff/notes/r22_draft4/r28_probes.py <draft3> <vendor>/bin/sing-box-1.14.1-linux-amd64/sing-box <vendor>/bin/sing-box-1.12.0-linux-amd64/sing-box <work>/r28
+
+sing-box version 1.14.1
+sing-box version 1.12.0
+== 第 1 部分：--singbox-sub-url 给两个用逗号连在一起的链接
+  第三份送审稿：退出码 0；机场甲 收到 /sub?token=AAAA,http://127.0.0.1:<乙的端口>/sub?token=BBBB
+    终端里出现乙的链接：否
+  这一稿：退出码 2；两家都没收到请求
+    终端里出现乙的链接：否
+
+== 第 2 部分：节点文件是坏的 YAML，里面有一个假密码
+  输入：密码那一行多了一个冒号
+    第三份送审稿：退出码 3；终端里出现假密码：是；输出：生成私密产物失败：ScannerError: mapping values are not allowed here ⏎   in "<unicode string>", line 4, column 35: ⏎         password: <假密码>: x ⏎                                       ^
+    这一稿：退出码 3；终端里出现假密码：否；输出：生成私密产物失败：订阅 / 节点文件不是合格的 YAML（第 4 行第 35 列附近）
+  输入：括号没有收尾
+    第三份送审稿：退出码 3；终端里出现假密码：否；输出：生成私密产物失败：ParserError: while parsing a flow node ⏎ expected the node content, but found '<stream end>' ⏎   in "<unicode string>", line 3, column 1: ⏎     ^
+    这一稿：退出码 3；终端里出现假密码：否；输出：生成私密产物失败：订阅 / 节点文件不是合格的 YAML（第 3 行第 1 列附近）
+  输入：密码里有控制字符
+    第三份送审稿：退出码 3；终端里出现假密码：否；输出：生成私密产物失败：ReaderError: unacceptable character #x0001: special characters are not allowed ⏎   in "<unicode string>", position 64
+    这一稿：退出码 3；终端里出现假密码：否；输出：生成私密产物失败：订阅 / 节点文件不是合格的 YAML
+
+== 第 3 部分：TUIC 的 uuid、时长上限，官方 sing-box 认不认，和这一稿转换器的判断对照
+  uuid "00000000-0000-4000-8000-000000000001"           1.14.1 收  1.12.0 收  转换器 收
+  uuid "00000000-0000-4000-8000-000000000001"           1.14.1 收  1.12.0 收  转换器 收
+  uuid "00000000000040008000000000000001"               1.14.1 收  1.12.0 收  转换器 收
+  uuid "00000000000040008000000000000001"               1.14.1 收  1.12.0 收  转换器 收
+  uuid "{00000000-0000-4000-8000-000000000001}"         1.14.1 收  1.12.0 收  转换器 收
+  uuid "{00000000000040008000000000000001}"             1.14.1 收  1.12.0 收  转换器 收
+  uuid "urn:uuid:00000000-0000-4000-8000-000000000001"  1.14.1 收  1.12.0 收  转换器 收
+  uuid "urn:uuid:00000000000040008000000000000001"      1.14.1 收  1.12.0 收  转换器 收
+  uuid "URN:UUID:00000000-0000-4000-8000-000000000001"  1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "urn:uuid:{00000000-0000-4000-8000-000000000001}" 1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "{urn:uuid:00000000-0000-4000-8000-000000000001}" 1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "00000000-0000-4000-8000-00000000000"            1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "00000000-0000-4000-8000-0000000000010"          1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "0000000000004000800000000000000"                1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "{00000000-0000-4000-8000-000000000001"          1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "00000000-0000-4000-8000-000000000001}"          1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "00000000_0000_4000_8000_000000000001"           1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid " 00000000-0000-4000-8000-000000000001"          1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "000000000000-4000-8000-000000000001"            1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid "u"                                              1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid ""                                               1.14.1 拒  1.12.0 拒  转换器 跳过
+  uuid：21 种写法，不一致 0 种
+  anytls.idle_session_timeout = 9223372036s   1.14.1 收  1.12.0 收  转换器 收
+  anytls.idle_session_timeout = 9223372037s   1.14.1 拒  1.12.0 拒  转换器 跳过
+  anytls.idle_session_check_interval = 9223372036s   1.14.1 收  1.12.0 收  转换器 收
+  anytls.idle_session_check_interval = 9223372037s   1.14.1 拒  1.12.0 拒  转换器 跳过
+  tuic.heartbeat = 9223372036854ms  1.14.1 收  1.12.0 收  转换器 收
+  tuic.heartbeat = 9223372036855ms  1.14.1 拒  1.12.0 拒  转换器 跳过
+  hysteria2.hop_interval = 9223372036s   1.14.1 收  1.12.0 收  转换器 收
+  hysteria2.hop_interval = 9223372037s   1.14.1 拒  1.12.0 拒  转换器 跳过
+
+== 第 4 部分：一个好节点加几个坏节点的订阅，生成 SFA 配置，官方 sing-box check
+  第三份送审稿：退出码 2；sing-box：转换 6/6 个节点；13 个组没有节点。详情见 sing-box-节点转换报告.txt
+  这一稿：退出码 0；sing-box：转换 3/6 个节点；13 个组没有节点。详情见 sing-box-节点转换报告.txt
+    sing-box-simple-1.14.json：sing-box check 通过
+    sing-box-simple-1.12.json：sing-box check 通过
+    转出来的节点：['好节点', '空 Host 列表的 HTTP 伪装', 'ws 加 TLS 没写 servername']
+    ws 节点的 tls.server_name：cdn.example.net
+    报告：跳过 坏 uuid 的 TUIC（tuic）：uuid 不是合格的 UUID（要写成 36 位带横线或 32 位十六进制）：sing-box 读配置时报错、整份配置启动不了；mihomo 当成全零，连接时认证失败
+    报告：跳过 时长超界的 AnyTLS（anytls）：idle-session-timeout=9223372037 太大：换成 sing-box 的时长超出范围（最多约 292 年），sing-box 读配置时报错，整份配置启动不了
+    报告：跳过 HTTP 伪装加 TLS（vmess）：network: http 又开了 TLS：mihomo 是 TLS 里的 HTTP/1.1 伪装，sing-box 的 HTTP 传输带 TLS 时是 HTTP/2，没有等效写法
+    报告：提示 ws 加 TLS 没写 servername（vmess）：cipher 是 auto 又开了 TLS：sing-box 会把内层加密改成 zero（只靠外层 TLS），mihomo 在 arm64 / amd64 上用的是 aes-128-gcm，这里照它写明 aes-128-gcm
+    报告：提示 ws 加 TLS 没写 servername（vmess）：没写 servername：mihomo 用 ws 的 Host 当 SNI，这里照写 server_name
+
+这一稿：四部分都符合预期
+退出码：0
+结束：r28-probes
