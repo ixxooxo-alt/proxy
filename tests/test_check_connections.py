@@ -66,7 +66,10 @@ class ConnectionLogTool(unittest.TestCase):
 
     def test_parsing(self):
         hosts = [r.host for r in self.records]
-        self.assertEqual(len(self.records), 11)          # 9 条匹配日志 + 1 行复制文本 + 1 个连接快照；错误日志与杂行被忽略
+        # 9 条匹配日志 + 1 条拨号失败（第 33 轮起也读，单独记成拨号失败）+ 1 行复制文本 + 1 个连接快照；杂行被忽略
+        self.assertEqual(len(self.records), 12)
+        dial = [r for r in self.records if r.kind == "dial_error"]
+        self.assertEqual([(r.host, r.rule, r.group, r.net) for r in dial], [("x.example", "Match", "国外默认", "TCP")])
         self.assertIn("91.108.56.100", hosts)
         first = self.records[0]
         self.assertEqual((first.rule, first.payload, first.group, first.node),
@@ -120,7 +123,7 @@ class ConnectionLogTool(unittest.TestCase):
         claude = [x for x in res["by_cat"]["udp_rejected"] if x["host"] == "claude.ai"][0]
         self.assertEqual(claude["expected"], "Claude")
         report = cc.render(res, self.m, [p])
-        self.assertIn("UDP 被拒绝（组里选中的节点不能转发 UDP）：3 个主机", report)
+        self.assertIn("UDP 被拒绝（组里选中的节点不能转发 UDP）：3 行，3 个主机，3 条记录", report)
         self.assertIn("| `claude.ai` | Claude | [UDP] AND(", report)
         self.assertIn("| `203.0.113.10` | （没有专门规则：由 GeoSite / GeoIP / Match 兜底） | [UDP] Match |", report)
         self.assertEqual(cc.main(["--out", os.path.join(self.tmp, "udp.md"), p]), 0)
@@ -185,10 +188,11 @@ class ConnectionLogTool(unittest.TestCase):
 
     def test_direct_at_the_end_is_not_passed_on_the_group_name(self):
         """第 32 轮 R03：规则进 Claude、最后是 DIRECT，以前按组名算“符合”。Claude 的菜单里有 DIRECT（最后一项），
-        单独列出来让人确认是不是自己选的（不算错）；“国外默认”顺着成员选不到 DIRECT，最后却是 DIRECT，说明配置被改过，退出码 1。"""
+        单独列出来让人确认是不是自己选的（不算错）；“国外默认”顺着成员选不到 DIRECT，最后却是 DIRECT，说明配置被改过，退出码 1。
+        第 33 轮 F03：“待确认”不能算符合，退出码从 0 改成 3。"""
         cats, rc = self._run(["claude_direct"], "r03-direct-a")
         self.assertEqual([c[0] for c in cats], ["direct_selected"])
-        self.assertEqual(rc, 0)
+        self.assertEqual(rc, 3)
         cats, rc = self._run(["foreign_direct"], "r03-direct-b")
         self.assertEqual([c[0] for c in cats], ["direct_unexpected"])
         self.assertEqual(rc, 1)
@@ -217,10 +221,164 @@ class ConnectionLogTool(unittest.TestCase):
                 # 只有上游广告集合会把产品规则里的主机拦掉（自有拦截条目会让统一源的预期本身就是“广告拦截”）
                 rec, want = cc.Record(host, "GeoSite", "category-ads-all", got, "REJECT"), "ads_over_product"
             else:
-                rec, want = cc.Record(host, "DomainSuffix", "x", got, "节点"), "ok"
+                # 第 33 轮起先核对规则条件对不对得上主机：这里照主机本身写一条对得上的规则
+                rule = ("IPCIDR", host + "/32") if case.get("ip") else ("DomainSuffix", host)
+                rec, want = cc.Record(host, *rule, got, "节点"), "ok"
             if cc.classify(rec, e) != want:
                 bad.append(f"{host}: 统一源 {e}，配置 {got}")
         self.assertFalse(bad, "\n".join(bad))
+
+
+    # ---- 第 33 轮（GPT 审核第五份送审稿 F02–F04）的反例 ----
+    def _lines(self, name, lines, *extra):
+        p = _write(self.tmp, name, "\n".join(lines) + "\n")
+        recs, stats = cc.read_all([p])
+        res = cc.analyze(recs, self.m, self.plan, facts=self.facts, stats=stats)
+        cats = sorted((k, x["host"], x["net"], x["count"]) for k, v in res["by_cat"].items() for x in v)
+        return recs, stats, res, cats, cc.main(["--out", os.path.join(self.tmp, name + ".md"), *extra, p])
+
+    def test_source_detail_with_spaces_is_read(self):
+        """F02：来源一栏带进程名和 uid（v1.19.31 SourceDetail：“地址:端口(进程, uid=1)”，中间有空格）。以前按空格切，
+        这种行整行读不出来、又不报：同一主机一条正确的 TCP 加一条错落 Match、实际 DIRECT 的 UDP，只剩 TCP，判“符合”。"""
+        tcp = "[TCP] 127.0.0.1:50101(Google Chrome, uid=501) --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[日本 01]"
+        udp = "[UDP] 127.0.0.1:50102(Google Chrome Helper, uid=501) --> claude.ai:443 match Match using 国外默认[DIRECT]"
+        for order in ((tcp, udp), (udp, tcp)):
+            recs, stats, res, cats, rc = self._lines("f02", list(order))
+            self.assertEqual(len(recs), 2)
+            self.assertEqual(stats["unparsed"], 0)
+            self.assertEqual(sorted(c[0] for c in cats), ["mismatch", "ok"])
+            self.assertEqual(rc, 1)
+        inner = "[TCP] mihomo --> api.anthropic.com:443 match DomainSuffix(anthropic.com) using Claude[日本 01]"
+        self.assertEqual(cc.parse_log_line(inner).host, "api.anthropic.com")
+
+    def test_unreadable_candidate_lines_are_counted(self):
+        """F02：像连接记录却读不出来的行要计数，有一行就不能判“符合”（退出码 3），报告里写出行数、不写内容。"""
+        good = "[TCP] 127.0.0.1:50103 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[日本 01]"
+        odd = "[UDP] 127.0.0.1:50104 --> claude.ai:443 某个 App 自己的格式"
+        recs, stats, res, cats, rc = self._lines("f02-odd", [good, odd, "无关的一行"])
+        self.assertEqual((stats["candidates"], stats["parsed"], stats["unparsed"]), (2, 1, 1))
+        self.assertEqual([c[0] for c in cats], ["ok"])
+        self.assertEqual(rc, 3)
+        report = cc.render(res, self.m, ["f02-odd"])
+        self.assertIn("读不出来 1 行", report)
+        self.assertNotIn("某个 App", report)
+        self.assertNotIn("50104", report)
+
+    def test_dial_errors_are_checked_but_not_forwarded(self):
+        """F02：拨号失败的警告单独记：交给了哪个组照样核对（组错了不通过），组对了记“拨号失败”，不算转发成功。"""
+        ok = "[UDP] dial Claude (match DomainSuffix/claude.ai) 127.0.0.1:50105(chrome, uid=1) --> claude.ai:443 error: refused"
+        bad = "[UDP] dial Google (match DomainSuffix/claude.ai) 127.0.0.1:50106 --> claude.ai:443 error: refused"
+        guard = "[UDP] dial Claude (match AND/((Network,udp) && (DomainSuffix,claude.ai))) 127.0.0.1:50107 --> claude.ai:443 error: x"
+        recs, stats, res, cats, rc = self._lines("f02-dial", [ok])
+        self.assertEqual([(c[0], c[2]) for c in cats], [("dial_failed", "UDP")])
+        self.assertEqual(stats["dial_errors"], 1)
+        self.assertEqual(rc, 0)
+        recs, stats, res, cats, rc = self._lines("f02-dial-bad", [bad])
+        self.assertEqual([c[0] for c in cats], ["mismatch"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(cc.parse_log_line(guard).payload, "((Network,udp) && (DomainSuffix,claude.ai))")
+
+    def test_group_is_checked_before_direct_and_reject(self):
+        """F03 的前三行：Claude 的域名实际 Google[DIRECT]，以前先归到“选中的是直连”、退出码 0，现在先比组：不通过；
+        Claude[DIRECT] 待确认（退出码 3）；Claude[REJECT] 以前算符合，现在是“组里最后是 REJECT”，证据不足（退出码 3）。
+        广告拦截组最后是 REJECT 照旧是正常的。"""
+        line = "[TCP] 127.0.0.1:50110 --> claude.ai:443 match DomainSuffix(claude.ai) using {}"
+        for chain, want, code in (("Google[DIRECT]", "mismatch", 1), ("Claude[DIRECT]", "direct_selected", 3),
+                                  ("Claude[REJECT]", "group_reject", 3), ("Claude[日本 01]", "ok", 0)):
+            recs, stats, res, cats, rc = self._lines("f03-" + chain[:6], [line.format(chain)])
+            self.assertEqual([c[0] for c in cats], [want], chain)
+            self.assertEqual(rc, code, chain)
+        ads = "[TCP] 127.0.0.1:50111 --> tracker.example:443 match GeoSite(category-ads-all) using 广告拦截[REJECT]"
+        self.assertEqual([c[0] for c in self._lines("f03-ads", [ads])[3]], ["ads_upstream"])
+        self.assertIn("广告拦截", self.facts.reject_ok)
+        self.assertNotIn("Claude", self.facts.reject_ok)
+
+    def test_rule_condition_must_match_the_host(self):
+        """F03 第 4、5 行：claude.ai 被 anthropic.com 那条的守卫拒绝（两条都属于 Claude，条件却不是同一条），以前算“按设计拒绝”；
+        claude.ai 命中 DomainSuffix(google.com)、组却是 Claude，以前算符合。日志里没有嗅探到的名字时：前者证据不足，
+        后者按规则内容推出的组（Google）和实际的组不同，不通过。连接快照里有嗅探信息：对不上就是不通过。"""
+        guard = "[UDP] 127.0.0.1:50112 --> claude.ai:443 match AND(((Network,udp) && (DomainSuffix,anthropic.com))) using REJECT"
+        recs, stats, res, cats, rc = self._lines("f03-guard", [guard])
+        self.assertEqual([c[0] for c in cats], ["condition_unverified"])
+        self.assertEqual(rc, 3)
+        rule = "[TCP] 127.0.0.1:50113 --> claude.ai:443 match DomainSuffix(google.com) using Claude[日本 01]"
+        recs, stats, res, cats, rc = self._lines("f03-rule", [rule])
+        self.assertEqual([c[0] for c in cats], ["mismatch"])
+        self.assertEqual(rc, 1)
+        snap = {"connections": [{"rule": "DomainSuffix", "rulePayload": "google.com", "chains": ["日本 01", "Claude"],
+                                 "metadata": {"network": "tcp", "host": "claude.ai", "sniffHost": ""}}]}
+        p = _write(self.tmp, "f03-snap.json", json.dumps(snap))
+        self.assertEqual(cc.main(["--out", os.path.join(self.tmp, "f03-snap.md"), p]), 1)
+        rec = cc.read_records([p])[0]
+        self.assertEqual(cc.classify(rec, "Claude", self.facts), "condition_mismatch")
+
+    def test_sniff_host_is_what_rules_match(self):
+        """F04：规则按嗅探到的名字（sniffHost）匹配（v1.19.31 RuleHost）。host 是 Google、sniffHost 是 Claude、走 Claude：
+        以前按 host 判“不一致”；两个名字对调、仍走 Claude：以前判“符合”。现在都按 sniffHost 判。"""
+        def snap(host, sniff):
+            return {"connections": [{"rule": "DomainSuffix", "rulePayload": "claude.ai", "chains": ["日本 01", "Claude"],
+                                     "metadata": {"network": "tcp", "host": host, "sniffHost": sniff}}]}
+        a = cc.parse_connections(snap("www.google.com", "claude.ai"))[0]
+        b = cc.parse_connections(snap("claude.ai", "www.google.com"))[0]
+        exp = cc.Expectation(self.plan)
+        self.assertEqual((a.rule_host, cc.classify(a, exp.target(a.rule_host), self.facts)), ("claude.ai", "ok"))
+        self.assertEqual(cc.classify(b, exp.target(b.rule_host), self.facts), "condition_mismatch")
+
+    def test_payload_case_follows_the_kernel(self):
+        """F04：内核把 GeoIP、GeoSite、域名类的内容改成小写（v1.19.31 NewGEOIP 的 strings.ToLower），日志里是 GeoIP,cn；
+        以前按配置原样（GEOIP,CN）找守卫，找不到，判“命中了统一源里没有的规则”。"""
+        self.assertTrue(self.facts.guard_groups("((Network,udp) && (GeoIP,cn))"))
+        line = "[UDP] 127.0.0.1:50114 --> 203.0.113.20:443 match AND(((Network,udp) && (GeoIP,cn))) using REJECT"
+        self.assertEqual([c[0] for c in self._lines("f04-geoip", [line])[3]], ["udp_rejected"])
+        self.assertTrue(cc.condition_matches("DomainSuffix", "Claude.AI", "api.claude.ai"))
+        self.assertTrue(cc.condition_matches("IPCIDR", "91.108.4.1/22", "91.108.5.9"))
+        self.assertIsNone(cc.condition_matches("IPCIDR", "91.108.4.0/22", "telegram.org"))
+
+    def test_rows_and_hosts_are_counted_separately(self):
+        """F03 末尾：同一主机各有一条 TCP、UDP 时，以前报告同时写“1 个不同主机”和“符合 2 个主机”。分桶写行数，主机另去重。"""
+        tcp = "[TCP] 127.0.0.1:50115 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[日本 01]"
+        udp = "[UDP] 127.0.0.1:50116 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[日本 01]"
+        recs, stats, res, cats, rc = self._lines("f03-count", [tcp, udp, tcp])
+        report = cc.render(res, self.m, ["f03-count"])
+        self.assertIn("符合统一源：2 行，1 个主机，3 条记录", report)
+        self.assertIn("| Claude | 1 | 3 |", report)
+
+    def test_step_modes(self):
+        """F03、F05：docs/09 第 0c 节第 1、2 步的判定（不通过 / 证据不足 / 未取样 / 符合本步）。"""
+        site = "[UDP] 127.0.0.1:50120 --> cloudflare-quic.com:443 match Match using {}"
+        tcp_only = "[TCP] 127.0.0.1:50121 --> cloudflare-quic.com:443 match Match using 国外默认[日本 01]"
+        cases = [
+            (1, [tcp_only], "未取样", 3),
+            (1, [site.format("国外默认[日本 01]")], "符合本步", 0),
+            (1, ["[UDP] 127.0.0.1:50122 --> cloudflare-quic.com:443 match Match using REJECT"], "符合本步", 0),
+            (1, [site.format("国外默认[DIRECT]")], "不通过", 1),
+            (1, [site.format("国外默认")], "证据不足", 3),                        # 只见组名
+            (1, [site.format("国外默认[日本 01]"), "[UDP] 127.0.0.1:50123 --> cloudflare-quic.com:443 ???"], "证据不足", 3),
+            (2, ["[UDP] 127.0.0.1:50124 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[美国 01]"], "符合本步", 0),
+            (2, ["[UDP] 127.0.0.1:50125 --> claude.ai:443 match Match using REJECT"], "不通过", 1),
+            (2, ["[UDP] 127.0.0.1:50126 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[DIRECT]"], "不通过", 1),
+            (2, ["[UDP] 127.0.0.1:50127 --> claude.ai:443 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT"],
+             "符合本步", 0),
+            (2, [site.format("国外默认[日本 01]")], "未取样", 3),
+        ]
+        for i, (step, lines, want, code) in enumerate(cases):
+            p = _write(self.tmp, f"step-{i}.log", "\n".join(lines) + "\n")
+            recs, stats = cc.read_all([p])
+            res = cc.analyze(recs, self.m, self.plan, facts=self.facts, stats=stats, step=step)
+            self.assertEqual(res["step_verdict"][0], want, (step, lines))
+            self.assertEqual(cc.exit_code(res), code, (step, lines))
+            self.assertIn(f"第 {step} 步：**{want}**", cc.render(res, self.m, [p]))
+
+    @unittest.skipUnless(os.name == "posix", "权限位只在 macOS / Linux 上有意义")
+    def test_report_file_is_private(self):
+        """F11：--out 的报告里有访问过的网站和节点名，只让自己能读；文件原来就在、权限更宽时也改成 600。"""
+        out = os.path.join(self.tmp, "private-report.md")
+        with open(out, "w") as f:
+            f.write("old")
+        os.chmod(out, 0o644)
+        p = _write(self.tmp, "f11.log", self.R03["guard_ok"] + "\n")
+        cc.main(["--out", out, p])
+        self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":
