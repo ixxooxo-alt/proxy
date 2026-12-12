@@ -176,13 +176,18 @@ def _str_list(where: str, v, errors: List[str]) -> List[str]:
     return out
 
 
-def _min_width(p: str) -> int:
-    """正则片段最短能匹配几个字（Python 自带的正则解析器算的；不同 Python 版本这个模块的位置不同）。"""
+def _widths(p: str) -> Tuple[int, int]:
+    """正则片段最短、最长能匹配几个字（Python 自带的正则解析器算的；不同 Python 版本这个模块的位置不同）。
+    前瞻、后顾不占字数；没有上限的（* + {n,}）最长是一个很大的数。"""
     try:
         from re import _parser as sre
     except ImportError:  # Python 3.10 及以前
         import sre_parse as sre
-    return sre.parse(p).getwidth()[0]
+    return sre.parse(p).getwidth()
+
+
+def _min_width(p: str) -> int:
+    return _widths(p)[0]
 
 
 def _check_words(where: str, words: List[str], latin: List[str], patterns: List[str], errors: List[str]) -> None:
@@ -209,9 +214,18 @@ def _check_words(where: str, words: List[str], latin: List[str], patterns: List[
         # 筛选正则也会把所有节点都算进去。拿几个样子不同的名字试，有零长度的命中就不收。
         # 只拿几个名字试会漏掉“只在某些字后面才是空命中”的片段（例如“(?<!^)(?<![^中])”：开头不算、前面是“中”时才命中，
         # 试的名字里都没有“中”），第 32 轮 R08 指出；再按正则本身算一遍最短能匹配几个字，0 个就不收
-        if _min_width(p) == 0 or any(m.start() == m.end() for t in ("", "x", "Node 01", "节点 01", "香港 01") for m in rx.finditer(t)):
+        lo, hi = _widths(p)
+        if lo == 0 or any(m.start() == m.end() for t in ("", "x", "Node 01", "节点 01", "香港 01") for m in rx.finditer(t)):
             errors.append(f"{where} patterns：{p!r} 能匹配空字符串（例如末尾的 ? 或 *、只有前瞻 / 后顾），"
                           "会让每个节点都算命中、节点分类停不下来；请写成至少要有一个字的样子")
+        elif lo != hi:
+            # 第 33 轮 F13：能匹配的长度不固定时（“宝岛市?”），节点分类在一个位置只认一种长度（“宝岛市”），
+            # 再看后面接没接中转词；导出的筛选正则在后面的条件不满足时会退回去试短的（“宝岛”），两边结果不一样
+            # （“宝岛市中转 日本 01”：分类说日本，筛选把它同时放进日本和台湾）。定长的片段在一个位置只有一种长度，两边一致
+            longest = "不限" if hi > 10000 else f"{hi} 个字"
+            errors.append(f"{where} patterns：{p!r} 能匹配的长度不固定（最短 {lo} 个字、最长 {longest}），"
+                          "节点分类和导出的筛选正则遇到后面跟着中转词这类情况时会分得不一样；"
+                          "请拆成几个定长的片段（例如“宝岛市?”拆成“宝岛”和“宝岛市”两条）")
     for label, items in (("words", words), ("latin", [x.lower() for x in latin])):
         dup = sorted({x for x in items if items.count(x) > 1})
         if dup:
@@ -478,7 +492,13 @@ def _pattern_first(p: str) -> Optional[str]:
         # 字符类后面跟着 ? * {：这个字可以不出现，第一个字就不一定在字符类里（“[新旧]?宝岛”能匹配“宝岛 01”）。
         # 以前没看后面，把“宝岛 01”挡在筛选外面，节点报告却说它是台湾（第 32 轮 R08 复现）
         if end != -1 and "\\" not in rest[:end] and rest[end + 1:end + 2] not in ("?", "*", "{"):
-            return rest[1:end]
+            body = rest[1:end]
+            # 第 33 轮 F13：字符类里的内容要拼进另一个字符类，只收逐个写出来的普通字（字母、数字、汉字这类），
+            # 每个字再单独转义。以前原样拼进去：“[宝-]岛”里表示字面的“-”拼到别的字中间就成了范围（“宝-香”），
+            # “-岛 01”进不了台湾的筛选，节点报告却说它是台湾。有范围、连字符、^ 这类写法的字符类不做这一步，只少一步提速
+            if body and all(c.isalnum() or ord(c) > 0x7F for c in body):
+                return "".join(_cls(c) for c in body)
+            return None
     elif rest and (rest[0].isalnum() or ord(rest[0]) > 0x7F) and not (len(rest) > 1 and rest[1] in "?*{"):
         return _cls(rest[0].lower())
     return None
@@ -1071,7 +1091,8 @@ class Classifier:
 # 报告里显示节点名：名字里有控制字符、换行、改变文字方向的字符时，换成带引号、转义过的写法（JSON 字符串的写法），
 # 免得终端上一行报告被拆开、前后颠倒，看起来像另一个节点。SFA 的转换报告（nodes.convert）和下面的节点分组报告共用
 # （第 28 轮审核第二部分；第 32 轮 R06：节点分组报告以前用的是原名）
-UNSAFE_SHOWN = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+# 第 33 轮 F09：孤立的代理码位（\ud800–\udfff）也转义：原样写进报告，写盘时就 UnicodeEncodeError
+UNSAFE_SHOWN = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 
 
 _ESC = {"\n": "\\n", "\r": "\\r", "\t": "\\t"}

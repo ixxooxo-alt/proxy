@@ -306,25 +306,31 @@ def run(dlc_repo: str, bm7_repo: str):
         return rule.kind == "suffix" and suffix_match(value, rule.value)
 
     # 只有写进 Loon / Quantumult X 的产品规则会遮挡远程广告集合（mihomo / sing-box 的广告阶段在产品规则之前）
-    loonqx_product = [p for p in plan.product if plan.emitted_to(p, "loon") or plan.emitted_to(p, "quantumultx")]
     under, covering = [], []
     for kind, value, attrs in ads_dom:
-        prods = [p for p in loonqx_product if (p.kind == "suffix" and suffix_match(value, p.value)) or
-                 (p.kind == "domain" and value == p.value)]
-        if prods:
-            p = max(prods, key=lambda x: (x.kind == "domain", x.value.count(".")))
+        # 分端找：Loon、Quantumult X 各自写出的产品规则里最具体的那条（第 33 轮 F14：以前两端的候选并在一起取最具体的一条，
+        # 再看写出它的端——一端独有更具体的规则、另一端只有较宽的规则时，后一端漏看）
+        hits = OrderedDict()
+        for f in ("loon", "quantumultx"):
+            prods = [p for p in plan.product_for(f) if (p.kind == "suffix" and suffix_match(value, p.value)) or
+                     (p.kind == "domain" and value == p.value)]
+            if prods:
+                hits[f] = max(prods, key=lambda x: (x.kind == "domain", x.value.count(".")))
+        if hits:
             by_local = [a for a in plan.ads_local if covers_host(a, kind, value)]
-            # 例外按端看：只看写出这条产品规则的 Loon / Quantumult X 各自的那份（第 32 轮 R11：以前用不分端的那份，
-            # 去向可能写成别的端的）。每一端都要有，才算处理了
-            fams = [f for f in ("loon", "quantumultx") if plan.emitted_to(p, f)]
-            by_exc = {f: [e for e in plan.exceptions_for(f) if covers_host(e, kind, value)] for f in fams}
+            # 例外按端看：每一端都要在自己的那份里有（第 32 轮 R11）
+            by_exc = {f: [e for e in plan.exceptions_for(f) if covers_host(e, kind, value)] for f in hits}
             exc_to = sorted({x[0].target for x in by_exc.values() if x})
-            exc_ok = bool(fams) and all(by_exc.values())
+            exc_ok = all(by_exc.values())
             handled = "自有拦截" if by_local else ("误杀例外 → " + "、".join(exc_to) if exc_ok else "")
-            under.append(OrderedDict([("entry", fmt_entry("dlc", "", kind, value, attrs)[1:]), ("product_rule", f"{p.kind},{p.value}"),
-                                      ("group", p.target), ("handled_by", handled or "未处理")]))
+            rules = list(OrderedDict.fromkeys(f"{p.kind},{p.value}" for p in hits.values()))
+            groups = list(OrderedDict.fromkeys(p.target for p in hits.values()))
+            if len(rules) > 1:      # 两端最具体的规则不同：分端写
+                rules = [f"{f}：{p.kind},{p.value}" for f, p in hits.items()]
+            under.append(OrderedDict([("entry", fmt_entry("dlc", "", kind, value, attrs)[1:]), ("product_rule", "；".join(rules)),
+                                      ("group", "、".join(groups)), ("handled_by", handled or "未处理")]))
             if not handled:
-                failures.append(f"category-ads-all 的 {kind}:{value} 落在产品规则 {p.kind},{p.value}（{p.target}）内，"
+                failures.append(f"category-ads-all 的 {kind}:{value} 落在产品规则 {'；'.join(rules)}（{'、'.join(groups)}）内，"
                                 "但没有自有拦截条目或误杀例外：Loon / Quantumult X 不会拦截，与 mihomo / sing-box 不一致")
         if kind == "domain":
             for p in plan.product:          # 误杀例外本来就排在广告之前，不在此列

@@ -66,25 +66,48 @@ def failure_sections(out: str) -> dict:
     return sections
 
 
+def failure_kinds(out: str) -> dict:
+    """每一项失败是断言失败（FAIL）还是测试里出了没料到的错（ERROR）：{(方法名, 编号): {"FAIL", "ERROR"} 的子集}。"""
+    kinds = {}
+    for m in re.finditer(r"^(FAIL|ERROR): (\w+) \(([\w.]+)\)", out, re.M):
+        kind, method, ident = m.groups()
+        if not ident.endswith("." + method):
+            ident = ident + "." + method
+        kinds.setdefault((method, ident), set()).add(kind)
+    return kinds
+
+
 def judge(out: str, returncode: int, expect=None):
     """这个变异算不算“发现”（2026-11-18 起的口径，GPT 审核 r22 送审稿 R22-F16 又收紧）：unittest 要正常跑完、汇总是 FAILED、
     失败项不空；变异写了预设的信息时——写的是测试方法名（test_ 开头）就要有一项失败的方法名和它完全相同，写成“模块.类.方法”
     就要完整相同；写的是别的文字，就要出现在某一项失败自己的那一段（测试名、说明、断言信息）里。
     以前在全部输出里找子串：别的测试失败、某项通过的测试恰好打印了这几个字，也算发现；预设的名字是别的测试名字的开头，也算。
-    返回 (发现, 失败项 [(方法名, 编号)], 预设的信息对上了, unittest 正常跑完)。"""
+    返回 (发现, 失败项 [(方法名, 编号)], 预设的信息对上了, unittest 正常跑完, 怎么发现的)。
+    怎么发现的（第 33 轮 F17）：对上预设信息的失败项里有断言失败（FAIL）时是“断言失败”；只有出错（ERROR）时是“报错”——
+    测试本身没走到断言，可能是被测代码抛了异常，也可能是环境问题，要人工看一眼；没发现时是 None。
+    以前两种都算“发现”、输出里也不分。"""
     finished = bool(re.search(r"^Ran \d+ tests? in ", out, re.M)) and \
         bool(re.search(r"^FAILED \((?:failures|errors)=\d+", out, re.M))
     sections = failure_sections(out)
     failing = sorted(sections)
     if not expect:
-        expected = True
+        hit = list(failing)
     elif re.fullmatch(r"test_\w+", expect):
-        expected = any(t == expect for t, _ in failing)
+        hit = [k for k in failing if k[0] == expect]
     elif re.fullmatch(r"test_\w+\.\w+\.test_\w+", expect):          # 模块.类.方法（域名一类的文字不会是这个样子）
-        expected = any(c == expect for _, c in failing)
+        hit = [k for k in failing if k[1] == expect]
     else:
-        expected = any(expect in text for text in sections.values())
-    return returncode != 0 and finished and bool(failing) and expected, failing, expected, finished
+        hit = [k for k, text in sections.items() if expect in text]
+    expected = bool(hit)
+    caught = returncode != 0 and finished and bool(failing) and expected
+    kinds = failure_kinds(out)
+    via = None
+    if caught:
+        via = "断言失败" if any("FAIL" in kinds.get(k, ()) for k in hit) else "报错"
+    return caught, failing, expected, finished, via
+
+
+ONLY_ERROR = []      # 只靠报错（ERROR）发现的变异编号，最后汇总时列出
 
 
 def run_case(name, edits, expect_in_output=None, tests=None, baseline=False):
@@ -112,15 +135,20 @@ def run_case(name, edits, expect_in_output=None, tests=None, baseline=False):
             ok = r.returncode == 0 and bool(re.search(r"^Ran [1-9]\d* tests? in ", out, re.M))
             print(f"[{'通过' if ok else '没有通过'}] {name}：{' / '.join(last) or '（没有 unittest 的汇总行）'}", flush=True)
             return ok
-        caught, failing, expected, finished = judge(out, r.returncode, expect_in_output)
+        caught, failing, expected, finished, via = judge(out, r.returncode, expect_in_output)
         extra = "（只跑了 " + "、".join(t.split(".")[-1] for t in tests) + "）" if tests else ""
         if expect_in_output:
             extra += "；失败项里有预设的信息" if expected else f"；失败项里没有预设的信息（{expect_in_output}）"
         if r.returncode != 0 and not caught:
             extra += "；不算发现：" + ("测试没有正常跑完（没有 unittest 的 FAILED 汇总）" if not finished else
                                     "失败列表是空的" if not failing else "预设的测试没有失败")
-        print(f"[{'发现' if caught else '未发现'}] {name}：{' / '.join(last) or '（没有 unittest 的汇总行）'}；"
+        if via == "报错":
+            extra += "；只靠报错发现（预设的那项是 ERROR、不是断言失败：要人工看是不是环境问题）"
+        tag = "未发现" if not caught else ("发现" if via == "断言失败" else "发现·只有报错")
+        print(f"[{tag}] {name}：{' / '.join(last) or '（没有 unittest 的汇总行）'}；"
               f"失败项 {[f'{c.split(chr(46))[-1]}.{t}' for t, c in failing]}{extra}", flush=True)
+        if caught and via == "报错":
+            ONLY_ERROR.append(name.split()[0])
         return caught
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1120,7 +1148,7 @@ cases = [
         '    if top:\n        schema_errors.append(f"source 里有没登记的文件', '    if False:\n        schema_errors.append(f"source 里有没登记的文件', 1))],
      "test_nested_service_files_are_rejected"),
     ("M315 转换器又不逐个节点跑写盘前检查（一个坏节点拖累整批，第一部分第 4 条）", [("generator/nodes.py", lambda s: s.replace(
-        '        bad = node_problems(dict(ob, tag=shown))\n', '        bad = []\n', 1))],
+        '        bad = node_problems(dict(ob, tag=f"第 {i} 项"))\n', '        bad = []\n', 1))],
      "test_node_that_fails_the_write_check_is_skipped_alone"),
     ("M316 转换器又不查 TUIC 的 uuid", [("generator/nodes.py", lambda s: s.replace(
         '        why = uuid_problem(ob["uuid"])\n        if why:', '        why = ""\n        if why:', 1))],
@@ -1201,7 +1229,7 @@ cases = [
         '    if "|" in p:\n        return None\n    rest = p[_LEADING_LOOKBEHINDS', '    rest = p[_LEADING_LOOKBEHINDS', 1))],
      "test_alternation_in_a_pattern_does_not_hide_nodes"),
     ("M339 地区片段能匹配空字符串时又不拦（节点分类停不下来）", [("generator/regions.py", lambda s: s.replace(
-        '        if _min_width(p) == 0 or any(', '        if False and any(', 1))],
+        '        if lo == 0 or any(', '        if False and any(', 1))],
      "test_pattern_that_matches_the_empty_string"),
     ("M340 服务清单文件的顶层键拼错时又不报（整个文件的服务悄悄不见）", [("generator/model.py", lambda s: s.replace(
         '        if not isinstance(data, dict) or not isinstance(data.get("services"), list):\n',
@@ -1246,17 +1274,18 @@ cases = [
      "test_singbox_nodes_and_sub_url_are_exclusive"),
     # 2026-12-11 GPT 审核第四份送审稿（docs/08 第 32 轮）属实、改了的
     ("M353 连接记录分析又不核对守卫是不是它该进的组那一条（别的组的守卫拒绝也算按设计）", [("tools/check_connections.py", lambda s: s.replace(
-        '            return "udp_rejected" if expected in groups else "udp_wrong_stage"\n', '            return "udp_rejected"\n', 1))],
+        '        if expected is not None and expected not in groups:\n            return "udp_wrong_stage"\n', '', 1))],
      "test_guard_is_checked_against_the_rule_it_follows"),
     ("M354 连接记录分析又按主机和规则只判第一条（TCP、UDP 换个先后，退出码就变）", [("tools/check_connections.py", lambda s: s.replace(
-        '        key = (r.host, r.net, r.rule, r.payload, r.group, cat)\n', '        key = (r.host, r.rule, r.payload, r.group)\n', 1))],
+        '        key = (r.host, r.net, r.kind, r.rule, r.payload, r.group, cat)\n', '        key = (r.host, r.rule, r.payload, r.group)\n', 1))],
      "test_same_records_in_any_order_give_the_same_result"),
     ("M355 连接记录分析又只看组名（Claude[DIRECT]、国外默认[DIRECT] 也算符合）", [("tools/check_connections.py", lambda s: s.replace(
-        '    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default:\n',
+        '    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default and rec.group != "DIRECT":\n',
         '    if False and facts is not None:\n', 1))],
      "test_direct_at_the_end_is_not_passed_on_the_group_name"),
     ("M356 连接记录分析又不看网络（TCP 记录命中 Match,REJECT 也算 UDP 按设计拒绝）", [("tools/check_connections.py", lambda s: s.replace(
-        '    if rec.group != "REJECT" or rec.node != "REJECT" or rec.net != "UDP":\n', '    if rec.group != "REJECT" or rec.node != "REJECT":\n', 1))],
+        '    if rec.kind != "conn" or rec.group != "REJECT" or rec.node != "REJECT" or rec.net != "UDP":\n',
+        '    if rec.kind != "conn" or rec.group != "REJECT" or rec.node != "REJECT":\n', 1))],
      "test_guard_is_checked_against_the_rule_it_follows"),
     ("M357 订阅里的重复键又把键名原样显示（键名也是订阅原文）", [("generator/nodes.py", lambda s: s.replace(
         '    return f" {key}" if isinstance(key, str) and key in _SHOWABLE_KEYS else', '    return f" {key}" if True else', 1))],
@@ -1283,7 +1312,7 @@ cases = [
         ' and rest[end + 1:end + 2] not in ("?", "*", "{"):', ':', 1))],
      "test_optional_first_character_does_not_hide_nodes"),
     ("M365 地区片段又只拿几个名字试空命中（“(?<!^)(?<![^中])”漏过）", [("generator/regions.py", lambda s: s.replace(
-        '        if _min_width(p) == 0 or any(', '        if any(', 1))],
+        '        if lo == 0 or any(', '        if any(', 1))],
      "test_pattern_empty_only_in_some_contexts"),
     ("M366 节点分类又把空命中算成找到了词", [("generator/regions.py", lambda s: s.replace(
         '                if m.end() > m.start():\n                    spans.add', '                if True:\n                    spans.add', 1))],
@@ -1297,6 +1326,111 @@ cases = [
     ("M369 订阅链接写成 - 时又当成链接本身（不读输入）", [("build.py", lambda s: s.replace(
         '    if "-" in a.sub_url or a.singbox_sub_url == "-":\n', '    if False:\n', 1))],
      "test_links_can_be_pasted_after_start"),
+    # ---------- 第 33 轮（GPT 审核第五份送审稿，docs/08 第 33 轮）----------
+    ("M370 连接记录分析又不认带空格的来源（mihomo 写的“地址(进程, uid=N)”整行读不出来）", [("tools/check_connections.py", lambda s: s.replace(
+        r'LOG_RE = re.compile(r"\[(TCP|UDP)\] (.+?) --> ', r'LOG_RE = re.compile(r"\[(TCP|UDP)\] (\S+) --> ', 1))],
+     "test_source_detail_with_spaces_is_read"),
+    ("M371 连接记录分析有读不出来的行时又照样退出 0", [("tools/check_connections.py", lambda s: s.replace(
+        '    if any(cats.get(k) for k in UNSURE) or (result.get("stats") or {}).get("unparsed"):\n',
+        '    if any(cats.get(k) for k in UNSURE):\n', 1))],
+     "test_unreadable_candidate_lines_are_counted"),
+    ("M372 连接记录分析又不读拨号失败的行", [("tools/check_connections.py", lambda s: s.replace(
+        '    m = DIAL_RE.search(line)\n', '    m = None\n', 1))],
+     "test_dial_errors_are_checked_but_not_forwarded"),
+    ("M373 连接记录分析又先看最后是 DIRECT、后比组（Google[DIRECT] 归到“选中的是直连”）", [("tools/check_connections.py", lambda s: s.replace(
+        '    ads_remote = rec.rule == "GeoSite" and rec.payload.lower() == "category-ads-all"\n',
+        '    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default and rec.group != "DIRECT":\n'
+        '        return "direct_selected"\n'
+        '    ads_remote = rec.rule == "GeoSite" and rec.payload.lower() == "category-ads-all"\n', 1))],
+     "test_group_is_checked_before_direct_and_reject"),
+    ("M374 连接记录分析又不核对规则条件对不对得上主机", [("tools/check_connections.py", lambda s: s.replace(
+        '    if condition_matches(rec.rule, rec.payload, rec.rule_host) is False:\n        if rec.has_sniff:',
+        '    if False:\n        if rec.has_sniff:', 1))],
+     "test_rule_condition_must_match_the_host"),
+    ("M375 连接记录分析又拿连接的主机、不拿嗅探到的名字核对规则", [("tools/check_connections.py", lambda s: s.replace(
+        '        return self.sniff_host or self.host\n', '        return self.host\n', 1))],
+     "test_sniff_host_is_what_rules_match"),
+    ("M376 连接记录分析又不照内核把 GeoIP / 域名规则的内容转成小写", [("tools/check_connections.py", lambda s: s.replace(
+        '    if kind in _LOWER_TYPES:\n        return payload.lower()\n', '    if False:\n        return payload.lower()\n', 1))],
+     "test_payload_case_follows_the_kernel"),
+    ("M377 第 0c 节的分步判定又把证据不足当成符合", [("tools/check_connections.py", lambda s: s.replace(
+        '    if unsure or group_only or stats.get("unparsed"):\n', '    if False:\n', 1))],
+     "test_step_modes"),
+    ("M378 连接记录报告文件又谁都能读", [("tools/check_connections.py", lambda s: s.replace(
+        '    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)\n',
+        '    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)\n', 1).replace(
+        '        os.chmod(path, 0o600)', '        os.chmod(path, 0o644)', 1))],
+     "test_report_file_is_private"),
+    ("M379 SFA 节点转换又不查写不成 UTF-8 的字（孤立代理码位一路带到写盘）", [("generator/nodes.py", lambda s: s.replace(
+        '        where = unencodable(d)\n        if where:\n', '        where = None\n        if where:\n', 1))],
+     "test_unencodable_text_skips_only_that_node"),
+    ("M380 写盘前又不先查写不成 UTF-8 的字（算私密清单摘要时整次退出）", [("build.py", lambda s: s.replace(
+        '    if bad_enc:     # 算私密清单的摘要以前先查', '    if False:     # 算私密清单的摘要以前先查', 1))],
+     "test_last_guard_stops_before_writing"),
+    ("M381 转换报告又写出“像短词”的值（错放进 network 的密码也写）", [("generator/nodes.py", lambda s: s.replace(
+        '        if isinstance(v, str) and (v.lower() in _SHOWABLE_VALUES\n', '        if isinstance(v, str) and (True\n', 1))],
+     "test_report_does_not_echo_values"),
+    ("M382 转换报告又写出不认识的键名", [("generator/nodes.py", lambda s: s.replace(
+        '        if isinstance(k, str) and k in _KNOWN_KEYS:     # 第 33 轮 F10', '        if isinstance(k, str):     # 第 33 轮 F10', 1))],
+     "test_report_does_not_echo_values"),
+    ("M383 转换器没料到的错又把错误信息原样写进报告（常带着值）", [("generator/nodes.py", lambda s: s.replace(
+        '字段缺失或格式错误（{type(e).__name__}，详情不显示：可能带着订阅里的值）")', '字段缺失或格式错误（{e}）")', 1))],
+     "test_report_does_not_echo_values"),
+    ("M384 可以发给别人的那段又带着节点名字", [("generator/nodes.py", lambda s: s.replace(
+        '            share.append(f"第 {i} 项（{_type_shown(d)}）：跳过：{_shown(str(e))}")',
+        '            share.append(f"第 {i} 项 {shown}（{_type_shown(d)}）：跳过：{_shown(str(e))}")', 1))],
+     "test_report_does_not_echo_values"),
+    ("M385 订阅里 direct 这类不是代理节点的条目又报成缺字段", [("generator/nodes.py", lambda s: s.replace(
+        '    if isinstance(t, str) and t.lower() in MIHOMO_NON_PROXY_TYPES:\n', '    if False:\n', 1))],
+     "test_non_proxy_types_are_named"),
+    ("M386 节点分组报告又把有换行的名字算进分组", [("build.py", lambda s: s.replace(
+        '            names = [n for n in names if n not in odd]\n', '            names = list(names)\n', 1))],
+     "test_region_report_skips_odd_names_and_lists_non_proxy_types"),
+    ("M387 节点分组报告又不列出不是代理节点的条目", [("build.py", lambda s: s.replace(
+        '            if special:\n', '            if False:\n', 1))],
+     "test_region_report_skips_odd_names_and_lists_non_proxy_types"),
+    ("M388 环境变量 SUB_URLS 和 --sub-url 又悄悄合在一起", [("build.py", lambda s: s.replace(
+        '    if a.sub_url and os.environ.get("SUB_URLS", "").strip():\n', '    if False:\n', 1))],
+     "test_sub_urls_env_and_option_are_not_merged"),
+    ("M389 关不掉回显时又照样读订阅链接（粘贴的链接显示在屏幕上）", [("build.py", lambda s: s.replace(
+        '            warnings.simplefilter("error", getpass.GetPassWarning)\n',
+        '            warnings.simplefilter("ignore", getpass.GetPassWarning)\n', 1))],
+     "test_link_not_read_when_echo_cannot_be_turned_off"),
+    ("M390 写盘前检查又不查 server_port", [("generator/verify.py", lambda s: s.replace(
+        '    if t not in ("selector", "urltest", "direct", "block") and "server_port" in o:\n', '    if False:\n', 1))],
+     "test_second_check_ports_and_bools"),
+    ("M391 写盘前检查又把 max_early_data: true 当成 1", [("generator/verify.py", lambda s: s.replace(
+        'isinstance(tr["max_early_data"], int) and not isinstance(tr["max_early_data"], bool)',
+        'isinstance(tr["max_early_data"], int)', 1))],
+     "test_second_check_ports_and_bools"),
+    ("M392 写盘前检查又把 udp_over_tcp.version: true 当成 1", [("generator/verify.py", lambda s: s.replace(
+        '(isinstance(uot.get("version", 2), bool) or uot.get("version", 2) not in (1, 2))',
+        'uot.get("version", 2) not in (1, 2)', 1))],
+     "test_second_check_ports_and_bools"),
+    ("M393 地区片段又收长度不固定的写法（“宝岛市?”分类和筛选分得不一样）", [("generator/regions.py", lambda s: s.replace(
+        '        elif lo != hi:\n', '        elif False:\n', 1))],
+     "test_variable_width_patterns_are_rejected"),
+    ("M394 地区片段开头的字符类又原样拼进快速判断（“[宝-]岛”的连字符成了范围）", [("generator/regions.py", lambda s: s.replace(
+        '            if body and all(c.isalnum() or ord(c) > 0x7F for c in body):\n'
+        '                return "".join(_cls(c) for c in body)\n'
+        '            return None\n', '            return body\n', 1))],
+     "test_character_class_first_char_is_kept_literal"),
+    ("M395 变异检查又不分断言失败和报错", [("tools/check_mutations.py", lambda s: s.replace(
+        '        via = "断言失败" if any("FAIL" in kinds.get(k, ()) for k in hit) else "报错"\n', '        via = "断言失败"\n', 1))],
+     "test_assertion_failures_and_errors_are_told_apart"),
+    ("M396 写不成 UTF-8 的字所在的位置又写出不认识的键名", [("generator/nodes.py", lambda s: s.replace(
+        '            ks = _key_label(k) if isinstance(k, str) and not bad(k) else',
+        '            ks = k if isinstance(k, str) and not bad(k) else', 1))],
+     "test_unencodable_text_skips_only_that_node"),
+    ("M397 节点分组报告又不说 mihomo 会整份读不进这份订阅", [("build.py", lambda s: s.replace(
+        '            if broken:\n', '            if False:\n', 1))],
+     "test_unencodable_node_does_not_stop_the_build"),
+    ("M398 写盘前检查又把 alpn 这类列表原样写进结果", [("generator/verify.py", lambda s: s.replace(
+        '应该是非空的文字列表（现在是{nodes._desc(value)}）', '应该是非空的文字列表：{value!r}', 1))],
+     "test_second_check_ports_and_bools"),
+    ("M399 报告里显示名字时又不转义写不成 UTF-8 的字", [("generator/regions.py", lambda s: s.replace(
+        '\\u2066-\\u2069\\ud800-\\udfff]")', '\\u2066-\\u2069]")', 1))],
+     "test_unencodable_text_skips_only_that_node"),
 ]
 
 
@@ -1337,6 +1471,8 @@ def main(argv):
         return 1
     res = [run_case(*c) for c in cases if not only or c[0].split()[0] in only]
     print(f"合计 {sum(res)}/{len(res)} 被发现", flush=True)
+    # 第 33 轮 F17：只靠报错发现的单独列出来（算发现，但要人工看是不是环境问题）
+    print(f"其中只靠报错发现的 {len(ONLY_ERROR)} 类" + (f"：{'、'.join(ONLY_ERROR)}" if ONLY_ERROR else ""), flush=True)
     return 0 if res and all(res) else 1
 
 

@@ -187,6 +187,20 @@ class MutationJudge(unittest.TestCase):
         self.assertEqual(list(self.mod.failure_sections(out)),
                          [("test_generated_outputs_pass", "test_simple.Verifier.test_generated_outputs_pass")])
 
+    def test_assertion_failures_and_errors_are_told_apart(self):
+        """第 33 轮 F17：对上预设信息的那项是断言失败（FAIL）还是出错（ERROR）分开报。只有出错的算发现，但单独列出、要人工看。"""
+        sep = "=" * 70
+        out = (f"{sep}\nERROR: test_a (test_x.X.test_a)\n{'-' * 70}\nTraceback (most recent call last):\nKeyError: 'k'\n\n"
+               f"{sep}\nFAIL: test_b (test_x.X.test_b)\n{'-' * 70}\nTraceback (most recent call last):\nAssertionError: 数量不对\n\n"
+               + "-" * 70 + "\nRan 9 tests in 1.000s\n\nFAILED (failures=1, errors=1)\n")
+        self.assertEqual(self.mod.judge(out, 1, "test_a")[4], "报错")
+        self.assertEqual(self.mod.judge(out, 1, "test_b")[4], "断言失败")
+        self.assertEqual(self.mod.judge(out, 1, "数量不对")[4], "断言失败")
+        self.assertEqual(self.mod.judge(out, 1, None)[4], "断言失败", "没有预设时有一项断言失败就算")
+        self.assertIsNone(self.mod.judge(out, 1, "test_c")[4])
+        self.assertTrue(self.mod.judge(out, 1, "test_a")[0], "只有报错也算发现（单独列出）")
+        self.assertEqual(self.mod.failure_kinds(out), {("test_a", "test_x.X.test_a"): {"ERROR"}, ("test_b", "test_x.X.test_b"): {"FAIL"}})
+
     def test_unfinished_or_empty_runs_are_not_caught(self):
         self.assertFalse(self.mod.judge("Traceback (most recent call last):\nImportError: x\n", 1, None)[0])
         self.assertFalse(self.mod.judge("-" * 70 + "\nRan 9 tests in 1.000s\n\nOK\n", 0, None)[0])

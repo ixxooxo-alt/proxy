@@ -340,3 +340,21 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 6. **一次性核对**（`handoff/notes/r22_draft5/`）：`lb_udp_probe.py`（R01，四种情况）、`int_range_probe.py`（R07，两版官方 sing-box 和转换器对照，加审核方的例子跑 `build.py --singbox-nodes`）、`private_vs_draft4.py`（私密产物相对第四份只该差生成器版本号）；`run_quick.sh` 要给三个目录（r21b、第三份 `ff735b4`、第四份 `289a187`；`r28_probes.py` 仍拿第三份对照）。`udp_design/udp_dist_probe.py` 的判据第 32 轮改严了，日志写到 `r22_draft5/logs/`。
 7. **核实时看到的**：自动测速组把“选哪个”的结果缓存 10 秒（`urltest.go` 第 213 行），刚启动时可能先拒绝 10 秒。探针都改成启动后等 11 秒再发包；真机上会不会被注意到没看过。
 8. **还没做的**：待决第 27、28、29 项等使用者；全套 369 类变异等使用者通知；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了；审核方的反例（R03 的 6 个、R05、R06、R08、R09、R11 的复现）是在第四份送审稿的代码上交互跑的，没有存成日志——现在的测试里各有对应的用例。
+
+## 25. r22 第六份送审稿：GPT 审核第五份送审稿（2026-12-12，同一个云端会话；先改、轻量自测，全套变异检查等使用者通知）
+
+1. **来源**：使用者 12-12 上传了 GPT 在 GitHub 上审第五份送审稿 `30e94ed` 的报告，没有附话（`docs/00` 最后一节；原文在 `docs/evidence/review-r22-draft5/`）。17 条 F01–F17 都属实，逐条核实和处理在 `docs/08` 第 33 轮。
+2. **交使用者定**：F07 的处理办法（`docs/06` 新的待决第 30 项：订阅上加不加 `exclude-type: "direct|dns|reject|rematch"`），和仍挂着的第 29 项。**不要替使用者选**。
+3. **改了的**：
+   - `tools/check_connections.py`（F02–F04）：按第一个 “ --> ” 切（来源可能带空格）；读不出来的候选行计数；拨号失败的行单独记；判定顺序“规则条件 → 组 → DIRECT / REJECT”；有嗅探名时拿它核对、规则内容转小写；`--step 1|2`；`--out` 权限 600。
+   - `generator/nodes.py`（F07、F09、F10）：`unencodable` 逐节点查所有键和值；`_val` / `_desc` / `_key_label` / `_type_shown` 只显示固定词表里的值和已知的键名（`_MIHOMO_FIELDS` 是 mihomo v1.19.31 出站定义里 `proxy:"…"` 标签的 337 个名字）；`convert(..., share=[])` 另写不带名字的一份；`MIHOMO_NON_PROXY_TYPES` 报“不是代理节点”。
+   - `build.py`（F09、F11）：生成器 1.19.0；`SUB_URLS` 和 `--sub-url` 同时给时退出 2；getpass 关不掉回显（`GetPassWarning`）时退出 2；两道 UTF-8 检查（算私密清单摘要以前、写盘以前）；节点分组报告开头的说明、不算进分组的条目、整份订阅读不进 mihomo 的提醒、不是代理节点的条目。
+   - `generator/verify.py`（F12、F14）：`server_port`、bool；所有回显改成 `nodes._val` / `_desc`；结尾检查注释改准。
+   - `generator/regions.py`（F13）：`_widths` 算最短和最长，长度不固定的片段不收；字符类全是普通文字才用于首字判断；`UNSAFE_SHOWN` 加了代理码位。
+   - `tools/check_cursor_report.py`、`tools/check_upstream_evidence.py`（F14）：按端。
+   - `tools/check_mutations.py`（F17）：`judge` 返回 5 项，分“断言失败”“报错”；`ONLY_ERROR` 单列。
+   - 文档：`docs/09` 加第 0a 节、重写第 0c 节；`docs/06` 加 12-12 一节（UDP 范围的表、Claude 的人机验证等）和待决第 30 项；`docs/01`、`docs/02`、README 跟着改。
+4. **配置文件一个字没变**：20 份配置和 4 份附属文件和第五份送审稿逐字节相同；`dist/manifest.json` 只变了生成器版本和统一源摘要。`tests/data/real_sets.json` 没有重录。
+5. **变异 399 类**：M370–M399 新加；M315、M339、M353–M356、M365 跟着代码改写。试跑用 `handoff/notes/r22_draft6/mutation_trial.py`（51 类：新加的 30 类、改写的 7 类，再加 14 类预设测试这一轮改过期望的旧变异）；找不到或同名不唯一的预设测试直接退出 2。全套仍等使用者通知（第 21 节第 3 条）。
+6. **一次性核对**（`handoff/notes/r22_draft6/`）：`mihomo_sub_probe.py`（F07、F09：官方 mihomo 读带孤立代理码位的订阅、读 `type: direct` 的条目、加 `exclude-type` 以后）、`private_vs_draft5.py`（私密产物相对第五份逐项比，manifest 逐字段比）；`run_quick.sh` 要给三个目录（r21b、第三份 `ff735b4`、第五份 `30e94ed`），首尾各记代码状态、每步检查结束标志、日志里不留本机路径。
+7. **还没做的**：待决第 27–30 项等使用者；全套 399 类变异等使用者通知；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了；F08 的探针没有按审核方说的分栏重写（理由在 `docs/08` 第 33 轮）。

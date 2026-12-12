@@ -17,7 +17,7 @@ from collections import Counter, OrderedDict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from generator.model import build_plan, load  # noqa: E402
+from generator.model import ALL_CLIENTS, build_plan, load  # noqa: E402
 
 CSV = os.path.join(ROOT, "docs", "evidence", "cursor-对照明细.csv")
 OUT = os.path.join(ROOT, "docs", "evidence", "cursor-迁入核对.md")
@@ -108,11 +108,22 @@ def own_rule(m, plan, kind, value):
     for s in m.services:
         for r in s.rules:
             if r.kind == want and r.value == value:
-                return f"{s.id}", r.target
-    for stage, rules in (("自有拦截", plan.ads_local), ("误杀例外", plan.exceptions)):
-        for r in rules:
+                # 只写给部分客户端的服务：写明哪几端（第 33 轮 F14：以前不分端，将来各端去向不同时会写成一样的）
+                return (f"{s.id}（只写给 {'、'.join(s.clients)}）" if s.clients else f"{s.id}"), r.target
+    for r in plan.ads_local:
+        if r.kind == want and r.value == value:
+            return "自有拦截", r.target
+    # 误杀例外按端推导去向（plan.exceptions_for）：以前用不分端的那份，各端去向不同时只显示其中一个（第 33 轮 F14）
+    per = OrderedDict()
+    for fam in ALL_CLIENTS:
+        for r in plan.exceptions_for(fam):
             if r.kind == want and r.value == value:
-                return stage, r.target
+                per[fam] = r.target
+    if per:
+        targets = set(per.values())
+        if len(targets) == 1 and len(per) == len(ALL_CLIENTS):
+            return "误杀例外", targets.pop()
+        return "误杀例外", "；".join(f"{f} → {t}" for f, t in per.items())
     return None
 
 

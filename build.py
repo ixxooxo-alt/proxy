@@ -37,7 +37,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.18.0"
+GENERATOR_VERSION = "1.19.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -318,11 +318,23 @@ def _private_manifest(public_manifest: str, private: dict, root: str, not_refres
     }, ensure_ascii=False, indent=2) + "\n"
 
 
+class EchoUnavailable(Exception):
+    """终端关不掉回显：不读订阅链接。"""
+
+
 def _read_hidden(prompt: str) -> str:
     """读一行订阅链接：终端里用 getpass（输入不显示），不是终端时从标准输入读一行。读不到时抛 EOFError。"""
     if sys.stdin is not None and sys.stdin.isatty():
         import getpass
-        return getpass.getpass(prompt)
+        import warnings
+        # 第 33 轮 F11：getpass 关不掉回显时（有的终端、IDE 里的控制台）会先警告、再照常读——粘贴的链接就显示在屏幕上了。
+        # 把那个警告当成错误：不读，让调用处提示换个终端（Python 文档 getpass：“If echo free input is unavailable…”）
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                return getpass.getpass(prompt)
+            except getpass.GetPassWarning:
+                raise EchoUnavailable() from None
     line = sys.stdin.readline() if sys.stdin is not None else ""
     if not line:
         raise EOFError
@@ -366,6 +378,13 @@ def main(argv=None, root: str = ROOT) -> int:
 
     # ---------- 2. 私密产物（订阅、节点、local.yaml），全部在内存里生成 ----------
     # 写成 - 的链接：运行以后再读，不出现在进程列表、命令历史里（第 32 轮 R05）。读到的内容不显示
+    if a.sub_url and os.environ.get("SUB_URLS", "").strip():
+        # 第 33 轮 F11：以前环境变量里的订阅和 --sub-url 给的悄悄合在一起（环境变量可能是很久以前 export 的、别的机场的）。
+        # 不显示两边的内容，只说来源
+        print("环境变量 SUB_URLS 里有订阅链接，这次又用 --sub-url 给了订阅：只能用一种，没有合并。没有联网，未改动任何产物。"
+              "用 --sub-url 的话先清掉环境变量（macOS / Linux：unset SUB_URLS；PowerShell：Remove-Item Env:SUB_URLS）。",
+              file=sys.stderr)
+        return 2
     if "-" in a.sub_url or a.singbox_sub_url == "-":
         if a.singbox_nodes is not None and a.singbox_sub_url is not None:
             pass        # 下面报“只能给一个”，不必先读
@@ -380,6 +399,10 @@ def main(argv=None, root: str = ROOT) -> int:
                     a.singbox_sub_url = _read_hidden("粘贴一个订阅链接给 SFA（输入不显示，粘贴完按回车）：").strip()
                     if not a.singbox_sub_url:
                         raise ValueError("--singbox-sub-url -")
+            except EchoUnavailable:
+                print("这个终端关不掉输入回显，粘贴的订阅链接会显示在屏幕上，所以没有读取。没有联网，未改动任何产物。"
+                      "请换系统自带的终端（macOS 的“终端”、Windows 的 PowerShell）再运行。", file=sys.stderr)
+                return 2
             except (EOFError, KeyboardInterrupt, ValueError) as e:
                 which = str(e) if isinstance(e, ValueError) else "写成 - 的订阅链接"
                 print(f"{which}：没有读到订阅链接。没有联网，未改动任何产物。", file=sys.stderr)
@@ -433,7 +456,8 @@ def main(argv=None, root: str = ROOT) -> int:
             else:
                 text = nodeconv.fetch_subscription(a.singbox_sub_url)
             proxies = nodeconv.load_clash_proxies(text)
-            converted, report, renamed = nodeconv.convert(proxies, emit_singbox.reserved_tags(pmodel))
+            share = []
+            converted, report, renamed = nodeconv.convert(proxies, emit_singbox.reserved_tags(pmodel), share=share)
             private["sing-box-1.14.json"] = emit_singbox.build(pmodel, pplan, "1.14", converted, renamed)
             private["sing-box-1.12.json"] = emit_singbox.build(pmodel, pplan, "1.12", converted, renamed)
             # 简易版另转换一次：节点避开的是简易版的组名（R20-F02：两版共用一批节点时，完整版的节点也会为简易版的组名改名）
@@ -451,14 +475,43 @@ def main(argv=None, root: str = ROOT) -> int:
                 lines += [f"  {t}" for t in empty]
             lines += emit_singbox.simple_conversion_notes(renamed, s_renamed, json.loads(private["sing-box-simple-1.14.json"]),
                                                           pmodel.simple["foreign_dns_group"])
+            # 第 33 轮 F10：上面的报告带着节点名字（名字也可能是私人的）。另写一段不带名字的，要发给别人看时只发这一段
+            lines += ["", "==== 以下这段可以整段发给别人看：不含节点名字、密码、地址这类文字（可能有端口、速率这类数字和固定的选项词）====",
+                      f"共 {len(proxies)} 个节点，转换 {len(converted)} 个，跳过 {skipped} 个。"]
+            lines += share or ["（没有跳过、提示或改名的节点）"]
             private["sing-box-节点转换报告.txt"] = "\n".join(lines) + "\n"
             print(f"sing-box：转换 {len(converted)}/{len(proxies)} 个节点；{len(empty)} 个组没有节点。"
                   "详情见 sing-box-节点转换报告.txt")
             # 这份订阅里每个节点按名称进了哪个地区组（各客户端用的是同一套规则；只用到节点名称）
             # 只收是文字的名字：以前 str() 一下，名字是表、日期这类的也当成名字分组（第 32 轮 R06；SFA 的转换报告里会写跳过了哪一项）
             names = list(dict.fromkeys(p["name"] for p in proxies if isinstance(p, dict) and isinstance(p.get("name"), str)))
+            # 第 33 轮 F11：名字有换行、写不成 UTF-8 的，SFA 不收，各客户端的筛选结果也说不准：不算进分组，单独写个数。
+            # 以前“香港＋换行＋01”被转换器跳过，却在这份报告里算进香港自动组
+            odd = [n for n in names if nodeconv._LINE_BREAKS.search(n) or nodeconv.unencodable(n)]
+            names = [n for n in names if n not in odd]
             rep_lines, stats = regions.render_report(pmodel.region_spec, names, show_all=True)
-            private["节点分组报告.txt"] = "\n".join(rep_lines) + "\n"
+            head = ["这份报告按订阅里的节点名字算（各客户端用同一套筛选规则），是“订阅里的候选”；"
+                    "SFA 实际写进配置的节点以 sing-box-节点转换报告.txt 为准。"]
+            if odd:
+                head.append(f"名字里有换行、或者有写不成 UTF-8 的字符的 {len(odd)} 个条目没有算进下面的分组："
+                            "各客户端的筛选正则对这种名字的结果不一定一样，SFA 也不收（转换报告里有）。")
+            broken = [i for i, p in enumerate(proxies, 1) if nodeconv.unencodable(p)]
+            if broken:
+                # 第 33 轮 F09：mihomo 用的 go.yaml.in/yaml/v3 v3.0.5 读到这种转义整份订阅报错，不是只少一个节点
+                head.append(f"订阅里有 {len(broken)} 个条目带着写不成 UTF-8 的字符（"
+                            + "、".join(f"第 {i} 项" for i in broken[:20]) + ("…" if len(broken) > 20 else "")
+                            + "）：Clash 系客户端（mihomo）读这份订阅会整份报错、一个节点都没有，下面的分组在 Clash 系上不成立；"
+                              "请让机场改掉。SFA 只跳过这几项（转换报告里有）。")
+            special = [(i, p["type"]) for i, p in enumerate(proxies, 1) if isinstance(p, dict)
+                       and isinstance(p.get("type"), str) and p["type"].lower() in nodeconv.MIHOMO_NON_PROXY_TYPES]
+            if special:
+                # 第 33 轮 F07：mihomo 认 direct、dns、reject、rematch 这几种不是代理节点的类型（v1.19.31 adapter/parser.go），
+                # 地区组只按名字筛，名字像“香港 01”的 direct 条目会进香港组，这个组就直连了
+                head.append(f"订阅里有 {len(special)} 个条目的类型不是代理节点："
+                            + "、".join(f"第 {i} 项（{t.lower()}）" for i, t in special[:20]) + ("…" if len(special) > 20 else "")
+                            + "。Clash 系（mihomo）的地区组只按名字筛，名字像地区的这种条目会进地区组：类型是 direct 的，"
+                              "这个地区组选到它时就是直连（docs/06 待决第 30 项）。SFA 不收这几种类型。")
+            private["节点分组报告.txt"] = "\n".join(head + [""] + rep_lines) + "\n"
             print(f"节点分组：没认出地区 {stats['unrecognized']} 个，说不清落地 {stats['ambiguous']} 个，"
                   f"当成提示行（不进任何组）{stats['info']} 个。详情见 节点分组报告.txt")
         elif has_local:
@@ -490,10 +543,23 @@ def main(argv=None, root: str = ROOT) -> int:
     # 私密目录里不是这一次生成的文件（全项目复核 F08）：不删，在清单和终端上标出来
     pdir = os.path.join(a.out, "private")
     not_refreshed = _not_refreshed(pdir, set(private) | ({"manifest.json", "请勿分享.txt"} if private else set()))
+    bad_enc = sorted(rel for rel, text in list(files.items()) + [(f"private/{k}", v) for k, v in private.items()]
+                     if nodeconv.unencodable(text))
+    if bad_enc:     # 算私密清单的摘要以前先查（摘要要把文字写成 UTF-8）
+        print("这些文件里有写不成 UTF-8 的字符，未改动任何产物：\n  " + "\n  ".join(bad_enc) + "\n" + _stale_private(a.out),
+              file=sys.stderr)
+        return 2
     if private:
         private["manifest.json"] = _private_manifest(files["manifest.json"], private, root, not_refreshed)
         private["请勿分享.txt"] = PRIVATE_NOTE
         writes.update({os.path.join(pdir, rel): text for rel, text in private.items()})
+    # 第 33 轮 F09：写盘前确认每个文件都能写成 UTF-8（以前订阅里的孤立代理码位一路带到这里，算摘要时 UnicodeEncodeError，
+    # 整次生成直接退出、报错里带着出错的位置和字符）。转换器已经逐个节点跳过这种条目，这里是最后一道：只报文件名
+    bad_enc = sorted(display_path(p, root) for p, text in writes.items() if nodeconv.unencodable(text))
+    if bad_enc:
+        print("这些文件里有写不成 UTF-8 的字符，未改动任何产物：\n  " + "\n  ".join(bad_enc) + "\n" + _stale_private(a.out),
+              file=sys.stderr)
+        return 2
     try:
         _tighten_private(pdir)
         write_all(writes, pdir)

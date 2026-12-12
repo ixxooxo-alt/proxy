@@ -1,9 +1,9 @@
 {
-  "generator_version": "1.18.0",
+  "generator_version": "1.19.0",
   "source_version": "2026.12.08-1",
   "simple_version": "2026.12.08-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "98b05c5106cf101d505ffe02dcd46661cf2cd82b4190e68e52fb4fede54228df",
+  "source_sha256": "4ac3705b8ef5df01e05eccc3eaee5e95dad5cf753efe8ebf1799117865fe4fc3",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,

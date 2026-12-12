@@ -614,8 +614,11 @@ class Verifier(unittest.TestCase):
         for t in ("vmess", "vless", "http"):
             self.assertEqual(probs({"type": t, **base, "uuid": UUID} if t != "http" else {"type": t, **base}), "", f"{t} 可以不加密")
         for t in ("vmess", "vless"):
-            for v in ("packet", "foo"):
-                self.assertIn(f"节点 n 的 packet_encoding 是 '{v}'", probs({"type": t, **base, "uuid": UUID, "packet_encoding": v}))
+            # 第 33 轮 F10：值只在固定词表里时才显示（packet 在，foo 不在、只说是几个字符的文字）
+            self.assertIn('节点 n 的 packet_encoding 是 "packet"', probs({"type": t, **base, "uuid": UUID, "packet_encoding": "packet"}))
+            got = probs({"type": t, **base, "uuid": UUID, "packet_encoding": "foo"})
+            self.assertIn("节点 n 的 packet_encoding 是 3 个字符的文字", got)
+            self.assertNotIn("foo", got)
             for v in ("packetaddr", "xudp", ""):
                 self.assertEqual(probs({"type": t, **base, "uuid": UUID, "packet_encoding": v}), "", (t, v))
         for v in (False, "true", 1):
@@ -988,3 +991,144 @@ class Review28SimpleDraft3(unittest.TestCase):
         self.assertTrue(all(p["override"] == {"override-expr": [expr]} for p in c["proxy-providers"].values()))
         self.assertEqual(c["rules"][-1], "MATCH,REJECT")
         self.assertIn("AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT", c["rules"])
+
+
+class Review33Draft5Build(unittest.TestCase):
+    """第 33 轮（GPT 审核第五份送审稿，docs/08 第 33 轮）：从命令行到写出的文件整条核对。
+    F09 写不成 UTF-8 的字符不再让整次生成退出；F10 转换报告另有一段不带名字的；
+    F11 SUB_URLS 和 --sub-url 不合并、关不掉回显时不读链接、节点分组报告不算有换行的名字、列出不是代理节点的条目。"""
+    SECRET = "https://a.example.invalid/sub?token=AAAASECRET1"
+
+    def run_build(self, *args, nodes=None):
+        t = TempRoot()
+        self.addCleanup(t.close)
+        extra = []
+        if nodes is not None:
+            path = os.path.join(t.dir, "nodes.yaml")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(nodes)
+            extra = ["--singbox-nodes", path]
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = t.build(*extra, *args)
+        except Exception as e:      # noqa: BLE001  抛出来就是没处理好（以前 F09 就是这样整次退出），算断言失败
+            self.fail(f"build.py 抛了 {type(e).__name__}，没有正常退出")
+        return t, rc, out.getvalue() + err.getvalue()
+
+    def private(self, t):
+        pdir = os.path.join(t.out, "private")
+        out = {}
+        for n in sorted(os.listdir(pdir)):
+            with open(os.path.join(pdir, n), encoding="utf-8") as f:
+                out[n] = f.read()
+        return out
+
+    def test_unencodable_node_does_not_stop_the_build(self):
+        """F09：以前名字或用户名里有 "\\ud800" 这种转义时，算私密清单的摘要报 UnicodeEncodeError，整次生成退出、
+        一个私密文件也没写（审核方复现：退出码 1，0 个私密文件）。现在只跳过那一项，其余照常。"""
+        nodes = "\n".join(["proxies:",
+                           "  - {name: 香港 01, type: trojan, server: g.example.net, port: 443, password: p}",
+                           '  - {name: "日本 \\ud800", type: trojan, server: g.example.net, port: 443, password: p}',
+                           '  - {name: 美国 01, type: socks5, server: g.example.net, port: 1080, username: "\\udc00", password: p}', ""])
+        t, rc, log = self.run_build(nodes=nodes)
+        self.assertEqual(rc, 0, log)
+        files = self.private(t)
+        self.assertEqual(len(files), 8, sorted(files))
+        rep = files["sing-box-节点转换报告.txt"]
+        self.assertIn("共 3 个节点，转换 1 个", rep)
+        self.assertIn("跳过第 2 项：字段 name 里有写不成 UTF-8 的字符", rep)
+        self.assertIn("跳过第 3 项：字段 username 里有写不成 UTF-8 的字符", rep)
+        cfg = json.loads(files["sing-box-1.14.json"])
+        self.assertEqual([o["tag"] for o in cfg["outbounds"] if o.get("server")], ["香港 01"])
+        grp = files["节点分组报告.txt"]
+        self.assertIn("写不成 UTF-8 的字符的 1 个条目没有算进下面的分组", grp)     # 名字写不出来的那个
+        # 用户名写不出来的那个名字正常、照样算进分组；但 mihomo 读这份订阅整份报错，开头要说
+        self.assertIn("订阅里有 2 个条目带着写不成 UTF-8 的字符（第 2 项、第 3 项）：Clash 系客户端（mihomo）读这份订阅会整份报错", grp)
+        self.assertIn("美国 01 → 美国", grp)
+        manifest = json.loads(files["manifest.json"])
+        self.assertEqual(set(manifest["outputs"]), set(files) - {"manifest.json", "请勿分享.txt"})
+
+    def test_last_guard_stops_before_writing(self):
+        """F09 的最后一道：转换器以外的地方带进写不成 UTF-8 的字（这里直接改转换结果模拟），写盘前查出来，只报文件名、什么都不写。"""
+        from generator import nodes as nodeconv
+        real = nodeconv.convert
+
+        def leaky(*a, **k):
+            out, report, renamed = real(*a, **k)
+            return out, report + ["x\udc80"], renamed
+        with mock.patch.object(nodeconv, "convert", leaky):
+            t, rc, log = self.run_build(nodes="proxies:\n  - {name: a, type: trojan, server: g.example.net, port: 443, password: p}\n")
+        self.assertEqual(rc, 2, log)
+        self.assertIn("写不成 UTF-8 的字符", log)
+        self.assertIn("sing-box-节点转换报告.txt", log)
+        self.assertFalse(os.path.exists(t.out), "什么都没写")
+
+    def test_shareable_part_has_no_names(self):
+        """F10：转换报告上面那部分带着节点名字（给自己看）；最后一段不带名字，要发给别人看时只发这一段。"""
+        nodes = "\n".join(["proxies:",
+                           "  - {name: 香港 01, type: trojan, server: g.example.net, port: 443, password: p}",
+                           "  - {name: 我家专线 MARKER, type: ss, server: x.example.net, port: 443, cipher: aes-128-gcm, password: [MARKER-PW]}",
+                           "  - {name: 香港 02, type: trojan, server: g.example.net, port: 443, password: p, network: h2}", ""])
+        t, rc, log = self.run_build(nodes=nodes)
+        self.assertEqual(rc, 0, log)
+        rep = self.private(t)["sing-box-节点转换报告.txt"]
+        self.assertNotIn("MARKER-PW", rep)
+        head, share = rep.split("==== 以下这段可以整段发给别人看", 1)
+        self.assertIn("我家专线 MARKER", head)
+        self.assertNotIn("MARKER", share)
+        self.assertNotIn("香港", share)
+        self.assertIn("第 2 项（ss）：跳过：", share)
+        self.assertIn("第 3 项（trojan）：提示：", share)
+        self.assertNotIn("MARKER", log, "终端上也没有")
+
+    def test_sub_urls_env_and_option_are_not_merged(self):
+        """F11：以前环境变量 SUB_URLS 和 --sub-url 给的订阅悄悄合在一起（环境变量可能是很久以前 export 的）。
+        现在两种都有时联网以前就退出 2，什么都不写，也不显示两边的链接。"""
+        with mock.patch.dict(os.environ, {"SUB_URLS": "https://b.example.invalid/sub?token=BBBBSECRET2"}), \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("不该联网")) as net:
+            t, rc, log = self.run_build("--sub-url", self.SECRET)
+        self.assertEqual(net.call_count, 0)
+        self.assertEqual(rc, 2, log)
+        self.assertIn("只能用一种，没有合并", log)
+        self.assertNotIn("SECRET", log)
+        self.assertFalse(os.path.exists(t.out), "什么都没写")
+
+    def test_link_not_read_when_echo_cannot_be_turned_off(self):
+        """F11：getpass 关不掉回显时只发警告、照常读，粘贴的链接显示在屏幕上。现在把那个警告当成错误：不读，退出 2。"""
+        import getpass
+        import warnings
+
+        class Tty(io.StringIO):
+            def isatty(self):
+                return True
+
+        def echoing(prompt=""):
+            warnings.warn("Can not control echo on the terminal.", getpass.GetPassWarning)
+            return self.SECRET
+        with mock.patch("sys.stdin", Tty("")), mock.patch("getpass.getpass", echoing), \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("不该联网")):
+            t, rc, log = self.run_build("--sub-url", "-")
+        self.assertEqual(rc, 2, log)
+        self.assertIn("关不掉输入回显", log)
+        self.assertNotIn("SECRET", log)
+        self.assertFalse(os.path.exists(t.out), "什么都没写")
+
+    def test_region_report_skips_odd_names_and_lists_non_proxy_types(self):
+        """F11：名字有换行的条目 SFA 不收，以前却在节点分组报告里算进香港组。F07：mihomo 认 direct 这类不是代理节点的类型，
+        地区组只按名字筛，名字像地区的 direct 条目会进地区组（docs/06 待决第 30 项）；报告开头列出来。"""
+        nodes = "\n".join(["proxies:",
+                           '  - {name: "香港\\n01", type: trojan, server: g.example.net, port: 443, password: p}',
+                           "  - {name: 香港 02, type: direct}",
+                           "  - {name: 香港 03, type: trojan, server: g.example.net, port: 443, password: p}", ""])
+        t, rc, log = self.run_build(nodes=nodes)
+        self.assertEqual(rc, 0, log)
+        files = self.private(t)
+        rep = files["节点分组报告.txt"]
+        self.assertIn("是“订阅里的候选”", rep)
+        self.assertIn("名字里有换行、或者有写不成 UTF-8 的字符的 1 个条目没有算进下面的分组", rep)
+        self.assertIn("订阅里有 1 个条目的类型不是代理节点：第 2 项（direct）", rep)
+        self.assertNotIn("香港\n01", rep)
+        self.assertIn("节点 2 个。", rep)              # 香港 02（direct）、香港 03；有换行的那个不算
+        conv = files["sing-box-节点转换报告.txt"]
+        self.assertIn("跳过 香港 02（direct）：类型是 direct，不是代理节点", conv)

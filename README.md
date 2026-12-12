@@ -79,12 +79,11 @@ Requires Python 3.10+ and PyYAML.
 ```bash
 pip install pyyaml
 
-# read -s keeps the subscription out of your shell history
-read -rs SUB_URLS && export SUB_URLS
-python3 build.py                                  # public outputs -> dist/, private outputs -> dist/private/
+# "-": paste your subscription(s) (comma-separated) at a hidden prompt after it starts; nothing lands in shell history or the environment
+python3 build.py --sub-url -                      # public outputs -> dist/, private outputs -> dist/private/
 
-# sing-box (SFA): convert ONE Clash/mihomo subscription into sing-box outbounds. Don't pass a multi-provider SUB_URLS here:
-# joined links would all be sent to the first provider. Paste a single link; the generator refuses more than one before any network access
+# sing-box (SFA): convert ONE Clash/mihomo subscription into sing-box outbounds. Don't join several providers' links here:
+# they would all be sent to the first provider. Paste a single link; the generator refuses more than one before any network access
 python3 build.py --singbox-sub-url -              # "-": paste the link at a hidden prompt after it starts (or: --singbox-nodes downloaded-sub.yaml,
                                                   # kept outside the project and deleted afterwards: it holds nodes and credentials)
 ```
@@ -94,6 +93,8 @@ A link written on the command line (`--sub-url URL`, `--singbox-sub-url URL`) ca
 ```powershell
 python build.py --sub-url - --singbox-sub-url -   # two hidden prompts: your subscriptions (comma-separated), then ONE link for SFA
 ```
+
+Since 2026-12-12 (`docs/08`, round 33, F11): the README no longer suggests `read -rs SUB_URLS && export SUB_URLS`, because every program started later from that shell inherits an exported variable. If you set it that way before, run `unset SUB_URLS` (PowerShell: `Remove-Item Env:SUB_URLS`). When `SUB_URLS` holds links and `--sub-url` is also given, the generator stops with "use only one" before any network access instead of merging the two. If a terminal cannot hide input (some editor consoles), the generator refuses to read the link and asks you to use the system terminal. The conversion report no longer echoes values from the subscription, and it ends with a section that is safe to share: no node names, only the entry number, type and reason.
 
 The node converter only accepts nodes it can represent exactly. Unsupported protocols or parameters, values sing-box does not accept and ambiguous values (such as a quoted `"false"` where a boolean belongs) are skipped and listed in `dist/private/sing-box-节点转换报告.txt`; TLS-only protocols such as Trojan keep TLS even when the subscription says `tls: false` (as mihomo does), with a note in the report. **Versions up to r21b did not manage this** (such a Trojan node lost TLS, a quoted `"false"` turned certificate checks off, and a few spellings broke the whole config; `docs/08`, rounds 21–23): if you used an SFA config built with an earlier version, rebuild it with this one and read the report.
 

@@ -76,7 +76,9 @@ class NodeConversion(unittest.TestCase):
         for name in ("英国 SS ShadowTLS", "德国 TUIC v4", "法国 奇怪参数"):
             self.assertIn(name, text)
             self.assertNotIn(name, self.by)
-        self.assertIn("some-future-option", text)
+        # 第 33 轮 F10：不认识的键名不写出来（键名是订阅写的，可能是任意文字），只写个数；mihomo 的字段名照写
+        self.assertNotIn("some-future-option", text)
+        self.assertIn("跳过 法国 奇怪参数（trojan）：存在未映射的参数  1 个键名不显示", text)
 
     def test_nodes_land_in_regions_and_info_nodes_excluded(self):
         m, p = model_and_plan()
@@ -460,10 +462,14 @@ class FullReviewsTwoAndThree(unittest.TestCase):
         self.assertEqual(by["e"]["password"], "1:20")
         self.assertEqual(by["f"]["password"], "1000")
         text = "\n".join(report)
-        for name, needle in (("c", "password 写成了 89.0"), ("d", "udp 应该是 true / false"), ("g", "password 写成了 1.5"),
-                             ("h", "缺少必填字段 password"), ("i", "password 写成了"), ("j", "password 写成了 1000.0")):
+        for name, needle in (("c", "跳过 c（ss）：password 读出来是小数"), ("d", "udp 应该是 true / false"),
+                             ("g", "跳过 g（ss）：password 读出来是小数"), ("h", "缺少必填字段 password"),
+                             ("i", "跳过 i（ss）：password 读出来是日期或时间"), ("j", "跳过 j（ss）：password 读出来是小数")):
             self.assertNotIn(name, by)
             self.assertIn(needle, text, name)
+        # 第 33 轮 F10：读歪了的密码不回显（以前报告里写“password 写成了 89.0”，密码换个样子就整个出现在报告里）
+        for secret in ("89", "1.5", "2026-11-18", "1000"):
+            self.assertNotIn(secret, text, secret)
 
 
 class ReviewsOfR22Draft(unittest.TestCase):
@@ -593,7 +599,8 @@ class ReviewsOfR22Draft(unittest.TestCase):
                           "  - {name: e, type: ss, server: x.example.net, port: 443, cipher: aes-128-gcm, password: ok}"])
         out, report, _ = convert(load_clash_proxies(text))
         self.assertEqual({o["tag"]: o["password"] for o in out}, {"a": "0x_", "e": "ok"}, "一个怪值只影响它自己那个节点")
-        self.assertEqual(sum("读出来不是文字" in r for r in report), 3, report)
+        self.assertEqual(sum("，不是文字（订阅里没加引号）" in r for r in report), 3, report)
+        self.assertFalse(any(x in r for r in report for x in ("1_0.5", "2026-1-2", "123456789012345678901")), report)
 
     def test_duplicate_keys_reject_the_subscription(self):
         """R22-F13：同一张表里同一个键写两次，mihomo（go-yaml）整份报错；这里也整份不转换，只报键名和行号、不回显值。
@@ -692,7 +699,7 @@ class GptReviewOfR22Draft2(unittest.TestCase):
         vm = {"type": "vmess", **self.UUID, "cipher": "none", "tls": True}
         self.assertIn("alpn", self.both({"type": "trojan", "password": "p", "alpn": "h2"}))
         self.assertIn("h2-opts.host", self.both({**vm, "network": "h2", "h2-opts": {"host": "a.example.net"}}))
-        self.assertIn("http-opts.headers.Host", self.both({**vm, "network": "http", "http-opts": {"headers": {"Host": "a.example.net"}}}))
+        self.assertIn("http-opts.headers 里 Host 的值", self.both({**vm, "network": "http", "http-opts": {"headers": {"Host": "a.example.net"}}}))
         self.assertIn("http-opts.path", self.both({**vm, "network": "http", "http-opts": {"path": "/a"}}))
         ob, _ = self.node(type="trojan", password="p", alpn=["h2", 1])
         self.assertEqual(ob["tls"]["alpn"], ["h2", "1"])
@@ -710,7 +717,9 @@ class GptReviewOfR22Draft2(unittest.TestCase):
         import datetime
         vm = {"type": "vmess", **self.UUID, "cipher": "none"}
         for bad, key in (({"network": "ws", "ws-opts": {"path": ["/a"]}}, "ws-opts.path"),
-                         ({"network": "ws", "ws-opts": {"headers": {"Host": 1.5}}}, "ws-opts.headers.Host"),
+                         ({"network": "ws", "ws-opts": {"headers": {"Host": 1.5}}}, "ws-opts.headers 里 Host 的值"),
+                         # 第 33 轮 F10：请求头的名字是订阅写的，不在字段名词表里的不写出来
+                         ({"network": "ws", "ws-opts": {"headers": {"X-MARKER-9": 1.5}}}, "ws-opts.headers 里 某个键 的值"),
                          ({"network": "ws", "ws-opts": {"headers": "Host: a"}}, "ws-opts.headers"),
                          ({"network": "ws", "ws-opts": {"max-early-data": -1}}, "max-early-data"),
                          ({"network": "ws", "ws-opts": {"early-data-header-name": True}}, "early-data-header-name"),
@@ -863,7 +872,8 @@ class Review28SimpleDraft3(unittest.TestCase):
         from unittest import mock
         from generator import verify
         real = verify.node_problems
-        with mock.patch.object(verify, "node_problems", lambda o: ["假的问题"] if o.get("tag") == "bad" else real(o)):
+        # 第 33 轮 F10 起转换器传给这一步的名字是“第几项”（检查结果要能放进不带名字的那份报告），不是节点名
+        with mock.patch.object(verify, "node_problems", lambda o: ["假的问题"] if o.get("tag") == "第 2 项" else real(o)):
             self.assertIn("过不了写盘前检查（假的问题）", self.both({"type": "trojan", "password": "p"}))
         # 空的 Host 列表：mihomo 当没写，这里也不写（以前写成 host: []，写盘前检查拒绝整份）
         vm = {"type": "vmess", "uuid": self.UUID, "cipher": "none"}
@@ -953,7 +963,7 @@ class SmallFixes20261208(unittest.TestCase):
             self.assertIsNotNone(ob, (net, rep))
             self.assertNotIn("transport", ob, net)
             self.assertTrue(ob["tls"]["enabled"], net)
-            self.assertIn(f"写了 {net} 也按普通 TLS 连", rep)
+            self.assertIn(f'network 写的是 "{net}"：mihomo 的 Trojan 只认 ws、grpc，写了这个也按普通 TLS 连', rep)
         ob, rep = self.node(type="trojan", password="p", network="ws", **{"ws-opts": {"path": "/w"}})
         self.assertEqual(ob["transport"]["type"], "ws")
         ob, rep = self.node(type="trojan", password="p", network="grpc", **{"grpc-opts": {"grpc-service-name": "g"}})
@@ -1090,3 +1100,119 @@ class Review32Draft4(unittest.TestCase):
                 big = json.loads(json.dumps(ob))
                 (big["multiplex"] if nest else big)[field] = 2 ** 63
                 self.assertTrue(any(field in p and "整数范围" in p for p in verify.node_problems(big)), (key, verify.node_problems(big)))
+
+
+class Review33Draft5(unittest.TestCase):
+    """2026-12-12 GPT 审核第五份送审稿（docs/08 第 33 轮）：F07 不是代理节点的类型、F09 写不成 UTF-8 的字符、
+    F10 报告不回显订阅里的值、F12 写盘前检查补端口和布尔值。每一层单独核对：转换器自己拦下（报告里写订阅里的键名），
+    不靠后面的写盘前检查兜住。"""
+    GOOD = {"name": "good", "type": "trojan", "server": "g.example.net", "port": 443, "password": "p"}
+    BASE = {"type": "ss", "server": "x.example.net", "port": 443, "cipher": "aes-128-gcm", "password": "p"}
+
+    def test_unencodable_text_skips_only_that_node(self):
+        """F09：订阅里写成 "\\ud800" 这种转义的孤立代理码位，PyYAML 收下、mihomo（go.yaml.in/yaml/v3 v3.0.5）整份订阅读不进来。
+        以前一路带到写盘，算摘要时 UnicodeEncodeError，整次生成退出、一个私密文件也没写。现在转换器只跳过这一个节点，报告写字段位置、不写值。"""
+        text = "\n".join(["proxies:",
+                          "  - {name: good, type: trojan, server: g.example.net, port: 443, password: p}",
+                          '  - {name: "日本 \\ud800", type: trojan, server: g.example.net, port: 443, password: p}',
+                          '  - {name: u, type: socks5, server: g.example.net, port: 1080, username: "\\udc00x", password: p}',
+                          '  - {name: k, type: trojan, server: g.example.net, port: 443, password: p, ws-opts: {headers: {"\\ud801": a}}}'])
+        ps = load_clash_proxies(text)
+        self.assertEqual(len(ps), 4)
+        out, report, _ = convert(ps)
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        joined = "\n".join(report)
+        joined.encode("utf-8")              # 报告本身写得成 UTF-8
+        self.assertIn("跳过第 2 项：字段 name", joined)
+        self.assertIn("跳过第 3 项：字段 username", joined)
+        self.assertIn("跳过第 4 项：字段 ws-opts.headers", joined)
+        self.assertIn("mihomo", joined)
+        from generator.nodes import unencodable
+        from generator import regions
+        self.assertIsNone(unencodable({"a": ["b", {"c": "d"}]}))
+        # 报告里显示名字时转义（写不成 UTF-8 的字也转义）：用断言判，不让 encode 抛错（变异检查分得出断言失败和报错）
+        self.assertIsNone(unencodable(regions.shown_name("日本 \ud800")))
+        self.assertIn("\\ud800", regions.shown_name("日本 \ud800"))
+        self.assertEqual(unencodable({"ws-opts": ["b", {"path": "\udfff"}]}), "ws-opts[1].path")
+        self.assertEqual(unencodable({"MARKER-KEY": "\udfff"}), "某个键", "不认识的键名不写出来")
+
+    def test_report_does_not_echo_values(self):
+        """F10：值读歪了（列表、日期、表）的报告以前把值原样写出来，密码就出现在报告里；Python 自己的错误信息也常带着值。
+        现在只写类型、长度，非凭据的短词（network 这类）才照写；没料到的错误只写错误的种类。"""
+        marker = "MARKER-ZZ9-SECRET"
+        nodes = [dict(self.GOOD),
+                 {"name": "a", **self.BASE, "password": [marker]},
+                 {"name": "b", **self.BASE, "password": {"k": marker}},
+                 {"name": "c", "type": "vless", "server": "x.example.net", "port": 443, "uuid": marker, "flow": marker},
+                 {"name": "d", "type": "trojan", "server": "x.example.net", "port": 443, "password": "p", "network": marker},
+                 {"name": "e", "type": "trojan", "server": "x.example.net", "port": 443, "password": "p",
+                  "reality-opts": {"public-key": marker, "short-id": marker + "zz"}},
+                 {"name": "f", "type": "trojan", "server": "x.example.net", "port": 443, "password": "p", marker: 1}]
+        out, report, _ = convert(nodes)
+        joined = "\n".join(report)
+        self.assertEqual([o["tag"] for o in out], ["good"], joined)
+        self.assertNotIn("MARKER", joined)
+        self.assertIn("跳过 a（ss）：缺少必填字段 password", joined)
+        self.assertIn("跳过 d（trojan）：不支持的传输 network=17 个字符的文字", joined)
+        self.assertIn("跳过 f（trojan）：存在未映射的参数  1 个键名不显示", joined)
+        # 不带名字的那份：每行“第几项（类型）”，没有名字
+        share = []
+        out, report, _ = convert(nodes, share=share)
+        self.assertEqual(len(share), len(report))
+        self.assertTrue(all(x.startswith("第 ") for x in share), share)
+        self.assertIn("第 5 项（trojan）：跳过：不支持的传输 network=17 个字符的文字", share)
+        self.assertFalse(any("MARKER" in x for x in share))
+        # 名字只出现在给自己看的那份
+        out, report, _ = convert([{"name": "我家 Wi-Fi 专用", **self.BASE, "udp": "on"}], share=share)
+        self.assertIn("我家 Wi-Fi 专用", report[0])
+        self.assertNotIn("我家", share[-1])
+        self.assertEqual(share[-1], '第 1 项（ss）：跳过：udp 应该是 true / false，订阅里写的是 "on"（mihomo 也读不了这种写法）')
+        # 没料到的错误：只写种类
+        from unittest import mock
+        with mock.patch("generator.nodes.convert_one", side_effect=ValueError("invalid literal " + marker)):
+            out, report, _ = convert([dict(self.GOOD)])
+        self.assertEqual(out, [])
+        self.assertIn("ValueError，详情不显示", report[0])
+        self.assertNotIn("MARKER", report[0])
+
+    def test_non_proxy_types_are_named(self):
+        """F07：mihomo 的订阅里可以写 direct、dns、reject、rematch（v1.19.31 adapter/parser.go），不是代理节点。
+        以前报“缺少必填字段 server”，看不出它其实是直连这类条目；写了 server 的还会往下走。现在直接说类型。"""
+        nodes = [dict(self.GOOD)] + [{"name": f"香港 {i}", "type": t, "server": "x.example.net", "port": 443}
+                                     for i, t in enumerate(("direct", "DNS", "reject", "rematch"))]
+        out, report, _ = convert(nodes)
+        self.assertEqual([o["tag"] for o in out], ["good"], report)
+        for t in ("direct", "dns", "reject", "rematch"):
+            self.assertTrue(any(f"类型是 {t}，不是代理节点" in r for r in report), (t, report))
+
+    def test_second_check_ports_and_bools(self):
+        """F12：写盘前检查（转换器每转一个节点也跑）以前不查 server_port；max_early_data、udp_over_tcp.version 是 True 时也放过
+        （Python 里 True 是整数 1）。sing-box 读到这种出站整份配置起不来。"""
+        from generator import verify
+        out, report, _ = convert([dict(self.GOOD)])
+        ob = out[0]
+        self.assertEqual(verify.node_problems(ob), [])
+        # 没写 server_port 不报：Hysteria2 换端口时只写 server_ports
+        for bad in (65536, 0, -1, True, "443", 443.0):
+            o = json.loads(json.dumps(ob))
+            o["server_port"] = bad
+            self.assertTrue(any("server_port" in p for p in verify.node_problems(o)), (bad, verify.node_problems(o)))
+        for good in (1, 65535):
+            o = dict(ob, server_port=good)
+            self.assertEqual(verify.node_problems(o), [], good)
+        o = dict(ob, transport={"type": "ws", "path": "/", "max_early_data": True})
+        self.assertTrue(any("max_early_data" in p for p in verify.node_problems(o)), verify.node_problems(o))
+        out, report, _ = convert([{"name": "s", **self.BASE, "udp-over-tcp": True}])
+        self.assertTrue(out, report)
+        o = json.loads(json.dumps(out[0]))
+        self.assertEqual(verify.node_problems(o), [])
+        o["udp_over_tcp"] = {"enabled": True, "version": True}
+        self.assertTrue(any("udp_over_tcp" in p for p in verify.node_problems(o)), verify.node_problems(o))
+        # 检查结果也不回显值（转换器每转一个节点就跑这一步，结果写进报告）
+        o = dict(ob, tls={"enabled": True, "alpn": "MARKER-ALPN"})
+        got = verify.node_problems(o)
+        self.assertTrue(any("tls.alpn" in p for p in got), got)
+        self.assertFalse(any("MARKER" in p for p in got), got)
+        # 选择组、自动测速组、直连、拒绝不带端口，不查
+        for t in ("selector", "urltest", "direct", "block"):
+            self.assertFalse(any("server_port" in p for p in verify.node_problems({"type": t, "tag": "x"})), t)

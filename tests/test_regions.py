@@ -886,14 +886,16 @@ class SourceValidation(unittest.TestCase):
         “TPE|福尔摩沙”让“福尔摩沙 01”进不了台湾的筛选（节点报告却说它是台湾）。现在有“|”的片段不做这一步，筛选、分类结果一致。"""
         self.assertIsNone(regions._pattern_first("TPE|福尔摩沙"))
         self.assertIsNotNone(regions._pattern_first("福尔摩沙"))
+        # 第 33 轮 F13 起两个分支长度不同的片段读规则源时就不收（见 test_variable_width_patterns_are_rejected），这里换成等长的两个分支
+        self.assertRejected(lambda d: self.region(d, "tw").setdefault("patterns", []).append("TPE|福尔摩沙"), "长度不固定")
         t = TempSource()
         try:
-            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).append("TPE|福尔摩沙"))
+            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).append("TPE|福尔摩"))
             m = load(t.dir, include_local=False)
         finally:
             t.close()
         cl = regions.Classifier(m.region_spec)
-        for name in ("福尔摩沙 01", "TPE 01"):
+        for name in ("福尔摩 01", "TPE 01"):
             self.assertEqual(sorted(cl.classify(name).groups), ["tw"], name)
             self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
             self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
@@ -905,14 +907,66 @@ class SourceValidation(unittest.TestCase):
             self.assertIsNone(regions._pattern_first(p), p)
         self.assertEqual(regions._pattern_first("[新旧]宝岛"), "新旧")
         self.assertEqual(regions._pattern_first("[新旧]+宝岛"), "新旧")
+        # 第 33 轮 F13 起长度不固定的片段读规则源时就不收，“[新旧]?宝岛”到不了生成这一步；上面对函数本身的检查留作第二道防线。
+        # 定长、但字符类后面跟着 { 的写法仍然到得了这一步，用它核对筛选、分类结果一致
+        for p in ("[新旧]?宝岛", "[新舊]?福尔摩莎"):
+            self.assertRejected(lambda d, p=p: self.region(d, "tw").setdefault("patterns", []).append(p), "长度不固定")
+        self.assertIsNone(regions._pattern_first("[新旧]{1}宝岛"))
         t = TempSource()
         try:
-            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).extend(["[新旧]?宝岛", "[新舊]?福尔摩莎"]))
+            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).extend(["[新旧]{1}宝岛", "[新舊]{1}福尔摩莎"]))
             m = load(t.dir, include_local=False)
         finally:
             t.close()
         cl = regions.Classifier(m.region_spec)
-        for name in ("宝岛 01", "新宝岛 02", "福尔摩莎 03", "舊福尔摩莎 04"):
+        for name in ("新宝岛 02", "舊福尔摩莎 04"):
+            self.assertEqual(sorted(cl.classify(name).groups), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
+            self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
+
+    def test_variable_width_patterns_are_rejected(self):
+        """第 33 轮 F13：能匹配的长度不固定的片段（“宝岛市?”），节点分类在一个位置只认一种长度、再看后面接没接中转词，
+        导出的筛选正则在后面的条件不满足时会退回去试短的，两边分得不一样（审核方在内存里复现：“宝岛市中转 日本 01”分类说日本，
+        筛选把它同时放进日本和台湾）。现在读规则源时就不收；现有词表里的片段都是定长的。"""
+        for p in ("宝岛市?", "宝岛(?:市)?", "宝岛|宝岛市", "宝岛市*", "宝岛[市县]{0,1}", "宝.+"):
+            self.assertRejected(lambda d, p=p: self.region(d, "tw").update(patterns=[p]), "长度不固定")
+        for p in ("宝岛市", "宝岛[市县]", "(?<!新)宝岛(?![市])", "宝[岛島]{1}"):
+            self.assertEqual(regions._widths(p)[0], regions._widths(p)[1], p)
+        with open(os.path.join(ROOT, "source", "regions.yaml"), encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        found = []
+
+        def walk(o):
+            if isinstance(o, dict):
+                found.extend(o.get("patterns") or [])
+                for v in o.values():
+                    walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk(data)
+        self.assertTrue(found)
+        for p in found:
+            lo, hi = regions._widths(p)
+            self.assertEqual(lo, hi, p)
+
+    def test_character_class_first_char_is_kept_literal(self):
+        """第 33 轮 F13：片段开头的字符类，以前把里面的内容原样拼进快速判断的字符类，“[宝-]岛”里表示字面的“-”
+        拼到别的字中间就成了范围，“-岛 01”进不了台湾的筛选（节点报告却说它是台湾；审核方在内存里复现）。
+        现在只有逐个写出来的普通字才做这一步，其余的不做。"""
+        self.assertIsNone(regions._pattern_first("[宝-]岛"))
+        self.assertIsNone(regions._pattern_first("[-宝]岛"))
+        self.assertIsNone(regions._pattern_first("[一-龥]岛"))
+        self.assertIsNone(regions._pattern_first("[宝^]岛"))
+        self.assertEqual(regions._pattern_first("[宝島]岛"), "宝島")
+        t = TempSource()
+        try:
+            t.edit("regions.yaml", lambda d: self.region(d, "tw").setdefault("patterns", []).append("[宝-]岛"))
+            m = load(t.dir, include_local=False)
+        finally:
+            t.close()
+        cl = regions.Classifier(m.region_spec)
+        for name in ("-岛 01", "宝岛 02"):
             self.assertEqual(sorted(cl.classify(name).groups), ["tw"], name)
             self.assertEqual(by_regex(name, m.node_regexes()), ["tw"], name)
             self.assertEqual(by_regex(name, m.node_regexes_strict()), ["tw"], name)
