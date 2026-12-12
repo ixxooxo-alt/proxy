@@ -47,14 +47,14 @@
 
 ==================== 一、审哪一版 ====================
 
-- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 〔定稿后填：短号〕（〔定稿后填：完整提交号〕，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 108e968（108e9680094efe469738be5628cc1e404d0dfac0，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
-  〔定稿后填：代码状态〕
+  ecfce4d216bb24ee187450f302dd19463fa80207c63ca02546db0219ccbb137e
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部文件内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
 - 生成的配置开头注释里写着版本：统一源 2026.12.12-1、简易版 2026.12.12-1；生成器 1.20.0（写在 dist/manifest.json）。这一稿配置变了（第七份是 2026.12.08-1、生成器 1.19.0）。
 - 对比页面：
-  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...〔定稿后填：完整提交号〕
-  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...〔定稿后填：完整提交号〕
+  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...108e9680094efe469738be5628cc1e404d0dfac0
+  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...108e9680094efe469738be5628cc1e404d0dfac0
 
 
 ==================== 二、这一稿为什么改、改了什么 ====================
@@ -161,7 +161,36 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 
 全部在一台 Linux 云端机器上（x86_64；Python 3.13 / 3.12 / 3.11；官方 mihomo v1.19.31，sing-box v1.14.1、v1.12.0），2026-12-12。
 
-〔定稿后填：第八节〕
+第 1 批：改代码、查依据的过程中（未定稿的工作区，交互地跑）
+- 读官方源码和文档：mihomo v1.19.31 的 adapter/provider/parser.go、provider.go（exclude-type 怎么切、怎么比）；FlClash v0.9.5 的 lib/providers/state/custom_import.dart（“自定义配置”导入时订阅上留下哪些字段）；Stash 文档“内置 DNS 服务”“远程代理集”；Stripe、Intercom、Sift 的官方文档（为了读这几页，我批准在云端环境的网络白名单里加了 docs.stripe.com、www.intercom.com、developers.sift.com、sift.com）。结论和出处记在 docs/02、docs/06、docs/08 第 35 轮、source/evidence.yaml；没有存成日志。
+- 官方内核结果快照重录（tools/check_real_routes.py --write-snapshot），2026-12-12 15:56–16:12 UTC，规则源已经改完、还没提交的工作区上：用例与排除项 353 条、不同的目标 326 个，DNS 去向和拨号解析的用例也都一致；日志 handoff/notes/r22_draft8/logs/real-routes-snapshot.log（开头写了是在哪个状态上跑的）。快照写进了下面的定稿提交。
+
+第 2 批：第一次定稿 d8f066b（不是这一稿）
+- 快速检查全部通过；定向变异试跑 20/21：M417（Stash 的 dns 段不写 ipv6）只有报错、没有断言失败，按规矩列为待核、不算发现。原因在测试（c["dns"]["ipv6"] 键没了时是“取不到键”的报错），改成 .get 以后重新定稿。这次试跑的日志另存为 handoff/notes/r22_draft8/logs/mutations-trial-targeted-d8f066b.log；那次的快速检查日志被第 3 批覆盖了（Git 历史里还在）。
+
+第 3 批：代码定稿 108e968 上（代码状态 ecfce4d2…，就是这一稿）
+- 快速检查（handoff/notes/r22_draft8/run_quick.sh），2026-12-12 16:59–17:21 UTC，全部通过，开始和结束的代码状态相同：
+  - build.py --check；
+  - 全部测试在 Python 3.13、3.12、3.11 上各 485 项；
+  - 官方 mihomo、sing-box 两版的配置检查（含简易版、带虚构节点的私密配置和实际分组，20 项）、字段核对（21182 个）、ICU、图标、规则证据（916 条，社区来源 563 条）、国内域名清单；
+  - 和 r21b、第七份送审稿的版本对比：和第七份比，规则的变化都是 Stripe / Intercom / Sift，mihomo 订阅多了 exclude-type，Stash 的 dns 段多了 ipv6: false，2272 个节点名分组相同；
+  - 425 类变异的改动都能套上；
+  - 打包验包自测 32 项；
+  - 私密产物（24 份，文件名写死）相对第七份：7 项自检通过，改动的行全部归得进这一稿有意改的几类（Claude 三家 784 行、dns.ipv6 4 行、exclude-type 4 行），私密 manifest 的字段相符；
+  - 第七份的订阅探针 mihomo_sub_probe.py 在这一版上 11/11（direct、dns、reject、rematch 加了 exclude-type 都进不了组，写坏的 rematch 不再让整个订阅读不进来）；
+  - 前几稿的探针重跑，都符合；
+  - 每步日志都按第七份的判法核对过；日志里的本机路径扫过一遍，没有漏的。
+- 定向变异试跑（mutation_trial.py targeted），同一提交上，快速检查结束以后，17:21–17:25 UTC：21 类（新加的 M412–M425、改写的 M40、同一处代码上原有的 M133、M331–M333、M386、M387），每类只跑预设的那一项测试：基线通过，21/21 被发现（都是断言失败），只有报错、列为待核的 0 类。
+
+没跑的：
+- 全部 425 类变异检查（等你审不出问题、代码定下来，两边一起跑）；
+- macOS、Windows、Python 3.10；
+- 真机；设备上的流量观测（有没有真的泄漏）；
+- exclude-type 只在官方 mihomo v1.19.31 的 Linux 程序上试了，FlClash 带的 v1.19.34 和 App 本身没试；FlClash 只读了 v0.9.5 的源码，v0.9.6 预览版（Concord 内核）没看；
+- Stash 的 dns.ipv6: false 没有在 App 上核对；Stash 对订阅里 direct 这类条目怎么处理没有核对；
+- claude.ai 付款、客服实际连哪些地址没有登录账号抓过（docs/09 第 3 节加了一行“Claude 的付款和客服”）；
+- Loon、Quantumult X、Stash 没有能在电脑上运行的官方内核，这三端只有按官方文档写的模拟器（tests/emulate.py），文档没写清的地方是推断。模拟器通过不等于真机通过。
+每一步的命令、时间和完整输出在 handoff/notes/r22_draft8/logs/，说明在 handoff/notes/r22_draft8/README.txt。
 
 
 ==================== 九、输出要求 ====================

@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-12 16:26:42
+运行时间（UTC）：2026-12-12 16:59:29
 Python：Python 3.11.18，PyYAML：6.0.1
-提交：d8f066b；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1280ed0066fdfb78
+提交：108e968；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 067a53670a93536b
 命令：python3.11 -B -m unittest discover -s tests -v
 
 test_mihomo_providers_exclude_non_proxy_types (test_build_pipeline.Decisions1212Build.test_mihomo_providers_exclude_non_proxy_types)
@@ -857,7 +857,7 @@ test_review_followups (test_structure.Structure.test_review_followups)
 test_singbox_integrity_and_versions (test_structure.Structure.test_singbox_integrity_and_versions) ... ok
 
 ----------------------------------------------------------------------
-Ran 485 tests in 831.367s
+Ran 485 tests in 731.849s
 
 OK
 退出码：0
