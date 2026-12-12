@@ -379,3 +379,4 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - 外部审核里只关于冻结部分的条目，`docs/08` 记下、写明“冻结，不改”；
    - 审核提示词只请对方审这三个客户端的简易版和共用部分；`docs/09` 只留这三个客户端的步骤；
    - Loon、Stash 的严格版（`-simple-strict`）留不留，问过使用者再定。
+   - **FlClash 的内核要换了**（2026-12-12 查的，`docs/00` 最后一节）：正式版 v0.9.5 是 mihomo v1.19.34；v0.9.6 预发布版（12-09 起）换成 Concord（concord-net/concord，Rust）。v0.9.6 转正以后，要在 Concord 上核对 `mihomo-simple-profile.yaml`：`concord -t`、订阅上的 `override-expr` 和 `exclude-type`、逐条的 UDP 拒绝、UDP 转发不了时的行为。在那之前，叫使用者把更新渠道留在正式版。
