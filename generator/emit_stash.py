@@ -296,6 +296,11 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     dns_block = {"dns": {
         # 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询都直接出站；follow-rule 写明不开（不开也是默认值），原因见文件开头
         "follow-rule": False,
+        # 给 App 的 DNS 回答里不带 IPv6 地址（AAAA），和另外几端一样（project.yaml 的 ipv6_answers；使用者 2026-12-12 选的待决第 27 项 ②，docs/00）。
+        # 文档“内置 DNS 服务”的“IPv6 解析”（2026-12-12 读）：没写时 Stash 按当前网络有没有 IPv6 自己决定；只有写成 false 才起作用；
+        # dns.ipv6: false 只管回答 App 的查询，Stash 自己的连接（连节点）仍可用 IPv6；顶层 ipv6: false 才连 Stash 自己也只用 IPv4，没写。
+        # 没有在真机上核对
+        "ipv6": bool(dns["ipv6_answers"]),
         "nameserver": list(dns["domestic_doh"]),
         # 查节点服务器域名用的 DNS（文档“DNS”的 Proxy Server Domain Resolution：独立的查询路径，不跟规则走；
         # 多个服务器同时问、用最先返回的）。为什么是普通 DNS、代价是什么，见文件开头第 1 条

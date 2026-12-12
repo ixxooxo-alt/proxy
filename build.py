@@ -37,7 +37,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.19.0"
+GENERATOR_VERSION = "1.20.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -506,11 +506,13 @@ def main(argv=None, root: str = ROOT) -> int:
                        and isinstance(p.get("type"), str) and p["type"].lower() in nodeconv.MIHOMO_NON_PROXY_TYPES]
             if special:
                 # 第 33 轮 F07：mihomo 认 direct、dns、reject、rematch 这几种不是代理节点的类型（v1.19.31 adapter/parser.go），
-                # 地区组只按名字筛，名字像“香港 01”的 direct 条目会进香港组，这个组就直连了
+                # 地区组只按名字筛。2026-12-12 起 mihomo 的订阅上写了 exclude-type（使用者选的待决第 30 项 ②），这几种不进任何组；
+                # Stash 的远程代理集文档里没有按类型排除的写法，读不读、进不进地区组不知道
                 head.append(f"订阅里有 {len(special)} 个条目的类型不是代理节点："
                             + "、".join(f"第 {i} 项（{t.lower()}）" for i, t in special[:20]) + ("…" if len(special) > 20 else "")
-                            + "。Clash 系（mihomo）的地区组只按名字筛，名字像地区的这种条目会进地区组：类型是 direct 的，"
-                              "这个地区组选到它时就是直连（docs/06 待决第 30 项）。SFA 不收这几种类型。")
+                            + "。Clash 系（mihomo）的订阅上写了 exclude-type，这几种条目不进任何组（docs/06 第 30 项，2026-12-12 定的）；"
+                              "Stash 的文档没有按类型排除的写法，Stash 读不读这种条目、名字像地区的会不会进地区组没有核对"
+                              "（类型是 direct 的进了地区组，选到它时就是直连）。SFA 不收这几种类型。")
             private["节点分组报告.txt"] = "\n".join(head + [""] + rep_lines) + "\n"
             print(f"节点分组：没认出地区 {stats['unrecognized']} 个，说不清落地 {stats['ambiguous']} 个，"
                   f"当成提示行（不进任何组）{stats['info']} 个。详情见 节点分组报告.txt")

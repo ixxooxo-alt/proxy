@@ -93,9 +93,9 @@
    "official_checked": 216,
    "product_layer_checked": 134,
    "swept": {
-    "from_rules": 1694,
+    "from_rules": 1745,
     "from_sets": 222448,
-    "hosts": 224142,
+    "hosts": 224193,
     "sets": {
      "cn": 111224
     },
@@ -113,9 +113,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1607,
+    "from_rules": 1658,
     "from_sets": 17996,
-    "hosts": 19603,
+    "hosts": 19654,
     "sets": {
      "geosite-cn": 9303
     },
@@ -133,9 +133,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1607,
+    "from_rules": 1658,
     "from_sets": 17996,
-    "hosts": 19603,
+    "hosts": 19654,
     "sets": {
      "geosite-cn": 9303
     },
@@ -147,7 +147,7 @@
    "to_domestic": 17701
   }
  },
- "generated": "2026-12-11",
+ "generated": "2026-12-12",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -204,6 +204,13 @@
     "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "suffix:umeng.com"
    }
   },
+  "abc.au.intercom-attachments.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
+  },
   "abc.cursorvm.com": {
    "loon": {},
    "mihomo": {},
@@ -223,6 +230,27 @@
    "stash": {
     "geolocation-!cn": "suffix:hf.space"
    }
+  },
+  "abc.intercom-attachments-7.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
+  },
+  "abc.intercom-messenger.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
+  },
+  "abc.nexus.intercom-chat.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
   },
   "abema.tv": {
    "loon": {},
@@ -673,6 +701,19 @@
     "geolocation-!cn": "suffix:openai.com"
    }
   },
+  "api.stripe.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:stripe.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:stripe.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:stripe.com"
+   }
+  },
   "api.workos.com": {
    "loon": {},
    "mihomo": {},
@@ -759,6 +800,19 @@
     "category-ads-all": "suffix:app-measurement.com",
     "cn": "full:app-measurement.com",
     "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "full:app-measurement.com"
+   }
+  },
+  "app.intercom.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:intercom.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:intercom.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:intercom.com"
    }
   },
   "apps.mzstatic.com": {
@@ -872,6 +926,19 @@
     "geolocation-!cn": "suffix:x.ai"
    }
   },
+  "b.stripecdn.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:stripecdn.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:stripecdn.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:stripecdn.com"
+   }
+  },
   "bootstrap.pypa.io": {
    "loon": {},
    "mihomo": {
@@ -944,6 +1011,13 @@
    "stash": {
     "geolocation-!cn": "suffix:oaistatic.com"
    }
+  },
+  "cdn.sift.com": {
+   "loon": {},
+   "mihomo": {},
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {}
   },
   "cdn.siftscience.com": {
    "loon": {},
@@ -1044,6 +1118,19 @@
    },
    "stash": {
     "geolocation-!cn": "suffix:chatgpt.com"
+   }
+  },
+  "checkout.link.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:link.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:link.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:link.com"
    }
   },
   "chromium-review.googlesource.com": {
@@ -2223,6 +2310,19 @@
     "geolocation-!cn": "suffix:media-amazon.com"
    }
   },
+  "m.stripe.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:stripe.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:stripe.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:stripe.com"
+   }
+  },
   "m.stripe.network": {
    "loon": {},
    "mihomo": {
@@ -2927,6 +3027,19 @@
    },
    "stash": {
     "geolocation-!cn": "suffix:spotify.link"
+   }
+  },
+  "static.intercomassets.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:intercomassets.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:intercomassets.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:intercomassets.com"
    }
   },
   "static.siege-amazon.com": {
@@ -3636,6 +3749,19 @@
    },
    "stash": {
     "geolocation-!cn": "suffix:instagram.com"
+   }
+  },
+  "www.intercom.com": {
+   "loon": {},
+   "mihomo": {
+    "geolocation-!cn": "suffix:intercom.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:intercom.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:intercom.com"
    }
   },
   "www.ithome.com": {
@@ -4493,7 +4619,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "df1dc2a7c91bcfdac2ea06a1433e9e99bf11584b244515863fb2d6da7e1cd8ba",
+   "config_sha256": "300dfaefb6d5b0c5197020170fcf3ee68f311b29eb842ea93cbfaab1926d1512",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4516,7 +4642,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "c73a4a9b99a6e85ae5a482e2b37f7ff4bb960c40d9893c5e1053e7d96d2bd44b",
+   "dial_sha256": "27286d31a023ef82a1d665f25d1d830f0f502cb42a9cae3cd6cfb21fcdf0f735",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -4813,6 +4939,10 @@
      "DomainSuffix(aaid.umeng.com)",
      "广告拦截"
     ],
+    "abc.au.intercom-attachments.com": [
+     "DomainSuffix(intercom-attachments.com)",
+     "Claude"
+    ],
     "abc.cursorvm.com": [
      "DomainSuffix(cursorvm.com)",
      "远程控制"
@@ -4820,6 +4950,18 @@
     "abc.hf.space": [
      "DomainSuffix(hf.space)",
      "其他 AI"
+    ],
+    "abc.intercom-attachments-7.com": [
+     "DomainSuffix(intercom-attachments-7.com)",
+     "Claude"
+    ],
+    "abc.intercom-messenger.com": [
+     "DomainSuffix(intercom-messenger.com)",
+     "Claude"
+    ],
+    "abc.nexus.intercom-chat.com": [
+     "DomainSuffix(intercom-chat.com)",
+     "Claude"
     ],
     "abema.tv": [
      "DomainSuffix(abema.tv)",
@@ -4922,7 +5064,7 @@
      "Apple Music/TV"
     ],
     "api-iam.intercom.io": [
-     "Domain(api-iam.intercom.io)",
+     "DomainSuffix(intercom.io)",
      "Claude"
     ],
     "api.anthropic.com": [
@@ -4953,6 +5095,10 @@
      "DomainSuffix(openai.com)",
      "OpenAI"
     ],
+    "api.stripe.com": [
+     "DomainSuffix(stripe.com)",
+     "Claude"
+    ],
     "api.workos.com": [
      "DomainSuffix(workos.com)",
      "Claude"
@@ -4980,6 +5126,10 @@
     "app-measurement.com": [
      "GeoSite(category-ads-all)",
      "广告拦截"
+    ],
+    "app.intercom.com": [
+     "GeoSite(geolocation-!cn)",
+     "国外默认"
     ],
     "apps.mzstatic.com": [
      "DomainSuffix(mzstatic.com)",
@@ -5017,6 +5167,10 @@
      "DomainSuffix(x.ai)",
      "Grok"
     ],
+    "b.stripecdn.com": [
+     "DomainSuffix(stripecdn.com)",
+     "Claude"
+    ],
     "bootstrap.pypa.io": [
      "Domain(bootstrap.pypa.io)",
      "开发下载"
@@ -5044,6 +5198,10 @@
     "cdn.oaistatic.com": [
      "DomainSuffix(oaistatic.com)",
      "OpenAI"
+    ],
+    "cdn.sift.com": [
+     "DomainSuffix(sift.com)",
+     "Claude"
     ],
     "cdn.siftscience.com": [
      "DomainSuffix(siftscience.com)",
@@ -5076,6 +5234,10 @@
     "chatgpt.com": [
      "DomainSuffix(chatgpt.com)",
      "OpenAI"
+    ],
+    "checkout.link.com": [
+     "DomainSuffix(link.com)",
+     "Claude"
     ],
     "chromium-review.googlesource.com": [
      "DomainSuffix(googlesource.com)",
@@ -5398,12 +5560,12 @@
      "Claude"
     ],
     "js.intercomcdn.com": [
-     "GeoSite(geolocation-!cn)",
-     "国外默认"
+     "DomainSuffix(intercomcdn.com)",
+     "Claude"
     ],
     "js.stripe.com": [
-     "GeoSite(geolocation-!cn)",
-     "国外默认"
+     "DomainSuffix(stripe.com)",
+     "Claude"
     ],
     "jules.google.com": [
      "DomainSuffix(jules.google.com)",
@@ -5453,6 +5615,14 @@
      "DomainSuffix(media-amazon.com)",
      "国外默认"
     ],
+    "m.stripe.com": [
+     "Domain(m.stripe.com)",
+     "Claude"
+    ],
+    "m.stripe.network": [
+     "Domain(m.stripe.network)",
+     "Claude"
+    ],
     "maps.googleapis.com": [
      "DomainSuffix(googleapis.com)",
      "Google"
@@ -5498,7 +5668,7 @@
      "国内直连"
     ],
     "nexus-websocket-a.intercom.io": [
-     "Domain(nexus-websocket-a.intercom.io)",
+     "DomainSuffix(intercom.io)",
      "Claude"
     ],
     "notopenai.com": [
@@ -5618,7 +5788,7 @@
      "国外默认"
     ],
     "r.stripe.com": [
-     "Domain(r.stripe.com)",
+     "DomainSuffix(stripe.com)",
      "Claude"
     ],
     "raw.githubusercontent.com": [
@@ -5668,6 +5838,10 @@
     "spotify.link": [
      "DomainSuffix(spotify.link)",
      "Spotify"
+    ],
+    "static.intercomassets.com": [
+     "DomainSuffix(intercomassets.com)",
+     "Claude"
     ],
     "static.siege-amazon.com": [
      "GeoSite(geolocation-!cn)",
@@ -5770,8 +5944,8 @@
      "WhatsApp"
     ],
     "widget.intercom.io": [
-     "GeoSite(geolocation-!cn)",
-     "国外默认"
+     "DomainSuffix(intercom.io)",
+     "Claude"
     ],
     "wikipedia.org": [
      "GeoSite(geolocation-!cn)",
@@ -5876,6 +6050,10 @@
     "www.instagram.com": [
      "DomainSuffix(instagram.com)",
      "Meta 社交"
+    ],
+    "www.intercom.com": [
+     "GeoSite(geolocation-!cn)",
+     "国外默认"
     ],
     "www.ithome.com": [
      "GeoSite(cn)",
@@ -6006,12 +6184,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "b196a1d866db23e609044232b149a5da426c9ca2a2e362bafc3193716546cf16",
+   "routing_sha256": "f2d337934fd6df588a6fe5b5d35252b8c1568f4f29d1f35fd41411b936165e5c",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "dc90efc1b848b53d917c440ba90537673f05213e2374a14ae2ef2c95c64b1d30",
+   "config_sha256": "be9f39b9abe9e0898f761108af4d8ce1417919ea19f2e835e76948b1cef4d3d9",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -6034,7 +6212,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "8ed88f1354b52bce0ff4f23939a339fdc837ec35e468810c066bd69cba083aa1",
+   "dial_sha256": "ec29bc869d9d1deb4fd2151b6d38af6f566c9a8638885885a437371bb1ab5490",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -6246,6 +6424,10 @@
      "domain=[adstudio-assets.scdn.co an.facebook.com analytics.google.com...] domain_suffix=[adservice.google.com googleadapi",
      "REJECT"
     ],
+    "abc.au.intercom-attachments.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "abc.cursorvm.com": [
      "domain_suffix=cursorvm.com",
      "远程控制"
@@ -6253,6 +6435,18 @@
     "abc.hf.space": [
      "domain_suffix=[mistral.ai character.ai midjourney.com...]",
      "其他 AI"
+    ],
+    "abc.intercom-attachments-7.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
+    "abc.intercom-messenger.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
+    "abc.nexus.intercom-chat.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "abema.tv": [
      "domain=[abematv.akamaized.net linear-abematv.akamaized.net ds-linear-abematv.akamaized.net...] domain_suffix=[abema.tv a",
@@ -6335,11 +6529,11 @@
      "Bahamut"
     ],
     "ant.dev": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "anthropic.team": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "antigravity.google": [
@@ -6355,11 +6549,11 @@
      "Apple Music/TV"
     ],
     "api-iam.intercom.io": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.anthropic.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.bilibili.com": [
@@ -6386,8 +6580,12 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "api.stripe.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "api.workos.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.x.ai": [
@@ -6395,7 +6593,7 @@
      "Grok"
     ],
     "api.yoti.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api2.cursor.sh": [
@@ -6413,6 +6611,10 @@
     "app-measurement.com": [
      "rule_set=geosite-category-ads-all",
      "REJECT"
+    ],
+    "app.intercom.com": [
+     "rule_set=geosite-geolocation-!cn",
+     "国外默认"
     ],
     "apps.mzstatic.com": [
      "domain_suffix=[apple.com apple.com.cn apple.co...]",
@@ -6443,27 +6645,31 @@
      "Grok"
     ],
     "auth.workos.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "auth.x.ai": [
      "domain_suffix=[x.ai grok.com grokipedia.com...]",
      "Grok"
     ],
+    "b.stripecdn.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "bootstrap.pypa.io": [
      "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
      "开发下载"
     ],
     "browser-intake-us5-datadoghq.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "bun.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "bun.sh": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "captive.apple.com": [
@@ -6478,8 +6684,12 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "cdn.sift.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "cdn.siftscience.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "cdn.tailwindcss.com": [
@@ -6491,7 +6701,7 @@
      "国外默认"
     ],
     "challenges.cloudflare.com": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain=challenges.cloudflare.com",
      "国外默认"
     ],
     "chat.deepseek.com": [
@@ -6510,24 +6720,28 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "checkout.link.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "chromium-review.googlesource.com": [
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
      "Google"
     ],
     "claude.ai": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "claude.app": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "claude.dev": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "client-api.arkoselabs.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "cloudaicompanion.googleapis.com": [
@@ -6619,7 +6833,7 @@
      "开发下载"
     ],
     "downloads.claude.ai": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "downloads.cursor.com": [
@@ -6771,7 +6985,7 @@
      "国外默认"
     ],
     "http-intake.logs.us5.datadoghq.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "hulu.playback.edge.bamgrid.com": [
@@ -6819,7 +7033,7 @@
      "Apple Push"
     ],
     "inquiry.withpersona.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "itunes.apple.com": [
@@ -6831,12 +7045,12 @@
      "Claude"
     ],
     "js.intercomcdn.com": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "js.stripe.com": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "jules.google.com": [
      "domain=[gemini.google.com aistudio.google.com alkalimakersuite-pa.clients6.google.com...] domain_suffix=[gemini.google g",
@@ -6859,7 +7073,7 @@
      "LINE"
     ],
     "links.app.link": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain_suffix=[ct.sendgrid.net app.link]",
      "国外默认"
     ],
     "live.nicochannel.jp": [
@@ -6885,6 +7099,14 @@
     "m.media-amazon.com": [
      "domain_suffix=[amazon.com amazon.co.jp amazon.co.uk...]",
      "国外默认"
+    ],
+    "m.stripe.com": [
+     "domain=[m.stripe.network m.stripe.com]",
+     "Claude"
+    ],
+    "m.stripe.network": [
+     "domain=[m.stripe.network m.stripe.com]",
+     "Claude"
     ],
     "maps.googleapis.com": [
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
@@ -6931,7 +7153,7 @@
      "国内直连"
     ],
     "nexus-websocket-a.intercom.io": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "notopenai.com": [
@@ -7003,7 +7225,7 @@
      "REJECT"
     ],
     "platform.claude.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "play.max.com": [
@@ -7051,7 +7273,7 @@
      "国外默认"
     ],
     "r.stripe.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "raw.githubusercontent.com": [
@@ -7102,6 +7324,10 @@
      "domain=[audio-ak-spotify-com.akamaized.net audio4-ak-spotify-com.akamaized.net heads-ak-spotify-com.akamaized.net...] do",
      "Spotify"
     ],
+    "static.intercomassets.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "static.siege-amazon.com": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
@@ -7123,7 +7349,7 @@
      "Google AI"
     ],
     "storage.googleapis.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "sydney.bing.com": [
@@ -7171,7 +7397,7 @@
      "日本影音"
     ],
     "u123.ct.sendgrid.net": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain_suffix=[ct.sendgrid.net app.link]",
      "国外默认"
     ],
     "umengcloud.com": [
@@ -7203,8 +7429,8 @@
      "WhatsApp"
     ],
     "widget.intercom.io": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "wikipedia.org": [
      "rule_set=geosite-geolocation-!cn",
@@ -7255,7 +7481,7 @@
      "国外默认"
     ],
     "www.claudestudio.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "www.crunchyroll.com": [
@@ -7309,6 +7535,10 @@
     "www.instagram.com": [
      "domain_suffix=[facebook.com facebook.net fb.com...]",
      "Meta 社交"
+    ],
+    "www.intercom.com": [
+     "rule_set=geosite-geolocation-!cn",
+     "国外默认"
     ],
     "www.ithome.com": [
      "rule_set=geosite-cn",
@@ -7439,12 +7669,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "013a8f0a78b0101797588785b2e14324437d3e266032bf638ed00b64812d944e",
+   "routing_sha256": "29172948a3812dc1ebf689785ab37c8fcb105e9a2f837d7620cafb1c2e225236",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "fb9866ce2330ecfbee3960d763adc978f7d5f95de382a4d6c9fb7d26fadb3ac2",
+   "config_sha256": "fae5d140a46415cfad465fb6f66320a4a987ca8381b2087c706ad9f604e3b506",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -7467,7 +7697,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "392c05ea79bd0e2afe80b048f3bd439575a244e1965cccd4795070608831153e",
+   "dial_sha256": "4446eee729358cfd1015fcceae79fc3ad57be1d3f0ffc328cc54ab054e346f1d",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -7679,6 +7909,10 @@
      "domain=[adstudio-assets.scdn.co an.facebook.com analytics.google.com...] domain_suffix=[adservice.google.com googleadapi",
      "REJECT"
     ],
+    "abc.au.intercom-attachments.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "abc.cursorvm.com": [
      "domain_suffix=cursorvm.com",
      "远程控制"
@@ -7686,6 +7920,18 @@
     "abc.hf.space": [
      "domain_suffix=[mistral.ai character.ai midjourney.com...]",
      "其他 AI"
+    ],
+    "abc.intercom-attachments-7.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
+    "abc.intercom-messenger.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
+    "abc.nexus.intercom-chat.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "abema.tv": [
      "domain=[abematv.akamaized.net linear-abematv.akamaized.net ds-linear-abematv.akamaized.net...] domain_suffix=[abema.tv a",
@@ -7768,11 +8014,11 @@
      "Bahamut"
     ],
     "ant.dev": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "anthropic.team": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "antigravity.google": [
@@ -7788,11 +8034,11 @@
      "Apple Music/TV"
     ],
     "api-iam.intercom.io": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.anthropic.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.bilibili.com": [
@@ -7819,8 +8065,12 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "api.stripe.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "api.workos.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api.x.ai": [
@@ -7828,7 +8078,7 @@
      "Grok"
     ],
     "api.yoti.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "api2.cursor.sh": [
@@ -7846,6 +8096,10 @@
     "app-measurement.com": [
      "rule_set=geosite-category-ads-all",
      "REJECT"
+    ],
+    "app.intercom.com": [
+     "rule_set=geosite-geolocation-!cn",
+     "国外默认"
     ],
     "apps.mzstatic.com": [
      "domain_suffix=[apple.com apple.com.cn apple.co...]",
@@ -7876,27 +8130,31 @@
      "Grok"
     ],
     "auth.workos.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "auth.x.ai": [
      "domain_suffix=[x.ai grok.com grokipedia.com...]",
      "Grok"
     ],
+    "b.stripecdn.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "bootstrap.pypa.io": [
      "domain=[get.pnpm.io pip.pypa.io bootstrap.pypa.io...] domain_suffix=[npmjs.org npmjs.com yarnpkg.com...]",
      "开发下载"
     ],
     "browser-intake-us5-datadoghq.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "bun.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "bun.sh": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "captive.apple.com": [
@@ -7911,8 +8169,12 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "cdn.sift.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "cdn.siftscience.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "cdn.tailwindcss.com": [
@@ -7924,7 +8186,7 @@
      "国外默认"
     ],
     "challenges.cloudflare.com": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain=challenges.cloudflare.com",
      "国外默认"
     ],
     "chat.deepseek.com": [
@@ -7943,24 +8205,28 @@
      "domain=cdn.openaimerge.com domain_suffix=[openai.com chatgpt.com oaistatic.com...]",
      "OpenAI"
     ],
+    "checkout.link.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "chromium-review.googlesource.com": [
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
      "Google"
     ],
     "claude.ai": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "claude.app": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "claude.dev": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "client-api.arkoselabs.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "cloudaicompanion.googleapis.com": [
@@ -8052,7 +8318,7 @@
      "开发下载"
     ],
     "downloads.claude.ai": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "downloads.cursor.com": [
@@ -8204,7 +8470,7 @@
      "国外默认"
     ],
     "http-intake.logs.us5.datadoghq.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "hulu.playback.edge.bamgrid.com": [
@@ -8252,7 +8518,7 @@
      "Apple Push"
     ],
     "inquiry.withpersona.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "itunes.apple.com": [
@@ -8264,12 +8530,12 @@
      "Claude"
     ],
     "js.intercomcdn.com": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "js.stripe.com": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "jules.google.com": [
      "domain=[gemini.google.com aistudio.google.com alkalimakersuite-pa.clients6.google.com...] domain_suffix=[gemini.google g",
@@ -8292,7 +8558,7 @@
      "LINE"
     ],
     "links.app.link": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain_suffix=[ct.sendgrid.net app.link]",
      "国外默认"
     ],
     "live.nicochannel.jp": [
@@ -8318,6 +8584,14 @@
     "m.media-amazon.com": [
      "domain_suffix=[amazon.com amazon.co.jp amazon.co.uk...]",
      "国外默认"
+    ],
+    "m.stripe.com": [
+     "domain=[m.stripe.network m.stripe.com]",
+     "Claude"
+    ],
+    "m.stripe.network": [
+     "domain=[m.stripe.network m.stripe.com]",
+     "Claude"
     ],
     "maps.googleapis.com": [
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
@@ -8364,7 +8638,7 @@
      "国内直连"
     ],
     "nexus-websocket-a.intercom.io": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "notopenai.com": [
@@ -8436,7 +8710,7 @@
      "REJECT"
     ],
     "platform.claude.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "play.max.com": [
@@ -8484,7 +8758,7 @@
      "国外默认"
     ],
     "r.stripe.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "raw.githubusercontent.com": [
@@ -8535,6 +8809,10 @@
      "domain=[audio-ak-spotify-com.akamaized.net audio4-ak-spotify-com.akamaized.net heads-ak-spotify-com.akamaized.net...] do",
      "Spotify"
     ],
+    "static.intercomassets.com": [
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
+    ],
     "static.siege-amazon.com": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
@@ -8556,7 +8834,7 @@
      "Google AI"
     ],
     "storage.googleapis.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "sydney.bing.com": [
@@ -8604,7 +8882,7 @@
      "日本影音"
     ],
     "u123.ct.sendgrid.net": [
-     "domain=[m.stripe.network m.stripe.com challenges.cloudflare.com] domain_suffix=[ct.sendgrid.net app.link]",
+     "domain_suffix=[ct.sendgrid.net app.link]",
      "国外默认"
     ],
     "umengcloud.com": [
@@ -8636,8 +8914,8 @@
      "WhatsApp"
     ],
     "widget.intercom.io": [
-     "rule_set=geosite-geolocation-!cn",
-     "国外默认"
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
+     "Claude"
     ],
     "wikipedia.org": [
      "rule_set=geosite-geolocation-!cn",
@@ -8688,7 +8966,7 @@
      "国外默认"
     ],
     "www.claudestudio.com": [
-     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com...] domain_suffix=[an",
+     "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
     "www.crunchyroll.com": [
@@ -8742,6 +9020,10 @@
     "www.instagram.com": [
      "domain_suffix=[facebook.com facebook.net fb.com...]",
      "Meta 社交"
+    ],
+    "www.intercom.com": [
+     "rule_set=geosite-geolocation-!cn",
+     "国外默认"
     ],
     "www.ithome.com": [
      "rule_set=geosite-cn",
@@ -8872,7 +9154,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "e9efc2d96f498d5c038146ebc5739d218e143acfa139c606bdd4734a1d5a669a",
+   "routing_sha256": "85ab6c1e60d47a2b285782f9fa3500eb80b1c7180033684e83fc3b532c60d9ff",
    "version": "sing-box version 1.12.0"
   }
  },
@@ -8949,7 +9231,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.12.08-1",
+ "source_version": "2026.12.12-1",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {

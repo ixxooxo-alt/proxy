@@ -1,0 +1,187 @@
+请对 GitHub 公开仓库 ixxooxo-alt/proxy 的“r22 第八份送审稿”做一次完整审核。你之前没有接触过这个项目、也没看过我们以前的对话，下面把需要知道的都写全了；仓库里的文件是依据，这份提示词和仓库对不上时以仓库为准，并请指出哪里对不上。
+请用简体中文和我交流、写报告。这一次只审项目（规则、生成器、配置、工具、文档），不做 iPhone / 安卓上的真机测试——真机复验排在所有审核之后，由我统一做。
+这次没有压缩包，请直接从 GitHub 取。
+
+
+==================== 〇、背景 ====================
+
+1. 项目是什么
+   从一份自有的规则源（source/）用生成器（generator/、build.py）生成五种客户端的分流配置（dist/）：
+   - Loon、Quantumult X、Stash（iPhone / iPad / Mac）
+   - mihomo（FlClash、Clash Verge Rev、Clash Meta for Android 都是 mihomo 内核）
+   - sing-box（安卓的 SFA）
+   每种都有完整版（每个地区有手动、自动、故障转移、负载均衡等组）和简易版（文件名带 -simple，每个地区一个组、纯手选）；Loon、Quantumult X、Stash 另有严格版（-strict，没被规则认出的域名不在本机解析）。公开产物 25 个，订阅地址是占位符（REPLACE-ME.invalid）。
+   带订阅的私密配置只在我自己的电脑上生成，写到 dist/private/，不进仓库。
+
+2. 这次审哪些（2026-12-12 我定的范围，原话在 docs/00-需求原文.md 最后几节）
+   我电脑和手机上主力用 FlClash、Loon、Stash 三个 App，到最终版定稿为止只改这三个用的简易版：
+   - 维护（请审）：
+     · FlClash：dist/mihomo/mihomo-simple-profile.yaml（Clash Verge Rev、Clash Meta for Android 用同一份，跟着用）；
+     · Loon：dist/loon/loon-simple.conf、loon-simple-strict.conf；
+     · Stash：dist/stash/stash-simple.yaml、stash-simple-strict.yaml；
+     · 共用的部分：统一源（规则、分组、DNS 设计）、生成器里共用的代码、mihomo 的工具（tools/check_connections.py 等）、测试和检查脚本、文档。
+   - 冻结（照常生成、照常跑测试，但它自己的问题只记录、不修，这次不用审）：完整版（文件名不带 -simple 的）；Quantumult X；sing-box / SFA（含 generator/nodes.py 的节点转换、generator/verify.py 里 SFA 的部分、SFA 的转换报告和节点分组报告）。
+     例外：冻结部分要是有泄露、悄悄直连、国外域名交给国内 DNS 这类问题，请照样写出来，我单独决定。
+   - 严格版（-simple-strict）两份都留（我 12-12 定的），照常审。
+
+3. 我是谁、最在意什么
+   我不是技术人员。我最在意两件事：① 国内网站不能变慢；② 出口在国外的连接，域名不交给国内 DNS。两者冲突时请把取舍讲清楚，不要替我选。
+   还有一条我定的原则：规则选中的出口转发不了某个连接时，宁可不通，也不要悄悄换到别的出口或直连。
+
+4. 极端场景（2026-12-12 我定的，请照做）
+   请先判断“正常使用会不会碰到”。只有在很少见的输入、很特别的设置下才会出现的，算极端场景：请单独列一节，每条写清现实中大概多常见（例如“正常机场订阅不会这样写”“要用户自己改过某个设置”）和碰到时的后果。我不会为极端场景把代码弄得很臃肿，默认不改；但罕见又后果严重、还不容易察觉的（订阅或凭据泄露、悄悄直连、国外域名交给国内 DNS），请标出来，我单独决定。
+
+5. 一直有效的约定（我最初定的，原话在 docs/00-需求原文.md 开头）
+   - 不得擅自修改用户正在使用的网络配置、安装或信任证书、删除用户数据、执行破坏性 Git 操作、推送远程仓库、发布配置或部署服务。
+   - 订阅链接、Token、密钥、密码和证书私钥不得进入公开产物、普通日志、交接摘要或 Git 提交。
+   - 事实、推断、未验证事项分别记录。不得把配置生成成功、静态检查通过或测试中途没有报错，等同于完整验收通过。
+   - 生成产物不得混入真实凭据。证书与私钥按设备和客户端安全配置，不预装、不共享、不写入公共产物。
+   - 分支 main 是已经发布的版本（客户端里填的地址指向它），只有我说可以才更新。
+
+6. 谁在维护
+   仓库由另一个 AI（Claude）维护。你的报告我会转给它，它会逐条核实：属实的改，不采纳的写明理由，你指出它说错的会如实记下。所以请每条都给出能让人复查的依据。
+
+7. 审核的流程（我 12-12 选的）
+   一直审下去，审到查不出问题为止；然后我统一做一次真机复验（docs/09），最后我说可以才发布到 main。全套变异检查等你审不出问题、代码定下来以后，我这边和你那边一起跑，这次不用跑全套。
+
+
+==================== 一、审哪一版 ====================
+
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 〔定稿后填：短号〕（〔定稿后填：完整提交号〕，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
+  核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
+  〔定稿后填：代码状态〕
+  （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部文件内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
+- 生成的配置开头注释里写着版本：统一源 2026.12.12-1、简易版 2026.12.12-1；生成器 1.20.0（写在 dist/manifest.json）。这一稿配置变了（第七份是 2026.12.08-1、生成器 1.19.0）。
+- 对比页面：
+  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...〔定稿后填：完整提交号〕
+  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...〔定稿后填：完整提交号〕
+
+
+==================== 二、这一稿为什么改、改了什么 ====================
+
+**这一稿不是处理审核意见**。第七份送审稿交出以后，我 12-12 把几件待决的事一起定了（原话在 docs/00-需求原文.md 最后一节；事项表在 docs/06“2026-12-12 你定下的事项”；逐项落实在 docs/08-外部审核记录.md 第 35 轮）。维护方按我的选择改了配置，版本号递增。
+
+前几稿沿用下来的要点（背景见 docs/08 第 28–34 轮、docs/06“2026-12-08 你定下的事项”）：
+- mihomo 上，每条交给代理组的规则后面紧跟一条条件相同、只拦 UDP 的拒绝（下面叫“守卫”），例如
+    DOMAIN-SUFFIX,claude.ai,Claude
+    AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT
+  规则最后两条是 MATCH,国外默认、MATCH,REJECT。原因：官方 mihomo v1.19.31 的 tunnel/tunnel.go match() 里，UDP 命中的规则所在的组说自己不能转发 UDP 时，会跳过这条规则接着往下找，全部找完返回直连。
+- 订阅（proxy-providers）上用 override-expr 只给 SS、VMess、VLESS、Trojan 里订阅没写 udp 的节点补 udp: true（要 mihomo v1.19.29 起）。
+- 2026-12-12 起只维护 FlClash、Loon、Stash 的简易版（第〇节第 2 条）；第七份送审稿处理了你对第六份的审核（docs/08 第 34 轮），配置没变。
+
+这一稿逐项：
+- 待决第 30 项，我选 ②：mihomo 的每个订阅加 exclude-type: "direct|dns|reject|rematch"（generator/emit_mihomo.py 的 MIHOMO_EXCLUDE_TYPES）。订阅里这几种不是代理节点的条目在解析之前就被筛掉，不进任何组：名字像地区的 direct 条目不会让地区组直连，写坏的 rematch 条目也不会让整个订阅读不进来（依据：官方 mihomo v1.19.31 adapter/provider/parser.go、provider.go，docs/02 新的一节有行号；第七份的 mihomo_sub_probe.py 在官方程序上试过）。完整版、简易版共用这一段，冻结的完整版跟着变。generator/verify.py 写盘前检查：每个订阅都要写，按 mihomo 的切法（按 | 切开、不去空格、不分大小写）正好是这四种。Stash 的文档里没有按类型排除的写法，没改。
+- 待决第 27 项，我选 ②：Stash 的 dns 段写 ipv6: false（generator/emit_stash.py），App 拿不到 IPv6 地址，和另外四端一致；顶层 ipv6 不写（那个会连 Stash 自己连节点也限制成 IPv4）。写盘前检查拦没写、写成 true、多写顶层 ipv6 的。
+- 待决第 25 项，我选“同一家的地址都收进 Claude 组”：Stripe、Intercom、Sift 以前只收了 4 条，换成按三家官方文档列的 28 条域名后缀（source/services/ai.yaml 的 Claude 一节；依据在 source/evidence.yaml 的 stripe-domains、stripe-csp、intercom-csp、sift-js）。广告名单的放行例外 m.stripe.network、m.stripe.com，和 OpenAI 一节“不归 OpenAI”的 Intercom、js.stripe.com，去向跟着改成 Claude。共用规则，五端都变。代价我知道：别的网站用到 Stripe、Intercom、Sift 的地址也会走 Claude 组。
+- 不改代码的：第 28 项（Stash 选中的节点不支持 UDP 时）维持，真机复验时看；严格版两份都留；D6-06（冻结的 SFA）只改说法（第七份已经改了）；G9 知道了；第 29 项随完整版冻结搁置。第 24 项（Loon 的 “Can not find policy: 国内直连”）我还没定，维护方推荐 ① 维持、真机复验时看。
+- 维护方写的时候自查改的（docs/08 第 35 轮）：写盘前检查一开始会去掉 exclude-type 每一项前后的空格再比，而 mihomo 不去空格（写成 "direct| dns" 时 dns 不会被排除，检查却能过）——改成和 mihomo 一样，测试加了这个反例，变异 M425 防它改回去。读 FlClash v0.9.5 源码（lib/providers/state/custom_import.dart 的 _proxyProviderOptions）发现：用“自定义配置”导入时订阅上只保留 filter、exclude-filter、health-check、override 的三项，exclude-type 也会被丢掉（和 override-expr 一样）——docs/01、docs/09 第 0 步写上了。
+
+数字（第七份 → 第八份）：自动测试 483 → 〔定稿后填：测试数〕 项（tests/test_build_pipeline.py 加 2 项；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6）；变异检查 411 → 425 类（M412–M425 新加；M40 跟着改写）；官方内核结果快照 tests/data/real_sets.json 重录（〔定稿后填：目标数〕 个目标）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
+
+
+==================== 三、请先读（都在仓库里） ====================
+
+1. CLAUDE.md（仓库的约定）、00-审核说明.md 前几节（范围、这一稿改了什么、请重点看、请一起想办法的问题），以及它后面的“重点检查”“输出要求”“可以运行的检查”（第一段是这一稿的命令）。
+2. docs/08-外部审核记录.md 第 35 轮（这一稿）；第 34 轮是你对第六份送审稿的审核和处理，第 28–33 轮是更早的背景。前面已经处理过的问题不用重复报；但处理得不对、或者同一类问题还有漏掉的，请指出。
+3. docs/00-需求原文.md（我的原话和每次的决定，最后一节“补充（2026-12-12，第七份送审稿交付以后……）”是这一稿的）、docs/07-需求对照.md（最后一行是 12-12 的决定）。
+4. docs/06-已知限制与待决事项.md：最前面的“需要你决定的事项”是我还没定的；“2026-12-12 你定下的事项”“2026-12-12（r22 第八份送审稿）”两节是这一稿的。已经写明的限制和取舍不用重复报，但你认为某个取舍本身不对，请指出。
+5. docs/02（新的“mihomo 订阅的 exclude-type”一节、Stash 一节）、docs/03（IPv6、Stash 一行）、docs/01（FlClash 一段）、docs/09（开头、“只做这三个 App”、第 0a 节、第 0c 节第 0 步和第 4 步、第 3 节“Claude 的付款和客服”一行）、docs/10、README.zh-CN.md。docs/05 仍是 r21 的验收记录。
+6. handoff/notes/r22_draft8/：这一稿的检查日志（logs/）和说明（README.txt）、私密产物对比（private_vs_draft7.py）、变异试跑（mutation_trial.py）、快速检查（run_quick.sh）、版本对比报告。
+
+
+==================== 四、请重点审（只审第〇节第 2 条里“维护”的部分） ====================
+
+A. 第 25 项的域名清单（source/services/ai.yaml 的 Claude 一节、source/evidence.yaml 的四条证据）：每一条在官方文档里有没有依据；收得宽不宽——尤其 link.com、stripe.com 整个后缀、intercom-attachments.com 这类；有没有该收没收的（例如 Sift 网页片段把数据发到哪个主机，官方文档没写）；和广告拦截、放行例外、OpenAI 一节有没有冲突。别的网站用到这些地址也走 Claude 组，这个代价我选的时候知道，不用再报，除非你发现后果比这更大（例如会让国内网站变慢、让国外域名交给国内 DNS）。
+B. exclude-type 的写法和写盘前检查（generator/emit_mihomo.py、generator/verify.py 的 _check_mihomo_udp）：按官方源码对不对；对正常机场订阅有没有副作用；你那边的官方程序、FlClash（v0.9.5 带的是 v1.19.34）上是不是一样；FlClash 的“自定义配置”会丢掉它，docs/01、docs/09 的写法够不够让我避开。
+C. Stash 的 dns.ipv6: false：按 Stash 官方文档对不对；会不会影响 Stash 连只有 IPv6 入口的节点；Stash 严格版、简易版写法是否一致。
+D. Loon、Stash 的简易版和严格版（dist/loon/loon-simple*.conf、dist/stash/stash-simple*.yaml）：写法有没有官方依据；规则先后、DNS、IPv6、UDP 转发不了时的后果说得准不准（docs/02、03、06、10）。
+E. docs/06 的事项表和第八份一节、docs/09 改的几步：和我的选择对得上吗；我照着做能不能看出改对了（尤其 exclude-type、Stash 的 IPv6、Claude 的付款和客服）。
+F. 这一稿的核对脚本和判据（handoff/notes/r22_draft8/private_vs_draft7.py、mutation_trial.py、run_quick.sh；tools/check_mutations.py 里新加的 M412–M425）：私密对比会不会把这一稿以外的改动放过去；变异有没有“看起来命中、其实没改到被测代码”的。
+G. 全面复查（不限于这一稿改的地方，但只看维护的部分）：
+   1. 需求符合度：docs/00 的每一条需求和决定，实现是否真的满足；docs/07 标“已实现”的有没有说过头。
+   2. 能不能导入：三个 App 的简易版和严格版在对应 App 或内核上的写法是否有官方依据。
+   3. 规则归属和先后：source/services/*.yaml 有没有写错、过期、归错组、漏掉常用服务的关键域名；更具体的规则是否在宽泛规则前面；广告拦截和放行例外有没有误伤。
+   4. DNS 与泄漏：国内外域名的解析路径、节点服务器域名的解析、局域网、IPv6、三个 App 各自的口子（docs/03、docs/06）是否列全、说准。
+   5. 故障行为：某个地区一个节点都没有时会不会悄悄直连；简易版“境外DNS”出问题时的后果；UDP 转发不了时（三端各自）的后果；订阅里有坏字符、有 direct 这类条目时。
+   6. Claude 组：我定的标准是“连这个地址时 Anthropic 能看到我的 IP 的，都走 Claude 组”（docs/00 2026-11-19、11-20 两节），12-12 又定了 Stripe、Intercom、Sift 同一家的地址都收进来。收进来的第三方地址和 IP 段是否符合这两条。
+   7. 测试和检查工具能不能真的发现错误（tests/、tools/、handoff/release/、handoff/notes/r22_draft8/）；变异检查（425 类）的判据是否可靠。
+   8. 文档和证据：文档里的数字能不能在 docs/evidence/ 或 handoff/notes/r22_draft8/logs/ 的日志里找到；事实、推断、未验证是否分开；有没有留着旧版本的说法。
+   9. 安全与隐私：公开产物和仓库里有没有订阅链接、节点、凭据、个人信息；私密产物是否只写到 dist/private/，权限是否只给自己。
+   10. 真机复验步骤（docs/09）：能不能判断出这一稿和前几稿改的东西在三个 App 上对不对；缺了什么步骤、判定写得准不准。
+
+
+==================== 五、请一起想办法的问题 ====================
+
+这几件事我们自己没有好办法，或者要在我最在意的两件事和别的目标之间取舍。请你也想一想，有依据（官方文档、源码、实测）的请附上。详细说明在 00-审核说明.md“请审核方一起想办法的问题”一节（那里的 10 问仍然有效；第 28–34 轮已有的回答记在 docs/08，不用重复，有不同看法请说）。
+
+上一稿的两问你还没答，这一稿仍然请你想：
+1. FlClash 从旧版升级上来、以前开过“覆写 DNS”的，升级后 nameserver 等仍被 App 自带的国内 DNS 盖掉（docs/01“FlClash”一段）。除了让我自己去 App 里看，有没有办法在配置里写点什么、或者用电脑上的工具发现这种情况（不改 App 设置）？
+2. Loon、Stash 上没有像 tools/check_connections.py 那样能在电脑上判的工具。在这两个 App 上，有没有更可靠的办法判断 UDP（QUIC）到底去了哪、有没有直连（不装证书、不解密流量）？
+这一稿新的：
+3. FlClash 用“自定义配置”导入会丢掉订阅上的 exclude-type、override-expr。除了在文档里叫我别用这个入口，有没有办法让配置本身在这种情况下更安全（例如让被丢掉以后的后果不是悄悄直连）？
+4. Stash 上没有 exclude-type。订阅里有名字像地区的 direct 条目时，Stash 会不会把它放进地区组？有没有官方依据或者你能实测的办法？
+
+
+==================== 六、等我决定的事（请只给事实和依据，不要替我选） ====================
+
+- 第 24 项：Loon 的 “Can not find policy: 国内直连”（维护方推荐 ① 维持、真机复验时看；我还没确认）。
+- 第 6、11、12 项：要真机上的现象或我订阅里的节点名，见 docs/06。
+- 第 29 项（完整版的负载均衡组）随完整版冻结搁置，不用看。
+我已经定下的事（2026-12-06 的节点 DNS 只用一组普通 DNS、保留 Stash 占位、Apple 两组；2026-12-08 的 UDP 写法、Bun 归 Claude；2026-12-12 的范围和冻结，以及 12-12 定的第 25、27、28、30 项、严格版两份都留、D6-06 只改说法）也请不要改回去；你认为有问题的，写清后果，由我决定。
+
+
+==================== 七、能运行的检查 ====================
+
+需要 Python 3.10+ 和 PyYAML（pip install pyyaml）。请在一份新克隆的仓库里运行，不要用我平时在用的目录。要下载或安装东西（Python 包、官方 mihomo / sing-box 程序、git）之前先问我；不要改我正在用的代理 App、系统代理、TUN、DNS 设置。
+
+基本检查（命令都在仓库根目录运行；括号里是我们在 Linux 上的结果，日志在 handoff/notes/r22_draft8/logs/）：
+  python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”
+  python3 -m unittest discover -s tests            # 〔定稿后填：测试数〕 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  bash handoff/release/code_state.sh               # 应是上面第一节的值
+  python3 tools/check_mutations.py --check-edits   # 425/425 个变异的改动能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
+  python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted   # 这一稿的 21 类变异，每类只跑预设的那一项测试（先跑基线；几分钟）
+  env -u PYTHONUNBUFFERED python3 -B handoff/release/selftest_package.py   # 打包、验包脚本的自测（要 git，HEAD 要是这个分支的提交），最后一行“自测通过”
+  全套 425 类变异这次不用跑（等你审不出问题、代码定下来，两边一起跑）。
+
+如果你在 macOS 或 Windows 上（我们这里只有 Linux）：
+  /bin/bash --version; /bin/bash tools/run_checks.sh   # macOS 自带的 Bash 3.2 跑全套快速检查；它会改写 docs/evidence/*.log，跑完 git checkout -- docs/evidence 还原，不要提交
+  python3 -m unittest discover -s tests            # Windows、Python 3.10 上的结果请写明
+
+官方程序的检查（可选；要先下载官方 mihomo v1.19.31、sing-box v1.14.1 和 v1.12.0，handoff/setup_env.sh 只登记了 Linux x86_64 的程序和校验值，别的系统要照里面的版本号自己取、核对 SHA-256）：
+  python3 tools/check_official.py --mihomo <mihomo> --singbox <sing-box 1.14.1> --singbox-112 <sing-box 1.12.0> --geodata-dir <目录>
+  python3 -B handoff/notes/r22_draft7/mihomo_sub_probe.py <mihomo>
+                                                   # 坏字符的订阅、direct / dns / reject / rematch 条目、exclude-type，11 项（会在 127.0.0.1 上临时启动内核）
+  python3 -I handoff/notes/r22_draft4/udp_design/udp_dist_probe.py . <mihomo> <geodata 目录> dist/mihomo/mihomo-simple-core.yaml dist/mihomo/mihomo-core.yaml
+  python3 -B handoff/notes/r22_draft8/private_vs_draft7.py <06da2b4 的目录> . <临时目录>   # 带虚构订阅和节点的私密产物，和第七份送审稿比，只许差这一稿有意改的几类
+  一次跑完上面能跑的各步：bash handoff/notes/r22_draft8/run_quick.sh <r21b 的目录> <ff735b4 的目录> <06da2b4 的目录>（日志写到 handoff/notes/r22_draft8/logs/，会覆盖我们的日志；跑完用 git checkout 还原，不要提交）
+  其余（tools/check_real_routes.py、tools/check_icu.py 等）的用法见 00-审核说明.md“可以运行的检查”和各脚本开头的说明。
+
+
+==================== 八、我们这边跑了什么、没跑什么（按批次写清在哪个提交上跑的） ====================
+
+全部在一台 Linux 云端机器上（x86_64；Python 3.13 / 3.12 / 3.11；官方 mihomo v1.19.31，sing-box v1.14.1、v1.12.0），2026-12-12。
+
+〔定稿后填：第八节〕
+
+
+==================== 九、输出要求 ====================
+
+- 开头先写总的结论：三个 App 的简易版有没有确定的导入失败、分流错误、DNS 泄漏；这一稿改的东西对不对；能不能进入真机复验，还是要先改；建议先改什么。
+- 每个问题一个编号，写明：严重程度（导入失败 / 分流错误 / 安全或泄漏 / 文档不符 / 建议）；文件和具体位置（函数名，或者固定提交上的行号）；为什么错；依据（官方文档链接、源码位置，或你运行的命令和输出）；建议怎么改。
+- 确定的、推测的、没验证的分开写；拿不出依据的不要当成错误报。
+- **极端场景单独一节**（第〇节第 4 条）：每条写清现实中大概多常见、碰到时的后果；罕见又后果严重、不易察觉的（泄露、悄悄直连、国外域名交给国内 DNS）标出来。
+- 冻结部分（第〇节第 2 条）只报泄露、悄悄直连、国外域名交给国内 DNS 这三类，单独一节；别的问题不用报。
+- 第五节的问题单独一节回答，每条写清：你的建议、依据、代价和风险；没有好办法的直接说没有。
+- 第六节的待决事项只给事实和依据。
+- 写清验证边界：在什么系统上、实际运行了什么（命令和结果）、看了哪些文件、哪些没做、为什么。
+- 报告写成一个 Markdown 文件交给我。能开 PR 的话：base 选 claude/r22-draft3-fixes（不要选 main），不要合并，不要直接推送到任何已有分支，一个问题一个提交；不要改 dist/、docs/evidence/、docs/00-需求原文.md。不方便开 PR 就只写报告。
+- 仓库是公开的：报告、截图和 PR 里不要放订阅链接、节点服务器地址和端口、任何凭据，也不要放你本机的目录路径、用户名、邮箱。
+
+
+==================== 十、不能做的事 ====================
+
+- 不推送到 main，不删除分支，不改写已有提交的历史（不 rebase、不 force push）。
+- 不修改我正在使用的网络配置：代理 App 里的配置、系统代理、VPN / TUN、DNS、hosts；不安装、不信任证书。
+- 不读、不复制我私密配置（dist/private/）、source/local.yaml 里的内容；如果你在我的电脑上看到这些文件，不要打开。
+- 下载的第三方程序、数据、源码放在仓库以外；不在那些目录里运行你自己的脚本。
+- 不要替我做第六节里的决定，也不要改回第六节最后一段里我已经定下的做法。

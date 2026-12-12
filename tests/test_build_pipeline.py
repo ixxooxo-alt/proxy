@@ -1132,3 +1132,69 @@ class Review33Draft5Build(unittest.TestCase):
         self.assertIn("节点 2 个。", rep)              # 香港 02（direct）、香港 03；有换行的那个不算
         conv = files["sing-box-节点转换报告.txt"]
         self.assertIn("跳过 香港 02（direct）：类型是 direct，不是代理节点", conv)
+
+
+class Decisions1212Build(unittest.TestCase):
+    """使用者 2026-12-12 定的几件事（docs/00 最后一节、docs/06“2026-12-12 你定下的事项”）。"""
+
+    def test_mihomo_providers_exclude_non_proxy_types(self):
+        """待决第 30 项 ②：mihomo 的订阅上写 exclude-type: "direct|dns|reject|rematch"。
+        订阅里这几种不是代理节点的条目，地区组只按名字筛时会进组（名字像“香港 01”的 direct 条目，选到它就是直连）；
+        写坏的 rematch 条目会让整个订阅读不进来。exclude-type 在解析前按类型排除（v1.19.31 adapter/provider/provider.go）。
+        官方内核实测见 handoff/notes/r22_draft7/mihomo_sub_probe.py。Stash 的远程代理集文档没有这个字段，Stash 不写。"""
+        for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml"):
+            text = outputs()["mihomo/" + n]
+            c = yaml.safe_load(text)
+            self.assertTrue(c["proxy-providers"], n)
+            for name, pv in c["proxy-providers"].items():
+                self.assertEqual(pv.get("exclude-type"), "direct|dns|reject|rematch", (n, name))
+            self.assertEqual(verify.check_mihomo(text), [], n)
+            line = '    exclude-type: direct|dns|reject|rematch\n'
+            self.assertEqual(text.count(line), len(c["proxy-providers"]), n)
+            # 反例：去掉、少一种、换成别的
+            # 带空格的：mihomo 按 | 拆开以后不去空格，“ dns”和 dns 对不上，排除不掉
+            for bad in ("", '    exclude-type: direct|dns|reject\n', '    exclude-type: direct\n', '    exclude-type: http\n',
+                        '    exclude-type: direct| dns|reject|rematch\n'):
+                self.assertIn("exclude-type", " ".join(verify.check_mihomo(text.replace(line, bad))), (n, bad))
+            # 写成大写、换个先后，mihomo 一样认（strings.EqualFold，按 | 拆开逐个比），检查也不拦
+            self.assertEqual(verify.check_mihomo(text.replace(line, '    exclude-type: REMATCH|Reject|dns|DIRECT\n')), [], n)
+        for n in ("stash.yaml", "stash-simple.yaml"):
+            self.assertNotIn("exclude-type", outputs()["stash/" + n], n)
+        # 带订阅的私密产物：每个订阅都带上；节点分组报告说清 Clash 系已经排除、Stash 没有核对
+        t = TempRoot()
+        self.addCleanup(t.close)
+        nodes = os.path.join(t.dir, "nodes.yaml")
+        with open(nodes, "w", encoding="utf-8") as f:
+            f.write("proxies:\n  - {name: 香港 01, type: direct}\n"
+                    "  - {name: 香港 02, type: trojan, server: g.example.net, port: 443, password: p}\n")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.dict(os.environ, {"SUB_URLS": ""}):
+            self.assertEqual(t.build("--sub-url", "https://a.example.invalid/s", "--sub-url", "https://b.example.invalid/s",
+                                     "--singbox-nodes", nodes), 0)
+        pdir = os.path.join(t.out, "private")
+        for n in ("mihomo-simple-profile.yaml", "mihomo-profile.yaml"):
+            with open(os.path.join(pdir, n), encoding="utf-8") as f:
+                c = yaml.safe_load(f)
+            self.assertEqual(len(c["proxy-providers"]), 2, n)
+            self.assertTrue(all(p["exclude-type"] == "direct|dns|reject|rematch" for p in c["proxy-providers"].values()), n)
+        with open(os.path.join(pdir, "节点分组报告.txt"), encoding="utf-8") as f:
+            rep = f.read()
+        self.assertIn("订阅里有 1 个条目的类型不是代理节点：第 1 项（direct）", rep)
+        self.assertIn("Clash 系（mihomo）的订阅上写了 exclude-type，这几种条目不进任何组", rep)
+        self.assertIn("Stash", rep)
+
+    def test_stash_dns_does_not_answer_ipv6(self):
+        """待决第 27 项 ②：Stash 写 dns.ipv6: false（文档“内置 DNS 服务”的“IPv6 解析”：没写时按网络自己决定，只有 false 起作用；
+        dns.ipv6 只管回答 App，Stash 连节点仍可用 IPv6）。顶层 ipv6 不写（写 false 会让只有 IPv6 入口的节点连不上）。"""
+        for n in ("stash.yaml", "stash-strict.yaml", "stash-simple.yaml", "stash-simple-strict.yaml"):
+            text = outputs()["stash/" + n]
+            c = yaml.safe_load(text)
+            self.assertIs(c["dns"]["ipv6"], False, n)
+            self.assertNotIn("ipv6", c, n)
+            strict, simple = "strict" in n, "simple" in n
+            self.assertEqual(verify.check_stash(text, strict=strict, simple=simple), [], n)
+            line = "  ipv6: false\n"
+            self.assertEqual(text.count(line), 1, n)
+            for bad in ("", "  ipv6: true\n"):
+                self.assertIn("ipv6: false", " ".join(verify.check_stash(text.replace(line, bad), strict=strict, simple=simple)), (n, bad))
+            self.assertIn("顶层 ipv6", " ".join(verify.check_stash("ipv6: false\n" + text, strict=strict, simple=simple)), n)

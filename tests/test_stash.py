@@ -102,14 +102,16 @@ class StashStructure(unittest.TestCase):
 class StashDns(unittest.TestCase):
     def test_dns_block(self):
         """nameserver 是国内 DoH；查节点域名的 proxy-server-nameserver 是那一组普通 DNS（2026-12-06 起）；局域网后缀交给系统 DNS
-        （一个后缀一条、值是单个 system）；局域网后缀和“要真实地址的名单”拿真实地址；follow-rule 写明不开。DNS 段里没有境外 DNS。"""
+        （一个后缀一条、值是单个 system）；局域网后缀和“要真实地址的名单”拿真实地址；follow-rule 写明不开；ipv6 写 false
+        （2026-12-12 起，使用者选的待决第 27 项 ②：不给 App 返回 IPv6 地址）。DNS 段里没有境外 DNS。"""
         m, _ = model_and_plan()
         lan = m.project["lan"]["domain_suffix"]
         real_ip = [("+." + x["suffix"]) if "suffix" in x else x["domain"] for x in m.dns["real_ip"]]
         for client in STASH_CLIENTS:
             d = conf(client)["dns"]
-            self.assertEqual(set(d), {"follow-rule", "nameserver", "proxy-server-nameserver", "nameserver-policy", "fake-ip-filter"}, client)
+            self.assertEqual(set(d), {"follow-rule", "ipv6", "nameserver", "proxy-server-nameserver", "nameserver-policy", "fake-ip-filter"}, client)
             self.assertIs(d["follow-rule"], False)
+            self.assertIs(d["ipv6"], m.dns["ipv6_answers"])
             self.assertEqual(d["nameserver"], m.dns["domestic_doh"])
             self.assertEqual(d["proxy-server-nameserver"], m.dns["node_server_dns"])
             self.assertEqual(d["nameserver-policy"], {"+." + s: "system" for s in lan})

@@ -1,7 +1,7 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.08-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.12-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
-# 这是【简易版】（2026.12.08-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
+# 这是【简易版】（2026.12.12-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则和 DNS 与完整版 stash.yaml 相同，只是策略组不同（说明见 docs/10）。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。
 # 证书：本配置不含任何 MITM 证书或密码。
@@ -11,6 +11,7 @@ log-level: warning
 
 dns:
   follow-rule: false
+  ipv6: false
   nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query']
   proxy-server-nameserver: [223.5.5.5, 119.29.29.29]
   nameserver-policy:
@@ -423,8 +424,8 @@ rules:
   # ==== 3a 广告误杀例外：按没有广告规则时的业务目标放行 ====
   - DOMAIN-SUFFIX,ct.sendgrid.net,国外默认
   - DOMAIN-SUFFIX,app.link,国外默认
-  - DOMAIN,m.stripe.network,国外默认
-  - DOMAIN,m.stripe.com,国外默认
+  - DOMAIN,m.stripe.network,Claude
+  - DOMAIN,m.stripe.com,Claude
   - DOMAIN,challenges.cloudflare.com,国外默认
   - DOMAIN-SUFFIX,hcaptcha.com,Claude
   - DOMAIN,s.youtube.com,YouTube
@@ -564,9 +565,33 @@ rules:
   - DOMAIN,http-intake.logs.us5.datadoghq.com,Claude
   - DOMAIN,browser-intake-us5-datadoghq.com,Claude
   - DOMAIN,storage.googleapis.com,Claude
-  - DOMAIN,api-iam.intercom.io,Claude
-  - DOMAIN,nexus-websocket-a.intercom.io,Claude
-  - DOMAIN,r.stripe.com,Claude
+  - DOMAIN-SUFFIX,stripe.com,Claude
+  - DOMAIN-SUFFIX,stripe.network,Claude
+  - DOMAIN-SUFFIX,stripecdn.com,Claude
+  - DOMAIN-SUFFIX,link.com,Claude
+  - DOMAIN-SUFFIX,intercom.io,Claude
+  - DOMAIN-SUFFIX,intercomcdn.com,Claude
+  - DOMAIN-SUFFIX,intercomcdn.eu,Claude
+  - DOMAIN-SUFFIX,intercomassets.com,Claude
+  - DOMAIN-SUFFIX,intercomassets.eu,Claude
+  - DOMAIN-SUFFIX,intercomusercontent.com,Claude
+  - DOMAIN-SUFFIX,intercom-messenger.com,Claude
+  - DOMAIN-SUFFIX,intercom-chat.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-1.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-2.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-3.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-4.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-5.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-6.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-7.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-8.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments-9.com,Claude
+  - DOMAIN-SUFFIX,intercom-attachments.eu,Claude
+  - DOMAIN-SUFFIX,intercom-attachments.com,Claude
+  - DOMAIN-SUFFIX,intercom-sheets.com,Claude
+  - DOMAIN-SUFFIX,intercom-reporting.com,Claude
+  - DOMAIN-SUFFIX,intercom.help,Claude
+  - DOMAIN-SUFFIX,sift.com,Claude
   - DOMAIN-SUFFIX,siftscience.com,Claude
   - DOMAIN-SUFFIX,arkoselabs.com,Claude
   - DOMAIN-SUFFIX,withpersona.com,Claude

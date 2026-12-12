@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 411 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352，2026-12-11 处理 GPT 对第四份送审稿的审核时加了 M353–M369，12-12 处理对第五份、第六份送审稿的审核时加了 M370–M399、M400–M410，自查加了 M411），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 425 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352，2026-12-11 处理 GPT 对第四份送审稿的审核时加了 M353–M369，12-12 处理对第五份、第六份送审稿的审核时加了 M370–M399、M400–M410，自查加了 M411，使用者 12-12 定了第 25、27、30 项以后加了 M412–M425），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -291,8 +291,9 @@ cases = [
         "            *product_dns,\n", "", 1))], "chat.qwen.ai"),
     ("M39 Loon 又只订阅 AdvertisingLite.list（漏掉三万多条域名所在的 _Domain.list）", [
         ("source/adblock.yaml", drop_loon_domain_list)], "Domain"),
+    # 2026-12-12 起 js.stripe.com 的去向是 Claude（待决第 25 项 ②），跟着改写（编号不变）
     ("M40 排除项的去向写错（js.stripe.com 的 to 写成 OpenAI）", [("source/services/ai.yaml", lambda s: s.replace(
-        "{host: js.stripe.com, ev: openai-net, to: 国外默认,", "{host: js.stripe.com, ev: openai-net, to: OpenAI,", 1))], "js.stripe.com"),
+        "{host: js.stripe.com, ev: openai-net, to: Claude,", "{host: js.stripe.com, ev: openai-net, to: OpenAI,", 1))], "js.stripe.com"),
     ("M41 去掉“解锁”这类词（F03：解锁说明里的地名又算落地）", [("source/regions.yaml", lambda s: s.replace(
         "  unlock: [解锁, 解鎖, unlock]", "  unlock: []", 1))], "解锁"),
     ("M42 六个地区的国名不再压过别国的城市词（F05）", [("generator/regions.py", lambda s: s.replace(
@@ -1483,6 +1484,54 @@ cases = [
     ("M411 改本文件的变异又只要求 .replace() 在文件里某处命中（改到变异清单里自己那一行也算生效）", [("tools/check_mutations.py", lambda s: s.replace(
         '            if i < 0 or (self.code_end and i > self.find(self.code_end)):\n', '            if i < 0:\n', 1))],
      "test_replace_in_this_file_must_hit_the_code"),
+    # 2026-12-12 使用者定的几件事（docs/00 最后一节；待决第 30 项 ②、第 27 项 ②、第 25 项 ②）
+    ("M412 mihomo 的订阅又不写 exclude-type（名字像地区的 direct 条目进地区组，选到它就直连）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            "exclude-type": MIHOMO_EXCLUDE_TYPES,\n', '', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M413 exclude-type 又漏掉 rematch（写坏的 rematch 条目让整个订阅读不进来）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        'MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"\n', 'MIHOMO_EXCLUDE_TYPES = "direct|dns|reject"\n', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M414 写盘前检查又不查订阅上的 exclude-type", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n',
+        '        if False:\n', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M415 写盘前检查又只看写没写 exclude-type、不看写了哪几种", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n',
+        '        if not isinstance(et, str):\n', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M416 写盘前检查又按大小写、先后逐字比 exclude-type（mihomo 认的写法也拦）", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n',
+        '        if et != MIHOMO_EXCLUDE_TYPES:\n', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M417 Stash 的 dns 段又不写 ipv6: false（没写时 Stash 按网络自己决定，可能给 App 返回 IPv6 地址）", [("generator/emit_stash.py", lambda s: s.replace(
+        '        "ipv6": bool(dns["ipv6_answers"]),\n', '', 1))],
+     "test_stash_dns_does_not_answer_ipv6"),
+    ("M418 写盘前检查又不查 Stash 的 dns.ipv6", [("generator/verify.py", lambda s: s.replace(
+        '    if (c.get("dns") or {}).get("ipv6") is not False:\n', '    if False:\n', 1))],
+     "test_stash_dns_does_not_answer_ipv6"),
+    ("M419 写盘前检查又放过 Stash 的顶层 ipv6（写 false 时只有 IPv6 入口的节点连不上）", [("generator/verify.py", lambda s: s.replace(
+        '    if "ipv6" in c:\n        problems.append("不写顶层 ipv6', '    if False:\n        problems.append("不写顶层 ipv6', 1))],
+     "test_stash_dns_does_not_answer_ipv6"),
+    ("M420 节点分组报告又说 Clash 系的地区组会收进 direct 条目（写了 exclude-type 以后不对了）", [("build.py", lambda s: s.replace(
+        '"。Clash 系（mihomo）的订阅上写了 exclude-type，这几种条目不进任何组（docs/06 第 30 项，2026-12-12 定的）；"',
+        '"。Clash 系（mihomo）的地区组只按名字筛，名字像地区的这种条目会进地区组；"', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
+    ("M421 Claude 组又不收 Intercom 整家（客服窗口 widget.intercom.io 走国外默认）", [("source/services/ai.yaml", lambda s: s.replace(
+        "      - {suffix: intercom.io, ev: intercom-csp,", "      - {domain: api-iam.intercom.io, ev: intercom-csp,", 1))],
+     "widget.intercom.io"),
+    ("M422 Claude 组又不收 Stripe 整家（付款页脚本 js.stripe.com 走国外默认）", [("source/services/ai.yaml", lambda s: s.replace(
+        "      - {suffix: stripe.com, ev: stripe-domains,", "      - {domain: r.stripe.com, ev: stripe-domains,", 1))],
+     "js.stripe.com"),
+    ("M423 Claude 组又不收 Sift 的 sift.com（网页片段的脚本 cdn.sift.com 走国外默认）", [("source/services/ai.yaml", lambda s: s.replace(
+        "      - {suffix: sift.com, ev: sift-js,", "      - {domain: api.sift.com, ev: sift-js,", 1))],
+     "cdn.sift.com"),
+    ("M424 Claude 组又不收 Intercom 的备用域名 intercom-chat.com", [("source/services/ai.yaml", lambda s: s.replace(
+        "      - {suffix: intercom-chat.com, ev: intercom-csp,", "      - {domain: intercom-chat.com, ev: intercom-csp,", 1))],
+     "nexus.intercom-chat.com"),
+    ("M425 写盘前检查又去掉 exclude-type 每一项前后的空格再比（mihomo 不去空格，“direct| dns”排除不掉 dns）", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n',
+        '        if not isinstance(et, str) or sorted(x.strip().lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n', 1))],
+     "test_mihomo_providers_exclude_non_proxy_types"),
 ]
 
 

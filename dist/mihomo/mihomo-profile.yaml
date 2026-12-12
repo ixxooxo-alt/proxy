@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.08-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
+# 统一源版本 2026.12.12-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
 # 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
 
@@ -89,9 +89,33 @@ dns:
     http-intake.logs.us5.datadoghq.com: *dns-foreign
     browser-intake-us5-datadoghq.com: *dns-foreign
     storage.googleapis.com: *dns-foreign
-    api-iam.intercom.io: *dns-foreign
-    nexus-websocket-a.intercom.io: *dns-foreign
-    r.stripe.com: *dns-foreign
+    +.stripe.com: *dns-foreign
+    +.stripe.network: *dns-foreign
+    +.stripecdn.com: *dns-foreign
+    +.link.com: *dns-foreign
+    +.intercom.io: *dns-foreign
+    +.intercomcdn.com: *dns-foreign
+    +.intercomcdn.eu: *dns-foreign
+    +.intercomassets.com: *dns-foreign
+    +.intercomassets.eu: *dns-foreign
+    +.intercomusercontent.com: *dns-foreign
+    +.intercom-messenger.com: *dns-foreign
+    +.intercom-chat.com: *dns-foreign
+    +.intercom-attachments-1.com: *dns-foreign
+    +.intercom-attachments-2.com: *dns-foreign
+    +.intercom-attachments-3.com: *dns-foreign
+    +.intercom-attachments-4.com: *dns-foreign
+    +.intercom-attachments-5.com: *dns-foreign
+    +.intercom-attachments-6.com: *dns-foreign
+    +.intercom-attachments-7.com: *dns-foreign
+    +.intercom-attachments-8.com: *dns-foreign
+    +.intercom-attachments-9.com: *dns-foreign
+    +.intercom-attachments.eu: *dns-foreign
+    +.intercom-attachments.com: *dns-foreign
+    +.intercom-sheets.com: *dns-foreign
+    +.intercom-reporting.com: *dns-foreign
+    +.intercom.help: *dns-foreign
+    +.sift.com: *dns-foreign
     +.siftscience.com: *dns-foreign
     +.arkoselabs.com: *dns-foreign
     +.withpersona.com: *dns-foreign
@@ -828,6 +852,7 @@ proxy-providers:
     path: ./proxy_providers/sub1.yaml
     interval: 86400
     proxy: DIRECT
+    exclude-type: direct|dns|reject|rematch
     health-check:
       enable: true
       url: https://www.gstatic.com/generate_204
@@ -1489,9 +1514,9 @@ rules:
   - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,ct.sendgrid.net)),REJECT
   - DOMAIN-SUFFIX,app.link,国外默认
   - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,app.link)),REJECT
-  - DOMAIN,m.stripe.network,国外默认
+  - DOMAIN,m.stripe.network,Claude
   - AND,((NETWORK,UDP),(DOMAIN,m.stripe.network)),REJECT
-  - DOMAIN,m.stripe.com,国外默认
+  - DOMAIN,m.stripe.com,Claude
   - AND,((NETWORK,UDP),(DOMAIN,m.stripe.com)),REJECT
   - DOMAIN,challenges.cloudflare.com,国外默认
   - AND,((NETWORK,UDP),(DOMAIN,challenges.cloudflare.com)),REJECT
@@ -1766,12 +1791,60 @@ rules:
   - AND,((NETWORK,UDP),(DOMAIN,browser-intake-us5-datadoghq.com)),REJECT
   - DOMAIN,storage.googleapis.com,Claude
   - AND,((NETWORK,UDP),(DOMAIN,storage.googleapis.com)),REJECT
-  - DOMAIN,api-iam.intercom.io,Claude
-  - AND,((NETWORK,UDP),(DOMAIN,api-iam.intercom.io)),REJECT
-  - DOMAIN,nexus-websocket-a.intercom.io,Claude
-  - AND,((NETWORK,UDP),(DOMAIN,nexus-websocket-a.intercom.io)),REJECT
-  - DOMAIN,r.stripe.com,Claude
-  - AND,((NETWORK,UDP),(DOMAIN,r.stripe.com)),REJECT
+  - DOMAIN-SUFFIX,stripe.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,stripe.com)),REJECT
+  - DOMAIN-SUFFIX,stripe.network,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,stripe.network)),REJECT
+  - DOMAIN-SUFFIX,stripecdn.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,stripecdn.com)),REJECT
+  - DOMAIN-SUFFIX,link.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,link.com)),REJECT
+  - DOMAIN-SUFFIX,intercom.io,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom.io)),REJECT
+  - DOMAIN-SUFFIX,intercomcdn.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercomcdn.com)),REJECT
+  - DOMAIN-SUFFIX,intercomcdn.eu,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercomcdn.eu)),REJECT
+  - DOMAIN-SUFFIX,intercomassets.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercomassets.com)),REJECT
+  - DOMAIN-SUFFIX,intercomassets.eu,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercomassets.eu)),REJECT
+  - DOMAIN-SUFFIX,intercomusercontent.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercomusercontent.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-messenger.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-messenger.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-chat.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-chat.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-1.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-1.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-2.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-2.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-3.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-3.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-4.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-4.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-5.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-5.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-6.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-6.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-7.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-7.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-8.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-8.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments-9.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments-9.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments.eu,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments.eu)),REJECT
+  - DOMAIN-SUFFIX,intercom-attachments.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-attachments.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-sheets.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-sheets.com)),REJECT
+  - DOMAIN-SUFFIX,intercom-reporting.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom-reporting.com)),REJECT
+  - DOMAIN-SUFFIX,intercom.help,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,intercom.help)),REJECT
+  - DOMAIN-SUFFIX,sift.com,Claude
+  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,sift.com)),REJECT
   - DOMAIN-SUFFIX,siftscience.com,Claude
   - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,siftscience.com)),REJECT
   - DOMAIN-SUFFIX,arkoselabs.com,Claude

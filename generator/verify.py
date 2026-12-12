@@ -74,6 +74,7 @@ def _cycles(graph: Dict[str, List[str]]) -> List[str]:
 MIHOMO_UDP_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
                    'and (has("udp") | not)) | .udp) = true')
 _MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
+MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"   # 和 generator/emit_mihomo.py 的同名常量一致（这里另写一份，免得两边一起改错）
 
 
 def _check_mihomo_udp(c: dict) -> List[str]:
@@ -89,6 +90,13 @@ def _check_mihomo_udp(c: dict) -> List[str]:
         if not isinstance(ov, dict) or ov != {"override-expr": [MIHOMO_UDP_EXPR]}:
             problems.append(f"订阅 {name} 的 override 应该只有那一条 override-expr（只给没写 udp 的 SS、VMess、VLESS、Trojan 补 udp: true），"
                             "不能有无条件的 udp：有 Snell v1 / v2 节点时整份订阅读不进来")
+        # 待决第 30 项 ②（使用者 2026-12-12）：订阅里 direct、dns、reject、rematch 这几种不是代理节点的条目按类型排除，
+        # 不然名字像地区的 direct 条目会进地区组（选到它就是直连），写坏的 rematch 条目会让整个订阅读不进来
+        # mihomo 按 | 拆开、逐个不分大小写比，不去空格（v1.19.31 adapter/provider/provider.go 的 NewProxiesParser）：
+        # 写成 "direct| dns" 时 dns 排除不掉，所以这里也不去空格
+        et = pv.get("exclude-type") if isinstance(pv, dict) else None
+        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):
+            problems.append(f"订阅 {name} 应该写 exclude-type: \"{MIHOMO_EXCLUDE_TYPES}\"（不是代理节点的条目不进任何组）")
     rules = [str(r) for r in c.get("rules", [])]
     i = 0
     while i < len(rules):
@@ -215,6 +223,12 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
             problems.append(f"占位节点 {p['name']} 应该是连 {PLACEHOLDER_SERVER}:{PLACEHOLDER_PORT} 的 http 代理（连不上）")
     if len(holders) != len(proxies):
         problems.append("proxies 里只应该有占位节点（真节点从订阅来）")
+    # 待决第 27 项 ②（使用者 2026-12-12）：给 App 的 DNS 回答不带 IPv6 地址，和另外几端一样。没写时 Stash 按网络自己决定；
+    # 写成顶层 ipv6: false 会连 Stash 自己连节点也只用 IPv4（只有 IPv6 入口的节点连不上），不是这次定的
+    if (c.get("dns") or {}).get("ipv6") is not False:
+        problems.append("dns 段应该写 ipv6: false（不给 App 返回 IPv6 地址；没写时 Stash 按网络自己决定）")
+    if "ipv6" in c:
+        problems.append("不写顶层 ipv6（写成 false 时 Stash 自己连节点也只用 IPv4，只有 IPv6 入口的节点会连不上）")
     providers = set((c.get("proxy-providers") or {}).keys())
     rule_providers = c.get("rule-providers") or {}
     known = set(groups) | set(names) | BUILTIN

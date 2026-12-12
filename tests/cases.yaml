@@ -158,6 +158,24 @@ cases:
   - {host: r.stripe.com, expect: Claude, why: Stripe 付款页的风控信号；使用者 2026-11-20 的清单}
   - {host: o4505.ingest.us.sentry.io, expect: 广告拦截, why: Sentry 的错误上报被五端的广告集合拦掉；没有收进 Claude 组（Loon、QX 的远程广告名单排在产品规则后面，收了反而放行）}
   - {host: cdn.siftscience.com, expect: Claude, why: Sift 反欺诈；使用者 2026-11-20 的清单}
+  # 2026-12-12 使用者选的待决第 25 项 ②：Stripe、Intercom、Sift 三家给网页用的地址整家进 Claude 组（按各家官方文档的域名，source/evidence.yaml）
+  - {host: js.stripe.com, expect: Claude, why: Stripe 付款页的脚本；以前走国外默认（待决第 25 项 ②）}
+  - {host: api.stripe.com, expect: Claude}
+  - {host: m.stripe.network, expect: Claude, why: Stripe 风控信号，广告名单的放行例外跟着改去 Claude}
+  - {host: m.stripe.com, expect: Claude}
+  - {host: b.stripecdn.com, expect: Claude}
+  - {host: checkout.link.com, expect: Claude, why: Stripe 的一键付款 Link}
+  - {host: widget.intercom.io, expect: Claude, why: Intercom 客服窗口；以前走国外默认（待决第 25 项 ②）}
+  - {host: js.intercomcdn.com, expect: Claude}
+  - {host: static.intercomassets.com, expect: Claude}
+  - {host: abc.intercom-messenger.com, expect: Claude}
+  - {host: abc.nexus.intercom-chat.com, expect: Claude, why: Intercom 的备用域名}
+  - {host: abc.intercom-attachments-7.com, expect: Claude}
+  - {host: abc.au.intercom-attachments.com, expect: Claude}
+  - {host: cdn.sift.com, expect: Claude, why: Sift 网页片段的脚本（Sift 开发文档）；以前没有单独的规则}
+  - {host: app.intercom.com, expect: 国外默认, why: Intercom 客服人员用的后台，不是访问者连的，没收}
+  - {host: www.intercom.com, expect: 国外默认, why: Intercom 公司官网，没收}
+  - {host: maps.googleapis.com, expect: Google, why: Stripe 的地址输入框要用，但它是 Google 的，不收进 Claude}
   - {host: client-api.arkoselabs.com, expect: Claude, why: Arkose Labs，Anthropic 的分包处理方；使用者 2026-11-20 要求}
   - {host: js.hcaptcha.com, expect: Claude, why: hCaptcha 的放行例外改去 Claude}
   - {host: inquiry.withpersona.com, expect: Claude}

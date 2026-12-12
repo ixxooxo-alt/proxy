@@ -162,6 +162,14 @@ BUILTIN_TARGETS = ("DIRECT", "REJECT", "REJECT-DROP")
 # override-expr 从 v1.19.29 起有（官方仓库 6d96163e 最早被 v1.19.29 包含，docs/08 第 29 轮）
 UDP_OVERRIDE_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
                      'and (has("udp") | not)) | .udp) = true')
+# 订阅里不是代理节点的四种类型，读订阅时按类型排除（使用者 2026-12-12 选的待决第 30 项 ②，docs/00）。
+# mihomo 的订阅里能写 direct、dns、reject、rematch（v1.19.31 adapter/parser.go 的 ParseProxy）；地区组只按名字筛，
+# 名字像“香港 01”的 direct 条目会进香港组，选到它就是直连。exclude-type 在解析每一条之前按 type 比较、不分大小写
+# （v1.19.31 adapter/provider/provider.go 的 NewProxiesParser：strings.Split(excludeType, "|")、strings.EqualFold），
+# 所以写坏的 rematch 条目（缺目标字段，解析会失败、整个订阅一个节点都读不进来）也在解析前就被排除。
+# 同一处还有一个副作用：开了 exclude-type 以后，没写 type、或 type 不是文字的条目直接略过（不开时这种条目解析失败，整个订阅报错）。
+# 官方 v1.19.31 实测：handoff/notes/r22_draft7/mihomo_sub_probe.py（四种类型、缺目标的 rematch、大写写法）
+MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"
 
 
 def udp_guard(line: str) -> str:
@@ -455,6 +463,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
             "path": f"./proxy_providers/sub{i}.yaml",
             "interval": 86400,
             "proxy": "DIRECT",
+            # 不是代理节点的条目不进任何组（见 MIHOMO_EXCLUDE_TYPES 的说明）
+            "exclude-type": MIHOMO_EXCLUDE_TYPES,
             "health-check": {
                 "enable": True,
                 "url": hc["url_https"],

@@ -395,3 +395,21 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 7. **FlClash 专查**：结论是配置不用改，见 `docs/08` 第 34 轮和 `docs/01` 的“FlClash”一段。FlClash v0.9.5 的源码在仓库以外只读；v0.9.6 转正以后按第 26 节第 5 条核对 Concord。
 8. **还没做的**：D6-06、第 30 项、严格版留不留等使用者（第 29 项只关系到完整版，`docs/06` 里标了随完整版冻结搁置）；全套 411 类变异；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。
 9. **定稿和结果**：代码定稿 `06da2b4`（代码状态 `e956f034…`）。在它上面：快速检查全部通过（测试三个 Python 版本各 483 项，官方核对 20 项，订阅探针 11/11，私密产物和第六份逐字节相同），定向变异试跑 31/31（待核 0 类）。定稿前的预跑 28/30 查出了 M268、M269 是空的（第 3 条）。日志和说明在 `handoff/notes/r22_draft7/`。这一稿不交压缩包，只把审核提示词交给使用者；本地照样从提交打包、验包（`handoff/release/README.md`），包不发。
+
+## 28. r22 第八份送审稿：使用者 12-12 定的事项（2026-12-12，同一个云端会话；全套变异检查等 GPT 审不出问题再跑）
+
+1. **来源**：第七份送审稿交付以后，使用者 12-12 一次定了几项（原话在 `docs/00` 最后一节，结果在 `docs/06`“2026-12-12 你定下的事项”）：第 30 项 ②、第 27 项 ②、第 25 项“同一家的地址都收进 Claude 组”、第 28 项维持、第 10 项严格版两份都留、D6-06 只改说法、G9 知道了、第 29 项随完整版冻结。第 24 项使用者问“你推荐哪个”，我推荐 ①（维持、真机复验时看），**使用者还没确认**，配置没改，`docs/06` 里仍是待决。第 6、11、12 项要真机现象或节点名。
+2. **改了的**：
+   - `generator/emit_mihomo.py`：订阅（proxy-providers）加 `exclude-type: direct|dns|reject|rematch`（常量 `MIHOMO_EXCLUDE_TYPES`）。依据是 mihomo v1.19.31 的 `adapter/provider/parser.go`、`provider.go`（`docs/02` 新的一节有行号）：按 `|` 切开、**不去空格**、不分大小写比 `type`。
+   - `generator/emit_stash.py`：dns 段加 `ipv6: false`（取 `source/project.yaml` 的 `ipv6_answers`）。顶层 `ipv6` 不写（那个会连 Stash 自己的连接也限制）。
+   - `generator/verify.py`：mihomo 每个订阅的 `exclude-type` 必须是这四种（按 mihomo 的切法，不去空格）；Stash 的 `dns.ipv6` 必须是 false、不许有顶层 `ipv6`。
+   - `source/services/ai.yaml`：Claude 组收 Stripe（4 条）、Intercom（22 条）、Sift（2 条）共 28 条后缀；OpenAI 段里 intercom、js.stripe.com 的共享排除改成 `to: Claude`。`source/adblock.yaml` 的 m.stripe.network、m.stripe.com 放行例外改成去 Claude。`source/evidence.yaml` 加四条依据（官方文档的地址）。
+   - `build.py`：生成器 1.20.0；报告里特殊条目的说法。`source/project.yaml`：2026.12.12-1。
+   - 测试：`tests/cases.yaml` 17 条；`tests/test_build_pipeline.py` 的 `Decisions1212Build`（两项，含 `direct| dns` 这种带空格的反例）；`tests/test_stash.py` 的 dns 段键集合。
+   - 文档：`docs/06`（两节新的、待决表删掉定了的几行、第 24 项写了我的推荐）、`docs/02`（exclude-type 一节、Stash 两行）、`docs/03`（IPv6、走代理的后缀和主机数）、`docs/09`（开头、第 0a 节、第 0c 节第 0 步和第 4 步、第 3 节付款一行和新的“Claude 的付款和客服”一行）、`docs/01`（FlClash 自定义配置也会丢 exclude-type）、`docs/07`、`docs/08` 第 35 轮、`00-审核说明.md`、`CLAUDE.md`。
+3. **写的时候自查出来的**：生成器检查原先 `x.strip()`，`direct| dns` 能过检查、mihomo 却不会排除 dns——改成不去空格，加反例测试和 M425。FlClash v0.9.5 的“自定义配置”导入（`lib/providers/state/custom_import.dart` 的 `_proxyProviderOptions`）只保留 filter、exclude-filter、health-check、override 的三项，`exclude-type` 也会丢——写进 `docs/01`、`docs/09` 第 0 步。
+4. **变异 425 类**：M412–M425 新加；M40 跟着改写（找 `to: Claude`）。曾经试过一个“广告放行例外去向改成国外默认”的变异：生成器读规则源就报 SourceError，测试只有报错，按规矩算待核，删掉了，没有另加。试跑用 `handoff/notes/r22_draft8/mutation_trial.py`（21 类）。
+5. **一次性核对**（`handoff/notes/r22_draft8/`）：`private_vs_draft7.py`（私密产物和第七份比，只许差三家的地址、exclude-type 一行、Stash 的 `ipv6: false`、报告说法；自带 7 项自检）、`run_quick.sh`（要给三个目录：r21b、第三份 `ff735b4`、第七份 `06da2b4`；订阅探针仍用第七份那个脚本）。
+6. **环境**：为了核对官方文档，环境的网络白名单加了 docs.stripe.com、www.intercom.com、developers.sift.com、sift.com（使用者批准的）。
+7. **还没做的**：第 24 项等确认；全套 425 类变异（GPT 审不出问题再跑，到时写给 GPT 跑变异的提示词）；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了；FlClash v0.9.6（Concord）转正以后核对。
+8. **定稿和结果**：〔定稿后填〕

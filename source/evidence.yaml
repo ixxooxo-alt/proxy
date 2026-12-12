@@ -37,6 +37,26 @@ evidence:
     url: https://trust.anthropic.com/subprocessors
     checked: 2026-11-20
     note: Anthropic 信任中心公布的分包处理方（22 家；页面要运行脚本才显示，用无界面浏览器渲染后读的）。和这里有关的：Stripe（Billing）、Intercom（User support）、Functional Software dba Sentry（Error Handling, User Support）、Sift（Fraud and abuse detection），另有 Arkose Labs、hCaptcha、Persona、Yoti（反欺诈、身份核验）、WorkOS（单点登录）、Cloudflare（CDN）、Google Cloud Platform、AWS、Azure（云）等。名单里没有 Datadog（Claude Code 的 Datadog 两个入口见 claude-net）
+  stripe-domains:
+    kind: official
+    url: https://docs.stripe.com/ips
+    checked: 2026-12-12
+    note: Stripe 官方“Domains and IP addresses”页的“Stripe domains”一节（“Stripe uses the following fully qualified domain names to interact with your integration”）：stripe.com 和它的 api、js、checkout、hooks、m、q、r、pay、payments、billing、invoice、connect、connect-js、merchant-ui-api、files、uploads、verify 等子域，a / b / c / f.stripecdn.com，m.stripe.network，另有 hcaptcha.com（已在 Claude 组，见 adblock.yaml）。Stripe Terminal 的几个域名（bbpos.com、amazonaws.com 上的桶、time.android.com 等）是读卡器用的，不收。用于使用者 2026-12-12 选的待决第 25 项 ②
+  stripe-csp:
+    kind: official
+    url: https://docs.stripe.com/security/guide
+    checked: 2026-12-12
+    note: Stripe 官方“Security at Stripe”页的“Content Security Policy”一节：Checkout 要 checkout.stripe.com、*.stripe.com；Stripe.js 要 api.stripe.com、js.stripe.com、*.js.stripe.com、hooks.stripe.com（另有 maps.googleapis.com，是 Google 的，不收）；Link 要 link.com、*.link.com（原文“Link's authentication UI and static assets are served from Stripe-owned link.com subdomains”）；加密货币入金要 crypto-js.stripe.com、crypto.link.com
+  intercom-csp:
+    kind: official
+    url: https://www.intercom.com/help/en/articles/3894-using-intercom-with-content-security-policy
+    checked: 2026-12-12
+    note: Intercom 帮助中心“Using Intercom with Content Security Policy”（页面写“Updated over a week ago”）：Messenger 要放行的 intercom.io（app、widget、api、api-iam、api-ping、via、nexus-websocket-a / b、messenger-apps 等，含 eu、au 两区）、intercomcdn.com / intercomcdn.eu（js、fonts、uploads、downloads、gifs、video-messages）、intercomassets.com / intercomassets.eu、intercomusercontent.com、*.intercom-messenger.com、*.messenger.intercom-chat.com 和 *.nexus.intercom-chat.com（默认域名被网络运营商挡住时的备用）、*.intercom-attachments-1.com 到 -9.com、*.intercom-attachments.eu、*.au.intercom-attachments.com、intercom-sheets.com、www.intercom-reporting.com、intercom.help；另列了 youtube.com、player.vimeo.com、fast.wistia.net（别家的视频，不收）。客服后台 app.intercom.com 是客服人员用的，不收
+  sift-js:
+    kind: official
+    url: https://developers.sift.com/docs/curl/javascript-api/overview
+    checked: 2026-12-12
+    note: Sift 开发文档：网页里的 JavaScript 片段从 https://cdn.sift.com/s.js（或带版本号的 cdn.sift.com/js/s-117.js）加载，用来“tracks user interactions with your website and collects device information”，并写明会把访问者的设备和 IP 地址关联到用户；手机 SDK 发到 api3.siftscience.com；服务器之间的接口是 api.sift.com（2019 年起代替 api3.siftscience.com）。文档没写网页片段把数据发到哪个主机
   owner-claude-list-1120:
     kind: requirement
     note: 使用者 2026-11-20 给的清单（docs/00 最后一节，原话“这几个据说也是 Claude 的网址 你也添加进去吧”），使用者接着说“或者验证一下再添加进去分流”：先核实再收。核实过的改用 anthropic-subprocessors、claude-support-intercom、claude-ip 作证据；这一条只剩没收的两项（fcmtoken.googleapis.com、34.8.0.0/16）引用
