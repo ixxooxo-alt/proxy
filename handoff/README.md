@@ -380,3 +380,17 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - 审核提示词只请对方审这三个客户端的简易版和共用部分；`docs/09` 只留这三个客户端的步骤；
    - Loon、Stash 的严格版（`-simple-strict`）留不留，问过使用者再定。
    - **FlClash 的内核要换了**（2026-12-12 查的，`docs/00` 最后一节）：正式版 v0.9.5 是 mihomo v1.19.34；v0.9.6 预发布版（12-09 起）换成 Concord（concord-net/concord，Rust）。v0.9.6 转正以后，要在 Concord 上核对 `mihomo-simple-profile.yaml`：`concord -t`、订阅上的 `override-expr` 和 `exclude-type`、逐条的 UDP 拒绝、UDP 转发不了时的行为。在那之前，叫使用者把更新渠道留在正式版。
+
+## 27. r22 第七份送审稿：GPT 审核第六份送审稿（2026-12-12，同一个云端会话；按第 26 节的范围处理，全套变异检查“代码定下来再跑”）
+
+1. **来源**：使用者 12-12 上传了 GPT 审第六份送审稿 `46ebc96` 的报告，没有附话（原文在 `docs/evidence/review-r22-draft6/`）。16 条 D6-01–D6-16 和第 4 节 G1–G10，逐条核实和处理在 `docs/08` 第 34 轮。
+2. **按第 26 节的范围**：冻结部分（完整版、Quantumult X、SFA 的 `generator/nodes.py` / `verify.py` / 两份报告）只记录、不修；极端场景标出来、不加代码；泄露一类（D6-06）单独问使用者，**不要替使用者选**。
+3. **改了的**：
+   - `tools/check_connections.py`（D6-01–D6-05、D6-07）：`Record.dst_ip`（快照的 `destinationIP`）；`record_condition`（IP 段拿目标地址核对）；`ConfigFacts.rules` / `has_rule`（类型 + 内容 + 组要在完整版或简易版里真的有，否则 `unexpected_rule`）；`step_relation`（“in” / “unclear”）、`step_evidence`（fail / good / weak / neutral）、`step_verdict` 重写；分桶的键加上 relation、evidence；`_host_of` 不再抛异常；`write_private` 先 `fchmod` 再写。
+   - `tools/check_mutations.py`（D6-14 和自查）：`judge` 只有“断言失败”算发现，只靠报错的进 `ONLY_ERROR`、汇总列为待核；`_Tracked.code_end`：改本文件的变异，要找的旧代码必须在 `cases = [` 以前；M268、M269 改成找现在的代码；说明里的总数 411。
+   - 文档：`docs/09` 开头“只做这三个 App”、第 0b 节第 4 步、第 0d 节（原第 9 步）、第 0c 节工具的新判法和退出码 2、FlClash 日志级别；`docs/01` 加“FlClash”一段；`docs/06` 加 12-12 第七份一节、第 30 项补新事实、第 5 行；数字（`docs/02`、`03`、`07`、`10`、README）；SFA 报告“可以整段发给别人看”的说法收回。
+4. **配置文件一个字没变**，生成器版本也没变（1.19.0），`dist/` 整个和第六份相同；私密产物也逐字节相同（`private_vs_draft6.py`）。
+5. **变异 411 类**：M400–M411 新加；M268、M269、M354、M374、M377、M378 跟着代码改写。试跑用 `handoff/notes/r22_draft7/mutation_trial.py`（31 类）。全套等代码定下来，两边一起跑（使用者 12-12；到时要写一份给 GPT 跑变异的提示词）。
+6. **一次性核对**（`handoff/notes/r22_draft7/`）：`mihomo_sub_probe.py`（D6-12，11 项）、`private_vs_draft6.py`（24 个文件名写死）、`run_quick.sh`（D6-15 的三处）。`run_quick.sh` 要给三个目录：r21b、第三份 `ff735b4`、第六份 `46ebc96`。
+7. **FlClash 专查**：结论是配置不用改，见 `docs/08` 第 34 轮和 `docs/01` 的“FlClash”一段。FlClash v0.9.5 的源码在仓库以外只读；v0.9.6 转正以后按第 26 节第 5 条核对 Concord。
+8. **还没做的**：D6-06、第 29、30 项、严格版留不留等使用者；全套 411 类变异；`docs/01` 的“换订阅”；Python 3.10、Windows、macOS 上的检查这里跑不了。

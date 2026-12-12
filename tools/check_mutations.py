@@ -3,12 +3,13 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 352 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 411 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352，2026-12-11 处理 GPT 对第四份送审稿的审核时加了 M353–M369，12-12 处理对第五份、第六份送审稿的审核时加了 M370–M399、M400–M410，自查加了 M411），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
 “发现”要三样都有（2026-11-18 起）：unittest 正常跑完、汇总是 FAILED（有 failures 或 errors）、失败列表不空；
 变异预设了由哪项测试或哪句断言发现时，输出里还要有它。以前只看返回值不为 0。
+2026-12-12（第 34 轮 D6-14）起还要是断言失败（FAIL）：对上预设的那项只有出错（ERROR）的不算发现，列为待核。
 跑变异之前先在没改动的副本上跑一遍全部测试（基线），不通过就不往下跑（退出码 1）：基线有失败时，每一类都会“看到失败”
 （2026-11-18 第二份全项目复核 C9）。--skip-baseline 跳过它，只给已经确认过基线的试跑用。
 认不出的参数（写错的选项、不存在的编号）为 2，什么都不跑。
@@ -20,6 +21,7 @@ import os, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMEOUT = 1800          # 一个变异最多等这么多秒
+CODE_END = "\ncases = [\n"   # 本文件里变异清单的开头
 
 
 class _Tracked(str):
@@ -27,12 +29,15 @@ class _Tracked(str):
     没有生效，以前只看文件整体变没变，查不出来）。.replace() 返回的仍是 _Tracked，链式调用每一处都记；re.sub 等返回普通的 str，
     之后的 .replace() 就不记了（现在的变异里没有这种写法）。"""
     misses = None
+    code_end = None     # 改的是本文件时，要在这段文字之前（变异清单以前的代码里）找到 old，见 apply_edits
 
     def replace(self, old, new, count=-1):
         out = _Tracked(str.replace(self, old, new, count))
-        out.misses = self.misses
-        if count != 0 and old not in self and self.misses is not None:
-            self.misses.append(old)
+        out.misses, out.code_end = self.misses, self.code_end
+        if count != 0 and self.misses is not None:
+            i = self.find(old)
+            if i < 0 or (self.code_end and i > self.find(self.code_end)):
+                self.misses.append(old)
         return out
 
 
@@ -43,6 +48,9 @@ def apply_edits(name, edits, dst):
             s = f.read()
         t = _Tracked(s)
         t.misses = []
+        # 改本文件的变异，要找的旧代码在下面的变异清单里也原样出现（就是那个变异自己的定义）：被测代码改了写法以后，
+        # .replace() 会改到清单里那一行，看起来“命中了”，被测代码却没变（第 34 轮自查：M268、M269 从第 33 轮起就是这样）
+        t.code_end = CODE_END if rel == "tools/check_mutations.py" else None
         s2 = str(fn(t))
         assert s2 != s, f"{name}: 变异没有生效 {rel}"
         assert not t.misses, f"{name}: {rel} 里有 {len(t.misses)} 处 .replace() 没有命中：{[x[:60] for x in t.misses]}"
@@ -84,8 +92,9 @@ def judge(out: str, returncode: int, expect=None):
     以前在全部输出里找子串：别的测试失败、某项通过的测试恰好打印了这几个字，也算发现；预设的名字是别的测试名字的开头，也算。
     返回 (发现, 失败项 [(方法名, 编号)], 预设的信息对上了, unittest 正常跑完, 怎么发现的)。
     怎么发现的（第 33 轮 F17）：对上预设信息的失败项里有断言失败（FAIL）时是“断言失败”；只有出错（ERROR）时是“报错”——
-    测试本身没走到断言，可能是被测代码抛了异常，也可能是环境问题，要人工看一眼；没发现时是 None。
-    以前两种都算“发现”、输出里也不分。"""
+    测试本身没走到断言，可能是被测代码抛了异常，也可能是环境问题，要人工看一眼；都没有时是 None。
+    第 34 轮 D6-14 起只有“断言失败”算发现：只有报错的不算（发现为假、怎么发现的是“报错”），汇总时列为待核。
+    第 33 轮是单列、仍算发现；再以前两种都算“发现”、输出里也不分。"""
     finished = bool(re.search(r"^Ran \d+ tests? in ", out, re.M)) and \
         bool(re.search(r"^FAILED \((?:failures|errors)=\d+", out, re.M))
     sections = failure_sections(out)
@@ -99,15 +108,16 @@ def judge(out: str, returncode: int, expect=None):
     else:
         hit = [k for k, text in sections.items() if expect in text]
     expected = bool(hit)
-    caught = returncode != 0 and finished and bool(failing) and expected
+    looks_caught = returncode != 0 and finished and bool(failing) and expected
     kinds = failure_kinds(out)
     via = None
-    if caught:
+    if looks_caught:
         via = "断言失败" if any("FAIL" in kinds.get(k, ()) for k in hit) else "报错"
-    return caught, failing, expected, finished, via
+    # 一次普通的环境报错（OSError 之类）也会让预设的那项 ERROR：不能当成指定的保护起了作用（第 34 轮 D6-14）
+    return via == "断言失败", failing, expected, finished, via
 
 
-ONLY_ERROR = []      # 只靠报错（ERROR）发现的变异编号，最后汇总时列出
+ONLY_ERROR = []      # 预设的那项只有报错（ERROR）、没有断言失败的变异编号：不算发现，最后汇总时列为待核（第 34 轮 D6-14）
 
 
 def run_case(name, edits, expect_in_output=None, tests=None, baseline=False):
@@ -141,13 +151,13 @@ def run_case(name, edits, expect_in_output=None, tests=None, baseline=False):
             extra += "；失败项里有预设的信息" if expected else f"；失败项里没有预设的信息（{expect_in_output}）"
         if r.returncode != 0 and not caught:
             extra += "；不算发现：" + ("测试没有正常跑完（没有 unittest 的 FAILED 汇总）" if not finished else
-                                    "失败列表是空的" if not failing else "预设的测试没有失败")
-        if via == "报错":
-            extra += "；只靠报错发现（预设的那项是 ERROR、不是断言失败：要人工看是不是环境问题）"
-        tag = "未发现" if not caught else ("发现" if via == "断言失败" else "发现·只有报错")
+                                    "失败列表是空的" if not failing else
+                                    "预设的那项只有报错（ERROR）、没有断言失败，待人工核对是不是环境问题" if via == "报错" else
+                                    "预设的测试没有失败")
+        tag = "发现" if caught else ("待核·只有报错" if via == "报错" else "未发现")
         print(f"[{tag}] {name}：{' / '.join(last) or '（没有 unittest 的汇总行）'}；"
               f"失败项 {[f'{c.split(chr(46))[-1]}.{t}' for t, c in failing]}{extra}", flush=True)
-        if caught and via == "报错":
+        if via == "报错":
             ONLY_ERROR.append(name.split()[0])
         return caught
     finally:
@@ -987,10 +997,10 @@ cases = [
         "    - '(?<!香)港[德英法欧歐]'", "    - '港[德英法欧歐]'", 1))],
      "test_composed_regex"),
     ("M268 变异检查的预设文字又在全部输出里找（R22-F16）", [("tools/check_mutations.py", lambda s: s.replace(
-        '        expected = any(expect in text for text in sections.values())', '        expected = expect in out', 1))],
+        '        hit = [k for k, text in sections.items() if expect in text]\n', '        hit = list(failing) if expect in out else []\n', 1))],
      "test_expected_text_must_be_in_a_failure_of_its_own"),
     ("M269 变异检查的预设测试名又按开头匹配（R22-F16）", [("tools/check_mutations.py", lambda s: s.replace(
-        '        expected = any(t == expect for t, _ in failing)', '        expected = any(t.startswith(expect) for t, _ in failing)', 1))],
+        '        hit = [k for k in failing if k[0] == expect]\n', '        hit = [k for k in failing if k[0].startswith(expect)]\n', 1))],
      "test_expected_test_name_must_match_exactly"),
     # 2026-11-19 交第二份送审稿前自查：重复键只在 mihomo 查的地方查、合并展开之前查；日期只认 0–9
     ("M270 重复键又查整份订阅（proxy-groups、不认识的键里的重复也整份不转换）", [("generator/nodes.py", lambda s: s.replace(
@@ -1277,7 +1287,8 @@ cases = [
         '        if expected is not None and expected not in groups:\n            return "udp_wrong_stage"\n', '', 1))],
      "test_guard_is_checked_against_the_rule_it_follows"),
     ("M354 连接记录分析又按主机和规则只判第一条（TCP、UDP 换个先后，退出码就变）", [("tools/check_connections.py", lambda s: s.replace(
-        '        key = (r.host, r.net, r.kind, r.rule, r.payload, r.group, cat)\n', '        key = (r.host, r.rule, r.payload, r.group)\n', 1))],
+        '        key = (r.host, r.sniff_host, r.net, r.kind, r.rule, r.payload, r.group, cat, rel, ev)\n',
+        '        key = (r.host, r.rule, r.payload, r.group)\n', 1))],
      "test_same_records_in_any_order_give_the_same_result"),
     ("M355 连接记录分析又只看组名（Claude[DIRECT]、国外默认[DIRECT] 也算符合）", [("tools/check_connections.py", lambda s: s.replace(
         '    if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default and rec.group != "DIRECT":\n',
@@ -1344,7 +1355,7 @@ cases = [
         '    ads_remote = rec.rule == "GeoSite" and rec.payload.lower() == "category-ads-all"\n', 1))],
      "test_group_is_checked_before_direct_and_reject"),
     ("M374 连接记录分析又不核对规则条件对不对得上主机", [("tools/check_connections.py", lambda s: s.replace(
-        '    if condition_matches(rec.rule, rec.payload, rec.rule_host) is False:\n        if rec.has_sniff:',
+        '    if record_condition(rec, rec.rule, rec.payload) is False:\n        if rec.has_sniff:',
         '    if False:\n        if rec.has_sniff:', 1))],
      "test_rule_condition_must_match_the_host"),
     ("M375 连接记录分析又拿连接的主机、不拿嗅探到的名字核对规则", [("tools/check_connections.py", lambda s: s.replace(
@@ -1354,12 +1365,12 @@ cases = [
         '    if kind in _LOWER_TYPES:\n        return payload.lower()\n', '    if False:\n        return payload.lower()\n', 1))],
      "test_payload_case_follows_the_kernel"),
     ("M377 第 0c 节的分步判定又把证据不足当成符合", [("tools/check_connections.py", lambda s: s.replace(
-        '    if unsure or group_only or stats.get("unparsed"):\n', '    if False:\n', 1))],
+        '    if unclear or weak or not good or stats.get("unparsed"):\n', '    if False:\n', 1))],
      "test_step_modes"),
     ("M378 连接记录报告文件又谁都能读", [("tools/check_connections.py", lambda s: s.replace(
         '    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)\n',
         '    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)\n', 1).replace(
-        '        os.chmod(path, 0o600)', '        os.chmod(path, 0o644)', 1))],
+        '        os.fchmod(fd, 0o600)', '        os.fchmod(fd, 0o644)', 1))],
      "test_report_file_is_private"),
     ("M379 SFA 节点转换又不查写不成 UTF-8 的字（孤立代理码位一路带到写盘）", [("generator/nodes.py", lambda s: s.replace(
         '        where = unencodable(d)\n        if where:\n', '        where = None\n        if where:\n', 1))],
@@ -1431,6 +1442,47 @@ cases = [
     ("M399 报告里显示名字时又不转义写不成 UTF-8 的字", [("generator/regions.py", lambda s: s.replace(
         '\\u2066-\\u2069\\ud800-\\udfff]")', '\\u2066-\\u2069]")', 1))],
      "test_unencodable_text_skips_only_that_node"),
+    # 第 34 轮（2026-12-12，GPT 审核第六份送审稿 D6-01–D6-05、D6-07、D6-14）
+    ("M400 第 0c 节的分步判定又不把最后是 DIRECT 当反例（国内直连[DIRECT] 也算符合本步）", [("tools/check_connections.py", lambda s: s.replace(
+        '    if cat in BAD or cat == "direct_selected" or "DIRECT" in (r.node, r.group):\n        return "fail"\n',
+        '    if cat in BAD or cat == "direct_selected":\n        return "fail"\n', 1))],
+     "test_step_direct_is_never_a_pass"),
+    ("M401 第 0c 节的分步判定又把只有拨号失败当成正证据", [("tools/check_connections.py", lambda s: s.replace(
+        '    if cat == "dial_failed":\n        return "neutral"\n', '    if cat == "dial_failed":\n        return "good"\n', 1))],
+     "test_step_dial_errors_alone_do_not_pass"),
+    ("M402 分步判定又不把证据放进分桶的依据（只见组名的记录借另一条的节点，换个先后结论就变）", [("tools/check_connections.py", lambda s: s.replace(
+        '        key = (r.host, r.sniff_host, r.net, r.kind, r.rule, r.payload, r.group, cat, rel, ev)\n',
+        '        key = (r.host, r.sniff_host, r.net, r.kind, r.rule, r.payload, r.group, cat)\n', 1))],
+     "test_step_verdict_does_not_depend_on_order_or_borrowed_nodes"),
+    ("M403 分步判定又是任一个名字对上就算这一步的（借别的网站的记录通关）", [("tools/check_connections.py", lambda s: s.replace(
+        '    return "in" if by_rule and (by_host or _is_ip(r.host)) else "unclear"\n', '    return "in"\n', 1))],
+     "test_step_records_must_belong_to_the_step_and_rule_must_exist"),
+    ("M404 连接记录分析又不核对规则在不在这一版配置里（Match → Claude 也算符合）", [("tools/check_connections.py", lambda s: s.replace(
+        '    if facts is not None and not facts.has_rule(rec):\n', '    if False:\n', 1))],
+     "test_step_records_must_belong_to_the_step_and_rule_must_exist"),
+    ("M405 目标写成“[”开头、没有右括号的行又让工具抛异常", [("tools/check_connections.py", lambda s: s.replace(
+        '        return dst[1:dst.index("]")].lower() if "]" in dst else ""\n', '        return dst[1:dst.index("]")].lower()\n', 1))],
+     "test_bad_lines_and_snapshot_addresses"),
+    ("M406 连接快照又丢掉目标地址（IP 段规则核对不了）", [("tools/check_connections.py", lambda s: s.replace(
+        '                          dst_ip=str(md.get("destinationIP") or "").lower()))\n', '                          dst_ip=""))\n', 1))],
+     "test_bad_lines_and_snapshot_addresses"),
+    ("M407 连接记录报告又写完才收紧权限（写到一半出错时留着原来的宽权限）", [("tools/check_connections.py", lambda s: s.replace(
+        '        os.fchmod(fd, 0o600)\n    with os.fdopen(fd, "w", encoding="utf-8") as f:\n        f.write(text)\n',
+        '        pass\n    with os.fdopen(fd, "w", encoding="utf-8") as f:\n        f.write(text)\n    os.chmod(path, 0o600)\n', 1))],
+     "test_report_permissions_are_tightened_before_writing"),
+    ("M408 变异检查又把只有报错（ERROR）算成发现", [("tools/check_mutations.py", lambda s: s.replace(
+        '    return via == "断言失败", failing, expected, finished, via\n', '    return via is not None, failing, expected, finished, via\n', 1))],
+     "test_assertion_failures_and_errors_are_told_apart"),
+    ("M409 分步判定又把只见组名的兜底记录当成正证据", [("tools/check_connections.py", lambda s: s.replace(
+        '    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT"):\n',
+        '    if cat in ("ok", "fallback_foreign"):\n', 1))],
+     "test_step_modes"),
+    ("M410 分步判定又不要求规则条件核对得上（IP 段规则、只有名字也算正证据）", [("tools/check_connections.py", lambda s: s.replace(
+        '        if cat == "fallback_foreign" or record_condition(r, r.rule, r.payload) is True:\n', '        if True:\n', 1))],
+     "test_step_records_must_belong_to_the_step_and_rule_must_exist"),
+    ("M411 改本文件的变异又只要求 .replace() 在文件里某处命中（改到变异清单里自己那一行也算生效）", [("tools/check_mutations.py", lambda s: s.replace(
+        '            if i < 0 or (self.code_end and i > self.find(self.code_end)):\n', '            if i < 0:\n', 1))],
+     "test_replace_in_this_file_must_hit_the_code"),
 ]
 
 
@@ -1471,8 +1523,8 @@ def main(argv):
         return 1
     res = [run_case(*c) for c in cases if not only or c[0].split()[0] in only]
     print(f"合计 {sum(res)}/{len(res)} 被发现", flush=True)
-    # 第 33 轮 F17：只靠报错发现的单独列出来（算发现，但要人工看是不是环境问题）
-    print(f"其中只靠报错发现的 {len(ONLY_ERROR)} 类" + (f"：{'、'.join(ONLY_ERROR)}" if ONLY_ERROR else ""), flush=True)
+    # 第 33 轮 F17 单列、第 34 轮 D6-14 起不算发现：预设的那项只有报错的，列为待核（要人工看是不是环境问题）
+    print(f"没算发现、只有报错的（待核）{len(ONLY_ERROR)} 类" + (f"：{'、'.join(ONLY_ERROR)}" if ONLY_ERROR else ""), flush=True)
     return 0 if res and all(res) else 1
 
 

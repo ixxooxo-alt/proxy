@@ -369,6 +369,118 @@ class ConnectionLogTool(unittest.TestCase):
             self.assertEqual(cc.exit_code(res), code, (step, lines))
             self.assertIn(f"第 {step} 步：**{want}**", cc.render(res, self.m, [p]))
 
+    # ---- 第 34 轮（GPT 审核第六份送审稿 D6-01–D6-05、D6-07）的反例 ----
+    def _step(self, step, recs, stats=None):
+        res = cc.analyze(recs, self.m, self.plan, facts=self.facts, stats=stats or {}, step=step)
+        return res["step_verdict"][0], cc.exit_code(res)
+
+    def _step_lines(self, step, name, lines):
+        p = _write(self.tmp, name, "\n".join(lines) + "\n")
+        recs, stats = cc.read_all([p])
+        return self._step(step, recs, stats)
+
+    def test_step_direct_is_never_a_pass(self):
+        """D6-01：第 1 步的网站 GeoIP(cn) → 国内直连[DIRECT]、上游广告集合 → DIRECT[DIRECT]，以前都是“符合本步”、退出码 0
+        （排除法：这两类不在“不通过”的几类里）。最后是 DIRECT 的，这一步一律不通过。"""
+        cn = "[UDP] 127.0.0.1:50130 --> cloudflare-quic.com:443 match GeoIP(cn) using 国内直连[DIRECT]"
+        self.assertEqual(self._step_lines(1, "d601-cn.log", [cn]), ("不通过", 1))
+        ads = cc.Record("cloudflare-quic.com", "GeoSite", "category-ads-all", "DIRECT", "DIRECT", net="UDP")
+        self.assertEqual(self._step(1, [ads]), ("不通过", 1))
+        claude_ads = cc.Record("claude.ai", "GeoSite", "category-ads-all", "广告拦截", "DIRECT", net="UDP")
+        self.assertEqual(self._step(2, [claude_ads]), ("不通过", 1))
+        # 广告拦截[REJECT] 不是直连，但也不是这一步要的正证据
+        rej = cc.Record("cloudflare-quic.com", "GeoSite", "category-ads-all", "广告拦截", "REJECT", net="UDP")
+        self.assertEqual(self._step(1, [rej]), ("证据不足", 3))
+
+    def test_step_dial_errors_alone_do_not_pass(self):
+        """D6-02：只有拨号失败（组是 DIRECT、或组是国外默认）以前都是“符合本步”。组是 DIRECT 的不通过；组对了、只有拨号失败的，
+        证据不足；拨号失败加一条看得到节点的转发，照样符合本步（拨号失败不算证据，也不算反例）。"""
+        direct = "[UDP] dial DIRECT (match Match/) 127.0.0.1:50131 --> cloudflare-quic.com:443 error: x"
+        foreign = "[UDP] dial 国外默认 (match Match/) 127.0.0.1:50132 --> cloudflare-quic.com:443 error: x"
+        good = "[UDP] 127.0.0.1:50133 --> cloudflare-quic.com:443 match Match using 国外默认[日本 01]"
+        self.assertEqual(self._step_lines(1, "d602-a.log", [direct]), ("不通过", 1))
+        self.assertEqual(self._step_lines(1, "d602-b.log", [foreign]), ("证据不足", 3))
+        self.assertEqual(self._step_lines(1, "d602-c.log", [foreign, good]), ("符合本步", 0))
+
+    def test_step_verdict_does_not_depend_on_order_or_borrowed_nodes(self):
+        """D6-03：两条原来的目标相同、嗅探到的名字不同（claude.ai、google.com）的记录，以前按先后得到“不通过”或“未取样”；
+        同一组一条只见组名、一条看得到节点，以前合并成一行，借了节点，算“符合本步”。"""
+        def snap(sniff, chains=("日本 01", "国外默认")):
+            return cc.Record("generic.invalid", "Match", "", chains[-1], chains[0], net="UDP", sniff_host=sniff, has_sniff=True)
+        a, b = snap("claude.ai"), snap("google.com")
+        self.assertEqual(self._step(2, [a, b]), self._step(2, [b, a]))
+        self.assertEqual(self._step(2, [a, b])[1], 1)            # 嗅探到 claude.ai、规则却是 Match：配置对不上，一律不通过
+        line = "[UDP] 127.0.0.1:50134 --> claude.ai:443 match DomainSuffix(claude.ai) using {}"
+        only_group, with_node = line.format("Claude"), line.format("Claude[美国 01]")
+        self.assertEqual(self._step_lines(2, "d603-a.log", [only_group]), ("证据不足", 3))
+        for order in ((only_group, with_node), (with_node, only_group)):
+            self.assertEqual(self._step_lines(2, "d603-b.log", list(order)), ("证据不足", 3))
+        self.assertEqual(self._step_lines(2, "d603-c.log", [with_node, with_node]), ("符合本步", 0))
+        # 混合好坏：一条符合加一条反例，不管先后都不通过
+        bad = "[UDP] 127.0.0.1:50135 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[DIRECT]"
+        for order in ((with_node, bad), (bad, with_node)):
+            self.assertEqual(self._step_lines(2, "d603-d.log", list(order)), ("不通过", 1))
+
+    def test_step_records_must_belong_to_the_step_and_rule_must_exist(self):
+        """D6-04：原来的目标 claude.ai、嗅探到 google.com、按 Google 规则走 Google，以前第 2 步“符合本步”——借别的网站的记录通关；
+        Match / DomainSuffix(ai) / GeoIP(zz) 交给 Claude，以前只看组名也算符合；第 1 步 GeoSite(不存在的集合) → 国外默认也算。
+        现在：两个名字指向不同网站的算关联不明（证据不足）；配置里没有这条“类型 + 内容 + 组”的，不通过。"""
+        borrowed = cc.Record("claude.ai", "DomainSuffix", "google.com", "Google", "日本 01", net="UDP",
+                             sniff_host="google.com", has_sniff=True)
+        self.assertEqual(self._step(2, [borrowed]), ("证据不足", 3))
+        self.assertEqual(cc.step_relation(2, borrowed, cc.Expectation(self.plan)), "unclear")
+        for rule, payload in (("Match", ""), ("DomainSuffix", "ai"), ("GeoIP", "zz")):
+            rec = cc.Record("claude.ai", rule, payload, "Claude", "日本 01", net="UDP")
+            self.assertEqual(cc.classify(rec, "Claude", self.facts), "unexpected_rule", rule)
+            self.assertEqual(self._step(2, [rec]), ("不通过", 1), rule)
+        fake = "[UDP] 127.0.0.1:50136 --> cloudflare-quic.com:443 match GeoSite(geolocation-nonexistent) using 国外默认[日本 01]"
+        self.assertEqual(self._step_lines(1, "d604.log", [fake]), ("不通过", 1))
+        # 原来的目标只是地址、嗅探到这一步的网站：属于这一步
+        ip = cc.Record("203.0.113.30", "Match", "", "国外默认", "日本 01", net="UDP", sniff_host="cloudflare-quic.com", has_sniff=True)
+        self.assertEqual(self._step(1, [ip]), ("符合本步", 0))
+        self.assertTrue(self.facts.has_rule(cc.Record("x", "GeoIP", "CN", "国内直连", "")))       # 内容按内核规范化（小写）
+        # Claude 的 IP 段规则、目标是名字、记录里没有地址：条件核对不了，组对了也只算证据不足
+        net = sorted(p for k, p, g in self.facts.rules if k == "IPCIDR" and g == "Claude")[0]
+        by_ip = cc.Record("claude.ai", "IPCIDR", net, "Claude", "日本 01", net="UDP")
+        self.assertEqual(cc.classify(by_ip, "Claude", self.facts), "ok")
+        self.assertEqual(self._step(2, [by_ip]), ("证据不足", 3))
+
+    def test_bad_lines_and_snapshot_addresses(self):
+        """D6-05：目标写成“[”开头、没有右括号的行，以前抛 ValueError，现在算读不出来的一行；一条连接也读不出来时退出码 2；
+        连接快照里有名字也有目标地址时，IP 段规则按地址核对（以前只留名字，IP 段一律核对不了）。"""
+        broken = "[UDP] 127.0.0.1:50137 --> [2001:db8::1:443 match Match using 国外默认[日本 01]"
+        try:
+            host = cc.parse_log_line(broken).host
+        except ValueError as e:
+            self.fail(f"坏行让工具抛了异常（应该算读不出来的一行）：{e}")
+        self.assertEqual(host, "")
+        p = _write(self.tmp, "d605.log", broken + "\n")
+        recs, stats = cc.read_all([p])
+        self.assertEqual((len(recs), stats["unparsed"]), (0, 1))
+        self.assertEqual(cc.main([p]), 2)
+
+        def snap(ip):
+            return {"connections": [{"rule": "IPCIDR", "rulePayload": "91.108.4.0/22", "chains": ["日本 01", "Telegram"],
+                                     "metadata": {"network": "tcp", "host": "telegram.example", "sniffHost": "",
+                                                  "destinationIP": ip}}]}
+        inside, outside = (cc.parse_connections(snap(ip))[0] for ip in ("91.108.5.9", "8.8.8.8"))
+        self.assertEqual(inside.dst_ip, "91.108.5.9")
+        self.assertEqual(cc.classify(inside, "Telegram", self.facts), "ok")
+        self.assertEqual(cc.classify(outside, "Telegram", self.facts), "condition_mismatch")
+
+    @unittest.skipUnless(os.name == "posix", "权限位只在 macOS / Linux 上有意义")
+    def test_report_permissions_are_tightened_before_writing(self):
+        """D6-07：文件原来就在、权限更宽时，以前写完才 chmod；写到一半出错，文件留着原来的权限。现在打开以后、写之前就收紧。"""
+        from unittest import mock
+        out = os.path.join(self.tmp, "d607.md")
+        with open(out, "w") as f:
+            f.write("old")
+        os.chmod(out, 0o644)
+        with mock.patch.object(cc.os, "fdopen", side_effect=OSError("写不进去")):
+            with self.assertRaises(OSError):
+                cc.write_private(out, "新的报告")
+        self.assertEqual(os.stat(out).st_mode & 0o777, 0o600)
+
     @unittest.skipUnless(os.name == "posix", "权限位只在 macOS / Linux 上有意义")
     def test_report_file_is_private(self):
         """F11：--out 的报告里有访问过的网站和节点名，只让自己能读；文件原来就在、权限更宽时也改成 600。"""

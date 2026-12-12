@@ -38,10 +38,18 @@
   - 每条记录先单独判，再按结论汇总：同一批记录换个先后，结论和退出码不变（第 32 轮 R03）。
   - 落入国外兜底（GeoSite geolocation-!cn / Match）：本项目没有专门规则的主机。测某个服务时出现的这类主机，
     就是可能漏掉的域名，需要人工判断（第三方统计、验证码、公共 CDN 走国外默认属于正常）。
+  - 规则本身要在这一版配置里：交给代理组的记录（转发、拨号失败），“规则类型 + 内容 + 组”要和生成的配置里某一条完全相同
+    （第 34 轮 D6-04：以前只核对组名，Match → Claude、DomainSuffix(ai) → Claude 都算符合）。
   - --step 1 / --step 2：docs/09 第 0c 节第 1、2 步的判定，只看那一步的目标主机的 UDP 记录，给出
     “不通过 / 证据不足 / 未取样 / 符合本步”（第 33 轮 F03、F05）。--service 只用来标出、排序，不是验收模式。
-退出码：0 读到的记录都符合（只说明读到的这些）；1 有不通过的；2 一条记录也没读出来；3 没有不通过的，但有证据不足、
-待确认、未取样或读不出来的行。
+    第 34 轮 D6-01–D6-04 起每条记录单独定三件事，再汇总（同一批记录换个先后，结论不变）：
+      属不属于这一步：规则用的名字（有嗅探到的名字时是它）和原来的目标都指向这一步的网站才算；两个名字指向不同的网站时
+        算“关联不明”，不替这一步签字；
+      有没有反例：最后是 DIRECT、组是 DIRECT、或者是上面“不通过”的几类，这一步就不通过；
+      是不是正证据：只认两种——看得到最后节点、规则条件核对得上的转发，和该拒绝它的那条拒绝；只有拨号失败、只见组名、
+        组里最后是 REJECT、广告集合拦截、条件核对不了的，都只算证据不足。
+退出码：0 读到的记录都符合（只说明读到的这些）；1 有不通过的；2 一条连接记录也没读出来（输入不对，不能验收）；
+3 没有不通过的，但有证据不足、待确认、未取样或读不出来的行。
 报告只包含主机名、命中的规则、组、节点名和进程名，不含来源地址、控制接口密钥或订阅信息；但主机名和节点名也是你的
 私人信息，--out 写出的报告只让自己能读（macOS / Linux 上权限 600），发出去之前自己看一遍、删掉不想给人看的。
 Loon、Quantumult X、sing-box 的记录格式不同，本工具不支持，请截图人工核对。
@@ -110,6 +118,7 @@ class Record:
     sniff_host: str = ""     # 嗅探到的名字（只有 /connections 有）
     has_sniff: bool = False  # 这条记录带不带嗅探信息（/connections 带：sniffHost 是空的也说明没嗅探到别的名字）
     kind: str = "conn"       # conn：已经建立的连接；dial_error：拨号失败的警告
+    dst_ip: str = ""         # 目标地址（只有 /connections 有：metadata.destinationIP；第 34 轮 D6-05，以前有 host 时就丢了）
 
     @property
     def rule_host(self) -> str:
@@ -119,7 +128,8 @@ class Record:
 
 def _host_of(dst: str) -> str:
     if dst.startswith("["):                       # [IPv6]:端口
-        return dst[1:dst.index("]")].lower()
+        # 没有右括号的是坏行：返回空，算“读不出来”（第 34 轮 D6-05：以前抛 ValueError，整个工具退出）
+        return dst[1:dst.index("]")].lower() if "]" in dst else ""
     return (dst.rsplit(":", 1)[0] if dst.count(":") == 1 else dst).lower()
 
 
@@ -189,7 +199,8 @@ def parse_connections(obj: dict, source: str = "") -> List[Record]:
         out.append(Record(host or sniff, c.get("rule", ""), c.get("rulePayload", ""),
                           chains[-1] if chains else "", chains[0] if chains else "",
                           md.get("process", ""), source, str(md.get("network") or "").upper(),
-                          sniff_host=sniff, has_sniff="sniffHost" in md))
+                          sniff_host=sniff, has_sniff="sniffHost" in md,
+                          dst_ip=str(md.get("destinationIP") or "").lower()))
     return out
 
 
@@ -300,18 +311,38 @@ def condition_matches(kind: str, payload: str, host: str) -> Optional[bool]:
     return None
 
 
+def record_condition(rec: "Record", kind: str, payload: str) -> Optional[bool]:
+    """一条记录对不对得上规则条件：域名类按规则用的名字（rule_host）；IP 段有目标地址（连接快照的 destinationIP）时按地址
+    （第 34 轮 D6-05：以前快照里有 host 就丢了地址，IP 段规则一律核对不了）。"""
+    if kind == "IPCIDR" and rec.dst_ip:
+        return condition_matches(kind, payload, rec.dst_ip)
+    return condition_matches(kind, payload, rec.rule_host)
+
+
 class ConfigFacts:
     """按统一源生成的 mihomo 配置（完整版和简易版）里查几件事（第 32 轮 R03、第 33 轮 F03）：
     - guard：每条 UDP 守卫的条件（日志写法、内容按内核规范化，如 ("DomainSuffix", "claude.ai")）→ 它紧跟的那条规则交给的组；
     - direct：哪些组顺着成员能选到 DIRECT（直接列着 DIRECT，或者经过别的组）；
-    - reject_ok：哪些组直接列着 REJECT（广告拦截）：这些组最后是 REJECT 是正常的。"""
+    - reject_ok：哪些组直接列着 REJECT（广告拦截）：这些组最后是 REJECT 是正常的；
+    - rules：交给组的每条规则（不含 UDP 守卫），写成日志的样子：(类型, 规范化的内容, 组)，如 ("DomainSuffix", "claude.ai", "Claude")、
+      ("Match", "", "国外默认")（第 34 轮 D6-04）。
+    完整版、简易版两份合在一起查：分不出客户端用的是哪一份（两份的业务规则相同，只差简易版多的一条“境外DNS”）。"""
 
     def __init__(self, m, plan):
         from generator import emit_mihomo
-        self.guard, members = {}, defaultdict(set)
+        self.guard, members, self.rules = {}, defaultdict(set), set()
         for simple in (False, True):
             conf = yaml.safe_load(emit_mihomo.build(m, plan, "profile", simple=simple))
             rules = conf.get("rules") or []
+            for line in rules:
+                parts = [x.strip() for x in line.split(",")]
+                if parts[-1] == "no-resolve":
+                    parts = parts[:-1]
+                if parts[0] == "MATCH" and len(parts) == 2:
+                    self.rules.add(("Match", "", parts[1]))
+                elif parts[0] in LOG_RULE_TYPE and len(parts) == 3:
+                    kind = LOG_RULE_TYPE[parts[0]]
+                    self.rules.add((kind, _norm_payload(kind, parts[1]), parts[2]))
             for prev, cur in zip(rules, rules[1:]):
                 if cur.startswith("AND,((NETWORK,UDP),("):
                     parts = [x.strip() for x in prev.split(",")]
@@ -346,6 +377,10 @@ class ConfigFacts:
         cond = self.guard_condition(payload)
         return self.guard.get((cond[0], _norm_payload(*cond)), set()) if cond else set()
 
+    def has_rule(self, rec: "Record") -> bool:
+        """记录里的“规则类型 + 内容 + 组”在这一版配置里有没有完全相同的一条。"""
+        return (rec.rule, _norm_payload(rec.rule, rec.payload), rec.group) in self.rules
+
 
 def _payload_target(rec: Record, exp) -> Optional[str]:
     """日志里只有原来的目标、规则是按嗅探到的名字匹配的时候：按规则内容推一个应进的组（只有 Domain、DomainSuffix 能推）。"""
@@ -370,7 +405,7 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
             return "unexpected_rule"
         if expected is not None and expected not in groups:
             return "udp_wrong_stage"
-        if condition_matches(cond[0], cond[1], rec.rule_host) is False:
+        if record_condition(rec, cond[0], cond[1]) is False:
             # 守卫是同一个组的另一条（anthropic.com 的守卫拒绝 claude.ai）：组对了，条件对不上（第 33 轮 F03）
             return "condition_mismatch" if rec.has_sniff else "condition_unverified"
         if expected is not None:
@@ -379,7 +414,7 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
         return "udp_rejected" if cond[0] in ("GeoSite", "GeoIP") else "udp_wrong_stage"
     if rec.rule == "AND" and rec.payload.startswith(GUARD_PREFIX):
         return "mismatch"                       # TCP 不会命中 UDP 守卫；命中了说明配置或日志不对
-    if condition_matches(rec.rule, rec.payload, rec.rule_host) is False:
+    if record_condition(rec, rec.rule, rec.payload) is False:
         if rec.has_sniff:
             return "condition_mismatch"
         # 只有日志：规则可能是按嗅探到的名字匹配的，日志里看不到。组和按规则内容推出的组不同，照样不通过
@@ -391,6 +426,10 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
     if expected is not None and rec.group != expected:
         # 先比组：组错了就是错了，不管最后是 DIRECT 还是别的（第 33 轮 F03：以前 Google[DIRECT] 先归到“选中的是直连”）
         return "ads_over_product" if ads_remote else "mismatch"
+    if facts is not None and not facts.has_rule(rec):
+        # 组对了（或者没有专门规则），但这一版配置里没有这条“类型 + 内容 + 组”：Match → Claude、DomainSuffix(ai) → Claude、
+        # GeoSite(不存在的集合) → 国外默认，以前只要组名对就算符合（第 34 轮 D6-04）
+        return "unexpected_rule"
     if rec.kind == "dial_error":
         if expected is None and not (ads_remote or rec.rule in ("GeoSite", "GeoIP", "Match")):
             return "unexpected_rule"
@@ -428,39 +467,91 @@ def resolve_service(m, key: Optional[str]):
 STEP1_SITE = "cloudflare-quic.com"
 
 
-def _in_step(step: int, r: Record, exp) -> bool:
-    if r.net != "UDP":
+def _is_ip(text: str) -> bool:
+    try:
+        ipaddress.ip_address(text)
+        return True
+    except ValueError:
         return False
+
+
+def step_relation(step: int, r: Record, exp) -> Optional[str]:
+    """这条记录和第 step 步的关系（第 34 轮 D6-03、D6-04）：None 不属于；"in" 属于；"unclear" 关联不明。
+    只看 UDP。规则用的名字（rule_host：有嗅探到的名字时是它）指向这一步的网站，原来的目标也指向它（或者原来的目标只是地址），
+    才算属于；两个名字只有一个指向这一步的网站时，说不清这条连接是去哪个网站的，算关联不明（以前任一个名字对上就算，
+    判组时却用另一个名字：claude.ai 嗅探成 google.com、按 Google 规则走 Google，第 2 步也算通过）。"""
+    if r.net != "UDP":
+        return None
     if step == 1:
-        return any(h == STEP1_SITE or h.endswith("." + STEP1_SITE) for h in (r.host, r.rule_host))
-    return exp.target(r.rule_host) == "Claude" or exp.target(r.host) == "Claude"
+        def hit(h):
+            return h == STEP1_SITE or h.endswith("." + STEP1_SITE)
+    else:
+        def hit(h):
+            return exp.target(h) == "Claude"
+    by_rule, by_host = hit(r.rule_host), hit(r.host)
+    if not (by_rule or by_host):
+        return None
+    return "in" if by_rule and (by_host or _is_ip(r.host)) else "unclear"
+
+
+def step_evidence(r: Record, cat: str, facts: "ConfigFacts") -> str:
+    """一条属于这一步的记录算什么证据（第 34 轮 D6-01–D6-03）：
+    fail 反例——最后是 DIRECT、组是 DIRECT，或者是“不通过”的几类、待确认的直连（以前排除法：国内直连[DIRECT]、
+      广告拦截上游的 DIRECT[DIRECT] 都不在“不通过”的几类里，就算符合本步）；
+    good 正证据——看得到最后的节点（不是 DIRECT / REJECT）、规则条件核对得上的转发；或者是该拒绝它的那条拒绝。
+      没有专门规则的主机（第 1 步的网站），走的是兜底规则（GeoSite geolocation-!cn / Match → 国外默认）或兜底的拒绝，
+      本来就没有条件可核对，规则在这一版配置里就算；
+    neutral 只是拨号失败（交给了对的组）：不算正证据，也不算反例（只有拨号失败不能通过，D6-02）；
+    weak 其余（只见组名、组里最后是 REJECT、广告集合拦截、条件核对不了……）：证据不足。"""
+    if cat in BAD or cat == "direct_selected" or "DIRECT" in (r.node, r.group):
+        return "fail"
+    if cat == "dial_failed":
+        return "neutral"
+    if cat == "udp_rejected":
+        if r.rule == "Match":
+            return "good"
+        cond = facts.guard_condition(r.payload)
+        if cond and (cond[0] in ("GeoSite", "GeoIP") or record_condition(r, *cond) is True):
+            return "good"
+        return "weak"
+    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT"):
+        if cat == "fallback_foreign" or record_condition(r, r.rule, r.payload) is True:
+            return "good"
+    return "weak"
 
 
 def step_verdict(step: int, rows: List[dict], stats: dict) -> Tuple[str, List[str]]:
-    """第 0c 节第 1、2 步的判定。rows 是这一步目标主机的 UDP 记录（analyze 汇总过的行）。返回 (结论, 说明)。
-    结论：不通过 / 证据不足 / 未取样 / 符合本步。"""
+    """第 0c 节第 1、2 步的判定。rows 是属于这一步（或关联不明）的 UDP 记录（analyze 汇总过的行，每行的证据已经逐条定好）。
+    返回 (结论, 说明)。有一条反例就不通过；没有反例时，每一行都是正证据（拨号失败的行除外）、没有关联不明、
+    没有读不出来的行，才算符合本步；有记录却没有一条正证据的，证据不足。"""
     if not rows:
         notes = ["没有这一步目标主机的 UDP 记录（只有 TCP、或者只看到网页打开了，都算未取样）"]
         if stats.get("unparsed"):
             notes.append(f"记录文件里有 {stats['unparsed']} 行像连接记录却读不出来，里面可能就有")
         return "未取样", notes
-    fail = [x for x in rows if x["category"] in BAD or x["category"] == "direct_selected"]
-    if step == 2:
-        fail += [x for x in rows if x["category"] in ("fallback_foreign", "fallback_cn")]
+    fail = [x for x in rows if x["evidence"] == "fail"]
     if fail:
-        return "不通过", [f"{x['host']}：{CATEGORY_ZH[x['category']]}（{_rule_text(x)} → {x['group']}）" for x in fail]
-    unsure = [x for x in rows if x["category"] in UNSURE]
-    group_only = [x for x in rows if x["category"] in ("ok", "fallback_foreign") and not x["nodes"]]
-    if unsure or group_only or stats.get("unparsed"):
-        notes = [f"{x['host']}：{CATEGORY_ZH[x['category']]}" for x in unsure]
-        notes += [f"{x['host']}：只见组名，看不到最后的节点" for x in group_only]
+        return "不通过", [f"{x['host']}{_sniff_text(x)}：{CATEGORY_ZH[x['category']]}（{_rule_text(x)} → {x['group']}"
+                          f"{'[' + _join(x['nodes']) + ']' if x['nodes'] else ''}）" for x in fail]
+    unclear = [x for x in rows if x["relation"] == "unclear"]
+    weak = [x for x in rows if x["relation"] == "in" and x["evidence"] == "weak"]
+    good = [x for x in rows if x["relation"] == "in" and x["evidence"] == "good"]
+    dial = [x for x in rows if x["relation"] == "in" and x["evidence"] == "neutral"]
+    if unclear or weak or not good or stats.get("unparsed"):
+        notes = [f"{x['host']}{_sniff_text(x)}：关联不明——原来的目标和规则用的名字指向不同的网站，说不清这条是不是这一步的"
+                 for x in unclear]
+        notes += [f"{x['host']}：{'只见组名，看不到最后的节点' if x['category'] in ('ok', 'fallback_foreign') and not x['nodes'] else CATEGORY_ZH[x['category']]}"
+                  f"（{_rule_text(x)} → {x['group']}）" for x in weak]
+        if not good:
+            notes.append("没有一条能核对的正证据（看得到最后节点的转发，或该拒绝它的那条拒绝）"
+                         + ("：只有拨号失败" if dial and not weak and not unclear else ""))
         if stats.get("unparsed"):
             notes.append(f"记录文件里有 {stats['unparsed']} 行像连接记录却读不出来，可能漏看了这一步的记录")
         return "证据不足", notes
-    forwarded = sum(x["count"] for x in rows if x["category"] in ("ok", "fallback_foreign"))
-    rejected = sum(x["count"] for x in rows if x["category"] == "udp_rejected")
-    dial = sum(x["count"] for x in rows if x["category"] == "dial_failed")
-    return "符合本步", [f"UDP 转发 {forwarded} 条、被该拒绝它的那条拒绝 {rejected} 条、交给了对的组但拨号失败 {dial} 条"
+    forwarded = sum(x["count"] for x in good if x["category"] != "udp_rejected")
+    rejected = sum(x["count"] for x in good if x["category"] == "udp_rejected")
+    return "符合本步", [f"UDP 转发 {forwarded} 条、被该拒绝它的那条拒绝 {rejected} 条、交给了对的组但拨号失败 "
+                        f"{sum(x['count'] for x in dial)} 条（拨号失败不算证据）"
                         "（“拒绝符合预期”和“UDP 成功转发”是两件事：拒绝说明不了订阅上补的 udp 起了作用）",
                         "只说明读到的这些记录；节点只认名字，真实出口在哪个地区要另看"]
 
@@ -471,15 +562,19 @@ def analyze(records: List[Record], m, plan, service: Optional[str] = None, facts
     facts = facts or ConfigFacts(m, plan)
     label, groups = resolve_service(m, service)
     stats = dict(stats or {})
-    rows = OrderedDict()                      # (host, 网络, 类型, rule, payload, group, 结论) -> 统计
+    rows = OrderedDict()
     for r in records:
         e = exp.target(r.rule_host)
         cat = classify(r, e, facts, exp)
-        # 先逐条判、再按结论分桶：同一批记录换个先后，结论和退出码都一样（第 32 轮 R03）
-        key = (r.host, r.net, r.kind, r.rule, r.payload, r.group, cat)
+        # 先逐条判、再按结论分桶：同一批记录换个先后，结论和退出码都一样（第 32 轮 R03）。
+        # 属不属于这一步、算什么证据也逐条定，放进分桶的依据（第 34 轮 D6-03：以前取同一桶第一条的，节点也在桶里合并，
+        # 一条只见组名的记录借另一条的节点就成了“看得到节点”）
+        rel = step_relation(step, r, exp) if step else None
+        ev = step_evidence(r, cat, facts) if rel else ""
+        key = (r.host, r.sniff_host, r.net, r.kind, r.rule, r.payload, r.group, cat, rel, ev)
         if key not in rows:
             rows[key] = {"host": r.host, "net": r.net, "kind": r.kind, "rule": r.rule, "payload": r.payload, "group": r.group,
-                         "expected": e, "category": cat, "count": 0, "step": bool(step) and _in_step(step, r, exp),
+                         "expected": e, "category": cat, "count": 0, "relation": rel, "evidence": ev,
                          "nodes": set(), "processes": set(), "files": set(), "sniff": set()}
         x = rows[key]
         x["count"] += 1
@@ -499,7 +594,7 @@ def analyze(records: List[Record], m, plan, service: Optional[str] = None, facts
     result = {"label": label, "groups": groups, "records": len(records),
               "hosts": len({r.host for r in records}), "by_cat": by_cat, "stats": stats, "step": step}
     if step:
-        result["step_verdict"] = step_verdict(step, [x for x in rows.values() if x["step"]], stats)
+        result["step_verdict"] = step_verdict(step, [x for x in rows.values() if x["relation"]], stats)
     return result
 
 
@@ -519,6 +614,10 @@ def _rule_text(x):
     if x.get("kind") == "dial_error":
         text += " 拨号失败"
     return f"[{x['net']}] {text}" if x.get("net") else text
+
+
+def _sniff_text(x):
+    return f"（嗅探到 {_join(x['sniff'])}）" if x.get("sniff") else ""
 
 
 def _join(values, limit=3):
@@ -649,10 +748,12 @@ def render(result, m, files) -> str:
 def write_private(path: str, text: str) -> None:
     """报告里有你访问过的网站和节点名：只让自己能读（macOS / Linux 上 600；Windows 上照常建文件，权限由系统决定）。"""
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    if os.name == "posix":
+        # 文件原来就在、权限更宽时，O_CREAT 不会改它：打开以后、写之前就收紧（第 34 轮 D6-07：以前写完才 chmod，
+        # 写到一半出错时文件留着原来的宽权限）
+        os.fchmod(fd, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(text)
-    if os.name == "posix":
-        os.chmod(path, 0o600)       # 文件原来就在、权限更宽时，O_CREAT 不会改它
 
 
 def main(argv=None):

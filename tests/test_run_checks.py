@@ -177,6 +177,27 @@ class MutationJudge(unittest.TestCase):
         finally:
             shutil.rmtree(d)
 
+    def test_replace_in_this_file_must_hit_the_code(self):
+        """改 tools/check_mutations.py 的变异，旧代码只在变异清单里出现（就是变异自己的定义）时，算没有命中。
+        第 34 轮自查：第 33 轮改写了判定函数，M268、M269 找的旧代码已经不在了，.replace() 改到的是清单里它们自己那一行，
+        “每一处都命中”照样成立，被测代码却没变，试跑判成没发现。"""
+        import tempfile
+        d = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(d, "tools"))
+            body = "x = 1\n\ncases = [\n    ('M1', 'x = 2'),\n]\n"
+            for rel in ("tools/check_mutations.py", "tools/other.py"):
+                with open(os.path.join(d, rel), "w", encoding="utf-8") as f:
+                    f.write(body)
+            self.mod.apply_edits("code", [("tools/check_mutations.py", lambda s: s.replace("x = 1", "x = 9", 1))], d)
+            with self.assertRaises(AssertionError) as cm:
+                self.mod.apply_edits("self", [("tools/check_mutations.py", lambda s: s.replace("x = 2", "x = 3", 1))], d)
+            self.assertIn("1 处 .replace() 没有命中", str(cm.exception))
+            # 别的文件不受这条限制：清单的写法只在本文件里有意义
+            self.mod.apply_edits("other", [("tools/other.py", lambda s: s.replace("x = 2", "x = 3", 1))], d)
+        finally:
+            shutil.rmtree(d)
+
     def test_python_310_failure_lines(self):
         """Python 3.10 的失败行括号里只有“模块.类”（3.11 起是“模块.类.方法”）。以前预设“模块.类.方法”的变异（M177、M185）
         在 3.10 上判成没发现（另一个 AI 的 F-T4，2026-12-06 改）。"""
@@ -188,7 +209,8 @@ class MutationJudge(unittest.TestCase):
                          [("test_generated_outputs_pass", "test_simple.Verifier.test_generated_outputs_pass")])
 
     def test_assertion_failures_and_errors_are_told_apart(self):
-        """第 33 轮 F17：对上预设信息的那项是断言失败（FAIL）还是出错（ERROR）分开报。只有出错的算发现，但单独列出、要人工看。"""
+        """第 33 轮 F17：对上预设信息的那项是断言失败（FAIL）还是出错（ERROR）分开报。第 34 轮 D6-14 起只有出错的不算发现，
+        列为待核、要人工看（一次普通的环境报错也会让预设的那项 ERROR）。"""
         sep = "=" * 70
         out = (f"{sep}\nERROR: test_a (test_x.X.test_a)\n{'-' * 70}\nTraceback (most recent call last):\nKeyError: 'k'\n\n"
                f"{sep}\nFAIL: test_b (test_x.X.test_b)\n{'-' * 70}\nTraceback (most recent call last):\nAssertionError: 数量不对\n\n"
@@ -198,7 +220,9 @@ class MutationJudge(unittest.TestCase):
         self.assertEqual(self.mod.judge(out, 1, "数量不对")[4], "断言失败")
         self.assertEqual(self.mod.judge(out, 1, None)[4], "断言失败", "没有预设时有一项断言失败就算")
         self.assertIsNone(self.mod.judge(out, 1, "test_c")[4])
-        self.assertTrue(self.mod.judge(out, 1, "test_a")[0], "只有报错也算发现（单独列出）")
+        # 第 34 轮 D6-14：只有报错的不算发现（待核）；以前算发现、单独列出
+        self.assertFalse(self.mod.judge(out, 1, "test_a")[0], "只有报错不算发现（待核）")
+        self.assertTrue(self.mod.judge(out, 1, "test_b")[0])
         self.assertEqual(self.mod.failure_kinds(out), {("test_a", "test_x.X.test_a"): {"ERROR"}, ("test_b", "test_x.X.test_b"): {"FAIL"}})
 
     def test_unfinished_or_empty_runs_are_not_caught(self):
