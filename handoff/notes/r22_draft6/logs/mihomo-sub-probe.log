@@ -1,0 +1,31 @@
+运行时间（UTC）：2026-12-12 07:12:42
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：46ebc96；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1b9463b512e3b67a
+命令：python3 -B handoff/notes/r22_draft6/mihomo_sub_probe.py <vendor>/bin/mihomo-linux-amd64-v1.19.31
+
+mihomo：Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026
+
+1a. 主配置的 proxies 里有 "\ud800" 这样的转义
+  有这一项：-t 退出码 1；"yaml: line 5: found invalid Unicode character escape code"
+  去掉这一项：-t 退出码 0
+  符合：整份配置不通过（不是只少这一个节点）
+
+1b. 订阅（proxy-providers，type: file）里有同样的转义
+  日志："initial proxy provider sub error: yaml: line 3: found invalid Unicode character escape code, convert v2ray subscribe error: format invalid"
+  订阅里读进来的节点 0 个；组 G 的成员：['COMPATIBLE']
+  符合：好节点也没读进来，整个订阅是空的
+  对照（去掉这一项）：组 G 的成员：['ok 01']
+  符合
+
+2. 订阅里有 type: direct、名字像“香港 01”的条目
+  地区组 HK 的成员：['香港 01', '香港 02']；现在选的：香港 01
+  订阅里各条目的类型：{'香港 01': 'Direct', '香港 02': 'Http'}
+  符合：类型是 direct 的条目按名字进了地区组（选到它就是直连）
+
+3. 同上，订阅上加 exclude-type（docs/06 待决第 30 项的 ②；只核对内核的行为，公开配置没有加）
+  地区组 HK 的成员：['香港 02']；现在选的：香港 02
+  符合：direct 那条进不了组，普通节点还在
+
+5/5 项符合
+退出码：0
+结束：mihomo-sub-probe

@@ -1,0 +1,15 @@
+运行时间（UTC）：2026-12-12 07:12:25
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：46ebc96；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1b9463b512e3b67a
+命令：python3 -B handoff/notes/r22_draft6/private_vs_draft5.py <draft5> <repo> <work>/private-cmp
+
+第五份送审稿：build.py 退出码 0
+当前：build.py 退出码 0
+私密产物 24 份：loon-simple-strict.conf、loon-simple.conf、loon-strict.conf、loon.conf、manifest.json、mihomo-core.yaml、mihomo-profile.yaml、mihomo-simple-core.yaml、mihomo-simple-profile.yaml、quantumultx-simple-strict.conf、quantumultx-simple.conf、quantumultx-strict.conf、quantumultx.conf、sing-box-1.12.json、sing-box-1.14.json、sing-box-simple-1.12.json、sing-box-simple-1.14.json、sing-box-节点转换报告.txt、stash-simple-strict.yaml、stash-simple.yaml、stash-strict.yaml、stash.yaml、节点分组报告.txt、请勿分享.txt
+  sing-box-节点转换报告.txt：前面逐字节相同，最后多一段可以发给别人看的（12 行逐项的，没有节点名字）
+  节点分组报告.txt：开头多 1 行说明和一个空行，后面逐字节相同
+  manifest.json：逐个字段比——generator_version、source_sha256 不同（预期），outputs 里摘要不同的正好是上面两份报告
+逐字节相同 21 份；只差生成器版本号 0 份；按上面写明的方式不同 2 份
+全部符合：24 份私密产物，相对第五份送审稿只有写明的那几处不同
+退出码：0
+结束：private-vs-draft5

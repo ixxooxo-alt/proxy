@@ -1,0 +1,73 @@
+运行时间（UTC）：2026-12-12 07:13:48
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：46ebc96；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1b9463b512e3b67a
+命令：python3 -B handoff/notes/r22_draft5/int_range_probe.py <vendor>/bin/sing-box-1.14.1-linux-amd64/sing-box <vendor>/bin/sing-box-1.12.0-linux-amd64/sing-box
+
+1.14：sing-box version 1.14.1
+1.12：sing-box version 1.12.0
+== 第 1 部分：单个出站，两版 sing-box check（✓ 通过 / ✗ 报错），和这一稿转换器的判断
+  alter_id
+    2^63    转换器不收；1.14 ✗ fig: outbounds[0].alter_id: json: cannot unmarshal number 9223372036854776000 into Go struct field VMessOutboundOptions.alter_id of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].alter_id: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ fig: outbounds[0].alter_id: json: cannot unmarshal number 9223372036854776000 into Go struct field VMessOutboundOptions.alter_id of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].alter_id: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  min_idle_session
+    2^63    转换器不收；1.14 ✗ .min_idle_session: json: cannot unmarshal number 9223372036854776000 into Go struct field AnyTLSOutboundOptions.min_idle_session of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].min_idle_session: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ .min_idle_session: json: cannot unmarshal number 9223372036854776000 into Go struct field AnyTLSOutboundOptions.min_idle_session of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].min_idle_session: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  max_connections
+    2^63    转换器不收；1.14 ✗ tions: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.max_connections of type int；1.12 ✗ TAL[0000] decode config: outbounds[0].multiplex.max_connections: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ tions: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.max_connections of type int；1.12 ✗ TAL[0000] decode config: outbounds[0].multiplex.max_connections: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  min_streams
+    2^63    转换器不收；1.14 ✗ n_streams: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.min_streams of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].multiplex.min_streams: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ n_streams: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.min_streams of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].multiplex.min_streams: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  max_streams
+    2^63    转换器不收；1.14 ✗ x_streams: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.max_streams of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].multiplex.max_streams: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ x_streams: json: cannot unmarshal number 9223372036854776000 into Go struct field OutboundMultiplexOptions.multiplex.max_streams of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].multiplex.max_streams: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  up_mbps
+    2^63    转换器不收；1.14 ✗ g: outbounds[0].up_mbps: json: cannot unmarshal number 9223372036854776000 into Go struct field Hysteria2OutboundOptions.up_mbps of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].up_mbps: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ g: outbounds[0].up_mbps: json: cannot unmarshal number 9223372036854776000 into Go struct field Hysteria2OutboundOptions.up_mbps of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].up_mbps: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  down_mbps
+    2^63    转换器不收；1.14 ✗ utbounds[0].down_mbps: json: cannot unmarshal number 9223372036854776000 into Go struct field Hysteria2OutboundOptions.down_mbps of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].down_mbps: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^63−1  转换器不收；1.14 ✗ utbounds[0].down_mbps: json: cannot unmarshal number 9223372036854776000 into Go struct field Hysteria2OutboundOptions.down_mbps of type int；1.12 ✗ FATAL[0000] decode config: outbounds[0].down_mbps: json: cannot unmarshal number 9223372036854776000 into Go value of type int
+    2^31    转换器不收；1.14 ✓；1.12 ✓
+    2^31−1  转换器收；1.14 ✓；1.12 ✓
+    8       转换器收；1.14 ✓；1.12 ✓
+    −1      转换器收；1.14 ✓；1.12 ✓
+  转换器不收、官方两版都收的（按 32 位保守多拦的）：alter_id=2^31、min_idle_session=2^31、max_connections=2^31、min_streams=2^31、max_streams=2^31、up_mbps=2^31、down_mbps=2^31
+
+== 第 2 部分：审核方的例子，这一稿 build.py --singbox-nodes 生成四份 SFA 配置
+  build.py 退出码 0
+  转换报告里跳过的：
+    跳过 vm（vmess）：alterId 是 9223372036854775808，超出 sing-box 的整数范围（保守按 32 位：-2147483648–2147483647）：sing-box 读配置时报错，整份配置启动不了
+    跳过 at（anytls）：min-idle-session 是 9223372036854775808，超出 sing-box 的整数范围（保守按 32 位：-2147483648–2147483647）：sing-box 读配置时报错，整份配置启动不了
+    跳过 ss（ss）：smux.max-connections 是 9223372036854775808，超出 sing-box 的整数范围（保守按 32 位：-2147483648–2147483647）：sing-box 读配置时报错，整份配置启动不了
+  sing-box-1.14.json：好节点在；sing-box 1.14 check ✓
+  sing-box-1.12.json：好节点在；sing-box 1.12 check ✓
+  sing-box-simple-1.14.json：好节点在；sing-box 1.14 check ✓
+  sing-box-simple-1.12.json：好节点在；sing-box 1.12 check ✓
+
+全部符合预期。
+退出码：0
+结束：int-range-probe

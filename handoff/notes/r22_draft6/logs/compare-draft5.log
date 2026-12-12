@@ -1,0 +1,8 @@
+运行时间（UTC）：2026-12-12 07:10:43
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：46ebc96；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1b9463b512e3b67a
+命令：python3 tools/compare_versions.py --old <draft5> --old-label 第五份送审稿 --new-label 第六份送审稿 --write --out handoff/notes/r22_draft6/与第五份送审稿的对比.md
+
+已写入 handoff/notes/r22_draft6/与第五份送审稿的对比.md（779 行）
+退出码：0
+结束：compare-draft5
