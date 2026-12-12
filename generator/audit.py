@@ -161,7 +161,7 @@ def _strict_section(m: Model, plan: Plan) -> list:
              "标准版不用下面的国内域名清单和域名兜底；最后的“要真实地址的名单固定直连”2026-10-07 起各客户端的标准版也有。"
              "做法与限制见 `docs/03`“严格版”一节和 `docs/06`。")
     L.append("")
-    L.append("**国内域名清单**（远程规则，排在广告集合之后，交给“国内直连”）：")
+    L.append("**国内域名清单**（远程规则，排在广告集合之后，交给“国内直连”；Loon 2026-12-12 起直接写 DIRECT，`docs/06` 第 24 项）：")
     for client in ("loon", "quantumultx", "stash"):
         for x in st["domestic_lists"][client]:
             if x.get("url"):

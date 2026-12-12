@@ -172,9 +172,9 @@ dns:
 
 **Loon**（`generator/emit_loon.py`，`strict=True`）
 
-- `[Rule]` 里 31 条按 IP 判断的规则全部带 `no-resolve`（2026-11-20 起多了 Anthropic 官方公布的三段 IP；以前是 28 条，这里 2026-12-06 才改过来，另一个 AI 的 F-D3），包括最后一条 `GEOIP,CN,国内直连,no-resolve`（标准版只有这一条不带，它就是靠解析来认国内网站的）。依据：官方文档“IP 规则”一页写着加了 `no-resolve` 以后“规则只匹配目标地址已经是 IP 的请求，不会为域名执行 DNS 查询”；“规则”一页“匹配优先级”的原话是“目标地址为域名时，先匹配域名规则。域名规则未命中时，再解析 DNS 并匹配 IP 规则。其他规则按配置顺序匹配，越靠前优先级越高。”和“规则来源优先级为：本地规则 > 插件规则 > 订阅规则”（https://nsloon.app/docs/Rule/ ，2026-10-06 查阅）。
+- `[Rule]` 里 31 条按 IP 判断的规则全部带 `no-resolve`（2026-11-20 起多了 Anthropic 官方公布的三段 IP；以前是 28 条，这里 2026-12-06 才改过来，另一个 AI 的 F-D3），包括最后一条 `GEOIP,CN,DIRECT,no-resolve`（2026-12-12 以前写的是 `GEOIP,CN,国内直连,no-resolve`：第 24 项 ② 起 Loon 的国内去向直接写 `DIRECT`，`docs/06`）（标准版只有这一条不带，它就是靠解析来认国内网站的）。依据：官方文档“IP 规则”一页写着加了 `no-resolve` 以后“规则只匹配目标地址已经是 IP 的请求，不会为域名执行 DNS 查询”；“规则”一页“匹配优先级”的原话是“目标地址为域名时，先匹配域名规则。域名规则未命中时，再解析 DNS 并匹配 IP 规则。其他规则按配置顺序匹配，越靠前优先级越高。”和“规则来源优先级为：本地规则 > 插件规则 > 订阅规则”（https://nsloon.app/docs/Rule/ ，2026-10-06 查阅）。
 - `GEOIP` 能不能加 `no-resolve`：官方“逻辑规则”一页的例子里有 `OR,((DOMAIN-SUFFIX,example.com),(DEST-PORT,443),(GEOIP,CN,no-resolve)),DIRECT`（https://nsloon.app/docs/Rule/logic_rule/ ）。**单独一行的 `GEOIP,CN,策略,no-resolve` 没有官方例子**，这是推断，要在真机上看（`docs/09`）。它不被接受时最坏的两种结果：这一行被忽略（按 IP 访问的国内地址改走代理，影响很小），或者 `no-resolve` 被忽略（没被接住的域名又在本机解析，严格版悄悄退回标准版的行为）——后一种只有按 `docs/09` 的步骤才看得出来。
-- `[Remote Rule]`：广告集合两条 → blackmatrix7 的 `ChinaMax_Domain.list`（上游直接订阅，交给国内直连）→ 本项目的自有清单 `loon/rules/cn-domains.list`。先后的依据是上面那句“按配置顺序匹配，越靠前优先级越高”；官方没有专门说多条订阅规则之间怎么排，这是按那句话的理解，要在真机上看（`docs/09`：清单里的域名下的广告主机仍然被拦）。
+- `[Remote Rule]`：广告集合两条 → blackmatrix7 的 `ChinaMax_Domain.list`（上游直接订阅，交给 `DIRECT`；2026-12-12 以前交给“国内直连”组，第 24 项 ②）→ 本项目的自有清单 `loon/rules/cn-domains.list`。先后的依据是上面那句“按配置顺序匹配，越靠前优先级越高”；官方没有专门说多条订阅规则之间怎么排，这是按那句话的理解，要在真机上看（`docs/09`：清单里的域名下的广告主机仍然被拦）。
 - **订阅的上游文件里也有按 IP 判断的规则**：广告集合的第一个文件有 187 条 IP 段。“全部 IP 规则都不为域名解析”要连它们一起算——本地规则带不带 `no-resolve` 由生成器保证、写盘前检查；上游文件的内容本项目管不到。按固定快照读，这 187 条全部带 `no-resolve`（订阅规则文件里这样写有官方例子：Loon 官方示例仓库的 `Rule/ExampleRule.lsr` 里就是 `IP-CIDR,91.108.4.0/22,no-resolve`）；另外两个文件没有 IP 规则。`tools/check_real_routes.py` 每次核对时都数一遍、记进快照，有不带的就报不符合，测试核对记录是 0（审核方提醒“要检查全部有效规则，包括远程订阅”以后加的）。上游哪天把 `no-resolve` 去掉了，Loon 严格版里没被接住的域名会为那几条规则在本机解析——带着新数据重跑这个工具能发现，手机上看不出来。你自己在 App 里另加的规则、插件也一样：里面有不带 `no-resolve` 的 IP 规则，严格版就不严了。
 
 **Quantumult X**（`generator/emit_qx.py`，`strict=True`）

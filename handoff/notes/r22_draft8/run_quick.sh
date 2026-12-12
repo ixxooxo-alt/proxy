@@ -2,7 +2,8 @@
 # r22 第八份送审稿（2026-12-12：按使用者 12-12 的决定改，docs/08 第 35 轮）的快速检查。
 # 照 handoff/notes/r22_draft7/run_quick.sh 改：
 #   - 私密产物改成和第七份送审稿比（r22_draft8/private_vs_draft7.py：这一稿有意改了配置，只许差版本号、exclude-type、
-#     Stash 的 dns.ipv6、带 Stripe / Intercom / Sift 域名的行这几类，文件集合写死）；
+#     Stash 的 dns.ipv6、带 Stripe / Intercom / Sift 域名的行这几类，文件集合写死；同一天使用者又定了第 24 项，
+#     加了 Loon 成对的“国内直连”→ DIRECT 和组上面的一行说明两类）；
 #   - 版本对比改成和 r21b、第七份送审稿比；
 #   - 代码状态的路径加上 r22_draft8 的目录（r22_draft7 的订阅探针照旧调用）。
 # 其余和第七份送审稿相同：每一步只认日志倒数第二行正好是“退出码：0”、最后一行是“结束：步骤名”、全文只有一行“退出码：”；

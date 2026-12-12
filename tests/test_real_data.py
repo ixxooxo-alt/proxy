@@ -33,7 +33,7 @@ import unittest
 import yaml
 
 from helpers import (CLIENT_FILES, LOON_CLIENTS, LQ_STRICT_OF, QX_CLIENTS, ROOT, STASH_CLIENTS, STRICT_CLIENTS, STRICT_OF,
-                     emulate, family, full_of, is_strict, load_yaml, model_and_plan, parsed, route, text)
+                     as_written, emulate, family, full_of, is_strict, load_yaml, model_and_plan, parsed, route, text)
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import real_data as rd  # noqa: E402
@@ -64,8 +64,7 @@ def expect_key(client):
 
 
 def want(probe, client):
-    exp = probe["expect"][expect_key(client)]
-    return "REJECT" if family(client) == "singbox" and exp == "广告拦截" else exp
+    return as_written(client, probe["expect"][expect_key(client)])
 
 
 def conn(probe):

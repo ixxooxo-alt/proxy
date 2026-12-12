@@ -22,6 +22,7 @@ import yaml
 
 from . import nodes
 from . import strict as strict_mod
+from .model import DOMESTIC_GROUP
 
 BUILTIN = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE"}
 LOON_IP_RULES = {"IP-CIDR", "IP-CIDR6", "GEOIP", "IP-ASN"}
@@ -538,12 +539,13 @@ def _check_own_refs(entries: List[dict], own: Optional[dict]) -> List[str]:
             for e in entries if e["url"].startswith(own["base"]) and e["url"] not in own["files"]]
 
 
-def _check_domestic_after_ads(entries: List[dict], what: str) -> List[str]:
+def _check_domestic_after_ads(entries: List[dict], what: str, domestic: str = "国内直连") -> List[str]:
+    """domestic：国内域名清单交给的策略。Quantumult X 是“国内直连”组；Loon 2026-12-12 起直接写 DIRECT（docs/06 第 24 项 ②）。"""
     problems = []
     ads = [i for i, e in enumerate(entries) if e["policy"] == "广告拦截"]
-    cn = [i for i, e in enumerate(entries) if e["policy"] == "国内直连"]
+    cn = [i for i, e in enumerate(entries) if e["policy"] == domestic]
     if not cn:
-        problems.append(f"严格版的{what}里没有交给“国内直连”的国内域名清单（国内网站会全部走代理）")
+        problems.append(f"严格版的{what}里没有交给“{domestic}”的国内域名清单（国内网站会全部走代理）")
     elif ads and min(cn) < max(ads):
         problems.append(f"严格版的{what}里国内域名清单排在了广告集合前面（清单里的域名下的广告主机拦不到了）")
     for e in entries:
@@ -596,6 +598,16 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
         m = re.search(r"policy\s*=\s*([^,]+)", line)
         if not m or m.group(1).strip() not in known:
             problems.append(f"远程规则 {line} 的策略不存在")
+        elif m.group(1).strip() == DOMESTIC_GROUP:
+            problems.append(f"远程规则 {line} 交给了“{DOMESTIC_GROUP}”组：Loon 上国内的去向直接写 DIRECT（docs/06 第 24 项 ②；"
+                            "切换配置的那一刻组可能还没加载，Loon 会改用第一个节点）")
+    # 第 24 项 ②（2026-12-12）：Loon 的规则不再指向“国内直连”组。组本身保留（Apple AI、Apple Push 的选项里还用它），只查规则的去向
+    for line in s.get("Rule", []):
+        parts = [x.strip() for x in line.split(",")]
+        target = parts[1] if parts[0] == "FINAL" else (parts[2] if len(parts) > 2 else None)
+        if target == DOMESTIC_GROUP:
+            problems.append(f"规则 {line} 交给了“{DOMESTIC_GROUP}”组：Loon 上国内的去向直接写 DIRECT（docs/06 第 24 项 ②；"
+                            "切换配置的那一刻组可能还没加载，Loon 会改用第一个节点）")
     loop = _cycles(graph)
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
@@ -606,7 +618,7 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
             parts = [x.strip() for x in line.split(",")]
             if parts[0].upper() in LOON_IP_RULES and "no-resolve" not in parts[3:]:
                 problems.append(f"严格版里按 IP 判断的规则 {line} 没有 no-resolve：没命中域名规则的域名又要在本机解析")
-        problems += _check_domestic_after_ads(remote, " [Remote Rule] ")
+        problems += _check_domestic_after_ads(remote, " [Remote Rule] ", domestic="DIRECT")
     return problems
 
 

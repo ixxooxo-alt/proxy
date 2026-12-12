@@ -109,6 +109,17 @@ def full_of(client: str) -> str:
     return FULL_OF.get(client, client)
 
 
+def as_written(client: str, target: str) -> str:
+    """规则源里的去向在这一端产物里的写法：sing-box 的广告拦截是规则动作 reject；
+    Loon 交给“国内直连”组的规则直接写 DIRECT（docs/06 第 24 项 ②，2026-12-12）。其余原样。"""
+    fam = family(client)
+    if fam == "singbox" and target == "广告拦截":
+        return "REJECT"
+    if fam == "loon" and target == "国内直连":
+        return "DIRECT"
+    return target
+
+
 def expected(case: dict, client: str, default_key: str = "expect"):
     """一条用例在这个客户端上的期望：per_client[客户端名]（只有严格版会这样写）→ per_client[类名] → expect。
     简易版按对应的完整版查（loon-simple-strict 用 per_client 里 loon-strict 的那一项）：分流规则两版相同；

@@ -47,19 +47,21 @@
 
 ==================== 一、审哪一版 ====================
 
-- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 108e968（108e9680094efe469738be5628cc1e404d0dfac0，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 〔定稿后填：提交〕（〔定稿后填：完整提交号〕，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
+  这一稿交过两次审核提示词：第一次的代码定稿是 108e968（统一源 2026.12.12-1、生成器 1.20.0）；交出以后我又定了第 24 项（第二节），维护方改完重新定稿、全部重跑。以这一次为准，第一次那份提示词作废；如果你已经按第一次那份开始审了，108e968 上的结论除了 Loon 国内规则的写法以外都仍然适用（两次定稿之间只差第 24 项，对比页面见下）。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
-  ecfce4d216bb24ee187450f302dd19463fa80207c63ca02546db0219ccbb137e
+  〔定稿后填：代码状态〕
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部文件内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
-- 生成的配置开头注释里写着版本：统一源 2026.12.12-1、简易版 2026.12.12-1；生成器 1.20.0（写在 dist/manifest.json）。这一稿配置变了（第七份是 2026.12.08-1、生成器 1.19.0）。
+- 生成的配置开头注释里写着版本：统一源 2026.12.12-2、简易版 2026.12.12-2；生成器 1.21.0（写在 dist/manifest.json）。这一稿配置变了（第七份是 2026.12.08-1、生成器 1.19.0；第一次交出时是 2026.12.12-1、1.20.0）。
 - 对比页面：
-  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...108e9680094efe469738be5628cc1e404d0dfac0
-  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...108e9680094efe469738be5628cc1e404d0dfac0
+  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...〔定稿后填：完整提交号〕
+  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...〔定稿后填：完整提交号〕
+  相对第一次交出的定稿（108e968，只差第 24 项和随之改的测试、文档）：https://github.com/ixxooxo-alt/proxy/compare/108e9680094efe469738be5628cc1e404d0dfac0...〔定稿后填：完整提交号〕
 
 
 ==================== 二、这一稿为什么改、改了什么 ====================
 
-**这一稿不是处理审核意见**。第七份送审稿交出以后，我 12-12 把几件待决的事一起定了（原话在 docs/00-需求原文.md 最后一节；事项表在 docs/06“2026-12-12 你定下的事项”；逐项落实在 docs/08-外部审核记录.md 第 35 轮）。维护方按我的选择改了配置，版本号递增。
+**这一稿不是处理审核意见**。第七份送审稿交出以后，我 12-12 把几件待决的事一起定了；这一稿第一次交出审核提示词以后，我又问了第 24 项的原因、定了它（原话在 docs/00-需求原文.md 最后两节；事项表在 docs/06“2026-12-12 你定下的事项”；逐项落实在 docs/08-外部审核记录.md 第 35 轮）。维护方按我的选择改了配置，版本号递增。
 
 前几稿沿用下来的要点（背景见 docs/08 第 28–34 轮、docs/06“2026-12-08 你定下的事项”）：
 - mihomo 上，每条交给代理组的规则后面紧跟一条条件相同、只拦 UDP 的拒绝（下面叫“守卫”），例如
@@ -73,19 +75,20 @@
 - 待决第 30 项，我选 ②：mihomo 的每个订阅加 exclude-type: "direct|dns|reject|rematch"（generator/emit_mihomo.py 的 MIHOMO_EXCLUDE_TYPES）。订阅里这几种不是代理节点的条目在解析之前就被筛掉，不进任何组：名字像地区的 direct 条目不会让地区组直连，写坏的 rematch 条目也不会让整个订阅读不进来（依据：官方 mihomo v1.19.31 adapter/provider/parser.go、provider.go，docs/02 新的一节有行号；第七份的 mihomo_sub_probe.py 在官方程序上试过）。完整版、简易版共用这一段，冻结的完整版跟着变。generator/verify.py 写盘前检查：每个订阅都要写，按 mihomo 的切法（按 | 切开、不去空格、不分大小写）正好是这四种。Stash 的文档里没有按类型排除的写法，没改。
 - 待决第 27 项，我选 ②：Stash 的 dns 段写 ipv6: false（generator/emit_stash.py），App 拿不到 IPv6 地址，和另外四端一致；顶层 ipv6 不写（那个会连 Stash 自己连节点也限制成 IPv4）。写盘前检查拦没写、写成 true、多写顶层 ipv6 的。
 - 待决第 25 项，我选“同一家的地址都收进 Claude 组”：Stripe、Intercom、Sift 以前只收了 4 条，换成按三家官方文档列的 28 条域名后缀（source/services/ai.yaml 的 Claude 一节；依据在 source/evidence.yaml 的 stripe-domains、stripe-csp、intercom-csp、sift-js）。广告名单的放行例外 m.stripe.network、m.stripe.com，和 OpenAI 一节“不归 OpenAI”的 Intercom、js.stripe.com，去向跟着改成 Claude。共用规则，五端都变。代价我知道：别的网站用到 Stripe、Intercom、Sift 的地址也会走 Claude 组。
-- 不改代码的：第 28 项（Stash 选中的节点不支持 UDP 时）维持，真机复验时看；严格版两份都留；D6-06（冻结的 SFA）只改说法（第七份已经改了）；G9 知道了；第 29 项随完整版冻结搁置。第 24 项（Loon 的 “Can not find policy: 国内直连”）我还没定，维护方推荐 ① 维持、真机复验时看。
-- 维护方写的时候自查改的（docs/08 第 35 轮）：写盘前检查一开始会去掉 exclude-type 每一项前后的空格再比，而 mihomo 不去空格（写成 "direct| dns" 时 dns 不会被排除，检查却能过）——改成和 mihomo 一样，测试加了这个反例，变异 M425 防它改回去。读 FlClash v0.9.5 源码（lib/providers/state/custom_import.dart 的 _proxyProviderOptions）发现：用“自定义配置”导入时订阅上只保留 filter、exclude-filter、health-check、override 的三项，exclude-type 也会被丢掉（和 override-expr 一样）——docs/01、docs/09 第 0 步写上了。
+- 待决第 24 项（Loon 偶尔报 “Can not find policy: 国内直连, use the global first node.”，之前的审核（GPT）12-03、12-06 在 Loon 日志里各看到一次，两次都在机场配置和这个项目的配置之间来回切换的时候），我问了原因以后选 ②（维护方推荐的是 ① 维持、真机复验时看）：四份 Loon 配置里原来交给“国内直连”组的规则——[Rule] 里 25 条本地国内规则、末尾的 GEOIP,CN 兜底、严格版 [Remote Rule] 里的两份国内域名清单——直接写 DIRECT，不经过这个组（generator/emit_loon.py 的 loon_target）。“国内直连 = select,DIRECT” 这个组留着（Apple AI、Apple Push 的选项里用它，Apple AI 默认选它），组上面加了一行说明。原因是推断：切换配置的那一刻组可能还没加载，Loon 就改用第一个节点，国内连接短暂走了节点；Loon 文档没写切换时规则和策略组谁先加载，没有真机核对。代价：Loon 的请求记录里国内连接显示 DIRECT，不再显示“国内直连”。完整版、简易版共用这一段，冻结的完整版跟着变；Quantumult X、Clash 系、SFA、Stash 不变。generator/verify.py 写盘前检查：Loon 的本地规则、远程规则交给“国内直连”组的拦下；严格版找国内域名清单改按 DIRECT 找（_check_domestic_after_ads 的 domestic 参数，Quantumult X 仍按“国内直连”）。
+- 不改代码的：第 28 项（Stash 选中的节点不支持 UDP 时）维持，真机复验时看；严格版两份都留；D6-06（冻结的 SFA）只改说法（第七份已经改了）；G9 知道了；第 29 项随完整版冻结搁置。
+- 维护方写的时候自查改的（docs/08 第 35 轮）：写盘前检查一开始会去掉 exclude-type 每一项前后的空格再比，而 mihomo 不去空格（写成 "direct| dns" 时 dns 不会被排除，检查却能过）——改成和 mihomo 一样，测试加了这个反例，变异 M425 防它改回去。读 FlClash v0.9.5 源码（lib/providers/state/custom_import.dart 的 _proxyProviderOptions）发现：用“自定义配置”导入时订阅上只保留 filter、exclude-filter、health-check、override 的三项，exclude-type 也会被丢掉（和 override-expr 一样）——docs/01、docs/09 第 0 步写上了。第 24 项改完跑 --check-edits，原有的 M76、M78、M87 套不上了（它们改的正是改成 loon_target 的那几行），跟着改写；M77 预设的文字原来是“国内直连”，新的报错里不再出现这几个字，改成“国内域名清单”。
 
-数字（第七份 → 第八份）：自动测试 483 → 485 项（tests/test_build_pipeline.py 加 2 项；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6）；变异检查 411 → 425 类（M412–M425 新加；M40 跟着改写）；官方内核结果快照 tests/data/real_sets.json 重录（326 个目标）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
+数字（第七份 → 第八份）：自动测试 483 → 〔定稿后填：测试数〕 项（tests/test_build_pipeline.py 加 2 项；tests/test_strict.py 加 3 项（第 24 项）；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6；tests/helpers.py 加 as_written：Loon 上期望的“国内直连”按 DIRECT 比）；变异检查 411 → 432 类（M412–M425 是第一次定稿前加的，M426–M432 是第 24 项加的；M40、M76、M78、M87 跟着改写，M77 改了预设的文字）；官方内核结果快照 tests/data/real_sets.json 重录（326 个目标；快照只有 mihomo、sing-box 的结果，第 24 项只改 Loon，没有再录）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
 
 
 ==================== 三、请先读（都在仓库里） ====================
 
 1. CLAUDE.md（仓库的约定）、00-审核说明.md 前几节（范围、这一稿改了什么、请重点看、请一起想办法的问题），以及它后面的“重点检查”“输出要求”“可以运行的检查”（第一段是这一稿的命令）。
 2. docs/08-外部审核记录.md 第 35 轮（这一稿）；第 34 轮是你对第六份送审稿的审核和处理，第 28–33 轮是更早的背景。前面已经处理过的问题不用重复报；但处理得不对、或者同一类问题还有漏掉的，请指出。
-3. docs/00-需求原文.md（我的原话和每次的决定，最后一节“补充（2026-12-12，第七份送审稿交付以后……）”是这一稿的）、docs/07-需求对照.md（最后一行是 12-12 的决定）。
+3. docs/00-需求原文.md（我的原话和每次的决定，最后两节“补充（2026-12-12，第七份送审稿交付以后……）”“补充（2026-12-12，第八份送审稿交出审核提示词以后：第 24 项）”是这一稿的）、docs/07-需求对照.md（最后两行是 12-12 的决定）。
 4. docs/06-已知限制与待决事项.md：最前面的“需要你决定的事项”是我还没定的；“2026-12-12 你定下的事项”“2026-12-12（r22 第八份送审稿）”两节是这一稿的。已经写明的限制和取舍不用重复报，但你认为某个取舍本身不对，请指出。
-5. docs/02（新的“mihomo 订阅的 exclude-type”一节、Stash 一节）、docs/03（IPv6、Stash 一行）、docs/01（FlClash 一段）、docs/09（开头、“只做这三个 App”、第 0a 节、第 0c 节第 0 步和第 4 步、第 3 节“Claude 的付款和客服”一行）、docs/10、README.zh-CN.md。docs/05 仍是 r21 的验收记录。
+5. docs/02（新的“mihomo 订阅的 exclude-type”一节、Stash 一节、Loon 的 GEOIP,CN 一行）、docs/03（IPv6、Stash 一行、Loon 严格版的 GEOIP,CN）、docs/01（FlClash 一段）、docs/09（开头、“只做这三个 App”、第 0a 节、第 0b 节第 7 步、第 0c 节第 0 步和第 4 步、第 1b 节、第 2 节开头 Loon 的说明、第 3 节“Claude 的付款和客服”一行）、docs/10、README.zh-CN.md。docs/05 仍是 r21 的验收记录。
 6. handoff/notes/r22_draft8/：这一稿的检查日志（logs/）和说明（README.txt）、私密产物对比（private_vs_draft7.py）、变异试跑（mutation_trial.py）、快速检查（run_quick.sh）、版本对比报告。
 
 
@@ -94,17 +97,18 @@
 A. 第 25 项的域名清单（source/services/ai.yaml 的 Claude 一节、source/evidence.yaml 的四条证据）：每一条在官方文档里有没有依据；收得宽不宽——尤其 link.com、stripe.com 整个后缀、intercom-attachments.com 这类；有没有该收没收的（例如 Sift 网页片段把数据发到哪个主机，官方文档没写）；和广告拦截、放行例外、OpenAI 一节有没有冲突。别的网站用到这些地址也走 Claude 组，这个代价我选的时候知道，不用再报，除非你发现后果比这更大（例如会让国内网站变慢、让国外域名交给国内 DNS）。
 B. exclude-type 的写法和写盘前检查（generator/emit_mihomo.py、generator/verify.py 的 _check_mihomo_udp）：按官方源码对不对；对正常机场订阅有没有副作用；你那边的官方程序、FlClash（v0.9.5 带的是 v1.19.34）上是不是一样；FlClash 的“自定义配置”会丢掉它，docs/01、docs/09 的写法够不够让我避开。
 C. Stash 的 dns.ipv6: false：按 Stash 官方文档对不对；会不会影响 Stash 连只有 IPv6 入口的节点；Stash 严格版、简易版写法是否一致。
-D. Loon、Stash 的简易版和严格版（dist/loon/loon-simple*.conf、dist/stash/stash-simple*.yaml）：写法有没有官方依据；规则先后、DNS、IPv6、UDP 转发不了时的后果说得准不准（docs/02、03、06、10）。
-E. docs/06 的事项表和第八份一节、docs/09 改的几步：和我的选择对得上吗；我照着做能不能看出改对了（尤其 exclude-type、Stash 的 IPv6、Claude 的付款和客服）。
-F. 这一稿的核对脚本和判据（handoff/notes/r22_draft8/private_vs_draft7.py、mutation_trial.py、run_quick.sh；tools/check_mutations.py 里新加的 M412–M425）：私密对比会不会把这一稿以外的改动放过去；变异有没有“看起来命中、其实没改到被测代码”的。
-G. 全面复查（不限于这一稿改的地方，但只看维护的部分）：
+D. 第 24 项的 Loon 写法（generator/emit_loon.py 的 loon_target、generator/verify.py 的 check_loon）：规则、GEOIP、远程规则的 policy 写 DIRECT 在 Loon 上有没有官方依据，和交给 select,DIRECT 的组在分流、DNS 上是否等价（尤其严格版不带 no-resolve 的 GEOIP,CN,DIRECT）；有没有漏改的（还有规则交给“国内直连”组）、改过头的（原来不是“国内直连”的去向被改成了 DIRECT）；“国内直连”组留给 Apple 两组，切换配置的那一刻这两组会怎样；对原因的推断说得是否过头；docs/09 改的几步能不能让我在真机上看出改对了。
+E. Loon、Stash 的简易版和严格版（dist/loon/loon-simple*.conf、dist/stash/stash-simple*.yaml）：写法有没有官方依据；规则先后、DNS、IPv6、UDP 转发不了时的后果说得准不准（docs/02、03、06、10）。
+F. docs/06 的事项表和第八份一节、docs/09 改的几步：和我的选择对得上吗；我照着做能不能看出改对了（尤其 exclude-type、Stash 的 IPv6、Claude 的付款和客服、Loon 的 DIRECT）。
+G. 这一稿的核对脚本和判据（handoff/notes/r22_draft8/private_vs_draft7.py、mutation_trial.py、run_quick.sh；tools/check_mutations.py 里新加的 M412–M432、改写的 M76–M78、M87）：私密对比会不会把这一稿以外的改动放过去；变异有没有“看起来命中、其实没改到被测代码”的。
+H. 全面复查（不限于这一稿改的地方，但只看维护的部分）：
    1. 需求符合度：docs/00 的每一条需求和决定，实现是否真的满足；docs/07 标“已实现”的有没有说过头。
    2. 能不能导入：三个 App 的简易版和严格版在对应 App 或内核上的写法是否有官方依据。
    3. 规则归属和先后：source/services/*.yaml 有没有写错、过期、归错组、漏掉常用服务的关键域名；更具体的规则是否在宽泛规则前面；广告拦截和放行例外有没有误伤。
    4. DNS 与泄漏：国内外域名的解析路径、节点服务器域名的解析、局域网、IPv6、三个 App 各自的口子（docs/03、docs/06）是否列全、说准。
    5. 故障行为：某个地区一个节点都没有时会不会悄悄直连；简易版“境外DNS”出问题时的后果；UDP 转发不了时（三端各自）的后果；订阅里有坏字符、有 direct 这类条目时。
    6. Claude 组：我定的标准是“连这个地址时 Anthropic 能看到我的 IP 的，都走 Claude 组”（docs/00 2026-11-19、11-20 两节），12-12 又定了 Stripe、Intercom、Sift 同一家的地址都收进来。收进来的第三方地址和 IP 段是否符合这两条。
-   7. 测试和检查工具能不能真的发现错误（tests/、tools/、handoff/release/、handoff/notes/r22_draft8/）；变异检查（425 类）的判据是否可靠。
+   7. 测试和检查工具能不能真的发现错误（tests/、tools/、handoff/release/、handoff/notes/r22_draft8/）；变异检查（432 类）的判据是否可靠。
    8. 文档和证据：文档里的数字能不能在 docs/evidence/ 或 handoff/notes/r22_draft8/logs/ 的日志里找到；事实、推断、未验证是否分开；有没有留着旧版本的说法。
    9. 安全与隐私：公开产物和仓库里有没有订阅链接、节点、凭据、个人信息；私密产物是否只写到 dist/private/，权限是否只给自己。
    10. 真机复验步骤（docs/09）：能不能判断出这一稿和前几稿改的东西在三个 App 上对不对；缺了什么步骤、判定写得准不准。
@@ -120,14 +124,14 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 这一稿新的：
 3. FlClash 用“自定义配置”导入会丢掉订阅上的 exclude-type、override-expr。除了在文档里叫我别用这个入口，有没有办法让配置本身在这种情况下更安全（例如让被丢掉以后的后果不是悄悄直连）？
 4. Stash 上没有 exclude-type。订阅里有名字像地区的 direct 条目时，Stash 会不会把它放进地区组？有没有官方依据或者你能实测的办法？
+5. 第 24 项的原因我们只是推断（切换配置的那一刻规则先于策略组生效）。Loon 有没有文档、更新说明或已知的情况能证实或否定？改成 DIRECT 以后，有没有办法在真机上确认报错不再出现、或者确认 Apple 两组在那一刻不受影响（不装证书、不解密流量）？
 
 
 ==================== 六、等我决定的事（请只给事实和依据，不要替我选） ====================
 
-- 第 24 项：Loon 的 “Can not find policy: 国内直连”（维护方推荐 ① 维持、真机复验时看；我还没确认）。
 - 第 6、11、12 项：要真机上的现象或我订阅里的节点名，见 docs/06。
 - 第 29 项（完整版的负载均衡组）随完整版冻结搁置，不用看。
-我已经定下的事（2026-12-06 的节点 DNS 只用一组普通 DNS、保留 Stash 占位、Apple 两组；2026-12-08 的 UDP 写法、Bun 归 Claude；2026-12-12 的范围和冻结，以及 12-12 定的第 25、27、28、30 项、严格版两份都留、D6-06 只改说法）也请不要改回去；你认为有问题的，写清后果，由我决定。
+我已经定下的事（2026-12-06 的节点 DNS 只用一组普通 DNS、保留 Stash 占位、Apple 两组；2026-12-08 的 UDP 写法、Bun 归 Claude；2026-12-12 的范围和冻结，以及 12-12 定的第 24、25、27、28、30 项、严格版两份都留、D6-06 只改说法）也请不要改回去；你认为有问题的，写清后果，由我决定。
 
 
 ==================== 七、能运行的检查 ====================
@@ -136,12 +140,12 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 
 基本检查（命令都在仓库根目录运行；括号里是我们在 Linux 上的结果，日志在 handoff/notes/r22_draft8/logs/）：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”
-  python3 -m unittest discover -s tests            # 485 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  python3 -m unittest discover -s tests            # 〔定稿后填：测试数〕 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
   bash handoff/release/code_state.sh               # 应是上面第一节的值
-  python3 tools/check_mutations.py --check-edits   # 425/425 个变异的改动能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
-  python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted   # 这一稿的 21 类变异，每类只跑预设的那一项测试（先跑基线；几分钟）
+  python3 tools/check_mutations.py --check-edits   # 432/432 个变异的改动能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
+  python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted   # 这一稿的 32 类变异，每类只跑预设的那一项测试（先跑基线；几分钟）
   env -u PYTHONUNBUFFERED python3 -B handoff/release/selftest_package.py   # 打包、验包脚本的自测（要 git，HEAD 要是这个分支的提交），最后一行“自测通过”
-  全套 425 类变异这次不用跑（等你审不出问题、代码定下来，两边一起跑）。
+  全套 432 类变异这次不用跑（等你审不出问题、代码定下来，两边一起跑）。
 
 如果你在 macOS 或 Windows 上（我们这里只有 Linux）：
   /bin/bash --version; /bin/bash tools/run_checks.sh   # macOS 自带的 Bash 3.2 跑全套快速检查；它会改写 docs/evidence/*.log，跑完 git checkout -- docs/evidence 还原，不要提交
@@ -166,9 +170,9 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 - 官方内核结果快照重录（tools/check_real_routes.py --write-snapshot），2026-12-12 15:56–16:12 UTC，规则源已经改完、还没提交的工作区上：用例与排除项 353 条、不同的目标 326 个，DNS 去向和拨号解析的用例也都一致；日志 handoff/notes/r22_draft8/logs/real-routes-snapshot.log（开头写了是在哪个状态上跑的）。快照写进了下面的定稿提交。
 
 第 2 批：第一次定稿 d8f066b（不是这一稿）
-- 快速检查全部通过；定向变异试跑 20/21：M417（Stash 的 dns 段不写 ipv6）只有报错、没有断言失败，按规矩列为待核、不算发现。原因在测试（c["dns"]["ipv6"] 键没了时是“取不到键”的报错），改成 .get 以后重新定稿。这次试跑的日志另存为 handoff/notes/r22_draft8/logs/mutations-trial-targeted-d8f066b.log；那次的快速检查日志被第 3 批覆盖了（Git 历史里还在）。
+- 快速检查全部通过；定向变异试跑 20/21：M417（Stash 的 dns 段不写 ipv6）只有报错、没有断言失败，按规矩列为待核、不算发现。原因在测试（c["dns"]["ipv6"] 键没了时是“取不到键”的报错），改成 .get 以后重新定稿。这次试跑的日志另存为 handoff/notes/r22_draft8/logs/mutations-trial-targeted-d8f066b.log；那次的快速检查日志被后面覆盖了（Git 历史里还在）。
 
-第 3 批：代码定稿 108e968 上（代码状态 ecfce4d2…，就是这一稿）
+第 3 批：第二次定稿 108e968 上（代码状态 ecfce4d2…；第一次交出审核提示词时的那一版，第 24 项改完以后被第 5 批取代，留作记录）
 - 快速检查（handoff/notes/r22_draft8/run_quick.sh），2026-12-12 16:59–17:21 UTC，全部通过，开始和结束的代码状态相同：
   - build.py --check；
   - 全部测试在 Python 3.13、3.12、3.11 上各 485 项；
@@ -180,15 +184,26 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
   - 第七份的订阅探针 mihomo_sub_probe.py 在这一版上 11/11（direct、dns、reject、rematch 加了 exclude-type 都进不了组，写坏的 rematch 不再让整个订阅读不进来）；
   - 前几稿的探针重跑，都符合；
   - 每步日志都按第七份的判法核对过；日志里的本机路径扫过一遍，没有漏的。
-- 定向变异试跑（mutation_trial.py targeted），同一提交上，快速检查结束以后，17:21–17:25 UTC：21 类（新加的 M412–M425、改写的 M40、同一处代码上原有的 M133、M331–M333、M386、M387），每类只跑预设的那一项测试：基线通过，21/21 被发现（都是断言失败），只有报错、列为待核的 0 类。
+- 定向变异试跑（mutation_trial.py targeted），同一提交上，快速检查结束以后，17:21–17:25 UTC：21 类（新加的 M412–M425、改写的 M40、同一处代码上原有的 M133、M331–M333、M386、M387），每类只跑预设的那一项测试：基线通过，21/21 被发现（都是断言失败），只有报错、列为待核的 0 类。日志另存为 handoff/notes/r22_draft8/logs/mutations-trial-targeted-108e968.log；这次快速检查的日志被第 5 批覆盖了（Git 历史里还在）。
+
+第 4 批：第 24 项改完、还没定稿的工作区上（交互地跑）
+- generator/verify.py 的 check_loon 在四份 Loon 配置上：现在的产物没有问题；把 GEOIP 一行、一条国内规则、严格版远程规则的 policy 分别改回“国内直连”，每一种都被拦下。
+- 定向变异试跑预跑：32 类，基线通过，32/32 被发现（都是断言失败），待核 0 类。
+- 私密产物对比预跑（相对第七份）：12 项自检通过，全部符合；改动的行多了一类“Loon 国内去向改 DIRECT”（216 行：四份 Loon 私密配置里成对的“国内直连”→ DIRECT）和四行组上面的说明。
+- 全部测试（Python 3.13）：488 项，OK。
+这一批只为了在定稿前发现问题，不作为这一稿的结果；结果以第 5 批为准。
+
+第 5 批：代码定稿 〔定稿后填：提交〕 上（代码状态 〔定稿后填：代码状态短〕，就是这一稿）
+〔定稿后填：第 5 批〕
 
 没跑的：
-- 全部 425 类变异检查（等你审不出问题、代码定下来，两边一起跑）；
+- 全部 432 类变异检查（等你审不出问题、代码定下来，两边一起跑）；
 - macOS、Windows、Python 3.10；
 - 真机；设备上的流量观测（有没有真的泄漏）；
 - exclude-type 只在官方 mihomo v1.19.31 的 Linux 程序上试了，FlClash 带的 v1.19.34 和 App 本身没试；FlClash 只读了 v0.9.5 的源码，v0.9.6 预览版（Concord 内核）没看；
 - Stash 的 dns.ipv6: false 没有在 App 上核对；Stash 对订阅里 direct 这类条目怎么处理没有核对；
 - claude.ai 付款、客服实际连哪些地址没有登录账号抓过（docs/09 第 3 节加了一行“Claude 的付款和客服”）；
+- 第 24 项：Loon 的报错原因是推断，改成 DIRECT 以后报错还会不会出现、Apple 两组在切换那一刻会怎样，没有在真机上看（docs/09 第 0b 节第 7 步）；
 - Loon、Quantumult X、Stash 没有能在电脑上运行的官方内核，这三端只有按官方文档写的模拟器（tests/emulate.py），文档没写清的地方是推断。模拟器通过不等于真机通过。
 每一步的命令、时间和完整输出在 handoff/notes/r22_draft8/logs/，说明在 handoff/notes/r22_draft8/README.txt。
 

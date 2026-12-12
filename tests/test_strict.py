@@ -15,7 +15,7 @@ import re
 import unittest
 
 from helpers import (CLIENT_FILES, LOON_CLIENTS, LQ_STRICT_OF, QX_CLIENTS, ROOT, STANDARD_CLIENTS, STRICT_CLIENTS, STRICT_OF,
-                     build, emulate, expected, family, full_of, load_yaml, model_and_plan, outputs, parsed, route, simple_spec,
+                     as_written, build, emulate, expected, family, full_of, is_strict, load_yaml, model_and_plan, outputs, parsed, route, simple_spec,
                      text)
 
 from generator import strict as strict_mod
@@ -59,9 +59,9 @@ class StrictOutputs(unittest.TestCase):
             self.assertNotIn(base, text(client), client)
             self.assertNotIn("ChinaMax", text(client), client)
             self.assertNotIn("严格版", text(client), client)
-        self.assertIn(["GEOIP", "CN", "国内直连"], parsed("loon")["local"])
+        self.assertIn(["GEOIP", "CN", "DIRECT"], parsed("loon")["local"])        # Loon 的国内去向直接写 DIRECT（第 24 项 ②）
         for client in ("loon", "quantumultx"):
-            self.assertFalse([r for r in parsed(client)["remote"] if r["policy"] == "国内直连"], client)
+            self.assertFalse([r for r in parsed(client)["remote"] if r["policy"] == as_written(client, "国内直连")], client)
 
     def test_strict_differs_from_standard_only_where_intended(self):
         """严格版和同一个 App 的标准版相比：策略组、节点订阅、DNS、其余设置逐行相同；规则部分只多不少。
@@ -108,10 +108,10 @@ class LoonStrict(unittest.TestCase):
         self.assertGreater(len(ip_rules), 20)
         for p in ip_rules:
             self.assertIn("no-resolve", p[3:], ",".join(p))
-        self.assertIn(["GEOIP", "CN", "国内直连", "no-resolve"], self.conf["local"])
+        self.assertIn(["GEOIP", "CN", "DIRECT", "no-resolve"], self.conf["local"])     # 第 24 项 ②：直接写 DIRECT
         self.assertEqual(self.conf["final"], "国外默认")
         # 对照：标准版的 GEOIP,CN 没有 no-resolve（它就是靠解析来认国内网站的）
-        self.assertIn(["GEOIP", "CN", "国内直连"], parsed("loon")["local"])
+        self.assertIn(["GEOIP", "CN", "DIRECT"], parsed("loon")["local"])
 
     def test_remote_rules_order(self):
         """订阅规则按书写顺序匹配：广告集合 → blackmatrix7 的国内域名集合 → 自有清单（含整段 .cn）。"""
@@ -124,7 +124,7 @@ class LoonStrict(unittest.TestCase):
         self.assertEqual(len(rest), 2)
         self.assertRegex(rest[0]["url"], r"^https://raw\.githubusercontent\.com/blackmatrix7/ios_rule_script/master/rule/Loon/ChinaMax/ChinaMax_Domain\.list$")
         self.assertEqual(rest[1]["url"], own_url(strict_mod.LOON_CN_REL))
-        self.assertEqual([r["policy"] for r in rest], ["国内直连", "国内直连"])
+        self.assertEqual([r["policy"] for r in rest], ["DIRECT", "DIRECT"])      # 第 24 项 ②：Loon 不经过“国内直连”组
         self.assertTrue(all(r["enabled"] == "true" for r in remote))
 
     def test_real_ip_names_are_fixed_direct_before_product_rules(self):
@@ -207,12 +207,12 @@ class StrictBehaviour(unittest.TestCase):
         fx = emulate.Fixtures(FIX)
         self.assertEqual(FIX["dns"]["unknown-cn.example"], "1.2.4.8")
         for std, strict in STRICT_OF.items():
-            self.assertEqual(route(std, emulate.Conn(host="unknown-cn.example"), fx), "国内直连")
+            self.assertEqual(route(std, emulate.Conn(host="unknown-cn.example"), fx), as_written(std, "国内直连"))
             self.assertEqual(route(strict, emulate.Conn(host="unknown-cn.example"), fx), "国外默认")
             # 原本就是 IP 的连接不受影响：国内 IP 仍然直连，局域网、服务专属 IP 也照旧
             for ip, want in (("1.2.4.8", "国内直连"), ("240e::1", "国内直连"), ("192.168.1.1", "DIRECT"),
                              ("149.154.167.51", "Telegram"), ("8.8.8.8", "国外默认")):
-                self.assertEqual(route(strict, emulate.Conn(ip=ip), fx), want, f"{strict} {ip}")
+                self.assertEqual(route(strict, emulate.Conn(ip=ip), fx), as_written(strict, want), f"{strict} {ip}")
 
     def test_real_ip_names_route_direct(self):
         """要真实地址的名单：严格版一直固定直连；2026-10-07 起标准版也是（待决事项第 15 项方案二），这里一起看。"""
@@ -236,7 +236,7 @@ class StrictBehaviour(unittest.TestCase):
             for r in rules:
                 for h in ([r.value] if r.kind == "domain" else [r.value, "probe-x1." + r.value]):
                     got = route(client, emulate.Conn(host=h), fx)
-                    if got != "国内直连":
+                    if got != as_written(client, "国内直连"):
                         bad.append(f"{h} → {got}")
             self.assertEqual(bad, [], client)
 
@@ -245,7 +245,7 @@ class StrictBehaviour(unittest.TestCase):
         fx = emulate.Fixtures(FIX)
         for client in STRICT_CLIENTS:
             self.assertEqual(route(client, emulate.Conn(host="ad.12306.cn"), fx), "广告拦截", client)
-            self.assertEqual(route(client, emulate.Conn(host="www.12306.cn"), fx), "国内直连", client)
+            self.assertEqual(route(client, emulate.Conn(host="www.12306.cn"), fx), as_written(client, "国内直连"), client)
 
     def test_local_product_rules_win_over_the_domestic_lists(self):
         """本地规则先于远程规则：上游的国内域名集合收了 qwen.ai（样本里也放了），仍由本地的显式规则交给国外默认。
@@ -264,7 +264,7 @@ class StrictBehaviour(unittest.TestCase):
         只在大清单、不在自有清单里的条目。两份是不是同一份数据由 tools/update_cn_list.py --bm7 --check 核对，
         真实数据下两端的结果由 tests/test_real_data.py 核对。"""
         fx = emulate.Fixtures(FIX)
-        self.assertEqual(route("loon-strict", emulate.Conn(host="www.only-in-chinamax-sample.com"), fx), "国内直连")
+        self.assertEqual(route("loon-strict", emulate.Conn(host="www.only-in-chinamax-sample.com"), fx), "DIRECT")
         m, plan = model_and_plan()
         suffix, full, _ = strict_mod.max_entries(m, plan)
         own = set(strict_mod.cn_entries(m, plan, "quantumultx")[0])
@@ -451,13 +451,14 @@ class StrictVerifier(unittest.TestCase):
         t = text("loon-strict")
         own = self.own()
         self.assertEqual(verify.check_loon(t, strict=True, own=own), [])
-        broken = t.replace("GEOIP,CN,国内直连,no-resolve", "GEOIP,CN,国内直连")
+        broken = t.replace("GEOIP,CN,DIRECT,no-resolve", "GEOIP,CN,DIRECT")
         self.assertNotEqual(broken, t)
         self.assertTrue(any("no-resolve" in p for p in verify.check_loon(broken, strict=True, own=own)))
-        cn_lines = [ln for ln in t.splitlines() if "policy=国内直连" in ln]
+        # 第 24 项 ②（2026-12-12）：Loon 的国内域名清单直接交给 DIRECT
+        cn_lines = [ln for ln in t.splitlines() if "policy=DIRECT" in ln]
         self.assertEqual(len(cn_lines), 2)
         without = "\n".join(ln for ln in t.splitlines() if ln not in cn_lines)
-        self.assertTrue(any("没有交给“国内直连”的国内域名清单" in p for p in verify.check_loon(without, strict=True, own=own)))
+        self.assertTrue(any("没有交给“DIRECT”的国内域名清单" in p for p in verify.check_loon(without, strict=True, own=own)))
         ad_line = next(ln for ln in t.splitlines() if "policy=广告拦截" in ln)
         moved = without.replace(ad_line, cn_lines[0] + "\n" + cn_lines[1] + "\n" + ad_line)
         self.assertTrue(any("排在了广告集合前面" in p for p in verify.check_loon(moved, strict=True, own=own)))
@@ -514,10 +515,59 @@ class StrictVerifier(unittest.TestCase):
         self.assertEqual(verify.check_outputs(files, own=verify.own_files(m, files), spec=simple_spec()), [])
         # 完整版和简易版的严格版各改坏一处：两份都要被点名（以前只看“有没有报错”，别的问题也能让它通过）
         for rel in ("loon/loon-strict.conf", "loon/loon-simple-strict.conf"):
-            files[rel] = files[rel].replace("GEOIP,CN,国内直连,no-resolve", "GEOIP,CN,国内直连")
+            files[rel] = files[rel].replace("GEOIP,CN,DIRECT,no-resolve", "GEOIP,CN,DIRECT")
         probs = verify.check_outputs(files, own=verify.own_files(m, files), spec=simple_spec())
         for rel in ("loon/loon-strict.conf", "loon/loon-simple-strict.conf"):
             self.assertTrue(any(p.startswith(rel + "：") and "no-resolve" in p for p in probs), rel)
+
+
+class LoonDomesticIsDirect(unittest.TestCase):
+    """第 24 项 ②（docs/06，2026-12-12 使用者选的）：Loon 的规则里国内的去向直接写 DIRECT，不指向“国内直连”组
+    （GPT 两次在 Loon 日志里看到“Can not find policy: 国内直连, use the global first node.”，推断是切换配置的那一刻组还没加载）。
+    组本身保留：Apple AI、Apple Push 的选项里还用它。四份 Loon 产物都看（完整版、简易版各有标准版和严格版）。"""
+
+    def test_no_loon_rule_points_at_the_domestic_group(self):
+        for client in LOON_CLIENTS:
+            conf = parsed(client)
+            on_group = [",".join(p) for p in conf["local"] if "国内直连" in p[1:3]]
+            on_group += [r["url"] for r in conf["remote"] if r["policy"] == "国内直连"]
+            self.assertEqual(on_group, [], f"{client}：这些规则还交给“国内直连”组")
+            self.assertNotEqual(conf["final"], "国内直连", client)
+            want = ["GEOIP", "CN", "DIRECT", "no-resolve"] if is_strict(client) else ["GEOIP", "CN", "DIRECT"]
+            self.assertIn(want, conf["local"], f"{client}：国内 IP 兜底应直接写 DIRECT")
+            # 规则源里交给“国内直连”的规则，在 Loon 上一条不少地写成 DIRECT（不是被丢掉）
+            m, plan = model_and_plan()
+            domestic = [r for r in plan.product_for("loon") if r.target == "国内直连" and r.kind in ("domain", "suffix")]
+            self.assertGreater(len(domestic), 10, client)
+            kind = {"domain": "DOMAIN", "suffix": "DOMAIN-SUFFIX"}
+            missing = [r.value for r in domestic if [kind[r.kind], r.value, "DIRECT"] not in conf["local"]]
+            self.assertEqual(missing, [], f"{client}：这些国内规则没有写成 DIRECT")
+            if is_strict(client):
+                cn = [r for r in conf["remote"] if r["policy"] == "DIRECT"]
+                self.assertEqual(len(cn), 2, f"{client}：严格版的两份国内域名清单应交给 DIRECT")
+
+    def test_domestic_group_is_kept_for_apple(self):
+        for client in LOON_CLIENTS:
+            groups = parsed(client)["groups"]
+            self.assertEqual(groups.get("国内直连", {}).get("members"), ["DIRECT"], f"{client}：“国内直连”组要留着、只有 DIRECT")
+            self.assertEqual(groups.get("Apple AI", {}).get("members", [None])[0], "国内直连", f"{client}：Apple AI 默认仍是国内直连")
+            self.assertEqual(groups.get("Apple Push", {}).get("members", [None])[0], "国内直连", f"{client}：Apple Push 默认仍是国内直连")
+
+    def test_verifier_rejects_rules_on_the_domestic_group(self):
+        own = verify.own_files(model_and_plan()[0], outputs())
+        for client in LOON_CLIENTS:
+            t = text(client)
+            strict = is_strict(client)
+            self.assertEqual(verify.check_loon(t, strict=strict, own=own), [], client)
+            geo = "GEOIP,CN,DIRECT,no-resolve" if strict else "GEOIP,CN,DIRECT"
+            breaks = [t.replace(geo, geo.replace("DIRECT", "国内直连")),
+                      t.replace("DOMAIN-SUFFIX,deepseek.com,DIRECT", "DOMAIN-SUFFIX,deepseek.com,国内直连")]
+            if strict:
+                breaks.append(t.replace("policy=DIRECT", "policy=国内直连", 1))
+            for b in breaks:
+                self.assertNotEqual(b, t, client)
+                probs = verify.check_loon(b, strict=strict, own=own)
+                self.assertTrue(any("交给了“国内直连”组" in p for p in probs), f"{client}：{probs}")
 
 
 class StrictFamilies(unittest.TestCase):

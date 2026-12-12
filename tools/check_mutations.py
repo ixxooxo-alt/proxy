@@ -3,7 +3,7 @@
 
 每个变异在临时目录的独立副本里进行，不改动项目本身。副本不含 dist/，这样“产物与统一源一致”那项检查不会
 替语义测试把错误兜住（副本里那一项会显示为 skipped）。
-用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 425 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352，2026-12-11 处理 GPT 对第四份送审稿的审核时加了 M353–M369，12-12 处理对第五份、第六份送审稿的审核时加了 M370–M399、M400–M410，自查加了 M411，使用者 12-12 定了第 25、27、30 项以后加了 M412–M425），可以分几批同时跑，见 handoff/release/run_mutations.sh）
+用法：python3 tools/check_mutations.py [M1 M2 …]      不带参数时跑全部；每个变异约 4 分钟（2026-10-07：测试一遍约 230 秒；共 432 个（2026-10-21 加了简易版的 M171–M196，2026-10-23 处理审核时加了 M197–M202，2026-10-31 使用者定了测速间隔以后加了 M203–M209，处理审核 r21 送审稿时加了 M210，2026-11-18 处理三份全项目复核时加了 M211–M248，2026-11-19 处理 r22 送审稿的两份审核时加了 M249–M269、交第二份送审稿前自查加了 M270–M272，2026-12-06 处理 GPT 对第二份送审稿的审核和使用者定的几件事时加了 M273–M299、给版本对比工具补上旧版简易版的筛选名时加了 M300、M301，查 A06 同一类时加了 M302，2026-12-07 处理第 28 轮审核（简易版审核）时加了 M303–M326、自查时加了 M327，2026-12-08 使用者选定 mihomo 的 UDP 写法以后改写了 M303–M305、加了 M328–M337，做“十处小修改”时加了 M338–M352，2026-12-11 处理 GPT 对第四份送审稿的审核时加了 M353–M369，12-12 处理对第五份、第六份送审稿的审核时加了 M370–M399、M400–M410，自查加了 M411，使用者 12-12 定了第 25、27、30 项以后加了 M412–M425，定了第 24 项以后加了 M426–M432），可以分几批同时跑，见 handoff/release/run_mutations.sh）
       python3 tools/check_mutations.py --check-edits  只确认每个变异的改动还能套到当前代码上（不跑测试，几秒钟）
       python3 tools/check_mutations.py --help         显示这段说明
 退出码：有变异没被发现、或者测试没有正常结束（超时）时为 1。超时不算“被发现”：测试卡住和测试报错是两回事。
@@ -399,12 +399,14 @@ cases = [
         '        part = {"dns": base["dns"], "route": base["route"]}\n', 1))], "dial_digest"),
     # ---- 2026-10-06 r12：Loon / Quantumult X 严格版、“国外的连接名字不让国内 DNS 看到”的核对、Apple Push ----
     ("M76 Loon 严格版：GEOIP,CN 又没有 no-resolve（没被接住的域名又要在本机解析）", [("generator/emit_loon.py", lambda s: s.replace(
-        '        L.append("GEOIP,CN,国内直连,no-resolve")\n', '        L.append("GEOIP,CN,国内直连")\n', 1))], "no-resolve"),
+        '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")\n', '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")\n', 1))],
+     "no-resolve"),
     ("M77 Loon 严格版：没有订阅国内域名清单（国内网站全部走代理）", [("generator/emit_loon.py", lambda s: s.replace(
-        '        for x in m.strict["domestic_lists"]["loon"]:\n', '        for x in []:\n', 1))], "国内直连"),
+        '        for x in m.strict["domestic_lists"]["loon"]:\n', '        for x in []:\n', 1))], "国内域名清单"),
     ("M78 Loon 严格版：国内域名清单排到广告集合前面（清单里的域名下的广告主机拦不到）", [("generator/emit_loon.py", lambda s: s.replace(
-        """            L.append(f"{url}, policy=国内直连, tag={x['tag']}, enabled=true")\n""",
-        """            L.insert(L.index("[Remote Rule]") + 1, f"{url}, policy=国内直连, tag={x['tag']}, enabled=true")\n""", 1))], "广告"),
+        """            L.append(f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")\n""",
+        """            L.insert(L.index("[Remote Rule]") + 1, f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")\n""",
+        1))], "广告"),
     ("M79 Loon 严格版：订阅的是混着关键词和 IP 规则的 ChinaMax.list，不是只含域名的那一份", [("source/strict.yaml", lambda s: s.replace(
         "rule/Loon/ChinaMax/ChinaMax_Domain.list", "rule/Loon/ChinaMax/ChinaMax.list", 1))], "ChinaMax"),
     ("M80 Quantumult X 严格版：没有域名兜底", [("generator/emit_qx.py", lambda s: s.replace(
@@ -426,7 +428,8 @@ cases = [
     ("M86 自有清单不去掉已被本地规则覆盖的条目（qwen.ai 又出现在国内清单里）", [("generator/strict.py", lambda s: s.replace(
         "    kept_s = [x for x in suffix if not covered(x, False)]\n", "    kept_s = list(suffix)\n", 1))], "qwen.ai"),
     ("M87 标准版被牵连：Loon 标准版的 GEOIP,CN 也带上了 no-resolve（标准版不再靠解析认国内网站）", [("generator/emit_loon.py", lambda s: s.replace(
-        '        L.append("GEOIP,CN,国内直连")\n', '        L.append("GEOIP,CN,国内直连,no-resolve")\n', 1))], "unknown-cn.example"),
+        '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")\n', '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")\n', 1))],
+     "unknown-cn.example"),
     ("M88 标准版被牵连：Quantumult X 标准版也带上了国内清单和域名兜底", [("generator/emit_qx.py", lambda s: s.replace(
         '    if strict:\n        L.append("# 6 国内域名清单（严格版）：排在广告集合之后；本地的产品规则仍然优先于它")\n',
         '    if True:\n        L.append("# 6 国内域名清单（严格版）：排在广告集合之后；本地的产品规则仍然优先于它")\n', 1))], "标准版"),
@@ -1532,6 +1535,30 @@ cases = [
         '        if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n',
         '        if not isinstance(et, str) or sorted(x.strip().lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n', 1))],
      "test_mihomo_providers_exclude_non_proxy_types"),
+    # ---- 2026-12-12 使用者定了第 24 项 ②：Loon 的规则里国内的去向直接写 DIRECT，不指向“国内直连”组 ----
+    ("M426 Loon 的规则又全部交给“国内直连”组（切换配置的那一刻组没加载，Loon 改用第一个节点）", [("generator/emit_loon.py", lambda s: s.replace(
+        '    return "DIRECT" if target == DOMESTIC_GROUP else target\n', '    return target\n', 1))],
+     "test_no_loon_rule_points_at_the_domestic_group"),
+    ("M427 Loon 标准版的 GEOIP,CN 兜底又交给“国内直连”组", [("generator/emit_loon.py", lambda s: s.replace(
+        '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")\n', '        L.append("GEOIP,CN,国内直连")\n', 1))],
+     "test_no_loon_rule_points_at_the_domestic_group"),
+    ("M428 Loon 严格版的 GEOIP,CN 兜底又交给“国内直连”组", [("generator/emit_loon.py", lambda s: s.replace(
+        '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")\n', '        L.append("GEOIP,CN,国内直连,no-resolve")\n', 1))],
+     "test_no_loon_rule_points_at_the_domestic_group"),
+    ("M429 Loon 严格版的国内域名清单又交给“国内直连”组", [("generator/emit_loon.py", lambda s: s.replace(
+        """            L.append(f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")\n""",
+        """            L.append(f"{url}, policy=国内直连, tag={x['tag']}, enabled=true")\n""", 1))],
+     "test_no_loon_rule_points_at_the_domestic_group"),
+    ("M430 写盘前检查又不查 Loon 本地规则交给“国内直连”组", [("generator/verify.py", lambda s: s.replace(
+        "        if target == DOMESTIC_GROUP:\n", "        if False:\n", 1))],
+     "test_verifier_rejects_rules_on_the_domestic_group"),
+    ("M431 写盘前检查又不查 Loon 远程规则交给“国内直连”组", [("generator/verify.py", lambda s: s.replace(
+        "        elif m.group(1).strip() == DOMESTIC_GROUP:\n", "        elif False:\n", 1))],
+     "test_verifier_rejects_rules_on_the_domestic_group"),
+    ("M432 写盘前检查又按“国内直连”找 Loon 严格版的国内域名清单（改成 DIRECT 以后找不到，正常的严格版也被拦下）", [("generator/verify.py", lambda s: s.replace(
+        '        problems += _check_domestic_after_ads(remote, " [Remote Rule] ", domestic="DIRECT")\n',
+        '        problems += _check_domestic_after_ads(remote, " [Remote Rule] ")\n', 1))],
+     "test_loon_breakages_are_caught"),
 ]
 
 

@@ -10,24 +10,34 @@
   1. 末尾的 GEOIP,CN 加 no-resolve——官方 IP 规则页：加了它“规则只匹配目标地址已经是 IP 的请求，不会为域名执行 DNS 查询”；
      GEOIP 与 no-resolve 写在一起的官方例子在逻辑规则页（https://nsloon.app/docs/Rule/logic_rule/ 的子规则 (GEOIP,CN,no-resolve)），
      单独一行的写法没有官方例子，要在设备上确认。这样全部 IP 规则都带 no-resolve，没命中域名规则的域名不解析，落到 FINAL；
-  2. [Remote Rule] 在广告集合之后多订阅国内域名清单，交给“国内直连”。
+  2. [Remote Rule] 在广告集合之后多订阅国内域名清单，直接写 DIRECT（见下面“第 24 项”）。
 要真实地址的名单（real-ip）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
-（以前这里写着第 3 处差别，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
+（以前这里写着第 3 处差别，2026-11-18 第二份全项目复核 C8 指出已经过时）。
+
+第 24 项（docs/06，2026-12-12 使用者选 ②）：规则源里交给“国内直连”组的规则，在 Loon 上直接写 DIRECT——本地规则、
+末尾的 GEOIP,CN 兜底、严格版订阅的国内域名清单都是。GPT 两次在 Loon 日志里看到“Can not find policy: 国内直连, use the
+global first node.”（推断是切换配置的那一刻组还没加载），写 DIRECT 就不经过这个组，不会退到第一个节点。“国内直连”组本身保留：
+Apple AI、Apple Push 两组的选项里还用它。代价是 Loon 的请求记录里这些连接显示 DIRECT，和另外几端不一样。"""
 from __future__ import annotations
 
 from typing import List
 
 from . import strict as strict_mod
 from .groups import GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
-from .model import Model, Plan
+from .model import DOMESTIC_GROUP, Model, Plan
 from .util import Rule, check_regex_line_safe
 
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
 SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
 
 
+def loon_target(target: str) -> str:
+    """规则的去向：交给“国内直连”组的直接写 DIRECT（第 24 项 ②，见模块说明）；其余照原样。"""
+    return "DIRECT" if target == DOMESTIC_GROUP else target
+
+
 def rule_line(r: Rule) -> str:
-    t = r.target
+    t = loon_target(r.target)
     return {
         "domain": f"DOMAIN,{r.value},{t}",
         "suffix": f"DOMAIN-SUFFIX,{r.value},{t}",
@@ -153,6 +163,9 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     for g in groups:
         if g.comment:
             L.append(f"# {g.name}：{g.comment}")
+        if g.name == DOMESTIC_GROUP:
+            L.append("# Loon 上国内的规则直接写 DIRECT、不指向这个组（2026-12-12 第 24 项 ②：切换配置的那一刻组可能还没加载，"
+                     "Loon 会改用第一个节点）；这个组只留给 Apple AI、Apple Push 当“直连”选项，请求记录里国内连接显示 DIRECT")
         # 成员组在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一，“手动优先”另带同地区节点）
         members = list(g.members)
         if g.nodes is not None:
@@ -199,11 +212,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     emit(plan.service_ip_for("loon"))
     if strict:
         L.append("# ==== 8 国内 IP：只对原本就是 IP 的连接生效（no-resolve），不为域名做本机解析 ====")
-        L.append("GEOIP,CN,国内直连,no-resolve")
+        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")
         L.append("# ==== 9 其余目标：包括没被任何域名规则接住的域名（不为判断规则在本机解析） ====")
     else:
         L.append("# ==== 8 国内 IP 兜底 ====")
-        L.append("GEOIP,CN,国内直连")
+        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")
         L.append("# ==== 9 其余目标 ====")
     L.append("FINAL,国外默认")
 
@@ -215,7 +228,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append("# 6 国内域名清单（严格版）：订阅规则按书写顺序匹配，排在广告集合之后；本地的产品规则仍然优先于它们")
         for x in m.strict["domestic_lists"]["loon"]:
             url = x["url"] if "url" in x else strict_mod.own_url(m, x["own"])
-            L.append(f"{url}, policy=国内直连, tag={x['tag']}, enabled=true")
+            L.append(f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")
 
     L += ["", "[Rewrite]", "", "[Script]", "",
           "[Plugin]",

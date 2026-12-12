@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""r22 第八份送审稿的变异试跑（不是全套：全部 425 类等代码定下来再跑，2026-12-12 使用者：“代码定下来再跑”，docs/00 最后几节）。
+"""r22 第八份送审稿的变异试跑（不是全套：全部 432 类等代码定下来再跑，2026-12-12 使用者：“代码定下来再跑”，docs/00 最后几节）。
 照 handoff/notes/r22_draft7/mutation_trial.py 改，判据不变（直接调 tools/check_mutations.py 的 run_case：要断言失败才算发现，
 预设的那项只有报错的列为待核）。
 
-这一稿按使用者 12-12 的决定改了生成器、写盘前检查和规则（docs/08 第 35 轮），试跑 21 类：
+这一稿按使用者 12-12 的决定改了生成器、写盘前检查和规则（docs/08 第 35 轮），试跑 32 类：
   - 新加的 M412–M425（exclude-type、Stash 的 dns.ipv6、节点分组报告的说法、Claude 组收三家）；
   - 跟着改写的 M40（js.stripe.com 的去向从国外默认改成 Claude）；
   - 改到的代码上原有的 6 类：M133（Stash 的 DNS 段，它预设的测试这一稿改了）、M331–M333（mihomo 订阅那一段和写盘前检查的同一个循环）、
-    M386、M387（节点分组报告里说 direct 这类条目的那一句）。
-预设是测试名的，只跑那一项；预设是一段文字（主机名）的 M40、M421–M424，按下面 HOST_TESTS 写死跑哪一项测试，
+    M386、M387（节点分组报告里说 direct 这类条目的那一句）；
+  - 第 24 项 ②（Loon 的国内去向直接写 DIRECT，同一天后来定的）新加的 M426–M432，和改到的那几行上原有的 4 类：
+    M76、M78、M87（套在 GEOIP,CN 和国内域名清单那几行上，跟着改写）、M77（预设的文字从“国内直连”改成“国内域名清单”）。
+预设是测试名的，只跑那一项；预设是一段文字的 M40、M421–M424、M76–M78、M87，按下面 HOST_TESTS 写死跑哪一项测试，
 输出里还要有那段文字（cases.yaml 的这些主机由 test_routing 的 test_all_cases_all_clients 核对；M40 的去向断言由
-test_real_data 用官方内核结果的快照核对）。先在没改的副本上把这些测试一起跑一遍当基线。
+test_real_data 用官方内核结果的快照核对；M76–M78 由 test_strict 里各自那一项核对）。先在没改的副本上把这些测试一起跑一遍当基线。
 只跑一项测试时，变异让别的测试失败也看不到——这是试跑比全套弱的地方，日志每一行都写了“只跑了 …”。
 
 先核对：要试跑的编号都在 tools/check_mutations.py 里、每一类都找得到要跑的那一项测试、每个测试名正好找到一项；
@@ -29,10 +31,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_mutations as cm  # noqa: E402
 
-TRIAL = ([f"M{i}" for i in range(412, 426)] + ["M40", "M133", "M331", "M332", "M333", "M386", "M387"])
+TRIAL = ([f"M{i}" for i in range(412, 426)] + ["M40", "M133", "M331", "M332", "M333", "M386", "M387"]
+         + [f"M{i}" for i in range(426, 433)] + ["M76", "M77", "M78", "M87"])
 # 预设是一段文字（主机名）的：跑哪一项测试（输出里仍要有那段文字）
 HOST_TESTS = {"M40": "test_expectations_hold_with_real_sets", "M421": "test_all_cases_all_clients",
-              "M422": "test_all_cases_all_clients", "M423": "test_all_cases_all_clients", "M424": "test_all_cases_all_clients"}
+              "M422": "test_all_cases_all_clients", "M423": "test_all_cases_all_clients", "M424": "test_all_cases_all_clients",
+              # 第 24 项 ② 改到的那几行上原有的类：预设的是一段文字
+              "M76": "test_every_ip_rule_carries_no_resolve", "M77": "test_no_loon_rule_points_at_the_domestic_group",
+              "M78": "test_ads_still_win_over_the_domestic_lists", "M87": "test_all_cases_all_clients"}
 
 
 def locate(test):

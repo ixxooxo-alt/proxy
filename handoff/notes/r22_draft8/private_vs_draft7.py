@@ -3,20 +3,25 @@
 local.yaml、同一个虚构订阅地址、同一批虚构节点——tests/node_samples.yaml 加一个叫“境外DNS”的节点——各跑一次 build.py --singbox-nodes）。
 
 这一稿按使用者 12-12 的决定改了配置（docs/08 第 35 轮），私密产物应当只差下面这几类，别的一个字都不该变：
-  1. 版本号：统一源 2026.12.08-1 → 2026.12.12-1，简易版同样；生成器 1.19.0 → 1.20.0（只在 manifest 里）；
+  1. 版本号：统一源 2026.12.08-1 → 2026.12.12-2，简易版同样；生成器 1.19.0 → 1.21.0（只在 manifest 里）。
+     （第一次定稿时是 2026.12.12-1、1.20.0；同一天又定了第 24 项，重新定稿，版本号跟着改）；
   2. 待决第 30 项：四份 mihomo 配置的每个订阅加一行 exclude-type: direct|dns|reject|rematch；
   3. 待决第 27 项：四份 Stash 配置的 dns 段加一行 ipv6: false；
   4. 待决第 25 项：带 Stripe、Intercom、Sift 域名（stripe、intercom、sift、link.com）的行——Claude 组收了这三家、
      广告放行例外和 OpenAI 一节的排除项去向改成 Claude；
-  5. 节点分组报告里说 direct 这类条目的那一句（样例节点里没有这种条目时不出现）。
+  5. 节点分组报告里说 direct 这类条目的那一句（样例节点里没有这种条目时不出现）；
+  6. 待决第 24 项：四份 Loon 配置里交给“国内直连”组的规则改成直接写 DIRECT——删掉的一行和新增的一行只差去向这一处、
+     而且要成对（旧的一行把去向换成 DIRECT 正好是新的一行），加上“国内直连”组上面新增的一行说明；只许出现在 Loon 配置里。
 核对办法：
   - 两边的文件名正好是写死的 24 份（第 34 轮 G7）；
   - 文本配置和报告：旧的一份先把版本号换成新的，两边都去掉行尾的逗号和空白，逐行比；每一行增删都要归到上面某一类，
-    第 2 类只许出现在 mihomo 配置、第 3 类只许出现在 Stash 配置、而且只许是新增；归不进去的算不符；
+    第 2 类只许出现在 mihomo 配置、第 3 类只许出现在 Stash 配置、而且只许是新增；第 6 类只许出现在 Loon 配置、删掉的和新增的
+    条数相同；归不进去的算不符；
   - sing-box 的 JSON：规则对象里的 domain / domain_suffix / domain_keyword / domain_regex 按“一个值一条”展开（带上这条规则的其余字段），
     字符串列表里去掉带这三家域名的值，然后两边的整份结构要完全相同（Claude 组的例外拆成了单独的一条规则，展开以后看得出没有别的变化）；
   - 结构核对：新的四份 mihomo 配置每个订阅都有 exclude-type、值正好是那四种，旧的都没有；新的四份 Stash 配置 dns.ipv6 是 false、
-    没有顶层 ipv6，旧的 dns 段没有 ipv6；
+    没有顶层 ipv6，旧的 dns 段没有 ipv6；新的四份 Loon 配置 [Rule]、[Remote Rule] 里没有一条交给“国内直连”，旧的有，
+    “国内直连 = select,DIRECT” 这个组两边都在；
   - 私密 manifest.json：字段名正好是写死的那几个；generator_version、source_version、simple_version 分别是旧值和新值；
     local_yaml_sha256 两边相同；not_refreshed 两边都是空的；source_sha256 和这一稿的公开 manifest 相同；
     outputs 的文件名正好是写死的 22 份、每个摘要和各自目录里的文件相符。
@@ -47,8 +52,8 @@ MANIFEST_KEYS = sorted(["generator_version", "local_yaml_sha256", "not_refreshed
 OUTPUTS = sorted(x for x in EXPECTED if x not in ("manifest.json", "请勿分享.txt"))
 
 old, new, out = (os.path.abspath(x) for x in sys.argv[1:4])
-OLD_V, NEW_V = "2026.12.08-1", "2026.12.12-1"
-OLD_GEN_V, NEW_GEN_V = "1.19.0", "1.20.0"
+OLD_V, NEW_V = "2026.12.08-1", "2026.12.12-2"
+OLD_GEN_V, NEW_GEN_V = "1.19.0", "1.21.0"
 OLD_GEN = re.search(r'^GENERATOR_VERSION = "([^"]+)"', open(os.path.join(old, "build.py"), encoding="utf-8").read(), re.M).group(1)
 NEW_GEN = re.search(r'^GENERATOR_VERSION = "([^"]+)"', open(os.path.join(new, "build.py"), encoding="utf-8").read(), re.M).group(1)
 if (OLD_GEN, NEW_GEN) != (OLD_GEN_V, NEW_GEN_V):
@@ -99,10 +104,31 @@ def norm_lines(text):
     return [ln.rstrip().rstrip(",") for ln in text.split("\n")]
 
 
-def classify(name, sign, line):
+LOON24_NOTE = "# Loon 上国内的规则直接写 DIRECT、不指向这个组"
+
+
+def as_domestic_group(line):
+    """Loon 的一行规则：去向是 DIRECT 的，换回“国内直连”（第 24 项以前的写法）；不是这种行返回 None。"""
+    if "policy=DIRECT" in line:
+        return line.replace("policy=DIRECT", "policy=国内直连", 1)
+    parts = line.split(",")
+    if len(parts) > 2 and not line.startswith("#") and parts[0] != "FINAL" and parts[2].strip() == "DIRECT":
+        return ",".join(parts[:2] + ["国内直连"] + parts[3:])
+    return None
+
+
+def classify(name, sign, line, old_set=frozenset(), new_set=frozenset()):
+    """old_set / new_set：两边去掉行尾以后的全部行，用来认第 24 项成对的那两行。"""
     s = line.strip()
     if VENDOR.search(s):
         return "Claude 三家（第 25 项）"
+    if name.startswith("loon"):
+        if sign == "+" and as_domestic_group(line) in old_set:
+            return "Loon 国内去向改 DIRECT（第 24 项）"
+        if sign == "-" and any(as_domestic_group(x) == line for x in new_set if "DIRECT" in x):
+            return "Loon 国内去向改 DIRECT（第 24 项）"
+        if sign == "+" and s.startswith(LOON24_NOTE):
+            return "Loon 组说明（第 24 项）"
     if name.startswith("mihomo-") and sign == "+" and s == EXCLUDE_LINE:
         return "exclude-type（第 30 项）"
     if name.startswith("stash") and sign == "+" and s == "ipv6: false":
@@ -174,6 +200,18 @@ def selftest():
         ("Loon 里出现 exclude-type 归不进任何一类", classify("loon.conf", "+", "    " + EXCLUDE_LINE) is None),
         ("Stash 删掉 ipv6: false 归不进任何一类", classify("stash.yaml", "-", "  ipv6: false") is None),
         ("mihomo 新增 exclude-type 归到第 30 项", classify("mihomo-core.yaml", "+", "    " + EXCLUDE_LINE) == "exclude-type（第 30 项）"),
+        ("Loon 成对的国内直连 → DIRECT 归到第 24 项（删掉的那行）",
+         classify("loon.conf", "-", "DOMAIN-SUFFIX,jd.com,国内直连", {"DOMAIN-SUFFIX,jd.com,国内直连"}, {"DOMAIN-SUFFIX,jd.com,DIRECT"})
+         == "Loon 国内去向改 DIRECT（第 24 项）"),
+        ("Loon 成对的国内直连 → DIRECT 归到第 24 项（新增的那行，远程规则）",
+         classify("loon-strict.conf", "+", "https://x.invalid/a.list, policy=DIRECT, tag=甲, enabled=true",
+                  {"https://x.invalid/a.list, policy=国内直连, tag=甲, enabled=true"}) == "Loon 国内去向改 DIRECT（第 24 项）"),
+        ("Loon 新出现、旧版没有对应国内直连行的 DIRECT 规则归不进任何一类",
+         classify("loon.conf", "+", "DOMAIN-SUFFIX,corp.example.com,DIRECT", {"DOMAIN-SUFFIX,jd.com,国内直连"}) is None),
+        ("Loon 改成别的去向（不是 DIRECT）归不进任何一类",
+         classify("loon.conf", "+", "DOMAIN-SUFFIX,jd.com,国外默认", {"DOMAIN-SUFFIX,jd.com,国内直连"}) is None),
+        ("mihomo 里同样的改动归不进任何一类（第 24 项只改 Loon）",
+         classify("mihomo-core.yaml", "+", "  - DOMAIN-SUFFIX,jd.com,DIRECT", {"  - DOMAIN-SUFFIX,jd.com,国内直连"}) is None),
     ]
     for name, ok in checks:
         print(f"  自检 {'通过' if ok else '不通过'}：{name}")
@@ -207,10 +245,15 @@ for n in EXPECTED:
             bad.append(f"{n}：去掉三家的域名以后仍不同：{d}")
         continue
     cnt, unexplained = {}, []
-    for ln in difflib.unified_diff(norm_lines(ta), norm_lines(tb), lineterm="", n=0):
+    la, lb = norm_lines(ta), norm_lines(tb)
+    sa, sb = frozenset(la), frozenset(lb)
+    signs = {}
+    for ln in difflib.unified_diff(la, lb, lineterm="", n=0):
         if ln.startswith(("---", "+++", "@@")):
             continue
-        cat = classify(n, ln[0], ln[1:])
+        cat = classify(n, ln[0], ln[1:], sa, sb)
+        if cat == "Loon 国内去向改 DIRECT（第 24 项）":
+            signs[ln[0]] = signs.get(ln[0], 0) + 1
         if cat is None:
             unexplained.append(ln)
         else:
@@ -228,6 +271,27 @@ for n in EXPECTED:
             bad.append(f"{n}：第七份送审稿的订阅已经有 exclude-type？")
         if cnt.get("exclude-type（第 30 项）", 0) != len(pb):
             bad.append(f"{n}：新增的 exclude-type 行数和订阅数对不上")
+    if n.startswith("loon"):
+        if signs.get("-", 0) != signs.get("+", 0) or not signs.get("+"):
+            bad.append(f"{n}：第 24 项删掉的 {signs.get('-', 0)} 行和新增的 {signs.get('+', 0)} 行对不上（或者一行都没有）")
+        def rule_targets(t):
+            sec, outl = None, []
+            for x in t.split("\n"):
+                x = x.strip()
+                if x.startswith("[") and x.endswith("]"):
+                    sec = x
+                elif x and not x.startswith("#") and sec in ("[Rule]", "[Remote Rule]"):
+                    outl.append(x)
+            return [x for x in outl if "policy=国内直连" in x or "国内直连" in [p.strip() for p in x.split(",")[1:3]]]
+        if rule_targets(tb):
+            bad.append(f"{n}：这一稿还有 {len(rule_targets(tb))} 条规则交给“国内直连”组，例如 {rule_targets(tb)[0]}")
+        if not rule_targets(ta):
+            bad.append(f"{n}：第七份送审稿里没有交给“国内直连”的规则？")
+        for label_, t in (("第七份送审稿", ta), ("这一稿", tb)):
+            if not re.search(r"^国内直连 = select,DIRECT,", t, re.M):
+                bad.append(f"{n}：{label_}里没有“国内直连 = select,DIRECT”这个组")
+        if cnt.get("Loon 组说明（第 24 项）", 0) != 1:
+            bad.append(f"{n}：“国内直连”组上面新增的说明不是正好一行")
     if n.startswith("stash"):
         ca_, cb_ = yaml.safe_load(ta), yaml.safe_load(tb)
         if (cb_.get("dns") or {}).get("ipv6") is not False or "ipv6" in cb_:

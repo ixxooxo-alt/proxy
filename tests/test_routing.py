@@ -3,17 +3,15 @@ import csv
 import os
 import unittest
 
-from helpers import CLIENT_FILES, ROOT, emulate, expected, family, load_yaml, model_and_plan, parsed, route
+from helpers import CLIENT_FILES, ROOT, as_written, emulate, expected, family, load_yaml, model_and_plan, parsed, route
 
 CASES = load_yaml("cases.yaml")
 FIX = load_yaml("fixtures.yaml")
 
 
 def expected_for(case, client):
-    exp = expected(case, client)
-    if family(client) == "singbox" and exp == "广告拦截":
-        return "REJECT"        # sing-box 以规则动作 reject 实现广告拦截
-    return exp
+    # sing-box 以规则动作 reject 实现广告拦截；Loon 的国内去向直接写 DIRECT（第 24 项 ②）
+    return as_written(client, expected(case, client))
 
 
 def conn_of(case):
@@ -63,10 +61,8 @@ class RoutingCases(unittest.TestCase):
                     continue
                 probes = [r.value] if r.kind == "domain" else [r.value, "probe-x1." + r.value]
                 for h in probes:
-                    want = most_specific(emitted, h).target
+                    want = as_written(client, most_specific(emitted, h).target)
                     got = route(client, emulate.Conn(host=h), fx)
-                    if family(client) == "singbox" and want == "广告拦截":
-                        want = "REJECT"
                     if got != want:
                         failures.append(f"[{client}] {h}: 期望 {want}，实际 {got}")
         self.assertFalse(failures, "\n" + "\n".join(failures[:40]))
