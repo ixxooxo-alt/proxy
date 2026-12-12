@@ -1,0 +1,43 @@
+运行时间（UTC）：2026-12-12 16:43:47
+Python：Python 3.13.18，PyYAML：6.0.3
+提交：d8f066b；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 1280ed0066fdfb78
+命令：python3 -B handoff/notes/r22_draft8/private_vs_draft7.py <draft7> <repo> <work>/private-cmp
+
+第七份送审稿：build.py 退出码 0
+当前：build.py 退出码 0
+  自检 通过：拆成单独的一条规则不算变化
+  自检 通过：别的域名去向变了要查得出来
+  自检 通过：多了 blink.com 要查得出来（不算 link.com）
+  自检 通过：普通的一行归不进任何一类
+  自检 通过：Loon 里出现 exclude-type 归不进任何一类
+  自检 通过：Stash 删掉 ipv6: false 归不进任何一类
+  自检 通过：mihomo 新增 exclude-type 归到第 30 项
+私密产物应当是 24 份：loon-simple-strict.conf、loon-simple.conf、loon-strict.conf、loon.conf、manifest.json、mihomo-core.yaml、mihomo-profile.yaml、mihomo-simple-core.yaml、mihomo-simple-profile.yaml、quantumultx-simple-strict.conf、quantumultx-simple.conf、quantumultx-strict.conf、quantumultx.conf、sing-box-1.12.json、sing-box-1.14.json、sing-box-simple-1.12.json、sing-box-simple-1.14.json、sing-box-节点转换报告.txt、stash-simple-strict.yaml、stash-simple.yaml、stash-strict.yaml、stash.yaml、节点分组报告.txt、请勿分享.txt
+  loon-simple-strict.conf：Claude 三家（第 25 项） 34 行
+  loon-simple.conf：Claude 三家（第 25 项） 34 行
+  loon-strict.conf：Claude 三家（第 25 项） 34 行
+  loon.conf：Claude 三家（第 25 项） 34 行
+  mihomo-core.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
+  mihomo-profile.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
+  mihomo-simple-core.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
+  mihomo-simple-profile.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
+  quantumultx-simple-strict.conf：Claude 三家（第 25 项） 34 行
+  quantumultx-simple.conf：Claude 三家（第 25 项） 34 行
+  quantumultx-strict.conf：Claude 三家（第 25 项） 34 行
+  quantumultx.conf：Claude 三家（第 25 项） 34 行
+  sing-box-1.12.json：去掉三家的域名、规则按值展开以后相同
+  sing-box-1.14.json：去掉三家的域名、规则按值展开以后相同
+  sing-box-simple-1.12.json：去掉三家的域名、规则按值展开以后相同
+  sing-box-simple-1.14.json：去掉三家的域名、规则按值展开以后相同
+  sing-box-节点转换报告.txt：除版本号以外相同
+  stash-simple-strict.yaml：Claude 三家（第 25 项） 34 行、dns.ipv6（第 27 项） 1 行
+  stash-simple.yaml：Claude 三家（第 25 项） 34 行、dns.ipv6（第 27 项） 1 行
+  stash-strict.yaml：Claude 三家（第 25 项） 34 行、dns.ipv6（第 27 项） 1 行
+  stash.yaml：Claude 三家（第 25 项） 34 行、dns.ipv6（第 27 项） 1 行
+  节点分组报告.txt：除版本号以外相同
+  请勿分享.txt：除版本号以外相同
+  manifest.json：版本号是旧值和新值，其余字段相符，outputs 的摘要和文件相符
+各类合计：Claude 三家（第 25 项） 784 行、dns.ipv6（第 27 项） 4 行、exclude-type（第 30 项） 4 行
+全部符合：24 份私密产物，相对第七份送审稿只差这一稿有意改的几类
+退出码：0
+结束：private-vs-draft7

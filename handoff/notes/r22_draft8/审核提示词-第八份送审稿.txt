@@ -76,7 +76,7 @@
 - 不改代码的：第 28 项（Stash 选中的节点不支持 UDP 时）维持，真机复验时看；严格版两份都留；D6-06（冻结的 SFA）只改说法（第七份已经改了）；G9 知道了；第 29 项随完整版冻结搁置。第 24 项（Loon 的 “Can not find policy: 国内直连”）我还没定，维护方推荐 ① 维持、真机复验时看。
 - 维护方写的时候自查改的（docs/08 第 35 轮）：写盘前检查一开始会去掉 exclude-type 每一项前后的空格再比，而 mihomo 不去空格（写成 "direct| dns" 时 dns 不会被排除，检查却能过）——改成和 mihomo 一样，测试加了这个反例，变异 M425 防它改回去。读 FlClash v0.9.5 源码（lib/providers/state/custom_import.dart 的 _proxyProviderOptions）发现：用“自定义配置”导入时订阅上只保留 filter、exclude-filter、health-check、override 的三项，exclude-type 也会被丢掉（和 override-expr 一样）——docs/01、docs/09 第 0 步写上了。
 
-数字（第七份 → 第八份）：自动测试 483 → 〔定稿后填：测试数〕 项（tests/test_build_pipeline.py 加 2 项；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6）；变异检查 411 → 425 类（M412–M425 新加；M40 跟着改写）；官方内核结果快照 tests/data/real_sets.json 重录（〔定稿后填：目标数〕 个目标）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
+数字（第七份 → 第八份）：自动测试 483 → 485 项（tests/test_build_pipeline.py 加 2 项；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6）；变异检查 411 → 425 类（M412–M425 新加；M40 跟着改写）；官方内核结果快照 tests/data/real_sets.json 重录（326 个目标）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
 
 
 ==================== 三、请先读（都在仓库里） ====================
@@ -136,7 +136,7 @@ G. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 
 基本检查（命令都在仓库根目录运行；括号里是我们在 Linux 上的结果，日志在 handoff/notes/r22_draft8/logs/）：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”
-  python3 -m unittest discover -s tests            # 〔定稿后填：测试数〕 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  python3 -m unittest discover -s tests            # 485 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
   bash handoff/release/code_state.sh               # 应是上面第一节的值
   python3 tools/check_mutations.py --check-edits   # 425/425 个变异的改动能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
   python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted   # 这一稿的 21 类变异，每类只跑预设的那一项测试（先跑基线；几分钟）

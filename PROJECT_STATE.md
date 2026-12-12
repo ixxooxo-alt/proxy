@@ -125,7 +125,7 @@
 6. 在 Loon / Quantumult X 上导入本版配置（保留旧配置；可以先导入、再在 App 里换订阅，见 `docs/01`），按 `docs/09` 第 1 节检查：有没有报错；81 个策略组是不是都在、图标有没有出来；地区组里的节点对不对；“自动”组是不是“手动”组的一部分；Loon 的两条广告订阅是否都加载成功（看条数，再试 `app-measurement.com`）；Quantumult X 的“自动”“负载均衡”组里有没有节点。结果发回来。
 7. 想用严格版：Loon / Quantumult X 按 `docs/09` 第 1b 节的 13 步走一遍（2026-10-19 起 `main` 上就有严格版引用的规则文件；2026-11-17 起 `main` 是 r21b）；Stash 的严格版按“1c”的第 12、13 步。哪一步不对先切回标准版，把现象发回来。
 8. 把订阅里的节点名交给 `python3 tools/check_node_names.py`（或把节点列表截图 / 文本发回来），按报告在 `source/local.yaml` 的 `node_names` 里补或指定，常见写法并入 `source/regions.yaml`。
-9. 在 Windows 上运行 `python -m unittest discover -s tests`，确认全部测试通过（r22 第八份送审稿 〔定稿后填：测试数〕 项）。
+9. 在 Windows 上运行 `python -m unittest discover -s tests`，确认全部测试通过（r22 第八份送审稿 485 项）。
 10. 填订阅后运行 `mihomo -t -d . -f dist/private/mihomo-core.yaml`（SFA 用户再跑 `sing-box check -c dist/private/sing-box-1.14.json`），记录结果。
 11. 按 `docs/09-真机验收操作清单.md` 做其余真机验收：Loon 的“香港·手动优先”成员列表、QX 带 `/`、`+` 的策略名；电脑上的分流结果用 `tools/check_connections.py` 分析。
 12. `docs/06` 第 6、10、11、12 项等真机上的现象或机场节点名，按结果修改 `source/` 并重新生成。（第 21 项你 2026-10-13 选了维持现状；以后想改，方案 ②、③ 的做法和代价留在 `docs/06`“2026-10-13 你定下的事项”。）

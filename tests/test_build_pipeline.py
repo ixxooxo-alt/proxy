@@ -1176,7 +1176,7 @@ class Decisions1212Build(unittest.TestCase):
             with open(os.path.join(pdir, n), encoding="utf-8") as f:
                 c = yaml.safe_load(f)
             self.assertEqual(len(c["proxy-providers"]), 2, n)
-            self.assertTrue(all(p["exclude-type"] == "direct|dns|reject|rematch" for p in c["proxy-providers"].values()), n)
+            self.assertTrue(all(p.get("exclude-type") == "direct|dns|reject|rematch" for p in c["proxy-providers"].values()), n)
         with open(os.path.join(pdir, "节点分组报告.txt"), encoding="utf-8") as f:
             rep = f.read()
         self.assertIn("订阅里有 1 个条目的类型不是代理节点：第 1 项（direct）", rep)
@@ -1189,7 +1189,8 @@ class Decisions1212Build(unittest.TestCase):
         for n in ("stash.yaml", "stash-strict.yaml", "stash-simple.yaml", "stash-simple-strict.yaml"):
             text = outputs()["stash/" + n]
             c = yaml.safe_load(text)
-            self.assertIs(c["dns"]["ipv6"], False, n)
+            # 用 .get：dns 段没写 ipv6 时要报成断言失败，不是“取不到键”的报错（定稿以后的定向试跑里 M417 只报错，按这里的规矩不算发现）
+            self.assertIs(c["dns"].get("ipv6"), False, n)
             self.assertNotIn("ipv6", c, n)
             strict, simple = "strict" in n, "simple" in n
             self.assertEqual(verify.check_stash(text, strict=strict, simple=simple), [], n)
