@@ -156,6 +156,14 @@ def any_home_condition(m: Model) -> str:
 
 
 PREFIX = "(?i)^"
+# 占位节点（2026-12-13 使用者定的：Loon 要放；Stash 文档写明空组当直连，也要放）：每个地区一个，名字是“地区名·无可用节点”，
+# 放在这个地区的手动层（X·手动、X家宽·手动）的最后。连不上（本机 1 号端口），这个地区一个节点都没有时组里只剩它，连接失败而不是直连。
+# 家宽版的筛选一律排除这个名字：Loon 的筛选可能也会挑本地写的节点（官方“节点筛选”页：从本地节点和订阅节点中建立分类），
+# 不排除的话占位会被“普通档”的筛选挑进去，列表里出现两次、或者排到真节点前面
+PLACEHOLDER_SUFFIX = "·无可用节点"
+NO_PLACEHOLDER = "(?!.*" + lit(PLACEHOLDER_SUFFIX) + "$)"
+PLACEHOLDER_SERVER = "127.0.0.1"      # 本机；1 号端口没有程序在听，连接马上被拒绝（和 Stash 简易版的占位一样）
+PLACEHOLDER_PORT = 1
 
 
 def with_condition(base: str, cond: str) -> str:
@@ -165,11 +173,20 @@ def with_condition(base: str, cond: str) -> str:
     return PREFIX + cond + base[len(PREFIX):]
 
 
+def tier_regex(m: Model, base: str, tid: str) -> str:
+    """地区正则 + 不收占位节点 + 这一档的条件。"""
+    return with_condition(base, NO_PLACEHOLDER + tier_condition(m, tid))
+
+
 def tier_filters(m: Model, rid: str, tids: List[str], label_prefix: str = "") -> List[NodeFilter]:
     """这个地区按档的筛选（严的那条；其他地区只有一条，用它）。顺序即 tids 的顺序。"""
     strict = m.node_regexes_strict()
     base = strict.get(rid) or m.node_regexes()[rid]
-    return [NodeFilter(label=f"{label_prefix}{rid}-{tid}", regex=with_condition(base, tier_condition(m, tid))) for tid in tids]
+    return [NodeFilter(label=f"{label_prefix}{rid}-{tid}", regex=tier_regex(m, base, tid)) for tid in tids]
+
+
+def placeholder_name(m: Model, rid: str) -> str:
+    return Names(m).region_name[rid] + PLACEHOLDER_SUFFIX
 
 
 def classify_tier(m: Model, name: str) -> str:
@@ -314,15 +331,19 @@ def build_groups(hm: Model) -> List[GroupSpec]:
     for r in order:
         base = wide[r]
         out.append(GroupSpec(
-            name=n.of("manual", r), kind="select", role="home_region_manual",
-            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=with_condition(base, tier_condition(hm, t))) for t in tids],
-            comment="在这里点一个节点就是固定它（含名字说不清落地的）；没点过用排第一的。按 普通 → 家宽 → 蜂窝 → 星链 排"))
+            name=n.of("manual", r), kind="select", role="home_region_manual", region=r,
+            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=tier_regex(hm, base, t)) for t in tids],
+            placeholder=placeholder_name(hm, r),
+            comment="在这里点一个节点就是固定它（含名字说不清落地的）；没点过用排第一的。按 普通 → 家宽 → 蜂窝 → 星链 排；"
+                    "最后一个是占位（连不上），这个地区一个节点都没有时组里只剩它"))
     for r in h["home_regions"]:
         base = wide[r]
         out.append(GroupSpec(
-            name=n.of("home_manual", r), kind="select", role="home_manual",
-            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=with_condition(base, tier_condition(hm, t))) for t in home_tids],
-            comment="家宽组的手动层：在这里点一个节点就是固定它；按 家宽 → 蜂窝 → 星链 排"))
+            name=n.of("home_manual", r), kind="select", role="home_manual", region=r,
+            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=tier_regex(hm, base, t)) for t in home_tids],
+            placeholder=placeholder_name(hm, r),
+            comment="家宽组的手动层：在这里点一个节点就是固定它；按 家宽 → 蜂窝 → 星链 排；"
+                    "最后一个是占位（连不上），这个地区没有家宽、蜂窝、星链节点时组里只剩它，Claude、PayPal 连不上而不是直连"))
     # 地区组：先用手动层，再按档换（严筛选：App 自己挑的不收名字说不清落地的）
     for r in order:
         out.append(GroupSpec(
@@ -368,9 +389,18 @@ def derived(m: Model) -> Tuple[Model, Plan]:
 Item = Union[str, NodeFilter]
 
 
-def own_items(g: GroupSpec) -> List[Item]:
-    """组自己写的成员：先组名（members），再按档的筛选（tiered）。"""
-    return list(g.members) + list(g.tiered)
+def own_items(g: GroupSpec, with_placeholder: bool = True) -> List[Item]:
+    """组自己写的成员：先组名（members），再按档的筛选（tiered），最后是占位节点（手动层才有）。"""
+    return list(g.members) + list(g.tiered) + ([g.placeholder] if g.placeholder and with_placeholder else [])
+
+
+def placeholders(groups: List[GroupSpec]) -> List[str]:
+    """要写出来的占位节点（按组的顺序，不重复）。"""
+    out: List[str] = []
+    for g in groups:
+        if g.placeholder and g.placeholder not in out:
+            out.append(g.placeholder)
+    return out
 
 
 def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:

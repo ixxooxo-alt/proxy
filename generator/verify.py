@@ -591,7 +591,8 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
         if name in graph:
             problems.append(f"策略组重名 {name}")
         graph[name] = [x for x in items[1:] if "=" not in x]
-    known = set(graph) | filters | {"DIRECT", "REJECT"}
+    local_nodes = {line.split("=", 1)[0].strip() for line in s.get("Proxy", []) if "=" in line}   # 家宽版的占位节点
+    known = set(graph) | filters | local_nodes | {"DIRECT", "REJECT"}
     for name, mem in graph.items():
         for x in mem:
             if x not in known:
@@ -773,6 +774,8 @@ def home_spec(model) -> dict:
         "domestic": DOMESTIC_GROUP,
         "manual_region": {n.of("manual", r): r for r in h["region_order"]},
         "manual_home": {n.of("home_manual", r): r for r in h["home_regions"]},
+        "placeholders": home_mod.placeholders(gs),
+        "placeholder_server": f"{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}",
     }
 
 
@@ -781,12 +784,14 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
     s = _sections(text)
     problems: List[str] = []
     fname: Dict[str, str] = {}                      # 筛选名 → 标签
+    fregex: Dict[str, str] = {}                     # 筛选名 → 配置里写的正则
     for line in s.get("Remote Filter", []):
         name, rest = [x.strip() for x in line.split("=", 1)]
         m = re.fullmatch(r'NameRegex,\s*FilterKey\s*=\s*"(.*)"', rest.strip())
         if not m:
             problems.append(f"筛选 {name} 不是 NameRegex 写法")
             continue
+        fregex[name] = m.group(1)
         label = hs["filters"].get(m.group(1))
         if label is None:
             problems.append(f"筛选 {name} 的正则不是家宽版的任何一条（按档的地区筛选）")
@@ -794,6 +799,21 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
         fname[name] = label
     if sorted(fname.values()) != sorted(set(hs["filters"].values())):
         problems.append("家宽版的筛选缺了或多了：应为 " + "、".join(sorted(set(hs["filters"].values()))))
+    # 占位节点（2026-12-13）：每个地区一个，连本机 1 号端口；任何筛选都不能挑中它（否则会排到真节点前面、或者出现两次）
+    local = {}
+    for line in s.get("Proxy", []):
+        if "=" in line:
+            k, v = [x.strip() for x in line.split("=", 1)]
+            local[k] = v
+    if list(local) != hs["placeholders"]:
+        problems.append(f"家宽版 [Proxy] 应该正好是占位节点 {hs['placeholders']}，实际 {list(local)}")
+    for k, v in local.items():
+        if v != "HTTP," + hs["placeholder_server"]:
+            problems.append(f"家宽版占位节点 {k} 应连本机 1 号端口（HTTP,{hs['placeholder_server']}），实际 {v}")
+    for fn, rx in fregex.items():                   # 按配置里实际写的正则查（Python 的正则；客户端的引擎见 docs/02）
+        hit = [k for k in local if re.search(rx, k)]
+        if hit:
+            problems.append(f"家宽版的筛选 {fn} 会挑中占位节点 {hit}")
     got = []
     params: Dict[str, Dict[str, str]] = {}
     for line in s.get("Proxy Group", []):

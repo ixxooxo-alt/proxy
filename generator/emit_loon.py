@@ -153,7 +153,15 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     # （2026-12-08 改准：以前写的是“局域网里的名字不受影响”“官方‘订阅节点’页”——范围说宽了，出处的页名也不对）
     # 代价：订阅自带 [DNS] 的机场，它的设置排在这一项后面、被盖掉；这里指定的 DNS 查不到时不再换别的（同一页）
     node_dns = ",".join(dns["node_server_dns"])
-    L += ["", "[Proxy]", "", "[Remote Proxy]",
+    L += ["", "[Proxy]"]
+    if home:
+        # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都马上失败。放在每个地区手动层的最后：
+        # 这个地区一个节点都没有时组里只剩它，连接失败而不是直连（Loon 官方没写空组怎么办）。写法照官方示例配置的 HTTP 节点，
+        # 没有账号密码；导入、测试是否如上，要在设备上看（docs/09）
+        L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连")
+        for ph in home_mod.placeholders(groups):
+            L.append(f"{ph} = HTTP,{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}")
+    L += ["", "[Remote Proxy]",
           "# 换订阅链接时只换等号后面的网址，后面的参数保留（server-dns 是查节点域名用的 DNS，见 docs/01）"]
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
         L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="{node_dns}"')

@@ -86,6 +86,8 @@ class Tiers(unittest.TestCase):
                 manual_want = sorted(f"m-{r}-{t}" for r in wide[base])
                 auto_regions = strict[base] or (["other"] if wide[base] == ["other"] else [])
                 auto_want = sorted(f"{r}-{t}" for r in auto_regions)
+                if name.endswith("·无可用节点"):           # 占位节点（2026-12-13）：家宽版的筛选一律不收
+                    manual_want, auto_want = [], []
                 self.assertEqual(self.matches(name, True), manual_want, name)
                 self.assertEqual(self.matches(name, False), auto_want, name)
                 checked += 1
@@ -122,8 +124,8 @@ class Groups(unittest.TestCase):
         """地区组：先用手动层固定的节点；挂了按 普通 → 家宽 → 蜂窝 → 星链 从上往下取第一个能用的；不跨地区。"""
         for r in ORDER:
             man, pool = self.by[f"{REGION[r]}·手动"], self.by[f"{REGION[r]}·故障转移"]
-            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered]),
-                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER]), r)
+            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder),
+                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER], REGION[r] + "·无可用节点"), r)
             self.assertEqual((pool.kind, pool.members, [f.label for f in pool.tiered], pool.interval_s),
                              ("fallback", [f"{REGION[r]}·手动"], [f"{r}-{t}" for t in TIER_ORDER], INTERVAL), r)
 
@@ -131,8 +133,8 @@ class Groups(unittest.TestCase):
         """家宽组：只有家宽、蜂窝、星链；全挂了连不上（不跨地区，不换普通档）。"""
         for r in HOME_REGIONS:
             man, g = self.by[f"{REGION[r]}家宽·手动"], self.by[f"{REGION[r]}家宽"]
-            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered]),
-                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER[1:]]), r)
+            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder),
+                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER[1:]], REGION[r] + "·无可用节点"), r)
             self.assertEqual((g.kind, g.members, [f.label for f in g.tiered], g.interval_s),
                              ("fallback", [f"{REGION[r]}家宽·手动"], [f"{r}-{t}" for t in TIER_ORDER[1:]], INTERVAL), r)
 
@@ -233,7 +235,8 @@ class BadSettings(unittest.TestCase):
 LOON = "loon/loon-jiakuan.conf"
 UP = {"hk": "HK", "tw": "TW", "jp": "JP", "sg": "SG", "kr": "KR", "us": "US", "other": "OTHER"}
 TIER_UP = {"normal": "NORMAL", "home": "HOME", "cell": "CELL", "sat": "SAT"}
-# 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面）
+# 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面，前面先排除占位节点“地区名·无可用节点”）
+NO_PH = "(?!.*·无可用节点$)"
 COND = {"normal": "(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))",
         "home": "(?=.*(?:家宽|家寬))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
         "cell": "(?=.*(?:蜂窝|蜂窩))(?!.*(?:星链|星鏈))",
@@ -280,7 +283,7 @@ class Loon(unittest.TestCase):
             for t in TIER_ORDER:
                 for w in (False, True):
                     base = (wide if (w or r == "other") else strict)[r]
-                    want[loon_filter(r, t, w)] = "(?i)^" + COND[t] + base[len("(?i)^"):]
+                    want[loon_filter(r, t, w)] = "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
         self.assertEqual(len(want), 52)
         self.assertEqual(self.filters, want)
 
@@ -292,11 +295,20 @@ class Loon(unittest.TestCase):
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
 
     def test_manual_layers(self):
+        """手动层：按档的宽筛选，最后是这个地区的占位节点（2026-12-13 使用者定的：不放的话空组可能被当成直连）。"""
         for r in ORDER:
-            self.assertEqual(self.groups[REGION[r] + "·手动"][:2], ("select", [loon_filter(r, t, True) for t in TIER_ORDER]), r)
+            self.assertEqual(self.groups[REGION[r] + "·手动"][:2],
+                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER] + [REGION[r] + "·无可用节点"]), r)
         for r in HOME_REGIONS:
             self.assertEqual(self.groups[REGION[r] + "家宽·手动"][:2],
-                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER[1:]]), r)
+                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER[1:]] + [REGION[r] + "·无可用节点"]), r)
+
+    def test_placeholders(self):
+        """七个占位节点，连本机 1 号端口；任何筛选都不挑中它们。"""
+        want = [REGION[r] + "·无可用节点 = HTTP,127.0.0.1,1" for r in ORDER]
+        self.assertEqual(self.sections["Proxy"], want)
+        for name in (REGION[r] + "·无可用节点" for r in ORDER):
+            self.assertEqual([k for k, v in self.filters.items() if re.search(v, name)], [], name)
 
     def pool(self, r, tiers=TIER_ORDER, manual=None):
         return [manual or REGION[r] + "·手动"] + [loon_filter(r, t, False) for t in tiers]

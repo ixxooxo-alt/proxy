@@ -62,6 +62,7 @@ class GroupSpec:
     # Loon 逐条列出，Stash 每条一个小组。完整版、简易版不用它
     tiered: List[NodeFilter] = field(default_factory=list)
     region: str = ""                            # 家宽版：这个组是哪个地区的（地区组、家宽组、轮换的起点）
+    placeholder: str = ""                       # 家宽版：排在最后的占位节点名（手动层才有；Loon、Stash 写成连不上的节点）
 
 
 def shared_filter_labels(groups: List["GroupSpec"], region_ids: List[str]) -> dict:

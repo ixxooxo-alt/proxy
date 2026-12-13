@@ -4,7 +4,7 @@
   "simple_version": "2026.12.13-3",
   "home_version": "2026.12.13-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "f873e54767fe3ef008e3b687546b46b120e3c631e30eaeaee1aa8897e5f8ad3c",
+  "source_sha256": "c5935ea23e8a359b38bc55684c62641c5e879fd24d51f52434e50d629fa63c36",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,
@@ -26,7 +26,7 @@
     "strict_qx_max_domains": 111182
   },
   "outputs": {
-    "loon/loon-jiakuan.conf": "8c59bc4fddccdefbba24fd9c63b9bb70f023e78d481c479494bee3fc3cf7df2e",
+    "loon/loon-jiakuan.conf": "38cb76325dd999da457247bdb23e244f173133dd18d9bf23ef016e22ed405927",
     "loon/loon-simple-strict.conf": "db08861a317ab8e5683aa9ff22253bbf6bbd6177a43043eac3aa693095257efc",
     "loon/loon-simple.conf": "52f9acc5139e922db13c0623b080ab9135a5e28d3efc18ea9d0e36726f15faa5",
     "loon/loon-strict.conf": "1c1928a999053a2b8886a085a9327896fb2ca25126e99a4cee7b8629ebdf0181",
