@@ -1336,6 +1336,8 @@ class Decisions1212Build(unittest.TestCase):
         files = outputs()
         want = ["日本", "国外默认", "韩国", "台湾", "新加坡", "美国", "其他地区"]
         for rel, text in sorted(files.items()):
+            if "-jiakuan" in rel:
+                continue            # 家宽版（2026-12-13）的 Claude 组是另一套（家宽组），在 tests/test_home.py 里查
             if rel.endswith(".yaml") and "proxy-groups" in text:
                 got = next(g for g in yaml.safe_load(text)["proxy-groups"] if g["name"] == "Claude")["proxies"]
             elif rel.endswith(".json") and "outbounds" in text:

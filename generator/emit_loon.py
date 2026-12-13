@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from typing import List
 
+from . import home as home_mod
 from . import strict as strict_mod
 from .groups import GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
 from .model import DOMESTIC_GROUP, Model, Plan
@@ -53,15 +54,42 @@ def _filter_regex(nf: NodeFilter) -> str:
     return rx
 
 
-def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False) -> str:
-    """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。"""
+def home_filter_names(groups: List[GroupSpec]) -> dict:
+    """家宽版：{正则: 筛选名}。严的（自动换用）叫 F-HK-HOME，宽的（手动层用）叫 F-HK-WIDE-HOME；
+    同一条正则只写一次——其他地区只有一条（宽严相同），用不带 WIDE 的名字。"""
+    names: dict = {}
+    fs = [f for g in groups for f in g.tiered]
+    for f in sorted(fs, key=lambda f: f.label.startswith("m-")):          # 严的先登记，正则相同时用它的名字
+        rx = f.final_regex()
+        if rx not in names:
+            wide = f.label.startswith("m-")
+            rid, tid = f.label[2:].rsplit("-", 1) if wide else f.label.rsplit("-", 1)
+            names[rx] = "F-" + rid.upper() + ("-WIDE-" if wide else "-") + tid.upper()
+    if len(set(names.values())) != len(names):
+        raise ValueError("家宽版 Loon 的筛选名重复")
+    return names
+
+
+def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
+          home: bool = False) -> str:
+    """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。
+    home：家宽版（2026-12-13，generator/home.py）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，只有策略组不同。
+    家宽版只出标准版（没有严格版）。"""
+    if home and (simple or strict):
+        raise ValueError("家宽版只出标准版，不和 simple / strict 一起用")
     p = m.project
     hc = m.hc
     dns = m.dns
-    groups = build_groups(m, MODES, "simple" if simple else "full")
-    labels = shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
+    groups = build_groups(m, MODES, "home" if home else ("simple" if simple else "full"))
+    if home:
+        labels = home_filter_names(groups)
+        flat = home_mod.flat_members(groups)
+    else:
+        labels = shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
 
     def _filter_name(nf: NodeFilter) -> str:
+        if home:
+            return labels[nf.final_regex()]
         return "F-" + labels[nf.final_regex()].upper()
 
     L: List[str] = []
@@ -70,6 +98,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L.append("# 适用：iPhone / iPad / Mac 共用同一份配置（平台验收分别记录）")
     if simple:
         L += simple_header(m, "loon-strict.conf" if strict else "loon.conf")
+    if home:
+        L += home_mod.header(m, "loon-simple.conf")
     if strict:
         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [Remote Rule] 里的国内域名清单认出来。")
         L.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -132,7 +162,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Remote Filter]",
           "# 按节点名称分地区。名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，",
           "# 在电脑上运行 tools/check_node_names.py。"]
-    if simple:
+    if home:
+        L += ["# 每个地区每档一条（档按名字里的词分：家宽、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
+              "# F-XX-档 只收名字只指向这个地区的节点（自动换用）；F-XX-WIDE-档 还收名字说不清落地的（X·手动 里给你选）。",
+              "# 其他地区只有一套（F-OTHER-档）。"]
+    elif simple:
         L += ["# 每个地区一条：F-XX 是按名字归到这个地区的全部节点（含名字说不清落地的）；",
               "# F-ALL 是全部节点（去掉“剩余流量”这类提示行），给“国外默认”用。"]
     else:
@@ -140,7 +174,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# F-XX-AUTO 只收名字只指向这个地区的节点（自动 / 故障转移 / 负载均衡用）。"]
     seen = set()
     for g in groups:
-        for nf in (g.nodes, g.backup_nodes):
+        for nf in (g.nodes, g.backup_nodes, *g.tiered):
             if nf is None:
                 continue
             name = _filter_name(nf)
@@ -151,7 +185,14 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
 
     L += ["", "[Proxy Group]",
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
-    if simple:
+    if home:
+        L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；X·故障转移、X家宽、跨地区轮换（香港、台湾……、X·无港）",
+              "# 都是故障转移组（fallback：官方策略组页“定期测试节点，并选择列表中第一个可用节点”）。",
+              "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区——",
+              "# 官方以前的示例配置写过 fallback 里放策略组会被忽略，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
+              "# 也只是少了“先用你固定的”，剩下的筛选照样按顺序换，不跨到别处、不会变成空组。实际是哪一种要在设备上看（docs/09）。",
+              "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
+    elif simple:
         L += ["# 简易版只有选择组（select）：地区组里直接是节点，点哪个用哪个，挂了不会自动换。",
               "# “国外默认”在七个地区后面接 F-ALL（全部节点）：官方示例配置里一个 select 组可以混放策略组、节点和订阅",
               "# （PROXY = select,Auto,1,2,3,4,Subs），“策略组 + 节点筛选”混放没有官方例子，要在设备上看成员列表确认（docs/09）。"]
@@ -167,16 +208,20 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
             L.append("# Loon 上国内的规则直接写 DIRECT、不指向这个组（2026-12-12 第 24 项 ②：切换配置的那一刻组可能还没加载，"
                      "Loon 会改用第一个节点）；这个组只留给 Apple AI、Apple Push 当“直连”选项，请求记录里国内连接显示 DIRECT")
         # 成员组在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一，“手动优先”另带同地区节点）
-        members = list(g.members)
-        if g.nodes is not None:
-            members.append(_filter_name(g.nodes))
-        if g.backup_nodes is not None:
-            members.append(_filter_name(g.backup_nodes))
+        if home:
+            members = [x if isinstance(x, str) else _filter_name(x) for x in flat[g.name]]
+        else:
+            members = list(g.members)
+            if g.nodes is not None:
+                members.append(_filter_name(g.nodes))
+            if g.backup_nodes is not None:
+                members.append(_filter_name(g.backup_nodes))
         head = f"{g.name} = {g.kind}," + ",".join(members)
+        interval = g.interval_s or hc["interval_s"]
         if g.kind == "url-test":
-            head += f",url = {hc['url_http']},interval = {hc['interval_s']},tolerance = {hc['tolerance_ms']}"
+            head += f",url = {hc['url_http']},interval = {interval},tolerance = {hc['tolerance_ms']}"
         elif g.kind == "fallback":
-            head += f",url = {hc['url_http']},interval = {hc['interval_s']},max-timeout = {hc['timeout_ms']}"
+            head += f",url = {hc['url_http']},interval = {interval},max-timeout = {hc['timeout_ms']}"
         elif g.kind == "load-balance":
             head += f",url = {hc['url_http']},interval = {hc['interval_s']},max-timeout = {hc['timeout_ms']},algorithm = pcc"
         icon = m.icon_url(g.name)

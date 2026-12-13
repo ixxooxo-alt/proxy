@@ -229,6 +229,130 @@ class BadSettings(unittest.TestCase):
                 self.derive_with(change)
 
 
+# ---- Loon（第 2 步） ----
+LOON = "loon/loon-jiakuan.conf"
+UP = {"hk": "HK", "tw": "TW", "jp": "JP", "sg": "SG", "kr": "KR", "us": "US", "other": "OTHER"}
+TIER_UP = {"normal": "NORMAL", "home": "HOME", "cell": "CELL", "sat": "SAT"}
+# 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面）
+COND = {"normal": "(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))",
+        "home": "(?=.*(?:家宽|家寬))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
+        "cell": "(?=.*(?:蜂窝|蜂窩))(?!.*(?:星链|星鏈))",
+        "sat": "(?=.*(?:星链|星鏈))"}
+
+
+def loon_filter(r, t, wide):
+    return f"F-{UP[r]}-{'WIDE-' if wide and r != 'other' else ''}{TIER_UP[t]}"
+
+
+class Loon(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from helpers import outputs
+        cls.files = outputs()
+        cls.text = cls.files[LOON]
+        cls.m = model_and_plan()[0]
+        sec = None
+        cls.sections = {}
+        for line in cls.text.split("\n"):
+            if line.startswith("[") and line.endswith("]"):
+                sec = line[1:-1]
+                cls.sections[sec] = []
+            elif sec and line and not line.startswith("#"):
+                cls.sections[sec].append(line)
+        cls.groups = {}
+        cls.order = []
+        for line in cls.sections["Proxy Group"]:
+            name, rest = [x.strip() for x in line.split("=", 1)]
+            items = [x.strip() for x in rest.split(",")]
+            cls.groups[name] = (items[0], [x for x in items[1:] if "=" not in x],
+                                dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in items[1:] if "=" in x)))
+            cls.order.append(name)
+        cls.filters = {}
+        for line in cls.sections["Remote Filter"]:
+            name, rest = [x.strip() for x in line.split("=", 1)]
+            cls.filters[name] = re.fullmatch(r'NameRegex, FilterKey = "(.*)"', rest).group(1)
+
+    def test_filters(self):
+        """52 条：六个地区 × 宽严 × 四档，加其他地区四档；正则 = 地区正则开头插上档的条件。"""
+        want = {}
+        strict, wide = self.m.node_regexes_strict(), self.m.node_regexes()
+        for r in ORDER:
+            for t in TIER_ORDER:
+                for w in (False, True):
+                    base = (wide if (w or r == "other") else strict)[r]
+                    want[loon_filter(r, t, w)] = "(?i)^" + COND[t] + base[len("(?i)^"):]
+        self.assertEqual(len(want), 52)
+        self.assertEqual(self.filters, want)
+
+    def test_groups_in_order_with_icons(self):
+        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
+        self.assertEqual(self.order[:len(biz)], biz)
+        self.assertEqual(len(self.order), 79)
+        for name, (_, _, params) in self.groups.items():
+            self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
+
+    def test_manual_layers(self):
+        for r in ORDER:
+            self.assertEqual(self.groups[REGION[r] + "·手动"][:2], ("select", [loon_filter(r, t, True) for t in TIER_ORDER]), r)
+        for r in HOME_REGIONS:
+            self.assertEqual(self.groups[REGION[r] + "家宽·手动"][:2],
+                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER[1:]]), r)
+
+    def pool(self, r, tiers=TIER_ORDER, manual=None):
+        return [manual or REGION[r] + "·手动"] + [loon_filter(r, t, False) for t in tiers]
+
+    def check_fallback(self, name, members):
+        kind, got, params = self.groups[name]
+        self.assertEqual((kind, got), ("fallback", members), name)
+        self.assertEqual((params["interval"], params["max-timeout"], params["url"]),
+                         ("480", "5000", "http://www.gstatic.com/generate_204"), name)
+
+    def test_fallback_groups_are_flat(self):
+        """地区组、家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）。"""
+        for r in ORDER:
+            self.check_fallback(REGION[r] + "·故障转移", self.pool(r))
+        for r in HOME_REGIONS:
+            self.check_fallback(REGION[r] + "家宽", self.pool(r, TIER_ORDER[1:], REGION[r] + "家宽·手动"))
+        for i, r in enumerate(ORDER):
+            self.check_fallback(REGION[r], sum((self.pool(x) for x in ORDER[i:] + ORDER[:i]), []))
+        nh = [x for x in ORDER if x != "hk"]
+        for i, r in enumerate(nh):
+            self.check_fallback(REGION[r] + "·无港", sum((self.pool(x) for x in nh[i:] + nh[:i]), []))
+        # 例：日本这条从日本开始，最后是台湾
+        self.assertEqual(self.groups["日本"][1][:2], ["日本·手动", "F-JP-NORMAL"])
+        self.assertEqual(self.groups["日本"][1][-5:], self.pool("tw"))
+
+    def test_business_groups(self):
+        for name, want in EXPECT_MEMBERS.items():
+            self.assertEqual(self.groups[name][:2], ("select", want), name)
+        for name, first in DEFAULT_FIRST.items():
+            self.assertEqual(self.groups[name][1], [first] + [x for x in STANDARD if x != first], name)
+
+    def test_routing_same_as_simple(self):
+        """规则和简易版一样：用例和每条产品规则的主机，在两份 Loon 配置里去向相同；只有 Copilot 的变成其他 AI。"""
+        import emulate
+        from helpers import load_yaml
+        simple = emulate.parse_loon(self.files["loon/loon-simple.conf"])
+        home_conf = emulate.parse_loon(self.text)
+        fx = emulate.Fixtures(load_yaml("fixtures.yaml"), ads_on=True)
+        conns = [emulate.Conn(host=c.get("host"), ip=c.get("ip")) for c in load_yaml("cases.yaml")["cases"]]
+        for s in self.m.services:
+            for r in s.rules:
+                if r.kind in ("domain", "suffix"):
+                    conns.append(emulate.Conn(host=r.value))
+        moved = 0
+        for c in conns:
+            a = emulate.loon_route(simple, c, fx)
+            b = emulate.loon_route(home_conf, c, fx)
+            if a == "Copilot":
+                self.assertEqual(b, "其他 AI", c)
+                moved += 1
+            else:
+                self.assertEqual(b, a, c)
+        self.assertGreater(len(conns), 1000)
+        self.assertGreater(moved, 10)
+
+
 class NodeNameTool(unittest.TestCase):
     """tools/check_node_names.py --home：每个地区各档几个节点、贵档的节点列出来。"""
 

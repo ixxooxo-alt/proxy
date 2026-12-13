@@ -729,7 +729,7 @@ def check_own_lists(files: Dict[str, str]) -> List[str]:
 # 配置文件的文件名（2026-10-21 起按格式认，以前按完整文件名认）：客户端、是不是简易版、是不是严格版
 CONFIG_NAME = re.compile(r"^(?:(?P<mihomo>mihomo)(?P<ms>-simple)?-(?:profile|core)\.yaml"
                          r"|(?P<singbox>sing-box)(?P<ss>-simple)?-1\.1[24]\.json"
-                         r"|(?P<loon>loon)(?P<ls>-simple)?(?P<lt>-strict)?\.conf"
+                         r"|(?P<loon>loon)(?:(?P<ls>-simple)|(?P<lh>-jiakuan))?(?P<lt>-strict)?\.conf"
                          r"|(?P<qx>quantumultx)(?P<qs>-simple)?(?P<qt>-strict)?\.conf"
                          r"|(?P<stash>stash)(?P<ts>-simple)?(?P<tt>-strict)?\.yaml)$")
 CONFIG_SUFFIXES = (".conf", ".yaml", ".json")
@@ -746,9 +746,121 @@ def config_kind(base: str) -> Optional[Tuple[str, bool, bool]]:
     return fam, simple, strict
 
 
-def simple_spec(model) -> dict:
-    """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。"""
+def is_home(base: str) -> bool:
+    """家宽版（2026-12-13）的文件：文件名里带 -jiakuan。"""
+    return "-jiakuan" in base
+
+
+def home_spec(model) -> dict:
+    """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
+    filters：{筛选正则: 标签}，标签形如 hk-home（严，自动换用）、m-hk-home（宽，手动层用）；同一条正则只给一个标签（严的优先）。
+    groups：[(组名, 类型, [成员])]，成员是组名或筛选的标签；故障转移组里的故障转移组已经展开（Loon 的写法，home.flat_members）。"""
+    from . import groups as groups_mod, home as home_mod
+    hm = home_mod.derive(model)
+    gs = groups_mod.build_groups(hm, [], "home")
+    filters: Dict[str, str] = {}
+    for f in sorted((f for g in gs for f in g.tiered), key=lambda f: f.label.startswith("m-")):
+        filters.setdefault(f.final_regex(), f.label)
+    flat = home_mod.flat_members(gs)
+    groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in gs]
+    n = home_mod.Names(hm)
+    h = hm.home
     return {
+        "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
+        "no_hk": h["no_hk_region"], "us": "us",
+        "claude": "Claude", "openai": "OpenAI", "paypal": "PayPal",
+        "foreign_default": next(g.name for g in hm.groups if g.special == "foreign_default"),
+        "domestic": DOMESTIC_GROUP,
+        "manual_region": {n.of("manual", r): r for r in h["region_order"]},
+        "manual_home": {n.of("home_manual", r): r for r in h["home_regions"]},
+    }
+
+
+def check_home_loon(text: str, hs: dict) -> List[str]:
+    """家宽版 Loon：策略组、筛选和模型一致；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+    s = _sections(text)
+    problems: List[str] = []
+    fname: Dict[str, str] = {}                      # 筛选名 → 标签
+    for line in s.get("Remote Filter", []):
+        name, rest = [x.strip() for x in line.split("=", 1)]
+        m = re.fullmatch(r'NameRegex,\s*FilterKey\s*=\s*"(.*)"', rest.strip())
+        if not m:
+            problems.append(f"筛选 {name} 不是 NameRegex 写法")
+            continue
+        label = hs["filters"].get(m.group(1))
+        if label is None:
+            problems.append(f"筛选 {name} 的正则不是家宽版的任何一条（按档的地区筛选）")
+            continue
+        fname[name] = label
+    if sorted(fname.values()) != sorted(set(hs["filters"].values())):
+        problems.append("家宽版的筛选缺了或多了：应为 " + "、".join(sorted(set(hs["filters"].values()))))
+    got = []
+    params: Dict[str, Dict[str, str]] = {}
+    for line in s.get("Proxy Group", []):
+        name, rest = [x.strip() for x in line.split("=", 1)]
+        items = [x.strip() for x in rest.split(",")]
+        kind = items[0]
+        mem = [fname.get(x, x) for x in items[1:] if "=" not in x]
+        params[name] = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in items[1:] if "=" in x))
+        got.append((name, kind, mem))
+    if [g[0] for g in got] != [g[0] for g in hs["groups"]]:
+        problems.append("家宽版的策略组和规则源不一致（组名或顺序）")
+    want = {g[0]: g for g in hs["groups"]}
+    for g in got:
+        if g[0] in want and g != want[g[0]]:
+            problems.append(f"家宽版 {g[0]} 应为 {want[g[0]][1]}：{','.join(want[g[0]][2])}，实际 {g[1]}：{','.join(g[2])}")
+    graph = {g[0]: g[2] for g in got}
+    kinds = {g[0]: g[1] for g in got}
+
+    def reach(start: str, skip=()) -> Set[str]:
+        seen: Set[str] = set()
+        todo = [start]
+        while todo:
+            x = todo.pop()
+            if x in seen or x in skip:
+                continue
+            seen.add(x)
+            todo += graph.get(x, [])
+        return seen
+
+    def region_of(x: str) -> Optional[str]:
+        if x in hs["manual_region"]:
+            return hs["manual_region"][x]
+        if x in hs["manual_home"]:
+            return hs["manual_home"][x]
+        if x in set(hs["filters"].values()):
+            return (x[2:] if x.startswith("m-") else x).rsplit("-", 1)[0]
+        return None
+
+    bad_direct = {"DIRECT", "REJECT", hs["domestic"]}
+    for name, kind in kinds.items():
+        if kind != "select":
+            hit = reach(name) & bad_direct
+            if hit:
+                problems.append(f"家宽版自动换的组 {name} 碰得到 {sorted(hit)}：自动换不能换成直连或拒绝")
+            if params[name].get("interval") != str(hs["interval_s"]):
+                problems.append(f"家宽版 {name} 的测试间隔应为 {hs['interval_s']} 秒，实际 {params[name].get('interval')}")
+    fd = hs["foreign_default"]
+    for name, skip in ((hs["claude"], {fd}), (hs["openai"], {fd}), (hs["paypal"], set())):
+        if name not in graph:
+            problems.append(f"家宽版缺少 {name}")
+            continue
+        r = reach(name, skip) - {name}
+        if r & bad_direct:
+            problems.append(f"家宽版 {name} 碰得到直连：{sorted(r & bad_direct)}")
+        regions = {region_of(x) for x in r} - {None}
+        if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:
+            problems.append(f"家宽版 {name}（不算经过{fd}）碰得到{hs['no_hk']}的节点")
+        if name == hs["paypal"] and regions != {hs["us"]}:
+            problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
+    return problems
+
+
+def simple_spec(model) -> dict:
+    """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
+    2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
+    return {
+        "home": home_spec(model),
         "regions": [r["name"] for r in model.regions],
         "other": model.other_region["name"],
         "foreign_default": next(g.name for g in model.groups if g.special == "foreign_default"),
@@ -1114,6 +1226,13 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
             probs = check_stash(text, strict=strict, simple=simple)
         if simple:
             probs += check_simple(fam, text, spec)
+        if is_home(base):
+            if not spec or "home" not in spec:
+                probs.append("家宽版要用规则源算出的组来核对，没给（verify.simple_spec）")
+            elif fam == "loon":
+                probs += check_home_loon(text, spec["home"])
+            else:
+                probs.append(f"家宽版还没有 {fam} 的核对")
         out += [f"{rel}：{p}" for p in probs]
     out += check_own_lists(files)
     return out

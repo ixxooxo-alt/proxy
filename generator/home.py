@@ -13,10 +13,10 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple, Union
 
-from .groups import GroupSpec, NodeFilter
-from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model
+from .groups import GroupSpec, NodeFilter, interval_text
+from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model, Plan, build_plan
 from .regions import lit
 
 HOME_KEYS = {"version", "file_tag", "health_check_interval_s", "normal_tier", "tiers", "region_order", "home_regions",
@@ -353,3 +353,57 @@ def build_groups(hm: Model) -> List[GroupSpec]:
             members=[n.of("pool", x) for x in seq], interval_s=iv, max_failed_times=mft,
             comment="不轮" + n.region_name[hk] + "：" + " → ".join(n.region_name[x] for x in seq) + "；全挂了连不上，不直连"))
     return out
+
+
+# ---------------------------------------------------------------------------
+# 给各客户端用的几样东西
+# ---------------------------------------------------------------------------
+
+def derived(m: Model) -> Tuple[Model, Plan]:
+    """家宽版的模型和规则计划（Copilot 的规则已改交给其他 AI）。build.py 每份家宽版产物都调用它。"""
+    hm = derive(m)
+    return hm, build_plan(hm)
+
+
+Item = Union[str, NodeFilter]
+
+
+def own_items(g: GroupSpec) -> List[Item]:
+    """组自己写的成员：先组名（members），再按档的筛选（tiered）。"""
+    return list(g.members) + list(g.tiered)
+
+
+def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
+    """{组名: 成员}。故障转移组里的故障转移组展开成它自己的成员（一层层展开到底），选择组（X·手动）保留组名。
+    Loon 用它：官方以前的示例写过 fallback 里放组会被忽略，写平以后，就算组被忽略也只是少了“先用固定的”，
+    剩下的筛选照样按顺序换，不跨到别处、不会变成空组（总框架第五节）。效果和一层层套起来相同：
+    “第一个能用的”在平铺的列表里和在嵌套的列表里是同一个节点（每层都是“第一个能用的”）。"""
+    by = {g.name: g for g in groups}
+
+    def flat(g: GroupSpec) -> List[Item]:
+        out: List[Item] = []
+        for x in own_items(g):
+            if isinstance(x, str) and x in by and by[x].kind == "fallback":
+                out += flat(by[x])
+            else:
+                out.append(x)
+        return out
+
+    return {g.name: (flat(g) if g.kind == "fallback" else own_items(g)) for g in groups}
+
+
+def header(hm: Model, simple_file: str) -> List[str]:
+    """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。"""
+    h = hm.home
+    n = Names(hm)
+    tiers = " → ".join(n.tier_name[t] for t in tier_ids(hm))
+    order = " → ".join(n.region_name[r] for r in h["region_order"])
+    return [
+        f"# 这是【家宽版】（{h['version']}）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 {tiers} 的顺序"
+        "找第一个能用的，它恢复了换回来。",
+        f"# 业务组里选的地区整个挂了，按 {order} 轮到下一个地区（到最后回到开头）。"
+        "自动换的时候不会换成直连；“国内直连”只在你手动选了才用。",
+        f"# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {interval_text(h['health_check_interval_s'])}"
+        "测一次。",
+        f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。",
+    ]

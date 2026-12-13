@@ -32,7 +32,7 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from generator import emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, nodes as nodeconv, regions, strict, verify  # noqa: E402
+from generator import emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, home, nodes as nodeconv, regions, strict, verify  # noqa: E402
 from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
@@ -67,6 +67,9 @@ PUBLIC_OUTPUTS = {
     "stash/stash-simple-strict.yaml": lambda m, p: emit_stash.build(m, p, strict=True, simple=True),
     # Stash 简易版换订阅用的覆写（2026-12-13 使用者定的）：不含订阅，订阅在 App 的“参数”表单里填。说明见 emit_stash.build_sub_override
     "stash/stash-simple-subscription.stoverride": lambda m, p: emit_stash.build_sub_override(m),
+    # 家宽版（2026-12-13，generator/home.py、source/home.yaml）：全新的一版，和简易版并存，文件名带 -jiakuan；
+    # 规则、DNS 和简易版相同（Copilot 的规则改交给“其他 AI”），只有策略组不同。按 Loon、Stash、FlClash、Quantumult X、sing-box 的顺序做
+    "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True),
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,
@@ -81,6 +84,7 @@ def render_public(model, plan, root: str = ROOT) -> dict:
         "generator_version": GENERATOR_VERSION,
         "source_version": model.project["project"]["source_version"],
         "simple_version": str(model.simple["version"]),      # 简易版策略组写法的版本（2026-10-21 起）
+        "home_version": str(model.home["version"]),          # 家宽版策略组写法的版本（2026-12-13 起）
         "docs_checked": str(model.project["project"]["docs_checked"]),
         "source_sha256": source_digest(root),
         "rule_counts": {
@@ -312,6 +316,7 @@ def _private_manifest(public_manifest: str, private: dict, root: str, not_refres
         "generator_version": pub["generator_version"],
         "source_version": pub["source_version"],
         "simple_version": pub["simple_version"],
+        "home_version": pub["home_version"],
         "source_sha256": pub["source_sha256"],
         "local_yaml_sha256": local_sha,
         "outputs": {k: sha256_text(v) for k, v in sorted(private.items())},
@@ -451,6 +456,9 @@ def main(argv=None, root: str = ROOT) -> int:
             private["quantumultx-simple-strict.conf"] = emit_qx.build(pmodel, pplan, subs, strict=True, simple=True)
             private["stash-simple.yaml"] = emit_stash.build(pmodel, pplan, subs, simple=True)
             private["stash-simple-strict.yaml"] = emit_stash.build(pmodel, pplan, subs, strict=True, simple=True)
+            # 家宽版（2026-12-13）
+            hmodel, hplan = home.derived(pmodel)
+            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True)
         if a.singbox_nodes or a.singbox_sub_url:
             if a.singbox_nodes:
                 with open(a.singbox_nodes, encoding="utf-8") as f:
