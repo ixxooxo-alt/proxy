@@ -427,14 +427,24 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 2. **问了使用者的**（“罕见但严重又不易察觉”）：Stash 订阅里名字像地区的直连条目——使用者选 **② 加上**（`docs/00`）。FlClash 组上再加一层 `exclude-type`（GPT 第五节第 3 问）列为 `docs/06` **待决第 31 项**，还没问到答案（交付时一起问）。使用者看了我关于 Intercom 的进度说明说“这个必须避免”：回答是已经避免（三家都归 Claude 组），整个拦掉 Intercom 的代价告诉了使用者、等他说，没说不改（`docs/00` 最后一节）。
 3. **改了的**（代码、提交 `313866a`、`b23600b`、`b5294da` 和之后的文档提交）：
    - `generator/emit_stash.py`：`STASH_EXCLUDE_TYPE = "Direct"`，简易版直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写组级 `exclude-type`，写明了 `DIRECT` 的组不写（有就报错）；`build_sub_override` 生成 `dist/stash/stash-simple-subscription.stoverride`（`arguments-version: 1`，必填参数 `sub_url`，只改“订阅1”的 url）；简易版文件头多了两行说明，公开的那份另有一行换订阅的提示。
-   - `build.py`：生成器 1.22.0；公开产物 26 份（加了上面的覆写）；节点分组报告里 Stash 的说法。`source/project.yaml`：2026.12.13-1。
+   - `build.py`：生成器 1.22.0（交出审核提示词以后改 Claude 组，又改成 1.23.0）；公开产物 26 份（加了上面的覆写）；节点分组报告里 Stash 的说法。`source/project.yaml`：2026.12.13-1（后来 2026.12.13-2）。
    - `generator/verify.py`：Loon（国内两份清单的地址、顺序、都给 DIRECT；`GEOIP,CN` 一条给 DIRECT；“国内直连”组只有 DIRECT；`own_files` 多给 `domestic`）；mihomo 简易版（订阅不空、`_check_paypal_fixed`、`_check_mihomo_proxy_dns`）；Stash 简易版（订阅不空、`use` 指向存在的订阅、拉订阅的组必须写 `exclude-type` 别的组不能写、PayPal）；`check_stash_override` 和 `check_outputs` 认 `.stoverride`。头注释改了（D8-09）。
    - `tools/check_connections.py`：第 2 步只认 `claude.ai`（`STEP2_SITE`）；`Record.chain`；链尾 REJECT-DROP / 组名不算转发；`DIAL_HEAD_RE` 组名可带空格；`share_summary`；“把开头的摘要发回来”；Windows 权限的说法。
    - `source/services/ai.yaml` 的 intercom.io 说明、`source/evidence.yaml` 的 `intercom-ip`（D8-16）。
    - 测试（**写了、没运行**）：`tests/test_build_pipeline.py` 4 项新的、1 项改的；`tests/test_check_connections.py` 2 项新的；`tests/test_strict.py` 改了文件集合（26 份）。
-   - 变异 M433–M460（共 460 类），静态核对过都改得到目标代码，**没运行**。
+   - 变异 M433–M460（共 460 类），静态核对过都改得到目标代码，**没运行**（后来发现只核对了新加的，见第 6 条）。
    - `handoff/notes/r22_draft9/private_vs_draft8.py`（D8-01/02/18；**没运行**）；`handoff/release/run_mutations.sh` 登记进程号、完工判据的说明（D8-11；只做了 `bash -n`）。
    - 文档：`docs/00`（报告上传、② 的选择、“这个必须避免”）、`docs/01`（换订阅的 Stash 一段、地址列表）、`docs/02`（Stash 版本行、能力表、exclude-type 一段、QUIC）、`docs/03`（总原则的限定、Stash 规则相同的限定）、`docs/06`（第 5 行标当时、待决第 31 项、第 28、30 项、第九份一节）、`docs/07`（标题到 12-13、几行状态、新的三行）、`docs/08` 第 36 轮、`docs/09`（开头、0a、0b 第 4、10 步、0c 的说明和第 0、3、4、7 步、第 3 节付款客服、0d 第 1 步）、README 两份、`PROJECT_STATE.md`、`00-审核说明.md`、`handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt`。
 4. **只运行了**：`python3 build.py`（26 个公开产物，写盘前检查没报错）；用 D8-03、D8-14 的复现方法看新检查拦不拦（`docs/08` 第 36 轮“验证”）。没跑 `tools/run_checks.sh`、单元测试、官方程序核对、变异检查（全套和定向都没跑）、版本对比、私密产物比较、打包核对。
 5. **没做的**（理由在 `docs/08` 第 36 轮）：D8-05 按所选地区核对；D8-06、D8-17（极端，不加代码）；D8-08（最后跑检查的脚本里改）；第九份的定向试跑脚本和快速检查脚本（最后跑检查时写；写的时候：取 Git 状态逐步查退出码（D8-08），按编号建表前断言不重复（报告第四节 G），用新建的目录）。
-6. **下一步**：使用者把 `handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt` 转给 GPT。报告回来：“需要改”就照常逐条核实、改、再交；“不需要改”就写“跑测试”的提示词，两边一起跑全部检查（单元测试、官方核对、全套 460 类变异、私密产物比较、版本对比、打包核对）。跑之前要先定稿（代码状态记下来）；跑出问题改了代码，就要重新定稿、重跑。待决第 31 项使用者选了 ② 的话，要先改代码再定稿。
+6. **交出审核提示词以后使用者定了 Claude 组**（`docs/00` 最后一节）：我在 Intercom 那段说明里写了“分流管不了的：使用者自己在 Claude 组选 DIRECT”，使用者说“Claude 分组必须没有 DIRECT而且也必须不含香港”；接着问的三件选了“国外默认”保留、“其他地区”保留、只改 Claude。改了：
+   - `source/groups.yaml` 的 Claude 一行：`options` 从 standard 改成写明的 `[国外默认, 韩国, 台湾, 新加坡, 美国, 其他地区]`，加了说明（配置里成了组上面的注释）；
+   - `generator/model.py` 的 `validate`：Claude 组的成员有 DIRECT、“国内直连”（`DIRECT_LIKE`）或香港（按地区 id `hk` 取名字）就报错；
+   - `generator/verify.py` 的 `_simple_common`：简易版的 Claude 组有 DIRECT（不分大小写，Quantumult X 写 `direct`）、“国内直连”、香港，或直接收订阅节点，就报错（`CLAUDE_GROUP`、`HK_NAME` 写死，不从规则源取）；
+   - 版本：统一源、简易版 2026.12.13-2，生成器 1.23.0；
+   - 测试（**写了、没运行**）：`tests/test_build_pipeline.py` 新的 `test_claude_group_has_no_direct_or_hong_kong`；以 Claude 菜单里有 DIRECT 为前提的 3 处改了（`test_stash_simple_groups_exclude_direct_type` 改用 OpenAI；`tests/test_check_connections.py` 的 `test_direct_at_the_end_is_not_passed_on_the_group_name`、`test_group_is_checked_before_direct_and_reject`：Claude[DIRECT] 现在是“组本来选不到 DIRECT”、退出码 1，“菜单里有 DIRECT”改用 OpenAI 举例）；`tools/check_connections.py` 一处注释；
+   - 变异 M461–M464（共 464 类）；把全部变异的改动静态核对了一遍，发现第九份改连接记录工具时 **M406、M409 改的那两行跟着变了、套不上**（交出审核提示词前只核对了新加的 M433–M460，漏了），改写了；
+   - `private_vs_draft8.py`：版本号，和第 4 条“Claude 组那一处”（`claude_change`：旧的一份上按格式做正好一处替换）；
+   - 文档：`docs/00`、`docs/06`（“2026-12-13 你定下的事项”最后一行、第九份一节）、`docs/07`、`docs/08` 第 36 轮、`docs/09`（开头、“只做这三个 App”、第 0c 节第 2 步、新的第 8 步）、README 两份、`PROJECT_STATE.md`、`00-审核说明.md`、审核提示词。
+   只运行了 `python3 build.py`，和把 DIRECT、香港加回去看两处检查拦不拦（`docs/08` 第 36 轮“验证”）。
+7. **下一步**：使用者把 `handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt` 转给 GPT。报告回来：“需要改”就照常逐条核实、改、再交；“不需要改”就写“跑测试”的提示词，两边一起跑全部检查（单元测试、官方核对、全套 464 类变异、私密产物比较、版本对比、打包核对）。跑之前要先定稿（代码状态记下来）；跑出问题改了代码，就要重新定稿、重跑。待决第 31 项使用者选了 ② 的话，要先改代码再定稿。

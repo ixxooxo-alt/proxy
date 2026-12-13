@@ -607,6 +607,12 @@ def validate(m: Model) -> None:
                 errors.append(f"组 {grp.name} 的成员 {mem} 不是地区入口 / 国外默认 / 专用入口 / 国内直连 / DIRECT / REJECT")
         if grp.name == "PayPal" and "国外默认" in grp.members:
             errors.append("PayPal 不得跟随国外默认")
+        # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT（等于直连的“国内直连”也不行），也不能有香港
+        if grp.name == "Claude":
+            hk = {r["name"] for r in m.regions if r["id"] == "hk"}
+            bad = [x for x in grp.members if x in DIRECT_LIKE or x in hk]
+            if bad:
+                errors.append(f"Claude 组不能有 {bad}：使用者 2026-12-13 定的，Claude 不走直连、不走香港")
         if grp.name in grp.members:
             errors.append(f"组 {grp.name} 引用了自己（会形成循环）")
     # 别的组把“国内直连”当成员，是把它当 DIRECT 用（DIRECT_LIKE）：它自己就得是只有 DIRECT 的固定直连组

@@ -1,7 +1,7 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.13-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.13-2；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
-# 这是【简易版】（2026.12.13-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
+# 这是【简易版】（2026.12.13-2）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则和 DNS 与完整版 stash-strict.yaml 相同，只是策略组不同（说明见 docs/10）。
 # 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 GEOSITE,cn 和 rule-providers 里的国内域名清单认出来。
 # 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 stash-simple.yaml。
@@ -111,9 +111,10 @@ proxy-groups:
     proxies: [日本, 国外默认, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区, DIRECT]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/OpenAI.png
+  # Claude：2026-12-13 使用者定的：Claude 组没有 DIRECT、没有香港；国外默认、其他地区留着（docs/00）。国外默认选了香港时 Claude 也走香港
   - name: Claude
     type: select
-    proxies: [日本, 国外默认, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区, DIRECT]
+    proxies: [日本, 国外默认, 韩国, 台湾, 新加坡, 美国, 其他地区]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Claude.png
   # Grok：2026-09-30 用户决定 Grok / xAI 与 Cursor 合并为一组（Cursor 已改用 xAI 账号登录）；X 应用里的 Grok 与 x.com 共用主机，仍归 X

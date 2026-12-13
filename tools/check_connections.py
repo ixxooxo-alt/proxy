@@ -443,7 +443,8 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
             return "unexpected_rule"
         return "dial_failed"
     if facts is not None and rec.node == "DIRECT" and rec.group not in facts.direct_default and rec.group != "DIRECT":
-        # 组顺着成员根本选不到 DIRECT 的，是配置被改过；菜单里有 DIRECT、默认不是它的（Claude 等组的最后一项），待确认
+        # 组顺着成员根本选不到 DIRECT 的，是配置被改过；菜单里有 DIRECT、默认不是它的（OpenAI 等组的最后一项），待确认。
+        # Claude 组 2026-12-13 起没有 DIRECT（使用者定的），Claude 最后是 DIRECT 归前一种
         return "direct_unexpected" if rec.group not in facts.direct else "direct_selected"
     if facts is not None and rec.node == "REJECT" and rec.group not in facts.reject_ok:
         # 组对了，组里最后却是 REJECT：组空了（empty-fallback）或者别的原因；不能当成已经转发（第 33 轮 F03）

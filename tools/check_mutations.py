@@ -1468,7 +1468,8 @@ cases = [
         '        return dst[1:dst.index("]")].lower() if "]" in dst else ""\n', '        return dst[1:dst.index("]")].lower()\n', 1))],
      "test_bad_lines_and_snapshot_addresses"),
     ("M406 连接快照又丢掉目标地址（IP 段规则核对不了）", [("tools/check_connections.py", lambda s: s.replace(
-        '                          dst_ip=str(md.get("destinationIP") or "").lower()))\n', '                          dst_ip=""))\n', 1))],
+        # 第九份送审稿给这一行后面加了 chain，原来的写法套不上了（2026-12-13 自查发现），跟着改写
+        '                          dst_ip=str(md.get("destinationIP") or "").lower(),\n', '                          dst_ip="",\n', 1))],
      "test_bad_lines_and_snapshot_addresses"),
     ("M407 连接记录报告又写完才收紧权限（写到一半出错时留着原来的宽权限）", [("tools/check_connections.py", lambda s: s.replace(
         '        os.fchmod(fd, 0o600)\n    with os.fdopen(fd, "w", encoding="utf-8") as f:\n        f.write(text)\n',
@@ -1478,7 +1479,9 @@ cases = [
         '    return via == "断言失败", failing, expected, finished, via\n', '    return via is not None, failing, expected, finished, via\n', 1))],
      "test_assertion_failures_and_errors_are_told_apart"),
     ("M409 分步判定又把只见组名的兜底记录当成正证据", [("tools/check_connections.py", lambda s: s.replace(
-        '    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT"):\n',
+        # 第九份送审稿（第 36 轮 D8-05）把这一句改成两行，原来的写法套不上了（2026-12-13 自查发现），跟着改写
+        '    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT", "REJECT-DROP") \\\n'
+        '            and (facts is None or r.node not in getattr(facts, "groups", ())):\n',
         '    if cat in ("ok", "fallback_foreign"):\n', 1))],
      "test_step_modes"),
     ("M410 分步判定又不要求规则条件核对得上（IP 段规则、只有名字也算正证据）", [("tools/check_connections.py", lambda s: s.replace(
@@ -1645,6 +1648,21 @@ cases = [
     ("M460 连接记录工具又让人把整份报告发回来", [("tools/check_connections.py", lambda s: s.replace(
         '把开头的摘要发回来排查（细节留在本机）。', '把这份报告发回来排查。', 1))],
      "test_report_summary_has_no_hosts_or_nodes"),
+    # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT、没有香港（交出第九份送审稿的审核提示词以后加的）
+    ("M461 读规则源时又不查 Claude 组有没有 DIRECT、香港", [("generator/model.py", lambda s: s.replace(
+        '        if grp.name == "Claude":\n            hk = ', '        if False:\n            hk = ', 1))],
+     "test_claude_group_has_no_direct_or_hong_kong"),
+    ("M462 写盘前检查又不查简易版 Claude 组里的 DIRECT、香港", [("generator/verify.py", lambda s: s.replace(
+        '        bad = [x for x in cg["members"] if x.upper() == "DIRECT" or x in (DOMESTIC_GROUP, HK_NAME)]\n',
+        '        bad = []\n', 1))],
+     "test_claude_group_has_no_direct_or_hong_kong"),
+    ("M463 写盘前检查又不查 Claude 组直接收订阅节点（会收进香港节点）", [("generator/verify.py", lambda s: s.replace(
+        '        if cg["nodes"]:\n', '        if False:\n', 1))],
+     "test_claude_group_has_no_direct_or_hong_kong"),
+    ("M464 读规则源时又只查 DIRECT、不查“国内直连”（选它就是直连）", [("generator/model.py", lambda s: s.replace(
+        '            bad = [x for x in grp.members if x in DIRECT_LIKE or x in hk]\n',
+        '            bad = [x for x in grp.members if x == "DIRECT" or x in hk]\n', 1))],
+     "test_claude_group_has_no_direct_or_hong_kong"),
 ]
 
 

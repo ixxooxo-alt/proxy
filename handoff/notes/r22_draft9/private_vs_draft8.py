@@ -7,13 +7,18 @@
 tests/node_samples.yaml 加一个叫“境外DNS”的节点、一个名字像香港的 direct 条目——各跑一次 build.py --singbox-nodes）。
 
 这一稿私密产物应当只差下面这几处，别的一个字都不该变：
-  1. 版本号：统一源 2026.12.12-2 → 2026.12.13-1，简易版同样；生成器 1.21.0 → 1.22.0（只在 manifest 里）；
+  1. 版本号：统一源 2026.12.12-2 → 2026.12.13-2，简易版同样；生成器 1.21.0 → 1.23.0（只在 manifest 里）。
+     （第九份送审稿第一次交出时是 2026.12.13-1、1.22.0；交出以后使用者定了 Claude 组，见第 4 条）；
   2. 两份 Stash 简易版（stash-simple.yaml、stash-simple-strict.yaml）：
      a. 正好 9 行“    exclude-type: Direct”，每一行紧跟在“国外默认”、七个地区、“PayPal·美国固定”这 9 个组各自的 filter 行后面，
         9 个组各一行；
      b. 正好 2 行说明（下面 STASH_NOTE），紧跟在“# 现行文档说写明的成员排在前面……”那一行后面；
   3. 节点分组报告里说 Stash 的那半句（下面 REPORT_OLD → REPORT_NEW）：样例节点里有 direct 条目，这一句两边都要出现、各一次。
-  Stash 完整版、四份 mihomo、四份 Loon、四份 Quantumult X、sing-box 的四份 JSON、SFA 转换报告、“请勿分享.txt”：换了版本号以后逐字节相同。
+  4. 使用者 2026-12-13 定的 Claude 组（docs/00 最后一节）：20 份配置里各正好一处——Claude 组的选项去掉“香港”和 DIRECT
+     （Quantumult X 写小写 direct），mihomo、Stash、Loon 在这个组前面多一行说明（下面 CLAUDE_NOTE），Quantumult X、sing-box 没有说明。
+     做法：旧的一份上按格式做这一处替换（claude_change），找不到或不止一处都算不符；之后照样逐行比。
+  除此以外，Stash 完整版、四份 mihomo、四份 Loon、四份 Quantumult X、sing-box 的四份 JSON、SFA 转换报告、“请勿分享.txt”：
+  换了版本号以后逐字节相同。
 核对办法：
   - 两边的文件名正好是写死的 24 份；
   - 旧的一份把版本号换成新的（和第 3 条那半句）；新的一份按上面的位置条件逐行认出插入行、去掉；剩下的必须和旧的逐行相同
@@ -49,8 +54,8 @@ EXPECTED = sorted([
 MANIFEST_KEYS = sorted(["generator_version", "local_yaml_sha256", "not_refreshed", "outputs", "simple_version",
                         "source_sha256", "source_version"])
 OUTPUTS = sorted(x for x in EXPECTED if x not in ("manifest.json", "请勿分享.txt"))
-OLD_V, NEW_V = "2026.12.12-2", "2026.12.13-1"
-OLD_GEN_V, NEW_GEN_V = "1.21.0", "1.22.0"
+OLD_V, NEW_V = "2026.12.12-2", "2026.12.13-2"
+OLD_GEN_V, NEW_GEN_V = "1.21.0", "1.23.0"
 STASH_SIMPLE = ("stash-simple.yaml", "stash-simple-strict.yaml")
 PULLING = ["国外默认", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "PayPal·美国固定"]
 EXCLUDE = "    exclude-type: Direct"
@@ -60,6 +65,9 @@ STASH_NOTE = [
     "（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起、测试版（Beta）；协议名写 Direct 是推断，",
     "# 5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。写明了 DIRECT 的组不写（会把 DIRECT 这个选项也排掉）。",
 ]
+CLAUDE_NOTE = "Claude：2026-12-13 使用者定的：Claude 组没有 DIRECT、没有香港；国外默认、其他地区留着（docs/00）。国外默认选了香港时 Claude 也走香港"
+CLAUDE_OLD = ["日本", "国外默认", "香港", "韩国", "台湾", "新加坡", "美国", "其他地区", "DIRECT"]
+CLAUDE_NEW = ["日本", "国外默认", "韩国", "台湾", "新加坡", "美国", "其他地区"]
 REPORT_OLD = "Stash 的文档没有按类型排除的写法，Stash 读不读这种条目、名字像地区的会不会进地区组没有核对"
 REPORT_NEW = ("Stash 简易版直接用订阅的组上写了 exclude-type: Direct（2026-12-13 定的；Stash 5.1 起才有、标着测试版，"
               "直连类型在 Stash 里的协议名是推断，真机没有核对），Stash 完整版没写；Stash 读不读别的几种没有核对")
@@ -81,6 +89,29 @@ def gen_version(root):
 def sha(path):
     with open(path, "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
+
+
+def claude_change(name, text):
+    """在旧的一份上做第 4 条那一处改动（使用者 12-13 定的 Claude 组）。返回 (改后的文本, 问题列表)；不是配置文件的原样返回。"""
+    if name.endswith(".yaml"):
+        old = "  - name: Claude\n    type: select\n    proxies: [" + ", ".join(CLAUDE_OLD) + "]\n"
+        new = "  # " + CLAUDE_NOTE + "\n  - name: Claude\n    type: select\n    proxies: [" + ", ".join(CLAUDE_NEW) + "]\n"
+    elif name.startswith("loon") and name.endswith(".conf"):
+        old = "\nClaude = select," + ",".join(CLAUDE_OLD) + ",img-url = "
+        new = "\n# " + CLAUDE_NOTE + "\nClaude = select," + ",".join(CLAUDE_NEW) + ",img-url = "
+    elif name.startswith("quantumultx") and name.endswith(".conf"):
+        old = "\nstatic=Claude, " + ", ".join(CLAUDE_OLD[:-1]) + ", direct, img-url="
+        new = "\nstatic=Claude, " + ", ".join(CLAUDE_NEW) + ", img-url="
+    elif name.startswith("sing-box") and name.endswith(".json"):
+        def block(xs):
+            return '      "tag": "Claude",\n      "outbounds": [\n' + ",\n".join(f'        "{x}"' for x in xs) + "\n      ],\n"
+        old, new = block(CLAUDE_OLD), block(CLAUDE_NEW)
+    else:
+        return text, []
+    n = text.count(old)
+    if n != 1:
+        return text, [f"旧的一份里 Claude 组那一处应当正好一处，实际 {n} 处（给的旧目录不对？）"]
+    return text.replace(old, new), []
 
 
 def strip_inserts(name, new_lines):
@@ -179,7 +210,7 @@ def main(argv):
         with open(n_path, encoding="utf-8") as f:
             n_text = f.read()
         o_text = o_text.replace(OLD_V, NEW_V)
-        problems = []
+        o_text, problems = claude_change(name, o_text)
         if name == "节点分组报告.txt":
             if o_text.count(REPORT_OLD) != 1 or n_text.count(REPORT_NEW) != 1:
                 problems.append(f"说 Stash 的那半句两边应当各出现一次：旧 {o_text.count(REPORT_OLD)}、新 {n_text.count(REPORT_NEW)}")

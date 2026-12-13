@@ -78,6 +78,9 @@ MIHOMO_UDP_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vles
                    'and (has("udp") | not)) | .udp) = true')
 _MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
 MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"   # 和 generator/emit_mihomo.py 的同名常量一致（这里另写一份，免得两边一起改错）
+# 使用者 2026-12-13（docs/00）：Claude 组不能有 DIRECT、香港。这里写死，不从规则源取（规则源改错了也拦得住）
+CLAUDE_GROUP = "Claude"
+HK_NAME = "香港"
 
 
 def _check_mihomo_udp(c: dict) -> List[str]:
@@ -817,6 +820,17 @@ def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[
     for name, g in groups.items():
         if g["kind"] != "select" and name != spec["dns_group"]:
             problems.append(f"简易版的 {name} 应该是选择组（简易版不自动换节点），实际是 {g['kind']}")
+    # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT（“国内直连”也不行；Quantumult X 写小写 direct）、没有香港，
+    # 也不直接收订阅节点（会收进香港节点）。国外默认、其他地区是使用者选了保留的
+    cg = groups.get(CLAUDE_GROUP)
+    if cg is None:
+        problems.append(f"简易版缺少 {CLAUDE_GROUP} 组")
+    else:
+        bad = [x for x in cg["members"] if x.upper() == "DIRECT" or x in (DOMESTIC_GROUP, HK_NAME)]
+        if bad:
+            problems.append(f"{CLAUDE_GROUP} 组不能有 {bad}（使用者 2026-12-13 定的：Claude 不走直连、不走香港）")
+        if cg["nodes"]:
+            problems.append(f"{CLAUDE_GROUP} 组不该直接收订阅节点（会收进香港节点）")
     return problems
 
 

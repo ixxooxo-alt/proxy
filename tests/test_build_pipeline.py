@@ -1207,9 +1207,10 @@ class Decisions1212Build(unittest.TestCase):
             self.assertTrue(any("exclude-type" in p for p in probs), (n, probs))
             self.assertEqual(verify.check_simple("stash", text.replace(line, "    exclude-type: DIRECT\n"), spec), [], n)
             c2 = yaml.safe_load(text)
-            next(g for g in c2["proxy-groups"] if g["name"] == "Claude")["exclude-type"] = "Direct"
+            # 2026-12-13 起 Claude 组没有 DIRECT 了（使用者定的），这里改用还写明了 DIRECT 的 OpenAI 组
+            next(g for g in c2["proxy-groups"] if g["name"] == "OpenAI")["exclude-type"] = "Direct"
             probs = verify.check_simple("stash", yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), spec)
-            self.assertTrue(any("Claude" in p and "DIRECT" in p for p in probs), (n, probs))
+            self.assertTrue(any("OpenAI" in p and "写明了 DIRECT" in p for p in probs), (n, probs))
             # 订阅没了也要报（以前遍历空表等于没查，第 36 轮 D8-14 的同一类）
             c3 = yaml.safe_load(text)
             c3["proxy-providers"] = {}
@@ -1327,3 +1328,71 @@ class Decisions1212Build(unittest.TestCase):
             for bad in ("", "  ipv6: true\n"):
                 self.assertIn("ipv6: false", " ".join(verify.check_stash(text.replace(line, bad), strict=strict, simple=simple)), (n, bad))
             self.assertIn("顶层 ipv6", " ".join(verify.check_stash("ipv6: false\n" + text, strict=strict, simple=simple)), n)
+
+    def test_claude_group_has_no_direct_or_hong_kong(self):
+        """使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT、没有香港；国外默认、其他地区留着；别的 AI 组不变。
+        五端的配置里都查；规则源里加回去，读规则源时就报错；简易版的配置里加回去、或让 Claude 组直接收订阅节点，写盘前报错。"""
+        from generator.model import SourceError, load
+        files = outputs()
+        want = ["日本", "国外默认", "韩国", "台湾", "新加坡", "美国", "其他地区"]
+        for rel, text in sorted(files.items()):
+            if rel.endswith(".yaml") and "proxy-groups" in text:
+                got = next(g for g in yaml.safe_load(text)["proxy-groups"] if g["name"] == "Claude")["proxies"]
+            elif rel.endswith(".json") and "outbounds" in text:
+                got = next(o for o in json.loads(text)["outbounds"] if o.get("tag") == "Claude")["outbounds"]
+            elif rel.startswith("loon/") and rel.endswith(".conf"):
+                line = next(x for x in text.splitlines() if x.startswith("Claude = select,"))
+                got = [x for x in line.split("=", 1)[1].split(",")[1:] if "=" not in x]
+            elif rel.startswith("quantumultx/") and rel.endswith(".conf"):
+                line = next(x for x in text.splitlines() if x.startswith("static=Claude,"))
+                got = [x.strip() for x in line.split(",")[1:] if "=" not in x]
+            else:
+                continue
+            self.assertEqual(got, want, rel)
+        # 别的 AI 组照旧（使用者选了“只改 Claude”）
+        mh = yaml.safe_load(files["mihomo/mihomo-simple-profile.yaml"])
+        for name in ("OpenAI", "Google AI", "Grok", "Copilot", "其他 AI"):
+            mem = next(g for g in mh["proxy-groups"] if g["name"] == name)["proxies"]
+            self.assertIn("DIRECT", mem, name)
+            self.assertIn("香港", mem, name)
+        # 写盘前：三个 App 的简易版里加回 DIRECT 或香港
+        spec = simple_spec()
+        for rel, fam in (("mihomo/mihomo-simple-profile.yaml", "mihomo"), ("stash/stash-simple.yaml", "stash"),
+                         ("stash/stash-simple-strict.yaml", "stash")):
+            c = yaml.safe_load(files[rel])
+            self.assertEqual([p for p in verify.check_simple(fam, files[rel], spec) if "Claude" in p], [], rel)
+            g = next(x for x in c["proxy-groups"] if x["name"] == "Claude")
+            for extra in ("DIRECT", "香港", "国内直连"):
+                g["proxies"] = want + [extra]
+                probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
+                self.assertTrue(any("Claude 组不能有" in p and extra in p for p in probs), (rel, extra, probs))
+            g["proxies"] = list(want)
+            g["include-all-providers" if fam == "mihomo" else "include-all"] = True
+            g["filter"] = ".*"
+            probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
+            self.assertTrue(any("Claude 组不该直接收订阅节点" in p for p in probs), (rel, probs))
+        for rel in ("loon/loon-simple.conf", "loon/loon-simple-strict.conf"):
+            text = files[rel]
+            head = "Claude = select,日本,国外默认,"
+            self.assertEqual(text.count(head), 1, rel)
+            for extra in ("DIRECT", "香港"):
+                probs = verify.check_simple("loon", text.replace(head, head + extra + ",", 1), spec)
+                self.assertTrue(any("Claude 组不能有" in p and extra in p for p in probs), (rel, extra, probs))
+        # 读规则源时：加回 DIRECT、香港、国内直连，改回 standard，首选改成 DIRECT，都报错
+        for change in (lambda g: g["options"].append("DIRECT"), lambda g: g["options"].insert(1, "香港"),
+                       lambda g: g["options"].append("国内直连"), lambda g: g.update(options="standard"),
+                       lambda g: g.update(default="DIRECT", options=["日本"] + g["options"])):
+            d = tempfile.mkdtemp()
+            try:
+                shutil.copytree(os.path.join(ROOT, "source"), os.path.join(d, "source"))
+                p = os.path.join(d, "source", "groups.yaml")
+                with open(p, encoding="utf-8") as f:
+                    data = yaml.safe_load(f)
+                change(next(g for g in data["groups"] if g["name"] == "Claude"))
+                with open(p, "w", encoding="utf-8") as f:
+                    yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
+                with self.assertRaises(SourceError) as cm:
+                    load(d, include_local=False)
+                self.assertIn("Claude 组不能有", str(cm.exception))
+            finally:
+                shutil.rmtree(d)
