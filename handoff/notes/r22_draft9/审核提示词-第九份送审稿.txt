@@ -1,4 +1,4 @@
-【r22 第九份送审稿的审核提示词，2026-12-13】
+【r22 第九份送审稿的审核提示词，2026-12-13 第二版（交出第一版以后我定了 Claude 组，见第二节第一条；以这一版为准）】
 
 请对 GitHub 公开仓库 ixxooxo-alt/proxy 的“r22 第九份送审稿”做一次完整审核。你之前没有接触过这个项目、也没看过我们以前的对话，下面把需要知道的都写全了；仓库里的文件是依据，这份提示词和仓库对不上时以仓库为准，并请指出哪里对不上。
 请用简体中文和我交流、写报告。这一次只审项目（规则、生成器、配置、工具、文档），不做 iPhone / 安卓上的真机测试——真机复验排在所有审核之后，由我统一做。
@@ -6,7 +6,8 @@
 
 先说清这一次要你做什么，和以前不一样的地方：
 - **维护方这一稿交给你之前，没有跑任何测试和检查**（2026-12-13 我定的：“不要跑全量检查出来的，先给 GPT 审。全量检查放后面，包括那些测试之类的全部放后面。”）。维护方只运行了生成配置的 python3 build.py。所以这一稿新写的测试、新加的变异、新写的比较脚本都还没有运行过，文档里也没有这一稿的检查数字（还留着的数字都标着是第八份的）。
-- 这一次以读为主：读代码、配置、文档，核对依据。第七节里几秒到十分钟的检查你可以跑（可选），跑了请把命令和结果写进报告；全套变异检查（460 类，三十多个小时）这一次不要跑。
+- 这一次以读为主：读代码、配置、文档，核对依据。第七节里几秒到十分钟的检查你可以跑（可选），跑了请把命令和结果写进报告；全套变异检查（464 类，三十多个小时）这一次不要跑。
+- 如果你已经按第一版提示词开始审了：第一版的代码在提交 7869054，和这一版只差 Claude 组（第二节第一条）和随之改的测试、变异、文档；第一版上的结论除了 Claude 组以外都仍然适用，Claude 组请按这一版再看一遍。
 - 审完以后：如果你认为不需要改，维护方会另外写一份“跑测试”的提示词，你那边和维护方这边同时跑全套检查，两边结果对照；要改的话，维护方先改，改完再交你审一轮，审到不需要改为止，再一起跑。
 - 所以请在报告最开头明确写一句：“需要改”或“不需要改”（第九节）。
 
@@ -50,17 +51,19 @@
    仓库由另一个 AI（Claude）维护。你的报告我会转给它，它会逐条核实：属实的改，不采纳的写明理由，你指出它说错的会如实记下。所以请每条都给出能让人复查的依据。
 
 7. 审核的流程
-   一直审下去，审到查不出问题为止；审不出问题以后，维护方给你一份“跑测试”的提示词，两边一起跑全套检查（含全部测试、460 类变异、官方程序的核对）；然后我统一做一次真机复验（docs/09），最后我说可以才发布到 main。
+   一直审下去，审到查不出问题为止；审不出问题以后，维护方给你一份“跑测试”的提示词，两边一起跑全套检查（含全部测试、464 类变异、官方程序的核对）；然后我统一做一次真机复验（docs/09），最后我说可以才发布到 main。
 
 
 ==================== 一、审哪一版 ====================
 
-- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。交出这份提示词时，代码、配置和文档都在提交 6eef81d 上，之后的提交只改了这份提示词。
-- 这一稿**没有定稿**（没跑检查就没有“代码定稿提交”）。代码（build.py、generator/、source/、tests/、tools/、.gitignore）最后一次改在提交 7869054（只改了 generator/verify.py 的头注释）；生成的 dist/manifest.json 里有一项摘要把生成器文件算在内，跟着在下一个提交（交出这份提示词的那个）里更新了，所以请在最新提交上看 dist/，不要停在 7869054。之后的提交只改文档。
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。第一版提示词交出时在提交 6eef81d；这一版交出时，代码和配置在提交 1892450，之后的提交只改了文档（包括这份提示词）。
+- 这一稿**没有定稿**（没跑检查就没有“代码定稿提交”）。代码（build.py、generator/、source/、tests/、tools/、.gitignore）和生成的配置最后一次改在提交 1892450（1892450a7943563e8279052248eeb8773e86951f，Claude 组）；之后的提交只改文档。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
-  9d63fa717757e023dc60b9f89634123d624804a7932b35c864bacaf86f4b4613
+  25c86e7c2f5bece04ddcb557b216b8874c640b8970cc0689c7b7e3faf5f6efab
+  （第一版提示词时是 9d63fa717757e023dc60b9f89634123d624804a7932b35c864bacaf86f4b4613，代码在 7869054。）
   （它是上面几个目录和文件全部内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
-- 版本：统一源、简易版 2026.12.12-2 → 2026.12.13-1；生成器 1.21.0 → 1.22.0（写在 dist/manifest.json）。
+- 版本：统一源、简易版 2026.12.12-2 → 2026.12.13-2；生成器 1.21.0 → 1.23.0（写在 dist/manifest.json）。第一版提示词时是 2026.12.13-1、1.22.0。
+- 相对第一版提示词时的代码（7869054）：https://github.com/ixxooxo-alt/proxy/compare/7869054...1892450a7943563e8279052248eeb8773e86951f
 - 对比页面（相对上一份送审稿，第八份的代码定稿 ba522cf）：
   https://github.com/ixxooxo-alt/proxy/compare/ba522cfb3d245a4f642293778a338faf4db8eb9f...claude/r22-draft3-fixes
   相对已发布的 main（r21b，a6671c1）：
@@ -69,7 +72,15 @@
 
 ==================== 二、这一稿为什么改、改了什么 ====================
 
-你审了第八份送审稿（你的报告存在 docs/evidence/review-r22-draft8/，18 条 D8-01–D8-18；维护方逐条核实和处理在 docs/08-外部审核记录.md 第 36 轮）：五份配置没查出错，主要是判合格的工具能被反例骗过。另外做了我 12-13 定的两件 Stash 的事。逐项：
+你审了第八份送审稿（你的报告存在 docs/evidence/review-r22-draft8/，18 条 D8-01–D8-18；维护方逐条核实和处理在 docs/08-外部审核记录.md 第 36 轮）：五份配置没查出错，主要是判合格的工具能被反例骗过。另外做了我 12-13 定的两件 Stash 的事，和交出第一版提示词以后我定的 Claude 组。逐项：
+
+- Claude 组没有 DIRECT、没有香港（12-13 我定的，原话在 docs/00-需求原文.md 最后一节：“Claude 分组必须没有 DIRECT而且也必须不含香港”；维护方接着问了三件，我选了“国外默认”保留、“其他地区”保留、只改 Claude）：
+  · source/groups.yaml 的 Claude 组改成写明的选项：日本（首选）、国外默认、韩国、台湾、新加坡、美国、其他地区。规则源共用，五端（含冻结的完整版、Quantumult X、SFA）的 Claude 组都变了；
+  · generator/model.py 的 validate：读规则源时 Claude 组有 DIRECT、“国内直连”（等于直连的组）或香港就报错；
+  · generator/verify.py 的 _simple_common：简易版写盘前，Claude 组有 DIRECT（不分大小写，Quantumult X 写小写 direct）、“国内直连”、香港，或直接收订阅节点，就报错；名字写死在 verify 里，不从规则源取；
+  · 我知道的代价：Claude 组选“国外默认”、国外默认又选了香港或香港节点时，Claude 仍走香港；“其他地区”里名字认不出地区的节点也可能是香港、澳门的。别的 AI 组（OpenAI、Google AI、Grok、Copilot、其他 AI）不变；
+  · 测试 test_claude_group_has_no_direct_or_hong_kong（新）；以“Claude 菜单里有 DIRECT”为前提的 3 处测试改用 OpenAI 举例（tests/test_build_pipeline.py 的 test_stash_simple_groups_exclude_direct_type，tests/test_check_connections.py 的 test_direct_at_the_end_is_not_passed_on_the_group_name、test_group_is_checked_before_direct_and_reject：Claude 最后是 DIRECT 现在算“组本来选不到 DIRECT”，退出码 1）；变异 M461–M464；私密产物比较脚本认这一处改动（claude_change）；docs/09 第 0c 节加了第 8 步。
+  · 维护方加这几类变异时把全部变异静态核对了一遍，发现原有的 M406、M409 套不上了（这一稿改连接记录工具时那两行变了；第一版提示词前只核对了新加的），照现在的代码改写了（docs/08 第 36 轮“交出审核提示词以后自查出的”）。
 
 - Stash 简易版排除订阅里的直连类型（你的 D8-12 指出 Stash“策略组”页有组级 exclude-type；属于罕见但严重又不易察觉的一类，维护方问了我，我选 ② 加上）：两份 Stash 简易版里直接用订阅的 9 个组（国外默认、香港、日本、韩国、台湾、新加坡、美国、其他地区、PayPal·美国固定）写 exclude-type: Direct（generator/emit_stash.py 的 STASH_EXCLUDE_TYPE）；写明了 DIRECT 的业务组不写（会把这个选项也排掉）。文档标 5.1+、Beta；直连类型的协议名写成 Direct 是推断；5.0 及更早遇到这个字段会怎样没核对。Stash 完整版随冻结没写。
 - Stash 换订阅的覆写（我 12-13 说“需要做一下”）：新的公开文件 dist/stash/stash-simple-subscription.stoverride（generator/emit_stash.py 的 build_sub_override）：arguments-version: 1，一个必填的输入参数，只改“订阅1”的 url: '${args.sub_url}'，文件里没有链接。依据是 stash.wiki“覆写文件”页（2026-12-13 读）：覆写参数 iOS / tvOS / macOS 5.0+，参数值存在本设备、覆写远程更新时保留、分享只带原文件。docs/01“换订阅”一节改成 5.0+ 用这个覆写，更早的照旧手写四行。
@@ -84,7 +95,7 @@
 - 变异检查的说明（你的 D8-11）：handoff/release/run_mutations.sh 登记进程号、完工判据；00-审核说明.md“可以运行的检查”里全套变异整行注释掉了。
 - 文档（你的 D8-09、D8-10、D8-12、D8-13 和 H1）：docs/02、03、06（新列待决第 31 项，见第六节）、07、08 第 36 轮、09、README 两份、00-审核说明.md。
 - 你上一轮说的极端情形，维护方没加代码的：D8-06（残缺的连接快照）、D8-08（快速检查脚本取不到 Git 状态；说是到最后跑检查时写新脚本再改）、D8-17（变异判分的子测试拼接；测试里没有 subTest）。
-- 测试和变异（写了、没运行）：tests/test_build_pipeline.py 新 4 项、改 1 项，tests/test_check_connections.py 新 2 项，tests/test_strict.py 改了文件集合（26 份）；变异 432 → 460 类（M433–M460，tools/check_mutations.py 末尾）。
+- 测试和变异（写了、没运行）：tests/test_build_pipeline.py 新 5 项、改 1 项，tests/test_check_connections.py 新 2 项、改 2 项，tests/test_strict.py 改了文件集合（26 份）；变异 432 → 464 类（M433–M464，tools/check_mutations.py 末尾；M406、M409 改写）。
 - 更正：第八份提示词第四节 D 把 Loon 的 no-resolve 写反了。实际是标准版 GEOIP,CN,DIRECT 不带 no-resolve，严格版 GEOIP,CN,DIRECT,no-resolve 带（dist/loon/loon-simple.conf、loon-simple-strict.conf 末尾）。
 
 前几稿沿用下来的要点（背景见 docs/08 第 28–35 轮、docs/06 各“你定下的事项”）：mihomo 上每条交给代理组的规则后面紧跟一条只拦 UDP 的拒绝（“守卫”）；订阅上 override-expr 补 udp: true、exclude-type: "direct|dns|reject|rematch"；Stash 的 dns 段 ipv6: false；Loon 的国内规则直接写 DIRECT；Stripe、Intercom、Sift 同一家的地址进 Claude 组。
@@ -102,12 +113,13 @@
 
 ==================== 四、请重点审（只审第〇节第 2 条里“维护”的部分） ====================
 
+0. Claude 组（第二节第一条）：五端的 Claude 组是不是都没有 DIRECT、香港；Claude 的流量（含 Stripe、Intercom、Sift 等归 Claude 组的地址、Claude 的 IP 段）还有没有别的路会直连或走香港——除了我选了保留的“国外默认”“其他地区”；两处检查能不能被绕过（例如经别的组间接带进 DIRECT）；App 里存着的旧选择（DIRECT 或香港）在选项删掉以后三个 App 各会怎样，有没有依据；docs/09 第 0c 节第 8 步我能不能照着做。
 A. 新的写盘前检查（generator/verify.py 的 check_loon、_check_paypal_fixed、_check_mihomo_proxy_dns、check_simple 的 Stash 部分、check_stash_override）：还能不能被你上一轮那类反例骗过；会不会误拦正常的配置——尤其带订阅、带本地补充（source/local.yaml）生成的私密配置，和“PayPal·美国固定”固定了节点的情况。
 B. Stash 的组级 exclude-type: Direct：写在哪些组上对不对（9 个组；写明 DIRECT 的业务组不写）；Direct 这个名字有没有更可靠的依据；5.1 以下遇到它会怎样，有没有资料；会不会让本来有成员的组变空，组空了 Stash 怎么办。
 C. Stash 换订阅的覆写（dist/stash/stash-simple-subscription.stoverride、generator/emit_stash.py 的 build_sub_override）：写法按 stash.wiki 对不对（引号、必填、类型）；按 Stash 覆写的合并规则，只写“订阅1”的 url 会不会把这个订阅原来的 interval、健康检查等字段冲掉；严格版能不能共用这一份；docs/01 的步骤我照着做会不会把订阅弄丢或泄露出去。
 D. 连接记录工具（tools/check_connections.py）：第 2 步还能不能被别的网站的记录代签；“可以发给别人的摘要”里会不会漏出主机名、节点名、文件名；新测试 test_step2_only_claude_ai_and_full_chain、test_report_summary_has_no_hosts_or_nodes 测的对不对。
 E. 新的私密产物比较脚本（handoff/notes/r22_draft9/private_vs_draft8.py）：能不能拦住你上一轮的反例（改去向、删、加无关域名、挪位置）；认可的插入行（Stash 两份各 9 行 exclude-type、2 行说明）是不是收得太宽；它没运行过，请看写法有没有会让它误判“符合”的错。
-F. 新写的测试和变异（tests/test_build_pipeline.py、tests/test_check_connections.py、tests/test_strict.py、tools/check_mutations.py 的 M433–M460）：都没运行过。请看有没有明显的错——预设的信息会不会出现在失败那一项自己的输出里；改动是不是改到了要改的代码；有没有“看起来命中、其实没改到被测代码”的。
+F. 新写和改了的测试、变异（tests/test_build_pipeline.py、tests/test_check_connections.py、tests/test_strict.py、tools/check_mutations.py 的 M433–M464 和改写的 M406、M409）：都没运行过。请看有没有明显的错——预设的信息会不会出现在失败那一项自己的输出里；改动是不是改到了要改的代码；有没有“看起来命中、其实没改到被测代码”的。
 G. 文档：docs/08 第 36 轮的核实和处理有没有说过头（尤其“对方指出我们说错的”和不加代码的几条理由）；docs/06 第 31 项两个选项的事实和代价写得对不对（不用替我选）；docs/09 改的几步我能不能照着做、能不能看出改对了；有没有还留着第八份说法、数字没标“第八份”的地方。
 H. 全面复查（不限于这一稿改的地方，但只看维护的部分；第八份已经查过、没变的部分可以少看）：
    1. 需求符合度：docs/00 的每一条需求和决定，实现是否真的满足；docs/07 标“已实现”的有没有说过头。
@@ -132,7 +144,7 @@ H. 全面复查（不限于这一稿改的地方，但只看维护的部分；�
 - 第 31 项（这一稿新列，docs/06 最前面的表格）：FlClash（mihomo 简易版）要不要在直接用订阅的组上也写一层 exclude-type。起因是你上一轮的极端情形 X1、第五节第 3 问：FlClash 的“自定义配置”入口会丢掉订阅上的 exclude-type。① 维持（只靠订阅那一层和 docs/01 的提醒）；② 在 10 个组上也写（维护方倾向 ②，说明这得先在官方 mihomo 上用虚构订阅核对再定稿）。请核对表里写的事实：mihomo 组级 exclude-type 按什么名字、什么时候筛；筛空了是不是走 empty-fallback: REJECT；FlClash v0.9.5 的“自定义配置”入口是不是保留组上的 exclude-type（维护方读的是 lib/models/clash_config.dart，ProxyGroup 里有 exclude-type、empty-fallback 两个字段）；两个选项的代价写得对不对。
 - 第 29 项（完整版的负载均衡组）随完整版冻结搁置，不用看。
 - Intercom：我问过要不要整个拦掉，现在没改。你如果有 Intercom 在标准功能之外还会拿到什么的依据，请写出来（只给事实）。
-我已经定下的事（2026-12-06 的节点 DNS 只用一组普通 DNS、保留 Stash 占位、Apple 两组；2026-12-08 的 UDP 写法、Bun 归 Claude；2026-12-12 的范围和冻结，以及 12-12 定的第 24、25、27、28、30 项、严格版两份都留、D6-06 只改说法；2026-12-13 定的第 6、11、12 项都维持、Stash 排除直连类型选 ②、Stash 换订阅用覆写）也请不要改回去；你认为有问题的，写清后果，由我决定。
+我已经定下的事（2026-12-06 的节点 DNS 只用一组普通 DNS、保留 Stash 占位、Apple 两组；2026-12-08 的 UDP 写法、Bun 归 Claude；2026-12-12 的范围和冻结，以及 12-12 定的第 24、25、27、28、30 项、严格版两份都留、D6-06 只改说法；2026-12-13 定的第 6、11、12 项都维持、Stash 排除直连类型选 ②、Stash 换订阅用覆写、Claude 组没有 DIRECT 和香港而“国外默认”“其他地区”保留、别的 AI 组不变）也请不要改回去；你认为有问题的，写清后果，由我决定。
 
 
 ==================== 七、能运行的检查（都可选；维护方这一稿一条都没跑） ====================
@@ -143,12 +155,12 @@ H. 全面复查（不限于这一稿改的地方，但只看维护的部分；�
 命令都在仓库根目录运行：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”（几秒钟）
   bash handoff/release/code_state.sh               # 应是第一节的值
-  python3 tools/check_mutations.py --check-edits   # 460 个变异的改动能不能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
-  python3 -m unittest discover -s tests            # 全部测试（第八份是 488 项；这一稿新加 6 项、改了 2 项；约十分钟）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  python3 tools/check_mutations.py --check-edits   # 464 个变异的改动能不能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
+  python3 -m unittest discover -s tests            # 全部测试（第八份是 488 项；这一稿新加 7 项、改了 4 项；约十分钟）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
   mkdir <新的空目录> && git archive ba522cf | tar -x -C <新的空目录>   # 先取出第八份送审稿
   python3 -B handoff/notes/r22_draft9/private_vs_draft8.py <第八份的目录> . <还不存在的输出目录>   # 带虚构订阅和节点的私密产物，和第八份比，只许差认可的插入行（几分钟）
   env -u PYTHONUNBUFFERED python3 -B handoff/release/selftest_package.py   # 打包、验包脚本的自测（要 git，HEAD 要是这个分支的提交），最后一行“自测通过”
-  全套 460 类变异这次不要跑：等你审完、不需要改，维护方另给一份“跑测试”的提示词，两边一起跑。
+  全套 464 类变异这次不要跑：等你审完、不需要改，维护方另给一份“跑测试”的提示词，两边一起跑。
 
 官方程序的检查（可选；要先下载官方 mihomo v1.19.31、sing-box v1.14.1 和 v1.12.0，handoff/setup_env.sh 只登记了 Linux x86_64 的程序和校验值，别的系统要照里面的版本号自己取、核对 SHA-256）：
   python3 tools/check_official.py --mihomo <mihomo> --singbox <sing-box 1.14.1> --singbox-112 <sing-box 1.12.0> --geodata-dir <目录>
@@ -166,9 +178,10 @@ H. 全面复查（不限于这一稿改的地方，但只看维护的部分；�
 - 用你上一轮 D8-03、D8-14 的复现方法（读公开产物、改一处、调用写盘前检查，数错误条数），看新检查拦不拦（原来都是 0 个错）：FlClash 删订阅、删 PayPal 筛选、PayPal 筛选换成香港的、删 +.stripe.com 的 DNS、把它改成国内 DNS，各 1 个错；Loon 简易严格版 ChinaMax 改成国外默认 2 个、删 ChinaMax 1 个、GEOIP,CN 改成国外默认 1 个、“国内直连”组改成国外默认 1 个；Stash 简易版删一个组的 exclude-type 1 个、写成 Http 1 个；覆写写死一个链接 3 个、引用不加引号 1 个、required: false 1 个。（docs/08 第 36 轮“验证”）
 - 公开产物和第八份比：冻结的产物（完整版、Quantumult X、SFA）只差文件头的版本号；配置内容变了的只有两份 Stash 简易版（各 9 行 exclude-type: Direct 和几行说明），另外多了覆写文件。
 - 新加的变异 M433–M460 只静态核对过改得到目标代码（不等于跑过）。
+- 交出第一版提示词以后（Claude 组）：python3 build.py 又生成一次，没报错；五端 20 份配置的 Claude 组都没有 DIRECT、香港。拿现在的产物把 DIRECT、香港加回 Claude 组（七份简易版各两种）、让 FlClash 的 Claude 组直接收订阅节点、在规则源里加回 DIRECT / 香港 / 国内直连 / 改回 standard / 首选改成 DIRECT，两处检查都拦下，原样不报错（docs/08 第 36 轮“验证”）。全部 464 类变异的改动静态核对一遍都套得上（M406、M409 改写以后）。
 
 没做的：
-- 全部测试、全套 460 类变异、新的私密产物比较脚本、打包验包自测、官方程序的核对、版本对比、规则证据和图标等检查——这一稿一条都没跑（我 12-13 定的顺序）；
+- 全部测试、全套 464 类变异、新的私密产物比较脚本、打包验包自测、官方程序的核对、版本对比、规则证据和图标等检查——这一稿一条都没跑（我 12-13 定的顺序）；
 - 定向变异试跑、快速检查的脚本这一稿还没写（说是到最后跑检查时写，加上你上一轮 D8-08 和 G 说的两处）；
 - Stash 的组级 exclude-type（5.1+ Beta）和覆写参数（5.0+）都没有上机；Stash 5.0 及更早遇到组级 exclude-type 会怎样不知道；
 - 第 31 项选 ② 要的“在官方 mihomo 上用虚构订阅核对组级 exclude-type”没做（等我定）；
