@@ -1,0 +1,355 @@
+"""家宽版（2026-12-13 使用者定的；source/home.yaml，handoff/notes/r23_design/总框架.md）。
+
+和简易版、完整版并存。规则、DNS、IPv6、UDP 与简易版相同，只有策略组不同：
+  X·手动（选择组，宽筛选）            使用者在这里固定节点
+  X·故障转移（地区组）               先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选），不跨地区
+  X（跨地区轮换）                    从 X 开始按统一顺序轮每个地区组，到最后回到开头；业务组里选的就是它
+  X·无港                             同上，跳过香港（只给 OpenAI）
+  X家宽·手动 / X家宽                 家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
+自动换的组里没有直连；国内直连只是业务组列表里的一项，使用者手动选了才用。
+
+这里只做与客户端无关的部分：读 home.yaml、校验、按档拼筛选正则、派生家宽版的模型（Copilot 并进其他 AI）、
+列出策略组（GroupSpec）。各客户端怎么写由 emit_* 决定（Loon 把轮换写平、Stash 每档一个小组等）。"""
+from __future__ import annotations
+
+import dataclasses
+from typing import Dict, List, Optional
+
+from .groups import GroupSpec, NodeFilter
+from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model
+from .regions import lit
+
+HOME_KEYS = {"version", "file_tag", "health_check_interval_s", "normal_tier", "tiers", "region_order", "home_regions",
+             "no_hk_region", "names", "merge", "standard", "groups"}
+NAME_KEYS = {"manual", "pool", "chain", "chain_no_hk", "home", "home_manual", "tier_pool"}
+TIER_KEYS = {"id", "name", "words"}
+GROUP_SPEC_KEYS = {"members", "default", "note"}
+NORMAL = "normal"                    # 普通档的 id（不写在 home.yaml 的 tiers 里）
+BUILTIN_MEMBERS = {"DIRECT", "REJECT"}
+
+
+# ---------------------------------------------------------------------------
+# 读与校验
+# ---------------------------------------------------------------------------
+
+def check(home: dict, group_names: List[str], region_ids: List[str], other_id: str) -> List[str]:
+    """home.yaml 的写法检查（组成员是否都是家宽版里有的组放在 home_group_names 之后查，见 validate）。"""
+    errs: List[str] = []
+    if not isinstance(home, dict):
+        return ["home.yaml：缺少 home 一节"]
+    extra = set(home) - HOME_KEYS
+    miss = HOME_KEYS - set(home)
+    if extra:
+        errs.append(f"home.yaml 有不认识的键 {sorted(extra)}")
+    if miss:
+        errs.append(f"home.yaml 缺少 {sorted(miss)}")
+        return errs
+    iv = home["health_check_interval_s"]
+    if not isinstance(iv, int) or isinstance(iv, bool) or iv <= 0:
+        errs.append(f"home.yaml health_check_interval_s 应是正整数（秒）：{iv!r}")
+    tiers = home["tiers"]
+    if not isinstance(tiers, list) or not tiers:
+        errs.append("home.yaml tiers 应是非空列表")
+    else:
+        seen_words: set = set()
+        for t in tiers:
+            if not isinstance(t, dict) or set(t) != TIER_KEYS:
+                errs.append(f"home.yaml tiers 的每一项要有且只有 {sorted(TIER_KEYS)}：{t!r}")
+                continue
+            if t["id"] == NORMAL:
+                errs.append(f"home.yaml tiers 不要写 {NORMAL}：普通档是“哪个词都没有”，自动排在最前")
+            words = t["words"]
+            if not isinstance(words, list) or not words or not all(isinstance(w, str) and w.strip() == w and w for w in words):
+                errs.append(f"home.yaml 档 {t['id']} 的 words 应是非空的词列表")
+                continue
+            dup = seen_words & set(words)
+            if dup:
+                errs.append(f"home.yaml 的词 {sorted(dup)} 在两个档里都有")
+            seen_words |= set(words)
+        ids = [t.get("id") for t in tiers if isinstance(t, dict)]
+        if len(set(ids)) != len(ids):
+            errs.append("home.yaml tiers 的 id 重复")
+    all_ids = list(region_ids) + [other_id]
+    order = home["region_order"]
+    if not isinstance(order, list) or sorted(order) != sorted(all_ids) or len(set(order)) != len(order):
+        errs.append(f"home.yaml region_order 要把 {all_ids} 每个写一次：{order!r}")
+    hr = home["home_regions"]
+    if not isinstance(hr, list) or not hr or len(set(hr)) != len(hr) or not set(hr) <= set(region_ids):
+        errs.append(f"home.yaml home_regions 要从 {region_ids} 里选、不重复：{hr!r}")
+    if home["no_hk_region"] not in region_ids:
+        errs.append(f"home.yaml no_hk_region 不是已有地区：{home['no_hk_region']!r}")
+    names = home["names"]
+    if not isinstance(names, dict) or set(names) != NAME_KEYS:
+        errs.append(f"home.yaml names 要有且只有 {sorted(NAME_KEYS)}")
+    else:
+        for k, v in names.items():
+            need = {"{r}", "{t}"} if k == "tier_pool" else {"{r}"}
+            if not isinstance(v, str) or not all(x in v for x in need):
+                errs.append(f"home.yaml names.{k} 要含 {sorted(need)}：{v!r}")
+    merge = home["merge"]
+    if not isinstance(merge, dict) or not all(a in group_names and b in group_names and a != b for a, b in merge.items()):
+        errs.append(f"home.yaml merge 要写成 {{并掉的组: 并进的组}}，两边都是 groups.yaml 里的组：{merge!r}")
+    elif set(merge) & set(merge.values()):
+        errs.append("home.yaml merge 不能接力（并进的组自己又被并掉）")
+    std = home["standard"]
+    if not isinstance(std, list) or not std or len(set(std)) != len(std):
+        errs.append("home.yaml standard 应是不重复的列表")
+    gs = home["groups"]
+    if not isinstance(gs, dict):
+        errs.append("home.yaml groups 应是 {组名: 写法}")
+    else:
+        for name, spec in gs.items():
+            if name not in group_names or (isinstance(merge, dict) and name in merge):
+                errs.append(f"home.yaml groups 的 {name} 不是家宽版里有的业务组（groups.yaml 里的组，去掉并掉的）")
+            if not isinstance(spec, dict) or not set(spec) <= GROUP_SPEC_KEYS or ("members" in spec) == ("default" in spec):
+                errs.append(f"home.yaml groups.{name} 要写 members 或 default 之一（可另写 note）：{spec!r}")
+                continue
+            if "members" in spec and (not isinstance(spec["members"], list) or not spec["members"]
+                                      or len(set(spec["members"])) != len(spec["members"])):
+                errs.append(f"home.yaml groups.{name}.members 应是不重复的非空列表")
+            if "default" in spec and isinstance(std, list) and spec["default"] not in std:
+                errs.append(f"home.yaml groups.{name}.default 要是 standard 里的一项：{spec['default']!r}")
+    return errs
+
+
+class Names:
+    """家宽版里各种组的名字（home.yaml 的 names）。"""
+
+    def __init__(self, m: Model):
+        self.m = m
+        h = m.home
+        self.fmt = h["names"]
+        self.region_name: Dict[str, str] = {r["id"]: r["name"] for r in m.regions}
+        self.region_name[m.other_region["id"]] = m.other_region["name"]
+        self.tier_name: Dict[str, str] = {NORMAL: h["normal_tier"]}
+        self.tier_name.update({t["id"]: t["name"] for t in h["tiers"]})
+
+    def of(self, kind: str, rid: str, tid: Optional[str] = None) -> str:
+        return self.fmt[kind].format(r=self.region_name[rid], t=self.tier_name.get(tid or "", ""))
+
+
+def tier_ids(m: Model) -> List[str]:
+    """档的顺序：普通在最前，后面照 home.yaml。"""
+    return [NORMAL] + [t["id"] for t in m.home["tiers"]]
+
+
+def _words_rx(words: List[str]) -> str:
+    return "(?:" + "|".join(lit(w) for w in words) + ")"
+
+
+def tier_condition(m: Model, tid: str) -> str:
+    """名字落在这一档的条件（一串前瞻，接在 ^ 后面）。名字里有几档的词时，按排在后面（更贵）的那档算。"""
+    tiers = m.home["tiers"]
+    if tid == NORMAL:
+        return "(?!.*" + _words_rx([w for t in tiers for w in t["words"]]) + ")"
+    idx = [t["id"] for t in tiers].index(tid)
+    later = [w for t in tiers[idx + 1:] for w in t["words"]]
+    cond = "(?=.*" + _words_rx(tiers[idx]["words"]) + ")"
+    if later:
+        cond += "(?!.*" + _words_rx(later) + ")"
+    return cond
+
+
+def any_home_condition(m: Model) -> str:
+    """名字里有家宽、蜂窝、星链任何一档的词（家宽组的手动层用）。"""
+    return "(?=.*" + _words_rx([w for t in m.home["tiers"] for w in t["words"]]) + ")"
+
+
+PREFIX = "(?i)^"
+
+
+def with_condition(base: str, cond: str) -> str:
+    """在地区正则的开头（(?i)^ 之后）加上档的条件。地区正则都以 (?i)^ 开头（generator/regions.py 拼出来的）。"""
+    if not base.startswith(PREFIX):
+        raise ValueError(f"地区正则应以 {PREFIX} 开头：{base[:20]!r}")
+    return PREFIX + cond + base[len(PREFIX):]
+
+
+def tier_filters(m: Model, rid: str, tids: List[str], label_prefix: str = "") -> List[NodeFilter]:
+    """这个地区按档的筛选（严的那条；其他地区只有一条，用它）。顺序即 tids 的顺序。"""
+    strict = m.node_regexes_strict()
+    base = strict.get(rid) or m.node_regexes()[rid]
+    return [NodeFilter(label=f"{label_prefix}{rid}-{tid}", regex=with_condition(base, tier_condition(m, tid))) for tid in tids]
+
+
+def classify_tier(m: Model, name: str) -> str:
+    """名字属于哪一档（Python 里直接算，check_node_names、测试用；和正则的条件一致：按排在后面的那档算）。"""
+    found = NORMAL
+    for t in m.home["tiers"]:
+        if any(w in name for w in t["words"]):
+            found = t["id"]
+    return found
+
+
+# ---------------------------------------------------------------------------
+# 家宽版的模型：业务组按 home.yaml 的列表；并掉的组（Copilot）的规则改交给并进的组
+# ---------------------------------------------------------------------------
+
+def business_members(m: Model, name: str) -> List[str]:
+    h = m.home
+    spec = h["groups"].get(name) or {}
+    if "members" in spec:
+        return list(spec["members"])
+    std = list(h["standard"])
+    if "default" in spec:
+        return [spec["default"]] + [x for x in std if x != spec["default"]]
+    return std
+
+
+def derive(m: Model) -> Model:
+    """家宽版用的模型。m 是已经校验过的模型（公开的或带本地覆盖的私密模型）。"""
+    h = m.home
+    merge: Dict[str, str] = dict(h["merge"])
+    groups: List[Group] = []
+    for g in m.groups:
+        if g.name in merge:
+            continue
+        mem = business_members(m, g.name)
+        note = (h["groups"].get(g.name) or {}).get("note")
+        groups.append(dataclasses.replace(g, default=mem[0], options=mem[1:],
+                                          note=str(note) if note is not None else g.note, note_simple=""))
+    services = []
+    for s in m.services:
+        if s.group in merge:
+            to = merge[s.group]
+            s = dataclasses.replace(s, group=to, rules=[dataclasses.replace(r, target=to) for r in s.rules])
+        services.append(s)
+    out = dataclasses.replace(m, groups=groups, services=services)
+    validate(out)
+    return out
+
+
+def home_group_names(m: Model) -> List[str]:
+    """家宽版里除业务组以外的组名（手动层、地区组、轮换、家宽组；Stash 的分档小组不算）。"""
+    n = Names(m)
+    h = m.home
+    order = h["region_order"]
+    out = [n.of("manual", r) for r in order] + [n.of("pool", r) for r in order] + [n.of("chain", r) for r in order]
+    out += [n.of("chain_no_hk", r) for r in order if r != h["no_hk_region"]]
+    out += [n.of("home_manual", r) for r in h["home_regions"]] + [n.of("home", r) for r in h["home_regions"]]
+    return out
+
+
+def validate(hm: Model) -> None:
+    """家宽版的几条硬要求（使用者 2026-12-13 定的），派生模型时就查，不等到写盘。"""
+    from .model import SourceError
+    h = hm.home
+    n = Names(hm)
+    errs: List[str] = []
+    biz = [g.name for g in hm.groups]
+    inner = home_group_names(hm)
+    clash = sorted(set(biz) & set(inner))
+    if clash:
+        errs.append(f"家宽版的内部组和业务组重名：{clash}")
+    if len(set(inner)) != len(inner):
+        errs.append("家宽版的内部组有重名（检查 home.yaml 的 names）")
+    known = set(biz) | set(inner) | BUILTIN_MEMBERS
+    hk = h["no_hk_region"]
+    chains = {n.of("chain", r) for r in h["region_order"]}
+    no_hk = {n.of("chain_no_hk", r) for r in h["region_order"] if r != hk}
+    homes = {n.of("home", r) for r in h["home_regions"]}
+    for g in hm.groups:
+        mem = g.members
+        bad = [x for x in mem if x not in known]
+        if bad:
+            errs.append(f"家宽版 {g.name} 的成员 {bad} 不是已有的组")
+        if g.name in mem:
+            errs.append(f"家宽版 {g.name} 引用了自己")
+    by = {g.name: g.members for g in hm.groups}
+    # Claude：只能是家宽组、其他地区的地区组、国外默认；没有直连、没有香港
+    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}
+    if "Claude" in by and not set(by["Claude"]) <= allowed_claude:
+        errs.append(f"家宽版 Claude 只能选家宽组、{n.of('pool', hm.other_region['id'])}、国外默认：{by['Claude']}")
+    # OpenAI：不轮香港的那套 + 国外默认
+    if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk | {"国外默认"}:
+        errs.append(f"家宽版 OpenAI 只能选不轮香港的轮换和国外默认：{by['OpenAI']}")
+    # PayPal：只有美国家宽
+    if "PayPal" in by and by["PayPal"] != [n.of("home", "us")]:
+        errs.append(f"家宽版 PayPal 只能是 {n.of('home', 'us')}：{by['PayPal']}")
+    # 国外默认：七条轮换，没有直连
+    if "国外默认" in by and set(by["国外默认"]) != chains:
+        errs.append(f"家宽版 国外默认 应是七条跨地区轮换：{by['国外默认']}")
+    # 没有国内直连的 AI 组
+    for name in ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal"):
+        if name in by and set(by[name]) & DIRECT_LIKE:
+            errs.append(f"家宽版 {name} 不能有直连：{by[name]}")
+    # 其余业务组（广告拦截、国内直连除外）：都要能手动选国内直连（使用者 2026-12-13：“其他业务还有国内直连保底”）
+    for g in hm.groups:
+        if g.name in ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal", "国外默认", "广告拦截", DOMESTIC_GROUP):
+            continue
+        if DOMESTIC_GROUP not in g.members:
+            errs.append(f"家宽版 {g.name} 没有国内直连")
+        if "DIRECT" in g.members:
+            errs.append(f"家宽版 {g.name} 的直连要写成“{DOMESTIC_GROUP}”（使用者要求的显示），不要写 DIRECT")
+    if errs:
+        raise SourceError("家宽版校验失败：\n  - " + "\n  - ".join(errs))
+
+
+# ---------------------------------------------------------------------------
+# 策略组（与客户端无关）
+# ---------------------------------------------------------------------------
+
+def rotate(order: List[str], start: str) -> List[str]:
+    i = order.index(start)
+    return order[i:] + order[:i]
+
+
+def build_groups(hm: Model) -> List[GroupSpec]:
+    """家宽版的策略组。hm 是 derive() 得到的模型。顺序：业务组、地区手动层、家宽手动层、地区组、家宽组、跨地区轮换、不轮香港。
+    看得到的在前（业务组、手动层），藏起来的在后。"""
+    h = hm.home
+    n = Names(hm)
+    iv = h["health_check_interval_s"]
+    mft = hm.hc["max_failed_times"]
+    wide = hm.node_regexes()
+    tids = tier_ids(hm)
+    home_tids = tids[1:]
+    order = h["region_order"]
+    other = hm.other_region["id"]
+    out: List[GroupSpec] = []
+    for g in hm.groups:
+        role = "foreign_default" if g.special == "foreign_default" else "business"
+        out.append(GroupSpec(name=g.name, kind="select", members=g.members, role=role, comment=g.note))
+    # 地区手动层：宽筛选（人来选，含名字说不清落地的），组里按档排
+    for r in order:
+        base = wide[r]
+        out.append(GroupSpec(
+            name=n.of("manual", r), kind="select", role="home_region_manual",
+            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=with_condition(base, tier_condition(hm, t))) for t in tids],
+            comment="在这里点一个节点就是固定它（含名字说不清落地的）；没点过用排第一的。按 普通 → 家宽 → 蜂窝 → 星链 排"))
+    for r in h["home_regions"]:
+        base = wide[r]
+        out.append(GroupSpec(
+            name=n.of("home_manual", r), kind="select", role="home_manual",
+            tiered=[NodeFilter(label=f"m-{r}-{t}", regex=with_condition(base, tier_condition(hm, t))) for t in home_tids],
+            comment="家宽组的手动层：在这里点一个节点就是固定它；按 家宽 → 蜂窝 → 星链 排"))
+    # 地区组：先用手动层，再按档换（严筛选：App 自己挑的不收名字说不清落地的）
+    for r in order:
+        out.append(GroupSpec(
+            name=n.of("pool", r), kind="fallback", role="home_pool", hidden=True, region=r,
+            members=[n.of("manual", r)], tiered=tier_filters(hm, r, tids),
+            interval_s=iv, max_failed_times=mft,
+            comment="先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区"
+                    + ("" if r != other else "。名字认不出六个地区的节点都在这里")))
+    for r in h["home_regions"]:
+        out.append(GroupSpec(
+            name=n.of("home", r), kind="fallback", role="home_home", hidden=True, region=r,
+            members=[n.of("home_manual", r)], tiered=tier_filters(hm, r, home_tids),
+            interval_s=iv, max_failed_times=mft,
+            comment="家宽组：先用手动层固定的节点；它挂了按 家宽 → 蜂窝 → 星链 在本地区换；全挂了连不上，不跨地区、不直连"))
+    # 跨地区轮换
+    for r in order:
+        seq = rotate(order, r)
+        out.append(GroupSpec(
+            name=n.of("chain", r), kind="fallback", role="home_chain", hidden=True, region=r,
+            members=[n.of("pool", x) for x in seq], interval_s=iv, max_failed_times=mft,
+            comment="从" + n.region_name[r] + "开始轮：" + " → ".join(n.region_name[x] for x in seq) + "；全挂了连不上，不直连"))
+    hk = h["no_hk_region"]
+    order_nh = [x for x in order if x != hk]
+    for r in order_nh:
+        seq = rotate(order_nh, r)
+        out.append(GroupSpec(
+            name=n.of("chain_no_hk", r), kind="fallback", role="home_chain_no_hk", hidden=True, region=r,
+            members=[n.of("pool", x) for x in seq], interval_s=iv, max_failed_times=mft,
+            comment="不轮" + n.region_name[hk] + "：" + " → ".join(n.region_name[x] for x in seq) + "；全挂了连不上，不直连"))
+    return out

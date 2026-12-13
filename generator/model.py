@@ -17,7 +17,7 @@ from .util import (BANNED_SHARED_SUFFIXES, GOOGLE_SHARED_ROOTS, Rule, cidr_cover
 SERVICE_FILES = ["ai.yaml", "streaming.yaml", "social.yaml", "misc.yaml", "bigtech.yaml"]
 # source 这一层读的文件（local.example.yaml 是给人看的样例，不读）
 SOURCE_TOP_FILES = {"project.yaml", "groups.yaml", "evidence.yaml", "adblock.yaml", "regions.yaml", "strict.yaml", "icons.yaml",
-                    "local.yaml", "local.example.yaml"}
+                    "home.yaml", "local.yaml", "local.example.yaml"}
 STANDARD_OPTIONS = ["国外默认", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "DIRECT"]
 BUILTIN = {"DIRECT", "REJECT"}
 # “国内直连”组：固定直连、不能切换（groups.yaml）。2026-12-06 起别的组也可以把它当成员（Apple AI、Apple Push 的直连选项，
@@ -100,6 +100,7 @@ class Model:
     icons: dict = field(default_factory=dict)            # 策略组图标的登记（source/icons.yaml 的 icons 一节；没有这个文件时为空）
     icons_strict: bool = True                            # 公开模型：启用图标后每个策略组都必须有图；带本地覆盖的私密模型不强求
     strict: dict = field(default_factory=dict)           # 严格版的设定（source/strict.yaml 的 strict 一节）
+    home: dict = field(default_factory=dict)             # 家宽版的设定（source/home.yaml 的 home 一节，2026-12-13；generator/home.py）
     cn_domains: Tuple[List[str], List[str]] = field(default_factory=lambda: ([], []))   # 国内域名清单：(后缀, 精确域名)
     cn_data_header: List[str] = field(default_factory=list)    # 清单数据文件头部讲来源与授权的几行
     # Quantumult X 严格版的上游大清单副本（2026-10-07，待决事项第 19 项）：(后缀, 精确域名) 与文件头
@@ -563,6 +564,16 @@ def load(root: str, include_local: bool = True) -> Model:
     else:
         schema_errors += _unknown("strict.yaml strict", strict_conf, STRICT_KEYS)
         schema_errors += _check_strict(strict_conf, evidence)
+    # 家宽版（2026-12-13）的设定：写法在 generator/home.py 里查
+    home_data = _load_yaml(os.path.join(src, "home.yaml")) or {}
+    schema_errors += _unknown("home.yaml", home_data, {"home"})
+    home_conf = home_data.get("home") if isinstance(home_data, dict) else None
+    from . import home as home_mod
+    if region_spec is not None:          # 地区词表本身有错时先报那个错（上面已记进 schema_errors），这里不查
+        schema_errors += home_mod.check(home_conf, [x.name for x in groups], [r.id for r in region_spec.regions],
+                                        region_spec.other.id)
+    if not isinstance(home_conf, dict):
+        home_conf = {}
     cn_domains, cn_header = ([], []), []
     try:
         cn_domains = strict_mod.load_cn_domains(root)
@@ -582,7 +593,7 @@ def load(root: str, include_local: bool = True) -> Model:
     has_local = include_local and os.path.exists(local_path)
     model = Model(root=root, project=project, groups=groups, special_entries=special,
                   evidence=evidence, services=services, adblock=adblock, region_spec=region_spec,
-                  icons=icons, icons_strict=not has_local, strict=strict_conf,
+                  icons=icons, icons_strict=not has_local, strict=strict_conf, home=home_conf,
                   cn_domains=cn_domains, cn_data_header=cn_header, max_domains=max_domains, max_data_header=max_header)
     validate(model)
     return model

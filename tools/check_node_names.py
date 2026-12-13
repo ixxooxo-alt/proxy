@@ -10,6 +10,8 @@
                 被当成提示行的、名字里有提示行常用的词但仍按节点处理的）
   --public      不读 source/local.yaml（看公开版配置的结果）。默认有 local.yaml 就带上里面的 node_names
   --out 文件    把报告另存一份
+  --home        另外列出家宽版（2026-12-13）里每个地区各档有几个节点，和分到家宽、蜂窝、星链档的节点
+                （档按名字里的词分：家宽 / 家寬、蜂窝 / 蜂窩、星链 / 星鏈；有几档的词按更贵的那档算）
 
 只处理节点名称，不读取也不输出服务器地址、密码等其他字段；不联网。订阅链接不要贴进来，贴节点名就够了。
 名称只是初筛：这里判断的是“名字写的是哪里”，不证明节点实际从哪里出去。
@@ -21,7 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from generator import nodes as nodeconv, regions  # noqa: E402
+from generator import groups as groupmod, home as homemod, nodes as nodeconv, regions  # noqa: E402
 from generator.model import SourceError, load  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
 
@@ -46,6 +48,39 @@ def read_names(a) -> list:
     return out
 
 
+def home_report(model, names: list) -> list:
+    """家宽版：每个地区各档的节点数（自动换的那部分，按严的地区判断；其他地区按宽的），和分到贵档的节点。"""
+    import re
+    hm = homemod.derive(model)
+    n = homemod.Names(hm)
+    filters = {}
+    for g in groupmod.build_groups(hm, [], "home"):
+        for f in g.tiered:
+            if not f.label.startswith("m-"):
+                filters[f.label] = re.compile(f.regex)
+    tids = homemod.tier_ids(hm)
+    order = hm.home["region_order"]
+    count = {(r, t): 0 for r in order for t in tids}
+    special = []
+    for name in names:
+        for label, rx in filters.items():
+            if rx.search(name):
+                r, t = label.rsplit("-", 1)
+                count[(r, t)] += 1
+                if t != homemod.NORMAL:
+                    special.append((r, t, name))
+    out = ["", f"== 家宽版：各地区自动换的那部分，每档几个节点（顺序 {' → '.join(n.tier_name[t] for t in tids)}）=="]
+    for r in order:
+        out.append(f"  {n.region_name[r]}：" + "，".join(f"{n.tier_name[t]} {count[(r, t)]}" for t in tids))
+    out.append("== 分到家宽、蜂窝、星链档的节点 ==")
+    if not special:
+        out.append("  （没有）")
+    for r, t, name in special:
+        out.append(f"  {n.region_name[r]} · {n.tier_name[t]}：{name}")
+    out.append("说明：只看名字。手动层（X·手动）按宽的判断，可能比这里多几个说不清落地的节点。")
+    return out
+
+
 def main(argv=None, root: str = ROOT) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file", nargs="?", help="每行一个节点名的文本文件；- 表示标准输入")
@@ -53,6 +88,7 @@ def main(argv=None, root: str = ROOT) -> int:
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--public", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--home", action="store_true")
     a = ap.parse_args(argv)
     safe_stdout()
     if bool(a.file) == bool(a.clash):
@@ -72,6 +108,8 @@ def main(argv=None, root: str = ROOT) -> int:
         return 2
     has_local = (not a.public) and os.path.exists(os.path.join(root, "source", "local.yaml"))
     lines, stats = regions.render_report(model.region_spec, names, show_all=a.all)
+    if a.home:
+        lines += home_report(model, names)
     head = (f"统一源 {model.project['project']['source_version']}，"
             + ("含 source/local.yaml 的补充（对应 dist/private/ 里的配置）" if has_local else "公开版词表（对应 dist/ 里的配置）"))
     text = "\n".join([head] + lines) + "\n"

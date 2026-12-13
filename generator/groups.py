@@ -1,6 +1,6 @@
 """策略组图：与客户端无关的描述，由各端按自身能力映射。
 
-两种布局（2026-10-21 起）：
+三种布局（2026-10-21 起两种；2026-12-13 加了家宽版，见 generator/home.py）：
   full（完整版，原来的那一套）：地区入口选模式（手动优先 / 手动 / 自动 / 故障转移 / 负载均衡），模式组在下一层；
   simple（简易版，docs/10）：每个地区一个选择组，里面直接是这个地区的全部节点（宽筛选），没有模式组；
     “国外默认”是七个地区再接全部节点；mihomo、sing-box 另有一个内部的自动测速组（project.yaml 的 simple.foreign_dns_group），
@@ -57,6 +57,11 @@ class GroupSpec:
     # 节点排在成员组后面。完整版里两者仍是二选一。
     interval_s: Optional[int] = None            # 健康检查间隔；None 用 project.yaml 的 health_check.interval_s
     max_failed_times: Optional[int] = None      # mihomo：写了就输出 max-failed-times（完整版只有 fallback 写）
+    # 家宽版（2026-12-13，generator/home.py）：按档排好的几条筛选，排在 members 后面，组里的顺序就是这几条的顺序
+    # （普通 → 家宽 → 蜂窝 → 星链）。各端怎么写见 emit_*：mihomo 用反引号连成一个 filter（按筛选先后排），
+    # Loon 逐条列出，Stash 每条一个小组。完整版、简易版不用它
+    tiered: List[NodeFilter] = field(default_factory=list)
+    region: str = ""                            # 家宽版：这个组是哪个地区的（地区组、家宽组、轮换的起点）
 
 
 def shared_filter_labels(groups: List["GroupSpec"], region_ids: List[str]) -> dict:
@@ -75,7 +80,7 @@ def region_mode_name(region_name: str, suffix: str) -> str:
     return f"{region_name}·{suffix}"
 
 
-LAYOUTS = ("full", "simple")
+LAYOUTS = ("full", "simple", "home")
 ALL_LABEL = "all"                    # 简易版“国外默认”的全部节点筛选（Loon 里叫 F-ALL）
 FOREIGN_DNS_LABEL = "dns"
 
@@ -87,6 +92,12 @@ def build_groups(m: Model, modes: List[str], layout: str = "full", foreign_dns: 
         raise ValueError(f"不认识的布局 {layout!r}")
     if layout == "simple":
         return _build_simple(m, foreign_dns)
+    if layout == "home":
+        # 家宽版（2026-12-13）：m 要是 home.derive() 派生出来的模型（业务组按 home.yaml 的列表，Copilot 并进其他 AI）
+        from . import home as home_mod
+        if foreign_dns:
+            raise ValueError("家宽版没有“境外DNS”那个内部组（还没有定，见 generator/home.py）")
+        return home_mod.build_groups(m)
     if foreign_dns:
         raise ValueError("完整版没有“境外DNS”那个内部组")
     p = m.project

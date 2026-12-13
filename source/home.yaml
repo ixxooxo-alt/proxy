@@ -1,0 +1,76 @@
+# 家宽版（2026-12-13 使用者定的；设计和原话见 handoff/notes/r23_design/总框架.md、使用者原话-2026-12-13.md）。
+# 和简易版、完整版并存，文件名带 -jiakuan。规则、DNS、IPv6、UDP 与简易版相同，只有策略组不同：
+#   地区组：先用“X·手动”里固定的节点，挂了在本地区按 普通 → 家宽 → 蜂窝 → 星链 换，恢复后换回；
+#   业务组里选的地区：那个地区整个挂了，按统一顺序轮到下一个地区（轮到最后回到开头）；
+#   家宽组（只给 Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上；
+#   自动换的时候不会换成直连；国内直连只在使用者手动选时用。
+home:
+  version: 2026.12.13-1      # 家宽版策略组写法的版本（写在家宽版的文件头）
+  file_tag: jiakuan           # 文件名：loon/loon-jiakuan.conf 等
+  # 自动换的组多久测一次（使用者 2026-12-13：“8 分钟测一次吧”；所有自动换的组都用它）
+  health_check_interval_s: 480
+  # 档：按名字里的词分。顺序即组里的排序（普通在最前，不用写）；名字里有几档的词时，按排在后面（更贵）的那档算。
+  # 繁体也认。别的叫法（住宅、Starlink、只写 5G）不认——使用者没说要认（总框架第 4.1 节）。
+  normal_tier: 普通
+  tiers:
+    - {id: home, name: 家宽, words: [家宽, 家寬]}
+    - {id: cell, name: 蜂窝, words: [蜂窝, 蜂窩]}
+    - {id: sat,  name: 星链, words: [星链, 星鏈]}
+  # 统一的地区顺序（跨地区轮换从选中的地区开始往下，到最后回到开头）。写地区 id（regions.yaml），other 是其他地区
+  region_order: [hk, tw, jp, sg, kr, us, other]
+  # 家宽组：顺序即 Claude 列表里的顺序（第一个是 Claude 的默认）
+  home_regions: [sg, tw, jp, us, kr]
+  # 不轮香港的那套跨地区轮换（只给 OpenAI 用）：轮换里去掉这个地区
+  no_hk_region: hk
+  # 组名的写法：{r} 是地区名，{t} 是档名
+  names:
+    manual: "{r}·手动"            # 地区的手动层：使用者在这里固定节点（看得到）
+    pool: "{r}·故障转移"          # 地区组：先用手动层，再本地区按档换，不跨地区
+    chain: "{r}"                  # 跨地区轮换：业务组里选的就是它（和简易版的地区组同名，使用者在业务组里选过的地区不丢）
+    chain_no_hk: "{r}·无港"       # 不轮香港的跨地区轮换（OpenAI）
+    home: "{r}家宽"               # 家宽组（Claude、PayPal）
+    home_manual: "{r}家宽·手动"   # 家宽组的手动层
+    tier_pool: "{r}·{t}档"        # 只有 Stash 用：每个地区每档一个小组（藏起来），再按顺序放进地区组
+  # Copilot 并进“其他 AI”（使用者 2026-12-13）：家宽版里没有 Copilot 组，它的规则改交给其他 AI
+  merge: {Copilot: 其他 AI}
+  # 业务组的列表：第一个是首次默认。没写的组用 standard（第一个是国外默认）；写 default 的，把它挪到第一个、其余照 standard。
+  # 组的顺序、名字、说明都照 groups.yaml（Copilot 除外）。
+  standard: [国外默认, 香港, 台湾, 日本, 新加坡, 韩国, 美国, 其他地区, 国内直连]
+  groups:
+    国外默认:
+      members: [香港, 台湾, 日本, 新加坡, 韩国, 美国, 其他地区]
+      note: 2026-12-13 使用者定的：七个跨地区轮换，首次默认香港；选中的地区整个不可用时按统一顺序轮到下一个地区，到最后回到开头；不会自动换成直连
+    OpenAI:
+      members: [台湾·无港, 日本·无港, 新加坡·无港, 韩国·无港, 美国·无港, 其他地区·无港, 国外默认]
+      note: 2026-12-13 使用者定的：轮换跳过香港，首次默认台湾；没有国内直连。选“国外默认”时跟着国外默认走，国外默认选了香港时 OpenAI 也走香港
+    Claude:
+      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 其他地区·故障转移, 国外默认]
+      note: 2026-12-13 使用者定的：家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上，不跨地区；其他地区只在其他地区里换；没有国内直连。选“国外默认”时跟着国外默认走，国外默认选了香港时 Claude 也走香港
+    Grok:
+      members: [国外默认, 香港, 台湾, 日本, 新加坡, 韩国, 美国, 其他地区]
+      note: Grok / xAI 与 Cursor 为一组（2026-09-30）；X 应用里的 Grok 与 x.com 共用主机，仍归 X。没有国内直连（2026-12-13）
+    Google AI:
+      members: [国外默认, 香港, 台湾, 日本, 新加坡, 韩国, 美国, 其他地区]
+      note: 原 Gemini 策略组改名。没有国内直连（2026-12-13）
+    Apple AI:  {default: 国内直连}
+    其他 AI:
+      members: [国外默认, 香港, 台湾, 日本, 新加坡, 韩国, 美国, 其他地区]
+      note: 不含上面已独立的 AI；家宽版里 Copilot 也在这一组（2026-12-13）；国内版 AI 归国内直连。没有国内直连这一项（2026-12-13）
+    Hulu US:   {default: 美国}
+    Hulu Japan: {default: 日本}
+    Abema:     {default: 日本}
+    DMM:       {default: 日本}
+    日本影音:  {default: 日本}
+    Bilibili 港澳台: {default: 国内直连}
+    Bahamut:   {default: 台湾}
+    Apple:     {default: 国内直连}
+    Apple Music/TV: {default: 国内直连}
+    Apple Push: {default: 国内直连}
+    远程控制:
+      default: 日本
+      note: 目前唯一有官方依据的端点是 Cursor Grok Bot 托管计算机（*.cursorvm.com）。家宽版首次默认日本（2026-12-13）；国内直连只供手动选，直连能不能用没有实测
+    PayPal:
+      members: [美国家宽]
+      note: 2026-12-13 使用者定的：只有美国家宽，在美国的家宽、蜂窝、星链里换，全挂了连不上；没有国内直连
+    广告拦截:  {members: [REJECT, DIRECT]}
+    国内直连:  {members: [DIRECT]}
