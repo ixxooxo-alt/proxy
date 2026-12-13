@@ -1,0 +1,277 @@
+{
+ "mihomo_t": [
+  0,
+  "configuration file <运行目录的上一级>/live1/config.yaml test is successful"
+ ],
+ "steps": [
+  {
+   "step": "A 成员 香港·手动",
+   "ok": true,
+   "detail": [
+    "香港 01",
+    "香港 02",
+    "香港 家宽 01",
+    "香港 蜂窝 01"
+   ]
+  },
+  {
+   "step": "A 成员 香港·故障转移",
+   "ok": true,
+   "detail": [
+    "香港·手动",
+    "香港 01",
+    "香港 02",
+    "香港 家宽 01",
+    "香港 蜂窝 01"
+   ]
+  },
+  {
+   "step": "A 成员 新加坡家宽·手动",
+   "ok": true,
+   "detail": [
+    "新加坡 家宽 01",
+    "新加坡 星链 01"
+   ]
+  },
+  {
+   "step": "A 成员 新加坡家宽",
+   "ok": true,
+   "detail": [
+    "新加坡家宽·手动",
+    "新加坡 家宽 01",
+    "新加坡 星链 01"
+   ]
+  },
+  {
+   "step": "A 成员 台湾家宽",
+   "ok": true,
+   "detail": [
+    "台湾家宽·手动",
+    "台湾 家宽 01"
+   ]
+  },
+  {
+   "step": "A 成员 韩国·手动",
+   "ok": true,
+   "detail": [
+    "REJECT"
+   ]
+  },
+  {
+   "step": "A 成员 韩国家宽·手动",
+   "ok": true,
+   "detail": [
+    "REJECT"
+   ]
+  },
+  {
+   "step": "A 成员 韩国·故障转移",
+   "ok": true,
+   "detail": [
+    "韩国·手动"
+   ]
+  },
+  {
+   "step": "A 成员 其他地区·手动",
+   "ok": true,
+   "detail": [
+    "英国 01"
+   ]
+  },
+  {
+   "step": "A 成员 香港",
+   "ok": true,
+   "detail": [
+    "香港·故障转移",
+    "台湾·故障转移",
+    "日本·故障转移",
+    "新加坡·故障转移",
+    "韩国·故障转移",
+    "美国·故障转移",
+    "其他地区·故障转移"
+   ]
+  },
+  {
+   "step": "A 藏起来的组",
+   "ok": true,
+   "detail": {
+    "香港·故障转移": true,
+    "新加坡家宽": true,
+    "香港": true,
+    "台湾·无港": true,
+    "境外DNS": true,
+    "香港·手动": false,
+    "Claude": false
+   }
+  },
+  {
+   "step": "B 国外默认 → 香港 01",
+   "ok": true,
+   "detail": {
+    "res": [
+     "node=n3"
+    ],
+    "now": [
+     "香港",
+     "香港·故障转移",
+     "香港·手动",
+     "香港 01"
+    ]
+   }
+  },
+  {
+   "step": "B Claude → 新加坡 家宽 01",
+   "ok": true,
+   "detail": {
+    "now": [
+     "新加坡家宽",
+     "新加坡家宽·手动",
+     "新加坡 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "B OpenAI → 台湾 01（不轮香港，首选台湾）",
+   "ok": true,
+   "detail": {
+    "now": [
+     "台湾·无港",
+     "台湾·故障转移"
+    ]
+   }
+  },
+  {
+   "step": "B PayPal → 美国 家宽 01",
+   "ok": true,
+   "detail": {
+    "now": [
+     "美国家宽",
+     "美国家宽·手动"
+    ]
+   }
+  },
+  {
+   "step": "C 手选 香港 02",
+   "ok": true,
+   "detail": "香港·手动"
+  },
+  {
+   "step": "D 手选的挂了 → 普通档的 香港 01",
+   "ok": true,
+   "detail": {
+    "秒": 4.0
+   }
+  },
+  {
+   "step": "E 普通档全挂 → 家宽档（跳过同样挂了的 香港 02）",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "F 普通档恢复 → 换回 香港 01",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "G 手选的恢复 → 换回手选的 香港 02",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "H 香港全挂 → 轮到台湾（台湾 01）",
+   "ok": true,
+   "detail": {
+    "秒": 4.5,
+    "res": [
+     "node=n8",
+     "node=n8",
+     "node=n8"
+    ]
+   }
+  },
+  {
+   "step": "I 香港恢复 → 回到香港",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "J 新加坡家宽档挂了 → 星链档",
+   "ok": false,
+   "detail": {
+    "秒": null
+   }
+  },
+  {
+   "step": "K 新加坡家宽、星链都挂了 → Claude 连不上（不直连、不换到别的地区）",
+   "ok": true,
+   "detail": {
+    "res": [
+     "HTTP/1.1 502 Bad Gateway",
+     "HTTP/1.1 502 Bad Gateway",
+     "HTTP/1.1 502 Bad Gateway",
+     "HTTP/1.1 502 Bad Gateway"
+    ],
+    "now": [
+     "新加坡家宽·手动",
+     "新加坡 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "L Claude 选 韩国家宽（没有韩国节点）→ 拒绝，不直连",
+   "ok": true,
+   "detail": {
+    "res": [
+     "HTTP/1.1 502 Bad Gateway",
+     "HTTP/1.1 502 Bad Gateway"
+    ]
+   }
+  },
+  {
+   "step": "M 恢复以后 Claude → 新加坡 家宽 01",
+   "ok": true,
+   "detail": {
+    "秒": 0.0
+   }
+  },
+  {
+   "step": "N 国外默认选 韩国（没有节点）→ 轮到美国（美国 家宽 01）",
+   "ok": true,
+   "detail": {
+    "秒": 0.0,
+    "res": [
+     "node=n10",
+     "node=n10"
+    ]
+   }
+  },
+  {
+   "step": "全程没有直连到源站的连接",
+   "ok": true,
+   "detail": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ]
+  }
+ ],
+ "fails": [
+  "J 新加坡家宽档挂了 → 星链档"
+ ]
+}

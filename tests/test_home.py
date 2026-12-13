@@ -512,6 +512,154 @@ class Stash(unittest.TestCase):
         self.assertEqual([x.replace(",Copilot", ",其他 AI") for x in simple["rules"]], self.conf["rules"])
 
 
+# ---- FlClash（mihomo，第 4 步） ----
+MIHOMO = "mihomo/mihomo-jiakuan-profile.yaml"
+MIHOMO_EXCLUDE = "direct|dns|reject|rematch"
+AUTO = {"url": "https://www.gstatic.com/generate_204", "expected-status": "204", "interval": INTERVAL, "timeout": 5000,
+        "lazy": True, "hidden": True}
+
+
+def tier_rx(base, t):
+    return "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
+
+
+class Mihomo(unittest.TestCase):
+    """手动层：选择组，几条宽筛选按档排（反引号连成一条）；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
+    跨地区轮换的成员是地区组；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
+    订阅上的健康检查 480 秒（组上的间隔不起作用）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        import yaml
+        from helpers import outputs
+        cls.files = outputs()
+        cls.text = cls.files[MIHOMO]
+        cls.conf = yaml.safe_load(cls.text)
+        cls.simple = yaml.safe_load(cls.files["mihomo/mihomo-simple-profile.yaml"])
+        cls.m = model_and_plan()[0]
+        cls.groups = {g["name"]: g for g in cls.conf["proxy-groups"]}
+        cls.order = [g["name"] for g in cls.conf["proxy-groups"]]
+        cls.wide, cls.strict = cls.m.node_regexes(), cls.m.node_regexes_strict()
+
+    def check(self, name, want):
+        g = dict(self.groups[name])
+        self.assertTrue(g.pop("icon").startswith(ICON), name)
+        self.assertEqual(g, want, name)
+
+    def filter_group(self, name, kind, rxs, proxies=None):
+        want = {"name": name, "type": kind}
+        if proxies:
+            want["proxies"] = proxies
+        want.update({"include-all-providers": True, "filter": "`".join(rxs), "empty-fallback": "REJECT", "exclude-type": MIHOMO_EXCLUDE})
+        if kind == "fallback":
+            want.update(AUTO)
+            want["max-failed-times"] = 3
+            want["hidden"] = want.pop("hidden")
+        self.check(name, want)
+
+    def test_providers(self):
+        """订阅和简易版一样，只是健康检查 480 秒一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
+        want = {k: dict(v) for k, v in self.simple["proxy-providers"].items()}
+        for v in want.values():
+            v["health-check"] = dict(v["health-check"], interval=INTERVAL)
+        self.assertEqual(self.conf["proxy-providers"], want)
+        self.assertEqual(self.conf["proxy-providers"]["订阅1"]["health-check"]["lazy"], True)
+
+    def test_manual_layers(self):
+        for r in ORDER:
+            self.filter_group(REGION[r] + "·手动", "select", [tier_rx(self.wide[r], t) for t in TIER_ORDER])
+        for r in HOME_REGIONS:
+            self.filter_group(REGION[r] + "家宽·手动", "select", [tier_rx(self.wide[r], t) for t in TIER_ORDER[1:]])
+
+    def test_pools_and_home_groups(self):
+        for r in ORDER:
+            base = self.strict.get(r) or self.wide[r]
+            self.filter_group(REGION[r] + "·故障转移", "fallback", [tier_rx(base, t) for t in TIER_ORDER], [REGION[r] + "·手动"])
+        for r in HOME_REGIONS:
+            self.filter_group(REGION[r] + "家宽", "fallback", [tier_rx(self.strict[r], t) for t in TIER_ORDER[1:]],
+                              [REGION[r] + "家宽·手动"])
+
+    def test_chains(self):
+        def fb(name, members):
+            self.check(name, {"name": name, "type": "fallback", "proxies": members, **{k: v for k, v in AUTO.items() if k != "hidden"},
+                              "max-failed-times": 3, "hidden": True})
+        for i, r in enumerate(ORDER):
+            fb(REGION[r], [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
+        nh = [x for x in ORDER if x != "hk"]
+        for i, r in enumerate(nh):
+            fb(REGION[r] + "·无港", [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
+
+    def test_foreign_dns_group(self):
+        """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 480 秒。"""
+        s = {g["name"]: g for g in self.simple["proxy-groups"]}["境外DNS"]
+        self.assertEqual(self.groups["境外DNS"], dict(s, interval=INTERVAL))
+        self.assertEqual(self.order[-1], "境外DNS")
+
+    def test_order_counts_and_business_groups(self):
+        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
+        manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
+        auto = ([REGION[r] + "·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
+                + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        self.assertEqual(self.order, biz + manual + auto + ["境外DNS"])
+        self.assertEqual((len(self.order), sum(1 for g in self.conf["proxy-groups"] if not g.get("hidden"))), (80, 54))
+        for name in biz:
+            g = dict(self.groups[name])
+            self.assertTrue(g.pop("icon").startswith(ICON), name)
+            self.assertEqual(set(g), {"name", "type", "proxies"}, name)
+            self.assertEqual(g["type"], "select", name)
+        for name, want in EXPECT_MEMBERS.items():
+            self.assertEqual(self.groups[name]["proxies"], want, name)
+        for name, first in DEFAULT_FIRST.items():
+            self.assertEqual(self.groups[name]["proxies"], [first] + [x for x in STANDARD if x != first], name)
+
+    def test_routing_same_as_simple(self):
+        import emulate
+        from helpers import load_yaml
+        simple = emulate.parse_mihomo(self.files["mihomo/mihomo-simple-profile.yaml"])
+        home_conf = emulate.parse_mihomo(self.text)
+        fx = emulate.Fixtures(load_yaml("fixtures.yaml"), ads_on=True)
+        conns = [emulate.Conn(host=c.get("host"), ip=c.get("ip")) for c in load_yaml("cases.yaml")["cases"]]
+        for s in self.m.services:
+            for r in s.rules:
+                if r.kind in ("domain", "suffix"):
+                    conns.append(emulate.Conn(host=r.value))
+        moved = 0
+        for c in conns:
+            a = emulate.mihomo_route(simple, c, fx)
+            b = emulate.mihomo_route(home_conf, c, fx)
+            if a == "Copilot":
+                self.assertEqual(b, "其他 AI", c)
+                moved += 1
+            else:
+                self.assertEqual(b, a, c)
+        self.assertGreater(len(conns), 1000)
+        self.assertGreater(moved, 10)
+
+    def test_same_as_simple_outside_groups(self):
+        """除了 proxy-groups、订阅的检查间隔（test_providers 查）和 Copilot 的规则，其余和简易版逐项相同（DNS 也经“境外DNS”）。"""
+        for k in set(self.simple) | set(self.conf):
+            if k in ("proxy-groups", "rules", "proxy-providers"):
+                continue
+            self.assertEqual(self.conf.get(k), self.simple.get(k), k)
+        self.assertEqual([x.replace(",Copilot", ",其他 AI") for x in self.simple["rules"]], self.conf["rules"])
+
+    def test_own_members_match_first_filter(self):
+        """有几个订阅时 mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的排到最后）：
+        地区组、家宽组写明的手动层要被第一条筛选选中，才仍排在最前（v1.19.31 groupbase.go 的 GetProxies）。"""
+        for name, g in self.groups.items():
+            if g.get("proxies") and "filter" in g:
+                first = g["filter"].split("`")[0]
+                for x in g["proxies"]:
+                    self.assertTrue(re.search(first, x), (name, x))
+
+
+class Registered(unittest.TestCase):
+    def test_home_outputs_are_registered(self):
+        """build.py 写出的家宽版公开产物（文件名带 -jiakuan）和 tests/helpers.py 的 HOME_FILES 是同一批（test_strict 按它数公开产物）。"""
+        from helpers import HOME_FILES, outputs
+        self.assertEqual(sorted(x for x in outputs() if "-jiakuan" in x), sorted(HOME_FILES))
+
+
 class NodeNameTool(unittest.TestCase):
     """tools/check_node_names.py --home：每个地区各档几个节点、贵档的节点列出来。"""
 

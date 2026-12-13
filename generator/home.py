@@ -485,3 +485,41 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         else:
             out.append(g)
     return out + list(pools.values()) + tail
+
+
+def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+    """FlClash（mihomo）用（总框架第五节 3）。组照 build_groups 的，几处不同：
+      不放占位节点：按名字筛节点的组都写 empty-fallback: REJECT，筛空了是“拒绝”，不是直连（和简易版一样）；
+      几条筛选用反引号连成一条：mihomo 按筛选的先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），
+        手动层就按 普通 → 家宽 → 蜂窝 → 星链 排（没点过时用排第一的普通节点，和 Loon 一样）；
+        地区组、家宽组写明的成员（手动层）排在最前、不过筛选（同一处：组自己写的 proxies 不经 filter）；
+      最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔 480 秒。"""
+    from .groups import FOREIGN_DNS_LABEL
+    out: List[GroupSpec] = []
+    for g in groups:
+        if g.role in ("home_region_manual", "home_manual"):
+            cut = g.comment.index("最后一个是占位")
+            note = ("这个地区一个节点都没有时组里是“拒绝”（REJECT），连接失败而不是直连" if g.role == "home_region_manual" else
+                    "这个地区没有家宽、蜂窝、星链节点时组里是“拒绝”（REJECT），Claude、PayPal 连不上而不是直连")
+            out.append(dataclasses.replace(g, placeholder="", comment=g.comment[:cut] + note))
+        elif g.placeholder:
+            raise ValueError(f"{g.name}：只有手动层该有占位节点")
+        else:
+            out.append(g)
+    strict = hm.node_regexes_strict()
+    out.append(GroupSpec(
+        name=hm.simple["foreign_dns_group"], kind="url-test", role="foreign_dns", hidden=True,
+        nodes=NodeFilter(label=FOREIGN_DNS_LABEL, regex=None, any_of=tuple(strict[r["id"]] for r in hm.regions)),
+        interval_s=hm.home["health_check_interval_s"], max_failed_times=hm.hc["max_failed_times"],
+        comment="内部用：只给境外 DNS 和规则数据的下载用，不管网页和 App 的连接走哪里。在六个地区里名字只指向一个地区的节点"
+                "（不含其他地区）中自动测速"))
+    # 有几个订阅时 mihomo 按筛选的先后把全部成员（组自己写的也算）整体重排一次，哪条都不匹配的排到最后（同上 GetProxies）：
+    # 手动层的名字要被这个组的第一条筛选选中，才仍排在最前
+    import re as _re
+    for g in out:
+        if g.members and g.tiered:
+            first = _re.compile(g.tiered[0].final_regex())
+            bad = [x for x in g.members if not first.search(x)]
+            if bad:
+                raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {bad} 不被第一条筛选选中，几个订阅时会被排到后面")
+    return out

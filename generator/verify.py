@@ -728,7 +728,7 @@ def check_own_lists(files: Dict[str, str]) -> List[str]:
 
 
 # 配置文件的文件名（2026-10-21 起按格式认，以前按完整文件名认）：客户端、是不是简易版、是不是严格版
-CONFIG_NAME = re.compile(r"^(?:(?P<mihomo>mihomo)(?P<ms>-simple)?-(?:profile|core)\.yaml"
+CONFIG_NAME = re.compile(r"^(?:(?P<mihomo>mihomo)(?:(?P<ms>-simple)|(?P<mh>-jiakuan))?-(?:profile|core)\.yaml"
                          r"|(?P<singbox>sing-box)(?P<ss>-simple)?-1\.1[24]\.json"
                          r"|(?P<loon>loon)(?:(?P<ls>-simple)|(?P<lh>-jiakuan))?(?P<lt>-strict)?\.conf"
                          r"|(?P<qx>quantumultx)(?P<qs>-simple)?(?P<qt>-strict)?\.conf"
@@ -776,7 +776,17 @@ def home_spec(model) -> dict:
         "select_interval_s": hm.simple["stash_group_interval_s"],
         "lazy": bool(hm.hc["lazy"]),
     }
+    # mihomo（FlClash，2026-12-13）：组照 build_groups，几条筛选连成一条（home.for_mihomo）；成员 = 写明的 + 筛选的标签
+    mg = home_mod.for_mihomo(hm, gs)
+    dns = next(g for g in mg if g.nodes is not None)
+    mihomo = {
+        "groups": [(g.name, g.kind, list(g.members) + [filters[f.final_regex()] for f in g.tiered]
+                    + (["境外DNS筛选"] if g.nodes is not None else []), g.hidden) for g in mg],
+        "dns_group": dns.name, "dns_filter": "`".join(dns.nodes.any_of),
+        "max_failed_times": hm.hc["max_failed_times"],
+    }
     return {
+        "mihomo": mihomo,
         "stash": stash,
         "placeholder_of": {r: home_mod.placeholder_name(hm, r) for r in h["region_order"]},
         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
@@ -896,6 +906,69 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
     return problems
+
+
+def check_home_mihomo(text: str, hs: dict) -> List[str]:
+    """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
+    订阅上的健康检查间隔是 480 秒（组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
+    exclude-type，写明的成员被第一条筛选选中（几个订阅时整体重排也仍在最前）；自动组的间隔、lazy、max-failed-times；
+    自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+    from .emit_mihomo import MIHOMO_GROUP_EXCLUDE_TYPES
+    mh = hs["mihomo"]
+    problems: List[str] = []
+    c = yaml.safe_load(text)
+    for name, pv in (c.get("proxy-providers") or {}).items():
+        h = pv.get("health-check") or {}
+        if (h.get("enable"), h.get("interval"), h.get("lazy")) != (True, hs["interval_s"], True):
+            problems.append(f"家宽版订阅 {name} 的健康检查应为每 {hs['interval_s']} 秒一次（lazy）：组上写的间隔不起作用，"
+                            f"这里就是自动组实际的检查间隔；实际 {h}")
+    got = []
+    for g in c.get("proxy-groups") or []:
+        name = g.get("name")
+        mem = list(g.get("proxies") or [])
+        if "filter" in g:
+            if g.get("use") or g.get("include-all-providers") is not True:
+                problems.append(f"家宽版 {name} 应该用 include-all-providers + filter（不写 use）")
+            if g.get("empty-fallback") != "REJECT":
+                problems.append(f"家宽版 {name} 应该写 empty-fallback: REJECT（筛空了拒绝，不直连）")
+            if g.get("exclude-type") != MIHOMO_GROUP_EXCLUDE_TYPES:
+                problems.append(f"家宽版 {name} 应该写 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}")
+            if name == mh["dns_group"]:
+                if g["filter"] != mh["dns_filter"]:
+                    problems.append(f"家宽版 {name} 的筛选应该是六个地区严筛选的并集（同简易版）")
+                mem.append("境外DNS筛选")
+            else:
+                parts = g["filter"].split("`")
+                labels = [hs["filters"].get(x) for x in parts]
+                if None in labels:
+                    problems.append(f"家宽版 {name} 的筛选里有不是家宽版的正则（第 {labels.index(None) + 1} 条）")
+                mem += [x or "?" for x in labels]
+                try:
+                    first = re.compile(parts[0])
+                    late = [x for x in g.get("proxies") or [] if not first.search(x)]
+                except re.error:
+                    late = ["（第一条筛选 Python 读不懂）"]
+                if late:
+                    problems.append(f"家宽版 {name} 写明的成员 {late} 不被第一条筛选选中：有几个订阅时 mihomo 按筛选整体重排，它会排到后面")
+        got.append((name, g.get("type"), mem, g.get("hidden") is True))
+        if g.get("type") in ("fallback", "url-test"):
+            want = (hs["interval_s"], True, mh["max_failed_times"])
+            if (g.get("interval"), g.get("lazy"), g.get("max-failed-times")) != want:
+                problems.append(f"家宽版 {name} 应写 interval、lazy、max-failed-times 为 {want}，"
+                                f"实际 {(g.get('interval'), g.get('lazy'), g.get('max-failed-times'))}")
+        elif g.get("type") != "select":
+            problems.append(f"家宽版 {name} 是 {g.get('type')}：只该有选择组、故障转移组和“{mh['dns_group']}”")
+    if [g[0] for g in got] != [g[0] for g in mh["groups"]]:
+        problems.append("家宽版的策略组和规则源不一致（组名或顺序）")
+    want = {g[0]: g for g in mh["groups"]}
+    for g in got:
+        if g[0] in want and g != want[g[0]]:
+            w = want[g[0]]
+            problems.append(f"家宽版 {g[0]} 应为 {w[1]}{'（藏起来）' if w[3] else ''}：{','.join(w[2])}，"
+                            f"实际 {g[1]}{'（藏起来）' if g[3] else ''}：{','.join(g[2])}")
+    graph = {g[0]: g[2] for g in got}
+    kinds = {g[0]: g[1] for g in got}
+    return problems + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
 
 
 def check_home_stash(text: str, hs: dict) -> List[str]:
@@ -1336,6 +1409,8 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
                 probs += check_home_loon(text, spec["home"])
             elif fam == "stash":
                 probs += check_home_stash(text, spec["home"])
+            elif fam == "mihomo":
+                probs += check_home_mihomo(text, spec["home"])
             else:
                 probs.append(f"家宽版还没有 {fam} 的核对")
         out += [f"{rel}：{p}" for p in probs]

@@ -71,6 +71,8 @@ PUBLIC_OUTPUTS = {
     # 规则、DNS 和简易版相同（Copilot 的规则改交给“其他 AI”），只有策略组不同。按 Loon、Stash、FlClash、Quantumult X、sing-box 的顺序做
     "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True),
     "stash/stash-jiakuan.yaml": lambda m, p: emit_stash.build(*home.derived(m), home=True),
+    # FlClash 用的只出客户端托管版（profile）：使用者用的三个 App 里只有 FlClash 读 mihomo 配置
+    "mihomo/mihomo-jiakuan-profile.yaml": lambda m, p: emit_mihomo.build(*home.derived(m), "profile", home=True),
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,
@@ -461,6 +463,7 @@ def main(argv=None, root: str = ROOT) -> int:
             hmodel, hplan = home.derived(pmodel)
             private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True)
             private["stash-jiakuan.yaml"] = emit_stash.build(hmodel, hplan, subs, home=True)
+            private["mihomo-jiakuan-profile.yaml"] = emit_mihomo.build(hmodel, hplan, "profile", subs, home=True)
         if a.singbox_nodes or a.singbox_sub_url:
             if a.singbox_nodes:
                 with open(a.singbox_nodes, encoding="utf-8") as f:

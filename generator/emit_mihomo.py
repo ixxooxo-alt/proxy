@@ -7,6 +7,7 @@ from typing import Dict, List, Tuple
 import yaml
 
 from .groups import GroupSpec, build_groups, interval_text, shared_filter_labels, simple_header
+from . import home as home_mod
 from .model import Model, Plan
 from .util import Rule, check_regex_line_safe, covers
 
@@ -214,6 +215,17 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
     d = {"name": g.name, "type": g.kind}
     if g.members:
         d["proxies"] = list(g.members)
+    if g.tiered:
+        # 家宽版（2026-12-13）：几条筛选用反引号连成一条（_tiered_filter），写法和下面按一条筛选的组相同
+        if g.nodes is not None:
+            raise ValueError(f"mihomo：组 {g.name} 不能同时有 nodes 和 tiered")
+        d["include-all-providers"] = True
+        d["filter"] = FILTER_MARK
+        d["empty-fallback"] = "REJECT"
+        bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]
+        if bad:
+            raise ValueError(f"mihomo 家宽版：组 {g.name} 写明了 {bad}，又要按类型排除（会把它们也排掉）")
+        d["exclude-type"] = MIHOMO_GROUP_EXCLUDE_TYPES
     if g.nodes is not None:
         d["include-all-providers"] = True
         d["filter"] = FILTER_MARK
@@ -278,6 +290,13 @@ class _Filters:
             return f"filter: *{anchor}"
         self.defined.add(anchor)
         return f"filter: &{anchor} " + _scalar(rx)
+
+
+def _tiered_filter(g: GroupSpec) -> str:
+    """家宽版：组的几条筛选用反引号连成一条（mihomo 按反引号拆开，按先后排节点；v1.19.31 groupbase.go）。每条都不能含反引号。"""
+    for f in g.tiered:
+        check_regex_line_safe(f.final_regex())
+    return "filter: " + _scalar("`".join(f.final_regex() for f in g.tiered))
 
 
 GEOX_URLS = {
@@ -351,16 +370,27 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
     return lines
 
 
-def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, simple: bool = False) -> str:
+def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, simple: bool = False,
+          home: bool = False) -> str:
     """flavor: core（内核直接运行）| profile（Clash Verge Rev / CMFA 托管端口、TUN、控制面）
     simple：简易版（docs/10，2026-10-21）。和完整版的差别：策略组；境外 DNS 和 GEO 数据的下载走内部的自动测速组
-    （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。"""
+    （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。
+    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（480 秒）和几行说明。"""
     p = m.project
     dns = m.dns
     hc = m.hc
-    groups = build_groups(m, MODES, "simple" if simple else "full", foreign_dns=simple)
-    dns_group = m.simple["foreign_dns_group"] if simple else ""
-    interval_s = m.simple["health_check_interval_s"] if simple else hc["interval_s"]
+    if home:
+        if simple:
+            raise ValueError("mihomo 家宽版不分简易版")
+        groups = home_mod.for_mihomo(m, build_groups(m, MODES, "home"))
+        # 订阅上的检查间隔就是这些组实际的检查间隔：组上的不起作用（v1.19.31 adapter/provider/healthcheck.go 的
+        # registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写间隔时用组的）。
+        # 官方内核实测见 handoff/notes/simple_mihomo（gi-prov300-group30、gi-prov30-group300）
+        interval_s = m.home["health_check_interval_s"]
+    else:
+        groups = build_groups(m, MODES, "simple" if simple else "full", foreign_dns=simple)
+        interval_s = m.simple["health_check_interval_s"] if simple else hc["interval_s"]
+    dns_group = m.simple["foreign_dns_group"] if (simple or home) else ""
 
     head = {}
     if flavor == "core":
@@ -397,8 +427,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     for x in dns["real_ip"]:
         real_ip.append(("+." + x["suffix"]) if "suffix" in x else x["domain"])
     foreign = list(dns["foreign_doh"])          # nameserver 和产品域名那一层共用这一个列表：写出来是 &dns-foreign / *dns-foreign
-    if simple:
-        # 简易版：境外 DNS 经内部的自动测速组去问（地址后面的 #组名，v1.19.31 config/config.go 的 parseNameServer），
+    if simple or home:
+        # 简易版（家宽版同）：境外 DNS 经内部的自动测速组去问（地址后面的 #组名，v1.19.31 config/config.go 的 parseNameServer），
         # 不按规则落到“国外默认”——“国外默认”里手选的节点挂了时，DNS 不跟着断（docs/10 第六节的方案 2）。
         # 这样写以后 respect-rules 对这几个地址不再起作用（同一个函数：写了组名就不用 RespectRules）
         foreign = [u + "#" + dns_group for u in foreign]
@@ -503,6 +533,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
                            else "客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）"))
     if simple:
         out += simple_header(m, f"mihomo-{flavor}.yaml", foreign_dns=True)
+    if home:
+        out += home_mod.header(m, f"mihomo-simple-{flavor}.yaml")
     if not sub_urls:
         out.append("# ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。")
     out.append("")
@@ -515,7 +547,17 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     out.append(_y({"proxy-providers": providers}).rstrip())
     out.append("")
     out.append("# 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。")
-    if simple:
+    if home:
+        out.append("# 家宽版：每个地区按名字里的词分四档（普通、家宽、蜂窝、星链；词表在 source/home.yaml，繁体也认；有几档的词时按更贵的算）。")
+        out.append("# 一个组的几条筛选用反引号连成一条：mihomo 按反引号拆开、按先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go）。")
+        out.append("# X·手动、X家宽·手动用宽的（含名字说不清落地的）；藏起来的地区组、家宽组用严的（只收名字只指向这个地区的），")
+        out.append("# 它们写明的成员（手动层）排在最前、不过筛选。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
+        out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连。")
+        out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用"
+                   "（v1.19.31 adapter/provider/healthcheck.go）。")
+        out.append(f"# 直接用订阅的组在组上也写了 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}（同简易版）：订阅里不是代理节点的条目不进这些组。")
+        out.append(f"# “{dns_group}”同简易版：六个地区的严筛选取并集，只给境外 DNS 和规则数据的下载用。")
+    elif simple:
         out.append("# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行），")
         out.append("# 写明的七个地区排在前面、不过筛选（v1.19.31 adapter/outboundgroup/parser.go、groupbase.go）。")
         out.append(f"# “{dns_group}”用六个地区的严筛选（只收名字只指向这个地区的节点），六条用反引号连在一起：mihomo 按反引号拆开、取并集。")
@@ -525,15 +567,19 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     else:
         out.append("# 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；")
         out.append("# “自动 / 故障转移 / 负载均衡”用严的（flt-xx-auto：只收名字只指向这个地区的节点）。")
-    out.append("# 同一条正则只写一次：第一次出现时用 &flt-xx 定义，之后用 *flt-xx 引用（YAML 的锚点 / 别名）。")
+    if not home:
+        out.append("# 同一条正则只写一次：第一次出现时用 &flt-xx 定义，之后用 *flt-xx 引用（YAML 的锚点 / 别名）。")
     out.append("# 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，运行 tools/check_node_names.py。")
     out.append("proxy-groups:")
     filters = _Filters(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
     for g in groups:
-        d = _group_dict(m, g, simple)
+        d = _group_dict(m, g, simple or home)
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
         block = _y([d]).rstrip().splitlines()
+        if g.tiered:
+            i = block.index(f"  filter: {FILTER_MARK}")
+            block[i] = "  " + _tiered_filter(g)
         if g.nodes is not None:
             i = block.index(f"  filter: {FILTER_MARK}")
             block[i] = "  " + filters.line(g.nodes)
