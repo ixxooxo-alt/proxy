@@ -420,3 +420,21 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 12. **2026-12-13 补了 `docs/01` 的“换订阅”**（使用者：“换订阅那段现在补上吧”；原话在 `docs/00` 最后一节）：新的一节在 `docs/01`“## 各客户端”前面。FlClash 的结论来自重读 v0.9.5 标签（`deba70d`，放在仓库以外只读，会话结束就没了；要复查就重新只读取这个标签）的 `Profile.update`、`autoUpdateProfiles`、`GeneralOverrideKey` 和编辑页的提示；Loon 的来自 nsloon.app 的“订阅节点配置”“插件”“URL Scheme”三页（2026-12-13 读）。只改文档，代码状态不变。审核提示词第一节加了一句、第三节第 5 条和第四节加了 I。以前各节“还没做的”里的“`docs/01` 的换订阅”到这里做了，剩下的是真机确认（`docs/09` 第 0d 节）。
 13. **2026-12-13 使用者定了 Stash“覆写参数”要做，“等 GPT 审核报告再改版做进去”**（原话在 `docs/00` 最后一节）。现在没有动代码，第八份送审稿和交出的提示词都不变。GPT 报告回来以后：先照常逐条核实；出下一版时把它做进去（新公开文件、生成代码、测试、变异类、`docs/01`“换订阅”一节和 `docs/09` 的步骤），再交 GPT 审；所以即使报告写“不需要改”，也不能直接出“跑测试”的提示词。动手前先重读 stash.wiki“覆写参数”页（11-24 记下的：参数值随每个已安装的覆写单独保存在本设备上，覆写远程更新时保留；Beta；iOS/tvOS 3.7+、macOS 4.4+）。
 14. **2026-12-13 使用者又说：“不要跑全量检查出来的，先给 GPT 审。全量检查放后面，包括那些测试之类的全部放后面”**（原话在 `docs/00` 最后一节）。下一版改完只运行 `python3 build.py`（产物靠它生成，写盘前的结构检查省不掉），不跑 `tools/run_checks.sh`、单元测试、官方程序核对、变异检查、版本对比、打包核对，直接交审；送审说明和审核提示词写明“交出前没有跑测试和检查”，请 GPT 照常审（它那边的检查也不用跑）。文档里不要写这一版的检查数字，已有的数字标明是第八份送审稿的。审到“不需要改”以后再写“跑测试”的提示词，两边一起跑全套；那时跑出问题就改、重跑，必要时再审一轮。`handoff/release/README.md` 的“出一版”步骤这一版照这条变通，那份说明本身没改。
+
+## 29. r22 第九份送审稿：GPT 审核第八份送审稿 + Stash 的两件事（2026-12-13，同一个云端会话；交审核前不跑测试和检查）
+
+1. **来源**：使用者 12-13 上传了 GPT 对第八份送审稿的审核报告，没有附话（存档 `docs/evidence/review-r22-draft8/`，报告里使用者的名字换成了“使用者”）。18 条（D8-01–D8-18），结论“需要改”：配置没查出错，判合格的工具能被反例骗过。逐条核实和处理在 `docs/08` 第 36 轮。
+2. **问了使用者的**（“罕见但严重又不易察觉”）：Stash 订阅里名字像地区的直连条目——使用者选 **② 加上**（`docs/00`）。FlClash 组上再加一层 `exclude-type`（GPT 第五节第 3 问）列为 `docs/06` **待决第 31 项**，还没问到答案（交付时一起问）。使用者看了我关于 Intercom 的进度说明说“这个必须避免”：回答是已经避免（三家都归 Claude 组），整个拦掉 Intercom 的代价告诉了使用者、等他说，没说不改（`docs/00` 最后一节）。
+3. **改了的**（代码、提交 `313866a`、`b23600b`、`b5294da` 和之后的文档提交）：
+   - `generator/emit_stash.py`：`STASH_EXCLUDE_TYPE = "Direct"`，简易版直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写组级 `exclude-type`，写明了 `DIRECT` 的组不写（有就报错）；`build_sub_override` 生成 `dist/stash/stash-simple-subscription.stoverride`（`arguments-version: 1`，必填参数 `sub_url`，只改“订阅1”的 url）；简易版文件头多了两行说明，公开的那份另有一行换订阅的提示。
+   - `build.py`：生成器 1.22.0；公开产物 26 份（加了上面的覆写）；节点分组报告里 Stash 的说法。`source/project.yaml`：2026.12.13-1。
+   - `generator/verify.py`：Loon（国内两份清单的地址、顺序、都给 DIRECT；`GEOIP,CN` 一条给 DIRECT；“国内直连”组只有 DIRECT；`own_files` 多给 `domestic`）；mihomo 简易版（订阅不空、`_check_paypal_fixed`、`_check_mihomo_proxy_dns`）；Stash 简易版（订阅不空、`use` 指向存在的订阅、拉订阅的组必须写 `exclude-type` 别的组不能写、PayPal）；`check_stash_override` 和 `check_outputs` 认 `.stoverride`。头注释改了（D8-09）。
+   - `tools/check_connections.py`：第 2 步只认 `claude.ai`（`STEP2_SITE`）；`Record.chain`；链尾 REJECT-DROP / 组名不算转发；`DIAL_HEAD_RE` 组名可带空格；`share_summary`；“把开头的摘要发回来”；Windows 权限的说法。
+   - `source/services/ai.yaml` 的 intercom.io 说明、`source/evidence.yaml` 的 `intercom-ip`（D8-16）。
+   - 测试（**写了、没运行**）：`tests/test_build_pipeline.py` 4 项新的、1 项改的；`tests/test_check_connections.py` 2 项新的；`tests/test_strict.py` 改了文件集合（26 份）。
+   - 变异 M433–M460（共 460 类），静态核对过都改得到目标代码，**没运行**。
+   - `handoff/notes/r22_draft9/private_vs_draft8.py`（D8-01/02/18；**没运行**）；`handoff/release/run_mutations.sh` 登记进程号、完工判据的说明（D8-11；只做了 `bash -n`）。
+   - 文档：`docs/00`（报告上传、② 的选择、“这个必须避免”）、`docs/01`（换订阅的 Stash 一段、地址列表）、`docs/02`（Stash 版本行、能力表、exclude-type 一段、QUIC）、`docs/03`（总原则的限定、Stash 规则相同的限定）、`docs/06`（第 5 行标当时、待决第 31 项、第 28、30 项、第九份一节）、`docs/07`（标题到 12-13、几行状态、新的三行）、`docs/08` 第 36 轮、`docs/09`（开头、0a、0b 第 4、10 步、0c 的说明和第 0、3、4、7 步、第 3 节付款客服、0d 第 1 步）、README 两份、`PROJECT_STATE.md`、`00-审核说明.md`、`handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt`。
+4. **只运行了**：`python3 build.py`（26 个公开产物，写盘前检查没报错）；用 D8-03、D8-14 的复现方法看新检查拦不拦（`docs/08` 第 36 轮“验证”）。没跑 `tools/run_checks.sh`、单元测试、官方程序核对、变异检查（全套和定向都没跑）、版本对比、私密产物比较、打包核对。
+5. **没做的**（理由在 `docs/08` 第 36 轮）：D8-05 按所选地区核对；D8-06、D8-17（极端，不加代码）；D8-08（最后跑检查的脚本里改）；第九份的定向试跑脚本和快速检查脚本（最后跑检查时写；写的时候：取 Git 状态逐步查退出码（D8-08），按编号建表前断言不重复（报告第四节 G），用新建的目录）。
+6. **下一步**：使用者把 `handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt` 转给 GPT。报告回来：“需要改”就照常逐条核实、改、再交；“不需要改”就写“跑测试”的提示词，两边一起跑全部检查（单元测试、官方核对、全套 460 类变异、私密产物比较、版本对比、打包核对）。跑之前要先定稿（代码状态记下来）；跑出问题改了代码，就要重新定稿、重跑。待决第 31 项使用者选了 ② 的话，要先改代码再定稿。

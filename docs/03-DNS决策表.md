@@ -2,6 +2,8 @@
 
 总原则：走代理的连接把域名交给代理服务器远端解析，本机不需要知道真实 IP；本机只在“直连”“需要按 IP 判断归属”“解析代理节点自己的域名”三种情况下查询 DNS。
 
+这是**通常如此**，各端的例外见下面的表和各节（第 36 轮 D8-09，2026-12-13 补这句）：本地按 IP 判断的规则、节点自己的域名、直接交给指定 DNS 的名字（`nameserver-policy` 之类）、App 自己的覆写、个别传输方式、规则里没有名字的连接，都不能一概按这句话推。标准版和严格版在这一点上的承诺也不一样：标准版末尾的 `GEOIP,CN` 会为没接住的名字在本机解析，严格版不会。
+
 | 场景 | mihomo | sing-box | Loon | Quantumult X | 验证方法 |
 |---|---|---|---|---|---|
 | 国内服务解析 | `nameserver-policy` 把 GeoSite cn 交给 223.5.5.5、1.12.12.12 的 DoH（2026-10-07 以前写的是 `geosite:cn,private` 一条；现在 `private` 单独交给 `system`，见“局域网”一行）；直连出站用 `direct-nameserver`（同一组 DoH）。r14 起，在它之前先把默认走代理的组的产品域名交给境外 DoH（和 sing-box 的“产品规则先于国内域名集合”对齐；见最后一节“出站时的解析”） | DNS 规则把 geosite-cn 交给 `dns-cn`（223.5.5.5 DoH，直连）；直连出站用 `default_domain_resolver: dns-cn`。产品规则里走代理组的域名先判断、不进这一条（见下面“sing-box：产品规则先于国内域名集合”） | `doh-server` 223.5.5.5 / 1.12.12.12。官方文档：同时配置时优先用加密 DNS，并发查询全部服务器、取最先返回的；加密 DNS 查询失败时默认回落到普通的 `dns-server`（这个行为可以在 App 的 DNS 服务器页面关掉） | `doh-server` 同上。配置里还写了两个国内 UDP 的 `server=`：官方示例说明，设了 DoH / DoQ 之后，系统 DNS 和没有绑定域名的普通 `server=` 都会被忽略，所以这两条只在去掉 DoH 时才起作用；DoH 查询失败时怎么办，官方示例没有写（❓） | 访问国内站点，查看返回的 IP 是否为国内节点；抓包确认没有发往境外 DNS |
@@ -231,7 +233,7 @@ dns:
 
 Stash 是 2026-10-13 加的第五个客户端（`generator/emit_stash.py`）。上面那张表没有给它加一列，写在这里。依据是你请另一个模型 2026-10-13 从 stash.wiki 下载的官方文档（`docs/02`“Stash”一节）；Stash 没有能在电脑上运行的内核，下面说的行为都是**按文档推断**，真机上的事见 `docs/09`。
 
-**和谁像**：规则写法、先后（从上到下逐条匹配）和 mihomo 一样，规则逐条相同（`tests/test_stash.py` 核对）；DNS 的做法和 Loon / Quantumult X 的标准版一样，所以也多一份严格版。
+**和谁像**：规则写法、先后（从上到下逐条匹配）和 mihomo 一样。规则相同是有限定的（第 36 轮 D8-09，2026-12-13 改了这句；以前写“规则逐条相同”）：`tests/test_stash.py` 比的是**完整版**的 Stash 和 mihomo 内核版，先去掉 mihomo 的 UDP 拒绝规则和最后的 `MATCH,REJECT`；简易版也一样——FlClash 用的 mihomo 简易版比 Stash 简易版多 1,040 条 UDP 拒绝、末尾的拒绝和测速用的一条 `testingcf.jsdelivr.net → 境外DNS`（GPT 数的，第八份送审稿），**Stash 没有这一重防 UDP 直连的规则**（Stash 的 UDP 见 `docs/06` 第 28 项）；DNS 的做法和 Loon / Quantumult X 的标准版一样，所以也多一份严格版。
 
 | 场景 | Stash 的做法 | 依据 |
 |---|---|---|

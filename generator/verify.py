@@ -6,7 +6,9 @@ sing-box 的出站标签不能重名。以前这些只在单独运行测试时�
 严格版（loon-strict.conf、quantumultx-strict.conf，2026-10-06）另查几条它赖以成立的结构：
   Loon：[Rule] 里每一条按 IP 判断的规则都带 no-resolve（漏一条，没命中域名规则的域名就又要在本机解析）；
   Quantumult X：[filter_remote] 的最后一条是域名兜底、交给“国外默认”，而且没有用 inserted-resource；
-  两端：广告集合在前、国内域名清单在后，清单交给“国内直连”；引用的自有远程规则文件确实在这次生成的产物里；
+  两端：广告集合在前、国内域名清单在后，清单交给“国内直连”（Loon 2026-12-12 起交给内置的 DIRECT，第 24 项；第九份送审稿起
+  还核对 Loon 的国内清单正好是这次的两份、按顺序、都交给 DIRECT，GEOIP,CN 只有一条、交给 DIRECT，“国内直连”组只有 DIRECT，第 36 轮 D8-03）；
+  引用的自有远程规则文件确实在这次生成的产物里；
   自有文件本身：国内清单只有域名和后缀两类规则，兜底文件只有那一条关键词规则。
 Stash（stash.yaml、stash-strict.yaml，2026-10-13）另查的几条见 check_stash。
 简易版（文件名带 -simple，2026-10-21）另查策略组的结构，见 check_simple；按文件名认格式（check_outputs），
