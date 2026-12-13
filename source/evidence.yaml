@@ -52,6 +52,11 @@ evidence:
     url: https://www.intercom.com/help/en/articles/3894-using-intercom-with-content-security-policy
     checked: 2026-12-12
     note: Intercom 帮助中心“Using Intercom with Content Security Policy”（页面写“Updated over a week ago”）：Messenger 要放行的 intercom.io（app、widget、api、api-iam、api-ping、via、nexus-websocket-a / b、messenger-apps 等，含 eu、au 两区）、intercomcdn.com / intercomcdn.eu（js、fonts、uploads、downloads、gifs、video-messages）、intercomassets.com / intercomassets.eu、intercomusercontent.com、*.intercom-messenger.com、*.messenger.intercom-chat.com 和 *.nexus.intercom-chat.com（默认域名被网络运营商挡住时的备用）、*.intercom-attachments-1.com 到 -9.com、*.intercom-attachments.eu、*.au.intercom-attachments.com、intercom-sheets.com、www.intercom-reporting.com、intercom.help；另列了 youtube.com、player.vimeo.com、fast.wistia.net（别家的视频，不收）。客服后台 app.intercom.com 是客服人员用的，不收
+  intercom-ip:
+    kind: official
+    url: https://www.intercom.com/help/en/articles/1722980-how-intercom-tracks-and-stores-data
+    checked: 2026-12-13
+    note: Intercom 帮助中心“How Intercom tracks and stores data”：原文“For privacy and security reasons, we do not provide the IP addresses of users/visitors”；城市、国家由 IP 推算后显示给客服（GPT 对第八份送审稿的审核 D8-16 指出，2026-12-13 核对）。分三层看：Intercom 收得到连接的 IP；它交给用它的公司的是推算出的城市、国家，不是原始 IP；Anthropic 实际开了哪些功能、自己有没有另采，公开资料看不到
   sift-js:
     kind: official
     url: https://developers.sift.com/docs/curl/javascript-api/overview

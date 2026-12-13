@@ -45,11 +45,12 @@ def own_rules(rel):
 class StrictOutputs(unittest.TestCase):
     def test_public_outputs(self):
         files = outputs()
-        want = set(CLIENT_FILES.values()) | set(strict_mod.OWN_FILES) | {"manifest.json"}
+        want = set(CLIENT_FILES.values()) | set(strict_mod.OWN_FILES) | {"manifest.json", "stash/stash-simple-subscription.stoverride"}
         self.assertEqual(set(files), want)
         # 2026-10-07 多了 Quantumult X 严格版的上游大清单副本（待决事项第 19 项）；2026-10-13 多了 Stash 的标准版和严格版（共 15 个）；
-        # 2026-10-21 多了十份简易版（docs/10），严格版的简易版和完整版共用那 4 个规则文件
-        self.assertEqual(len(files), 25)
+        # 2026-10-21 多了十份简易版（docs/10），严格版的简易版和完整版共用那 4 个规则文件；
+        # 2026-12-13 多了 Stash 简易版换订阅用的覆写（使用者定的“覆写参数”，docs/00）
+        self.assertEqual(len(files), 26)
 
     def test_standard_configs_do_not_use_any_strict_part(self):
         """标准版不引用自有远程规则文件、不订阅国内域名集合；Loon 标准版的 GEOIP,CN 仍然会解析（没有 no-resolve）。"""

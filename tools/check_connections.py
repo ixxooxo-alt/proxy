@@ -78,7 +78,9 @@ from generator.model import build_plan, load  # noqa: E402
 LOG_RE = re.compile(r"\[(TCP|UDP)\] (.+?) --> (\S+) (?:match (.+?) using (.+)|doesn't match any rule using (.+)|using (.+))$")
 # 拨号失败（logMetadataErr）：[网络] dial 代理 (match 类型/内容) 来源 --> 目标 error: 原因；没有规则时没有括号那一段
 DIAL_RE = re.compile(r"\[(TCP|UDP)\] dial (.+?) --> (\S+) error: (.*)$")
-DIAL_HEAD_RE = re.compile(r"^(\S+)(?: \(match ([A-Za-z0-9-]+)/(.*)\))? ((?:\[[^\]]*\]|[^\s\[\]()]+):\d+(?:\(.*\))?|mihomo)$")
+# 组名可以带空格（Apple AI、Apple Push、Hulu US……；第 36 轮 D8-07：以前写 \S+，这几个组的拨号失败记录读不出来）。
+# 名字取最短的一段：后面先试“ (match 类型/内容)”，再接最后的源地址
+DIAL_HEAD_RE = re.compile(r"^(.+?)(?: \(match ([A-Za-z0-9-]+)/(.*)\))? ((?:\[[^\]]*\]|[^\s\[\]()]+):\d+(?:\(.*\))?|mihomo)$")
 CANDIDATE_RE = re.compile(r"\[(?:TCP|UDP)\].* --> ")
 
 CATEGORY_ZH = OrderedDict([
@@ -119,6 +121,9 @@ class Record:
     has_sniff: bool = False  # 这条记录带不带嗅探信息（/connections 带：sniffHost 是空的也说明没嗅探到别的名字）
     kind: str = "conn"       # conn：已经建立的连接；dial_error：拨号失败的警告
     dst_ip: str = ""         # 目标地址（只有 /connections 有：metadata.destinationIP；第 34 轮 D6-05，以前有 host 时就丢了）
+    # 整条链，从规则交给的组到最后的出站（/connections 的 chains 倒过来；日志只有组和最后的出站两项）。
+    # 第 36 轮 D8-05：以前只留头尾两项，中间选了哪个地区看不到
+    chain: Tuple[str, ...] = ()
 
     @property
     def rule_host(self) -> str:
@@ -175,7 +180,8 @@ def parse_log_line(line: str, source: str = "") -> Optional[Record]:
         else:
             rtype, payload, chain = "(特殊出站)", "", chain_special
         group, node = _split_chain(chain)
-        return Record(_host_of(dst), rtype, payload, group, node, source=source, net=_net)
+        return Record(_host_of(dst), rtype, payload, group, node, source=source, net=_net,
+                      chain=(group, node) if node != group else (group,))
     m = DIAL_RE.search(line)
     if m:
         head = DIAL_HEAD_RE.match(m.group(2))
@@ -200,7 +206,8 @@ def parse_connections(obj: dict, source: str = "") -> List[Record]:
                           chains[-1] if chains else "", chains[0] if chains else "",
                           md.get("process", ""), source, str(md.get("network") or "").upper(),
                           sniff_host=sniff, has_sniff="sniffHost" in md,
-                          dst_ip=str(md.get("destinationIP") or "").lower()))
+                          dst_ip=str(md.get("destinationIP") or "").lower(),
+                          chain=tuple(str(x) for x in reversed(chains))))
     return out
 
 
@@ -353,6 +360,7 @@ class ConfigFacts:
                         self.guard.setdefault((kind, _norm_payload(kind, parts[1])), set()).add(parts[2])
             for g in conf.get("proxy-groups") or []:
                 members[g["name"]] |= set(g.get("proxies") or [])
+        self.groups = set(members)      # 所有组的名字：链的最后一项是组名时，不算看到了节点（第 36 轮 D8-05）
         self.direct = set()
         changed = True
         while changed:
@@ -465,6 +473,9 @@ def resolve_service(m, key: Optional[str]):
 
 # docs/09 第 0c 节第 1 步的目标网站（第 33 轮 F05）；第 2 步是统一源里应进 Claude 组的主机
 STEP1_SITE = "cloudflare-quic.com"
+# 第 2 步只认 claude.ai 自己（第 36 轮 D8-04：以前凡是交给 Claude 组的都算，12-12 起 Stripe、Intercom、Sift 整家也进 Claude 组，
+# 别家网页的付款、客服连接就能替 Claude 签“符合本步”）
+STEP2_SITE = "claude.ai"
 
 
 def _is_ip(text: str) -> bool:
@@ -487,7 +498,7 @@ def step_relation(step: int, r: Record, exp) -> Optional[str]:
             return h == STEP1_SITE or h.endswith("." + STEP1_SITE)
     else:
         def hit(h):
-            return exp.target(h) == "Claude"
+            return h == STEP2_SITE or h.endswith("." + STEP2_SITE)
     by_rule, by_host = hit(r.rule_host), hit(r.host)
     if not (by_rule or by_host):
         return None
@@ -514,7 +525,9 @@ def step_evidence(r: Record, cat: str, facts: "ConfigFacts") -> str:
         if cond and (cond[0] in ("GeoSite", "GeoIP") or record_condition(r, *cond) is True):
             return "good"
         return "weak"
-    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT"):
+    # 最后的出站是 REJECT、REJECT-DROP，或者还是一个组的名字（链没读全）：不算看到了转发（第 36 轮 D8-05）
+    if cat in ("ok", "fallback_foreign") and r.node and r.node not in (r.group, "REJECT", "REJECT-DROP") \
+            and (facts is None or r.node not in getattr(facts, "groups", ())):
         if cat == "fallback_foreign" or record_condition(r, r.rule, r.payload) is True:
             return "good"
     return "weak"
@@ -625,8 +638,29 @@ def _join(values, limit=3):
     return "、".join(v[:limit]) + ("…" if len(v) > limit else "")
 
 
+def share_summary(result, m) -> List[str]:
+    """可以发给别人的摘要（第 36 轮 D8-15）：只有步骤、结论、各类的行数和记录数、读不出来的行数、退出码；
+    不写主机名、嗅探到的名字、节点名、进程、文件名、来源地址。细节在后面，只在本机看。"""
+    st = result.get("stats") or {}
+    S = ["## 可以发给别人的摘要", "",
+         f"- 对照的统一源版本：{m.project['project']['source_version']}；退出码 {exit_code(result)}"]
+    if result.get("step"):
+        S.append(f"- docs/09 第 0c 节第 {result['step']} 步：**{result['step_verdict'][0]}**")
+    cats = result["by_cat"]
+    S += [f"- {zh}：{len(cats.get(k, []))} 行，{sum(x['count'] for x in cats.get(k, []))} 条记录"
+          for k, zh in CATEGORY_ZH.items() if cats.get(k)]
+    if st:
+        S.append(f"- 读出来 {st.get('parsed', 0)} 行（拨号失败 {st.get('dial_errors', 0)} 行），读不出来 {st.get('unparsed', 0)} 行，"
+                 f"连接快照 {st.get('snapshot', 0)} 个")
+    S += ["", "---", "",
+          "**以下是本机细节：有访问过的网站、节点名、进程和文件名。不要整份转发；要别人帮忙看时，发上面的摘要，"
+          "对方要哪一行再单独挑出来、把不相干的删掉。**", ""]
+    return S
+
+
 def render(result, m, files) -> str:
     L = ["# 连接记录分析", ""]
+    L += share_summary(result, m)
     st = result.get("stats") or {}
     L.append(f"- 记录文件：{', '.join(os.path.basename(f) for f in files)}；共 {result['records']} 条记录，{result['hosts']} 个不同主机")
     if st:
@@ -653,7 +687,7 @@ def render(result, m, files) -> str:
     code = None if result.get("step") else exit_code(result)
     if code == 1:
         L.append("**有不通过的连接。** 先确认客户端正在用的是这一版生成的配置（`dist/manifest.json` 的版本），"
-                 "如果版本一致，把这份报告发回来排查。")
+                 "如果版本一致，把开头的摘要发回来排查（细节留在本机）。")
         L.append("")
     elif code == 3:
         L.append("**没有不通过的，但不能算符合**：有待确认、证据不足的记录，或者有读不出来的行（见上面）。")
@@ -684,16 +718,16 @@ def render(result, m, files) -> str:
     table("mismatch", "与统一源不一致", "按统一源应进的组和实际命中的组不同。", True)
     table("condition_mismatch", "命中的规则条件对不上这个主机",
           "记录里命中的规则（或拒绝它的守卫）的条件，和这个主机、嗅探到的名字都对不上：客户端用的配置和这一版不一样，"
-          "或者记录是拼起来的。请把这份报告发回来。", True)
+          "或者记录是拼起来的。请把开头的摘要发回来（细节留在本机）。", True)
     table("unexpected_rule", "命中了统一源里没有的规则", "通常说明客户端用的不是这一版配置。")
     table("udp_wrong_stage", "UDP 被拒绝，但拒绝它的不是它该进的组那一条",
           "这些 UDP 没被它该进的组那条规则、或紧跟那条的拒绝规则接住：拒绝它的是别的域名 / 地址段的拒绝规则，"
           "或者一路落到了最后的 MATCH,REJECT。结果仍是拒绝、没有直连，但说明客户端实际用的配置和这一版不一样"
-          "（规则被覆写、脚本改过，或者不是这一版），请把这份报告发回来。", True)
+          "（规则被覆写、脚本改过，或者不是这一版），请把开头的摘要发回来（细节留在本机）。", True)
     table("direct_unexpected", "组本来选不到 DIRECT，最后却是 DIRECT",
           "这一版配置里，这些组顺着成员选不到 DIRECT，连接记录里最后却是 DIRECT："
           "客户端改过配置（覆写、脚本、自己加的成员），或者用的不是这一版；也可能是订阅里有类型是 direct、名字像地区的条目"
-          "（docs/06 待决第 30 项）。请把这份报告发回来。", True)
+          "（docs/06 待决第 30 项）。请把开头的摘要发回来（细节留在本机）。", True)
     table("direct_selected", "默认不直连的组，这次是 DIRECT（待确认）",
           "这些组的菜单里有 DIRECT（一般是最后一项），默认不选它；连接记录里最后是 DIRECT，说明当时选的是直连"
           "（或者订阅里有类型是 direct 的条目）。是你自己选的就没问题；不是的话，看看 App 有没有改过这个组的选择。"
@@ -776,7 +810,9 @@ def main(argv=None):
     report = render(result, m, a.files)
     if a.out:
         write_private(a.out, report + "\n")
-        print(f"报告已写入 {a.out}（只让自己能读；发给别人之前先看一遍）")
+        # 第 36 轮 D8-15：只有开头的摘要适合发给别人；“只让自己能读”只在 macOS / Linux 上由这里设好，Windows 上看系统怎么设
+        perm = "已设成只让自己能读" if os.name == "posix" else "Windows 上没有替你改文件权限"
+        print(f"报告已写入 {a.out}（{perm}）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。")
     else:
         print(report)
     return exit_code(result)

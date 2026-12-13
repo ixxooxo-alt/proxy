@@ -13,7 +13,7 @@ from unittest import mock
 
 import yaml
 
-from helpers import ROOT, build, outputs, simple_spec
+from helpers import ROOT, build, model_and_plan, outputs, simple_spec
 from generator import verify
 
 
@@ -1141,7 +1141,8 @@ class Decisions1212Build(unittest.TestCase):
         """待决第 30 项 ②：mihomo 的订阅上写 exclude-type: "direct|dns|reject|rematch"。
         订阅里这几种不是代理节点的条目，地区组只按名字筛时会进组（名字像“香港 01”的 direct 条目，选到它就是直连）；
         写坏的 rematch 条目会让整个订阅读不进来。exclude-type 在解析前按类型排除（v1.19.31 adapter/provider/provider.go）。
-        官方内核实测见 handoff/notes/r22_draft7/mihomo_sub_probe.py。Stash 的远程代理集文档没有这个字段，Stash 不写。"""
+        官方内核实测见 handoff/notes/r22_draft7/mihomo_sub_probe.py。Stash 的远程代理集文档没有这个字段，订阅上不写；
+        2026-12-13 起 Stash 简易版改在组上写（test_stash_simple_groups_exclude_direct_type）。"""
         for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml"):
             text = outputs()["mihomo/" + n]
             c = yaml.safe_load(text)
@@ -1158,8 +1159,10 @@ class Decisions1212Build(unittest.TestCase):
                 self.assertIn("exclude-type", " ".join(verify.check_mihomo(text.replace(line, bad))), (n, bad))
             # 写成大写、换个先后，mihomo 一样认（strings.EqualFold，按 | 拆开逐个比），检查也不拦
             self.assertEqual(verify.check_mihomo(text.replace(line, '    exclude-type: REMATCH|Reject|dns|DIRECT\n')), [], n)
-        for n in ("stash.yaml", "stash-simple.yaml"):
+        for n in ("stash.yaml", "stash-strict.yaml"):          # Stash 完整版随冻结不写
             self.assertNotIn("exclude-type", outputs()["stash/" + n], n)
+        for n in ("stash-simple.yaml", "stash-simple-strict.yaml"):  # 简易版写在组上，订阅上不写
+            self.assertTrue(all("exclude-type" not in pv for pv in yaml.safe_load(outputs()["stash/" + n])["proxy-providers"].values()), n)
         # 带订阅的私密产物：每个订阅都带上；节点分组报告说清 Clash 系已经排除、Stash 没有核对
         t = TempRoot()
         self.addCleanup(t.close)
@@ -1182,6 +1185,131 @@ class Decisions1212Build(unittest.TestCase):
         self.assertIn("订阅里有 1 个条目的类型不是代理节点：第 1 项（direct）", rep)
         self.assertIn("Clash 系（mihomo）的订阅上写了 exclude-type，这几种条目不进任何组", rep)
         self.assertIn("Stash", rep)
+
+    def test_stash_simple_groups_exclude_direct_type(self):
+        """使用者 2026-12-13 选 ②（docs/00）：Stash 简易版里直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写组级
+        exclude-type: Direct；写明了 DIRECT 的业务组不写（组级排除对写明的成员也生效）。文档“策略组”标 5.1+ Beta，协议名是推断。"""
+        spec = simple_spec()
+        for n in ("stash-simple.yaml", "stash-simple-strict.yaml"):
+            text = outputs()["stash/" + n]
+            c = yaml.safe_load(text)
+            pulls = [g["name"] for g in c["proxy-groups"] if g.get("include-all") or g.get("use")]
+            self.assertEqual(len(pulls), 9, n)              # 国外默认 + 七个地区 + PayPal·美国固定
+            for g in c["proxy-groups"]:
+                self.assertEqual(g.get("exclude-type"), "Direct" if g["name"] in pulls else None, (n, g["name"]))
+            self.assertEqual(verify.check_stash(text, simple=True) + verify.check_simple("stash", text, spec), [], n)
+            line = "    exclude-type: Direct\n"
+            self.assertEqual(text.count(line), 9, n)
+            # 反例：少写一个、写成别的类型、写到有 DIRECT 的组上；大小写不同照样认
+            probs = verify.check_simple("stash", text.replace(line, "", 1), spec)
+            self.assertTrue(any("exclude-type" in p for p in probs), (n, probs))
+            probs = verify.check_simple("stash", text.replace(line, "    exclude-type: Http\n", 1), spec)
+            self.assertTrue(any("exclude-type" in p for p in probs), (n, probs))
+            self.assertEqual(verify.check_simple("stash", text.replace(line, "    exclude-type: DIRECT\n"), spec), [], n)
+            c2 = yaml.safe_load(text)
+            next(g for g in c2["proxy-groups"] if g["name"] == "Claude")["exclude-type"] = "Direct"
+            probs = verify.check_simple("stash", yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), spec)
+            self.assertTrue(any("Claude" in p and "DIRECT" in p for p in probs), (n, probs))
+            # 订阅没了也要报（以前遍历空表等于没查，第 36 轮 D8-14 的同一类）
+            c3 = yaml.safe_load(text)
+            c3["proxy-providers"] = {}
+            probs = verify.check_simple("stash", yaml.safe_dump(c3, allow_unicode=True, sort_keys=False), spec)
+            self.assertTrue(any("没有订阅" in p for p in probs), (n, probs))
+
+    def test_stash_subscription_override(self):
+        """使用者 2026-12-13 定的 Stash“覆写参数”：公开的覆写里没有订阅，只声明一个必填参数 sub_url，
+        把“订阅1”的 url 换成 '${args.sub_url}'（文档“覆写文件”的“覆写参数”，5.0+）。"""
+        rel = "stash/stash-simple-subscription.stoverride"
+        text = outputs()[rel]
+        c = yaml.safe_load(text)
+        self.assertEqual(c["arguments-version"], 1)
+        self.assertEqual(list(c["arguments"]), ["sub_url"])
+        self.assertEqual(c["arguments"]["sub_url"]["type"], "input")
+        self.assertIs(c["arguments"]["sub_url"]["required"], True)
+        self.assertEqual(c["proxy-providers"], {"订阅1": {"url": "${args.sub_url}"}})
+        self.assertNotIn("://", text)
+        self.assertIn("    url: '${args.sub_url}'\n", text)
+        for n in ("stash-simple.yaml", "stash-simple-strict.yaml"):
+            self.assertIn("订阅1", yaml.safe_load(outputs()["stash/" + n])["proxy-providers"], n)
+        sims = {"stash/" + n: outputs()["stash/" + n] for n in ("stash-simple.yaml", "stash-simple-strict.yaml")}
+        self.assertEqual(verify.check_stash_override(text, sims), [])
+        self.assertEqual(verify.check_outputs({rel: text, **sims}, None, simple_spec()), [])
+        for bad in (text.replace("'${args.sub_url}'", "https://sub.example.invalid/s"),      # 写死了链接
+                    text.replace("'${args.sub_url}'", "${args.sub_url}"),                    # 没加引号
+                    text.replace("required: true", "required: false"),
+                    text.replace("proxy-providers:\n  订阅1:", "proxy-providers:\n  订阅2:"),
+                    text + "rules:\n- MATCH,DIRECT\n",                                         # 顺手改了别的
+                    text + "# 订阅 https://sub.example.invalid/s\n"):                           # 注释里带了链接也不行（公开文件）
+            self.assertNotEqual(verify.check_stash_override(bad, sims), [], bad[-120:])
+        # 配置里没有“订阅1”时，覆写会另加一个订阅
+        renamed = {k: v.replace("  订阅1:", "  订阅9:").replace("- 订阅1", "- 订阅9") for k, v in sims.items()}
+        self.assertTrue(any("订阅1" in p for p in verify.check_stash_override(text, renamed)))
+        # 认不出的覆写文件名算错，不悄悄跳过
+        self.assertTrue(verify.check_outputs({"stash/x.stoverride": text, **sims}, None, simple_spec()))
+
+    def test_loon_domestic_targets_checked_before_writing(self):
+        """第 36 轮 D8-03：Loon 写盘前的检查以前只看国内的去向“找得到、不是国内直连组”。现在查：GEOIP,CN 正好一条、交给 DIRECT；
+        “国内直连”组正好是 select,DIRECT；严格版的远程规则只交给“广告拦截”或 DIRECT，交给 DIRECT 的正好是规则源那几条、按那个顺序。"""
+        m = model_and_plan()[0]
+        files = outputs()
+        own = verify.own_files(m, files)
+        for n in ("loon.conf", "loon-strict.conf", "loon-simple.conf", "loon-simple-strict.conf"):
+            text = files["loon/" + n]
+            strict = "strict" in n
+            self.assertEqual(verify.check_loon(text, strict=strict, own=own), [], n)
+            geo = "GEOIP,CN,DIRECT,no-resolve" if strict else "GEOIP,CN,DIRECT"
+            self.assertIn(geo + "\n", text, n)
+            for bad in (text.replace(geo + "\n", geo.replace("DIRECT", "国外默认") + "\n", 1),
+                        text.replace(geo + "\n", "", 1),
+                        text.replace("国内直连 = select,DIRECT,", "国内直连 = select,国外默认,", 1)):
+                self.assertNotEqual(verify.check_loon(bad, strict=strict, own=own), [], n)
+            if strict:
+                cm = re.search(r"^.*ChinaMax_Domain\.list.*\n", text, re.M).group(0)
+                for bad in (text.replace(cm, cm.replace("policy=DIRECT", "policy=国外默认"), 1),
+                            text.replace(cm, "", 1)):
+                    self.assertNotEqual(verify.check_loon(bad, strict=True, own=own), [], n)
+                # 广告集合交给了别的组（不是“广告拦截”）也报
+                ad = "AdvertisingLite.list, policy=广告拦截"
+                self.assertIn(ad, text, n)
+                self.assertNotEqual(verify.check_loon(text.replace(ad, "AdvertisingLite.list, policy=国外默认", 1), strict=True, own=own), [], n)
+                # 两条国内清单换了先后也报
+                own_line = re.search(r"^.*cn-domains\.list.*\n", text, re.M).group(0)
+                swapped = text.replace(cm, "@@", 1).replace(own_line, cm, 1).replace("@@", own_line, 1)
+                self.assertNotEqual(verify.check_loon(swapped, strict=True, own=own), [], n)
+
+    def test_mihomo_simple_checks_before_writing(self):
+        """第 36 轮 D8-14：mihomo 简易版写盘前，以前删掉整个 proxy-providers、删掉 PayPal·美国固定的筛选、删掉或改坏
+        +.stripe.com 的 DNS 指向都是 0 个错误。现在逐条拦。"""
+        spec = simple_spec()
+        for n in ("mihomo-simple-profile.yaml", "mihomo-simple-core.yaml"):
+            orig = yaml.safe_load(outputs()["mihomo/" + n])
+
+            def errs(change):
+                c = yaml.safe_load(yaml.safe_dump(orig, allow_unicode=True, sort_keys=False))
+                change(c)
+                return verify.check_simple("mihomo", yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
+
+            self.assertEqual(errs(lambda c: None), [], n)
+            self.assertTrue(any("没有订阅" in p for p in errs(lambda c: c.pop("proxy-providers"))), n)
+
+            def group(c, name):
+                return next(g for g in c["proxy-groups"] if g["name"] == name)
+            self.assertTrue(any("PayPal" in p for p in errs(lambda c: group(c, "PayPal·美国固定").pop("filter"))), n)
+            self.assertTrue(any("PayPal" in p for p in errs(
+                lambda c: group(c, "PayPal·美国固定").update(filter=group(c, "香港")["filter"]))), n)
+            self.assertTrue(any("+.stripe.com" in p for p in errs(lambda c: c["dns"]["nameserver-policy"].pop("+.stripe.com"))), n)
+            self.assertTrue(any("+.stripe.com" in p for p in errs(
+                lambda c: c["dns"]["nameserver-policy"].update({"+.stripe.com": list(c["dns"]["direct-nameserver"])}))), n)
+
+            def move_after_geosite(c):
+                pol = c["dns"]["nameserver-policy"]
+                pol["+.stripe.com"] = pol.pop("+.stripe.com")
+            self.assertTrue(any("geosite" in p for p in errs(move_after_geosite)), n)
+            # 每一条交给默认走代理的组的域名都查了（不是只查 stripe）：Claude 组的 28 个后缀，删哪个都报
+            claude = [r.split(",")[1] for r in orig["rules"] if r.startswith("DOMAIN-SUFFIX,") and r.endswith(",Claude")]
+            self.assertGreaterEqual(len(claude), 28, n)
+            for sfx in claude:
+                self.assertTrue(errs(lambda c, k="+." + sfx: c["dns"]["nameserver-policy"].pop(k)), (n, sfx))
 
     def test_stash_dns_does_not_answer_ipv6(self):
         """待决第 27 项 ②：Stash 写 dns.ipv6: false（文档“内置 DNS 服务”的“IPv6 解析”：没写时按网络自己决定，只有 false 起作用；

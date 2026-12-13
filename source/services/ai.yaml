@@ -80,7 +80,7 @@ services:
       - {suffix: stripe.network, ev: stripe-domains, nature: shared, note: m.stripe.network（Stripe.js 的风控信号；以前是广告名单的放行例外，去国外默认）}
       - {suffix: stripecdn.com, ev: stripe-domains, nature: shared, note: Stripe 的静态资源 a / b / c / f.stripecdn.com}
       - {suffix: link.com, ev: stripe-csp, nature: shared, note: Stripe 的一键付款 Link（官方原文：由 Stripe 所有的 link.com 子域提供）}
-      - {suffix: intercom.io, ev: intercom-csp, nature: shared, note: Intercom 客服聊天：接口 api-iam、实时连接 nexus-websocket-a / b、窗口 widget、app 等（含 eu、au 两区）；Intercom 用来访者的 IP 推算城市、国家给客服看（Intercom 帮助中心），客服能不能看到原始 IP 没有查到依据}
+      - {suffix: intercom.io, ev: intercom-csp, nature: shared, note: Intercom 客服聊天：接口 api-iam、实时连接 nexus-websocket-a / b、窗口 widget、app 等（含 eu、au 两区）；Intercom 用来访者的 IP 推算城市、国家给客服看；标准功能不把原始 IP 交给用它的公司（证据 intercom-ip，2026-12-13 第 36 轮 D8-16 改：以前写“没有查到依据”）。用它的公司自己另采、另写进字段的不在此列。走 Claude 组，推算出的是节点所在地}
       - {suffix: intercomcdn.com, ev: intercom-csp, nature: shared, note: Intercom 的脚本 js、字体、上传和下载的附件}
       - {suffix: intercomcdn.eu, ev: intercom-csp, nature: shared, note: 同上（欧洲区）}
       - {suffix: intercomassets.com, ev: intercom-csp, nature: shared, note: Intercom 的静态图片}

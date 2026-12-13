@@ -421,6 +421,45 @@ class ConnectionLogTool(unittest.TestCase):
         for order in ((with_node, bad), (bad, with_node)):
             self.assertEqual(self._step_lines(2, "d603-d.log", list(order)), ("不通过", 1))
 
+    def test_step2_only_claude_ai_and_full_chain(self):
+        """第 36 轮 D8-04：第 2 步以前凡是交给 Claude 组的都算，Stripe 付款的 UDP 就能替 Claude 签“符合本步”；现在只认 claude.ai。
+        D8-05：最后的出站是 REJECT-DROP、或者还是一个组的名字，不算看到了转发；/connections 的整条链留下来。
+        D8-07：组名带空格（Apple AI）的拨号失败记录以前读不出来。"""
+        stripe = "[UDP] 127.0.0.1:50140 --> js.stripe.com:443 match DomainSuffix(stripe.com) using Claude[美国 01]"
+        self.assertEqual(self._step_lines(2, "d804.log", [stripe]), ("未取样", 3))
+        ok = "[UDP] 127.0.0.1:50141 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[美国 01]"
+        self.assertEqual(self._step_lines(2, "d804b.log", [ok, stripe]), ("符合本步", 0))
+        for node in ("REJECT-DROP", "美国", "国外默认"):
+            rec = cc.Record("claude.ai", "DomainSuffix", "claude.ai", "Claude", node, net="UDP")
+            self.assertEqual(self._step(2, [rec]), ("证据不足", 3), node)
+        conns = {"connections": [{"metadata": {"host": "claude.ai", "network": "udp"}, "rule": "DomainSuffix",
+                                  "rulePayload": "claude.ai", "chains": ["美国 01", "美国", "Claude"]}]}
+        rec = cc.parse_connections(conns)[0]
+        self.assertEqual((rec.group, rec.node, rec.chain), ("Claude", "美国 01", ("Claude", "美国", "美国 01")))
+        line = "[UDP] dial Apple AI (match DomainSuffix/apple-relay.apple.com) 127.0.0.1:50142 --> mask.icloud.com:443 error: x"
+        rec = cc.parse_log_line(line)
+        self.assertIsNotNone(rec)
+        self.assertEqual((rec.group, rec.rule, rec.payload, rec.host), ("Apple AI", "DomainSuffix", "apple-relay.apple.com", "mask.icloud.com"))
+        rec = cc.parse_log_line("[TCP] dial Hulu US (match Match/) 127.0.0.1:50143 --> x.example:443 error: x")
+        self.assertEqual((rec.group, rec.rule), ("Hulu US", "Match"))
+
+    def test_report_summary_has_no_hosts_or_nodes(self):
+        """第 36 轮 D8-15：报告开头是可以发给别人的摘要，不写主机名、节点名、进程、文件名；细节在分隔线后面，标明不要整份转发。
+        工具里的提示不再让人“把这份报告发回来”。"""
+        line = "[UDP] 127.0.0.1:50150 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[美国 私人 07]"
+        p = _write(self.tmp, "私人文件名-d815.log", line + "\n")
+        recs, stats = cc.read_all([p])
+        res = cc.analyze(recs, self.m, self.plan, facts=self.facts, stats=stats, step=2)
+        text = cc.render(res, self.m, [p])
+        head, sep, tail = text.partition("\n---\n")
+        self.assertTrue(sep, text[:300])
+        self.assertIn("可以发给别人的摘要", head)
+        for secret in ("claude.ai", "美国 私人 07", "私人文件名", "127.0.0.1"):
+            self.assertNotIn(secret, head, secret)
+        self.assertIn("不要整份转发", tail)
+        with open(os.path.join(ROOT, "tools", "check_connections.py"), encoding="utf-8") as f:
+            self.assertNotIn("把这份报告发回来", f.read())
+
     def test_step_records_must_belong_to_the_step_and_rule_must_exist(self):
         """D6-04：原来的目标 claude.ai、嗅探到 google.com、按 Google 规则走 Google，以前第 2 步“符合本步”——借别的网站的记录通关；
         Match / DomainSuffix(ai) / GeoIP(zz) 交给 Claude，以前只看组名也算符合；第 1 步 GeoSite(不存在的集合) → 国外默认也算。

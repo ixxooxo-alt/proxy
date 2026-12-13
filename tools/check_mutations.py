@@ -1558,7 +1558,93 @@ cases = [
     ("M432 写盘前检查又按“国内直连”找 Loon 严格版的国内域名清单（改成 DIRECT 以后找不到，正常的严格版也被拦下）", [("generator/verify.py", lambda s: s.replace(
         '        problems += _check_domestic_after_ads(remote, " [Remote Rule] ", domestic="DIRECT")\n',
         '        problems += _check_domestic_after_ads(remote, " [Remote Rule] ")\n', 1))],
-     "test_loon_breakages_are_caught"),
+     "test_loon_breakages_are_caught"),    # ---- 第九份送审稿（2026-12-13）：使用者定的 Stash 组级排除直连类型（②）、Stash 覆写参数；GPT 对第八份送审稿的 D8-03、D8-14 ----
+    ("M433 Stash 简易版又不在组上写 exclude-type（名字像地区的 direct 条目进地区组，选到它就直连）", [("generator/emit_stash.py", lambda s: s.replace(
+        '            d["exclude-type"] = STASH_EXCLUDE_TYPE\n', '', 1))],
+     "test_stash_simple_groups_exclude_direct_type"),
+    ("M434 写盘前检查又不查 Stash 简易版组上的 exclude-type", [("generator/verify.py", lambda s: s.replace(
+        '            if pulls:\n', '            if False:\n', 1))],
+     "test_stash_simple_groups_exclude_direct_type"),
+    ("M435 写盘前检查又不分大小写以外还逐字比 Stash 的 exclude-type（文档说不分大小写，DIRECT 也该认）", [("generator/verify.py", lambda s: s.replace(
+        '                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(\n'
+        '                        x.lower() for x in STASH_EXCLUDE_TYPE.split("|")):\n',
+        '                if et != STASH_EXCLUDE_TYPE:\n', 1))],
+     "test_stash_simple_groups_exclude_direct_type"),
+    ("M436 写盘前检查又不查 Stash 简易版的订阅是不是空的", [("generator/verify.py", lambda s: s.replace(
+        '        if not providers:\n            problems.append("简易版没有订阅', '        if False:\n            problems.append("简易版没有订阅', 1))],
+     "test_stash_simple_groups_exclude_direct_type"),
+    ("M437 Stash 覆写引用参数的那一行又不加引号", [("generator/emit_stash.py", lambda s: s.replace(
+        """"    url: '${args." + SUB_OVERRIDE_ARG + "}'", ""]""", """"    url: ${args." + SUB_OVERRIDE_ARG + "}", ""]""", 1))],
+     "test_stash_subscription_override"),
+    ("M438 Stash 覆写的订阅参数又不是必填（没填也能启用，订阅1 的 url 变成空的）", [("generator/emit_stash.py", lambda s: s.replace(
+        '                "required": True,\n', '                "required": False,\n', 1))],
+     "test_stash_subscription_override"),
+    ("M439 写盘前检查又不查公开覆写里的网址", [("generator/verify.py", lambda s: s.replace(
+        '    if "://" in text:\n', '    if False:\n', 1))],
+     "test_stash_subscription_override"),
+    ("M440 写盘前检查又悄悄跳过 .stoverride", [("generator/verify.py", lambda s: s.replace(
+        '        if base.endswith(".stoverride"):\n', '        if False:\n', 1))],
+     "test_stash_subscription_override"),
+    ("M441 不再生成 Stash 换订阅用的覆写", [("build.py", lambda s: s.replace(
+        '    "stash/stash-simple-subscription.stoverride": lambda m, p: emit_stash.build_sub_override(m),\n', '', 1))],
+     "test_public_outputs"),
+    ("M442 写盘前检查又不查 Loon“国内直连”组的成员", [("generator/verify.py", lambda s: s.replace(
+        '            if items != ["select", "DIRECT"]:\n', '            if False:\n', 1))],
+     "test_loon_domestic_targets_checked_before_writing"),
+    ("M443 写盘前检查又不查 Loon 的 GEOIP,CN 交给谁", [("generator/verify.py", lambda s: s.replace(
+        '    if len(geoip) != 1 or geoip[0][2] != "DIRECT":\n', '    if False:\n', 1))],
+     "test_loon_domestic_targets_checked_before_writing"),
+    ("M444 写盘前检查又不查 Loon 严格版远程规则的去向", [("generator/verify.py", lambda s: s.replace(
+        '            if e["policy"] not in ("广告拦截", "DIRECT"):\n', '            if False:\n', 1))],
+     "test_loon_domestic_targets_checked_before_writing"),
+    ("M445 写盘前检查又不核对 Loon 严格版的国内清单是哪几条、什么顺序", [("generator/verify.py", lambda s: s.replace(
+        '        if want is not None and got != want:\n', '        if False:\n', 1))],
+     "test_loon_domestic_targets_checked_before_writing"),
+    ("M446 生成时又不把规则源的国内清单交给写盘前检查（检查拿不到就跳过）", [("generator/verify.py", lambda s: s.replace(
+        '            "domestic": domestic}\n', '}\n', 1))],
+     "test_loon_domestic_targets_checked_before_writing"),
+    ("M447 写盘前检查又不查 mihomo 简易版的订阅是不是空的", [("generator/verify.py", lambda s: s.replace(
+        '        if not c.get("proxy-providers"):\n', '        if False:\n', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M448 写盘前检查又不查 PayPal·美国固定的筛选", [("generator/verify.py", lambda s: s.replace(
+        '        problems += _check_paypal_fixed({g["name"]: g for g in c.get("proxy-groups", [])}, spec)\n', '', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M449 PayPal·美国固定的检查又只看有没有筛选、不看是不是美国的", [("generator/verify.py", lambda s: s.replace(
+        '        if r is None or flt != r.get("filter"):\n', '        if False:\n', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M450 写盘前检查又不查默认走代理的域名交给哪个 DNS", [("generator/verify.py", lambda s: s.replace(
+        '        problems += _check_mihomo_proxy_dns(c, dns_group)\n', '', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M451 DNS 的检查又只看有没有这一条、不看交给谁", [("generator/verify.py", lambda s: s.replace(
+        '        elif [str(x) for x in (pol[pattern] if isinstance(pol[pattern], list) else [pol[pattern]])] != foreign:\n',
+        '        elif False:\n', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M452 DNS 的检查又不看是不是写在 geosite 前面", [("generator/verify.py", lambda s: s.replace(
+        '        elif keys.index(pattern) > first_geo:\n', '        elif False:\n', 1))],
+     "test_mihomo_simple_checks_before_writing"),
+    ("M453 DNS 的检查又把默认直连的组也当成走代理（Apple 等默认直连的域名被要求交给境外 DNS，正常的配置也被拦下）", [("generator/verify.py", lambda s: s.replace(
+        '        return lands(mem[0], seen + (name,)) if mem else "节点"\n', '        return "节点"\n', 1))],
+     "test_mihomo_simple_checks_before_writing"),    ("M454 连接记录工具的第 2 步又按“交给 Claude 组”认（Stripe 付款的 UDP 能替 Claude 签符合本步）", [("tools/check_connections.py", lambda s: s.replace(
+        '            return h == STEP2_SITE or h.endswith("." + STEP2_SITE)\n', '            return exp.target(h) == "Claude"\n', 1))],
+     "test_step2_only_claude_ai_and_full_chain"),
+    ("M455 连接记录工具又读不出组名带空格的拨号失败记录", [("tools/check_connections.py", lambda s: s.replace(
+        'DIAL_HEAD_RE = re.compile(r"^(.+?)(?:', 'DIAL_HEAD_RE = re.compile(r"^(\\S+)(?:', 1))],
+     "test_step2_only_claude_ai_and_full_chain"),
+    ("M456 连接记录工具又把最后是 REJECT-DROP 的算成转发", [("tools/check_connections.py", lambda s: s.replace(
+        'r.node not in (r.group, "REJECT", "REJECT-DROP")', 'r.node not in (r.group, "REJECT")', 1))],
+     "test_step2_only_claude_ai_and_full_chain"),
+    ("M457 连接记录工具又把链的最后一项是组名的算成转发", [("tools/check_connections.py", lambda s: s.replace(
+        '            and (facts is None or r.node not in getattr(facts, "groups", ())):\n', '            and True:\n', 1))],
+     "test_step2_only_claude_ai_and_full_chain"),
+    ("M458 连接记录工具又只留连接链的头尾", [("tools/check_connections.py", lambda s: s.replace(
+        '                          chain=tuple(str(x) for x in reversed(chains))))\n', '                          chain=()))\n', 1))],
+     "test_step2_only_claude_ai_and_full_chain"),
+    ("M459 连接记录报告又不分可以外发的摘要和本机细节", [("tools/check_connections.py", lambda s: s.replace(
+        '    L += share_summary(result, m)\n', '', 1))],
+     "test_report_summary_has_no_hosts_or_nodes"),
+    ("M460 连接记录工具又让人把整份报告发回来", [("tools/check_connections.py", lambda s: s.replace(
+        '把开头的摘要发回来排查（细节留在本机）。', '把这份报告发回来排查。', 1))],
+     "test_report_summary_has_no_hosts_or_nodes"),
 ]
 
 
