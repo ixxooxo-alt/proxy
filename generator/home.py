@@ -437,3 +437,51 @@ def header(hm: Model, simple_file: str) -> List[str]:
         "测一次。",
         f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。",
     ]
+
+
+def manual_filter(hm: Model, g: GroupSpec) -> NodeFilter:
+    """手动层的一条筛选：这个地区（宽）的全部节点；家宽手动层只收家宽、蜂窝、星链；都不收占位节点。
+    Stash 用：Stash 的 filter 写几条正则时按什么排，文档没写（mihomo 是按正则的先后），所以手动层不分档，只写一条。"""
+    if g.role not in ("home_region_manual", "home_manual"):
+        raise ValueError(f"{g.name} 不是手动层")
+    cond = NO_PLACEHOLDER + (any_home_condition(hm) if g.role == "home_manual" else "")
+    kind = "anyhome" if g.role == "home_manual" else "all"
+    return NodeFilter(label=f"m-{g.region}-{kind}", regex=with_condition(hm.node_regexes()[g.region], cond))
+
+
+def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+    """Stash 用（总框架第五节）：每个地区每档一个藏起来的小组（故障转移，一条严筛选；最前面放这个地区的占位节点，
+    这一档一个节点都没有时组里只剩它——Stash 文档：没有代理的组当作直连）；地区组、家宽组的成员换成 [手动层, 各档小组]，
+    组里的先后就是档的先后（文档：fallback 按配置顺序由上至下选首个健康的）。手动层换成一条筛选（manual_filter）。
+    跨地区轮换不变（成员是地区组）。顺序：业务组、手动层、各档小组、地区组、家宽组、轮换。"""
+    n = Names(hm)
+    iv = hm.home["health_check_interval_s"]
+    mft = hm.hc["max_failed_times"]
+    pools: Dict[str, GroupSpec] = {}
+    for r in hm.home["region_order"]:
+        for f in tier_filters(hm, r, tier_ids(hm)):
+            tid = f.label.rsplit("-", 1)[1]
+            pools[f.label] = GroupSpec(
+                name=n.of("tier_pool", r, tid), kind="fallback", role="home_tier_pool", hidden=True, region=r,
+                tiered=[f], placeholder=placeholder_name(hm, r), interval_s=iv, max_failed_times=mft,
+                comment=f"{n.region_name[r]}的{n.tier_name[tid]}档节点（名字只指向这个地区的）；最前面是占位，这一档没有节点时组里只剩它")
+    out: List[GroupSpec] = []
+    tail: List[GroupSpec] = []
+    for g in groups:
+        if g.role in ("home_region_manual", "home_manual"):
+            what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
+                    else "家宽组的手动层：这个地区名字带家宽、蜂窝、星链的节点")
+            tail_note = ("这个地区一个节点都没有时组里只剩它" if g.role == "home_region_manual"
+                         else "这个地区没有家宽、蜂窝、星链节点时组里只剩它，Claude、PayPal 连不上而不是直连")
+            out.append(dataclasses.replace(g, tiered=[manual_filter(hm, g)], comment=(
+                f"{what}，在这里点一个就是固定它；不分档（Stash 写几条筛选时怎么排，文档没写）。"
+                f"最前面是占位（连不上），{tail_note}；没点过时用的就是它，故障转移组测过以后会跳过它、按档自动选")))
+        elif g.role in ("home_pool", "home_home"):
+            tail.append(dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[]))
+        elif g.tiered:
+            raise ValueError(f"{g.name}：没想到的带筛选的组")
+        elif g.hidden:
+            tail.append(g)
+        else:
+            out.append(g)
+    return out + list(pools.values()) + tail

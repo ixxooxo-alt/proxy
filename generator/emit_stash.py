@@ -64,6 +64,7 @@ from typing import Dict, List, Optional
 
 from .emit_mihomo import FILTER_MARK, _Dumper, _scalar, _y, rule_line
 from .groups import ALL_LABEL, AUTO_SUFFIX, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
+from . import home as home_mod
 from .model import Model, Plan
 from .regions import lit
 from .util import Rule, check_regex_line_safe
@@ -245,6 +246,107 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
     return d
 
 
+# 家宽版（2026-12-13，handoff/notes/r23_design/总框架.md 第五节 2）
+# ---------------------------------------------------------------------------
+# 写法照简易版的地区组：按名字筛节点的组用 include-all + filter，筛选另外选中这个地区的占位节点（配置里的代理），
+# 组里永远至少有它——不用 proxies 写占位节点再 use 订阅：GPT 在 5.0.0 上看到 proxies + include-all 丢了写明的成员，
+# proxies + use 在 5.0.0 上没人看过；include-all + filter 是简易版、完整版一直用、审过的写法。
+
+def home_filter_regex(g: GroupSpec) -> str:
+    """家宽版一个筛选组的正则：(?i)^ + 不选内置策略 + （本地区的占位节点 | 家宽版那条正则的其余部分）。
+    家宽版的那条（home.tier_filters / manual_filter）本身不收任何占位节点（NO_PLACEHOLDER），这里只把本地区的那个加回来。"""
+    if len(g.tiered) != 1 or not g.placeholder or g.members:
+        raise ValueError(f"Stash 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有写明的成员")
+    rx = g.tiered[0].final_regex()
+    head = home_mod.PREFIX
+    if not rx.startswith(head + home_mod.NO_PLACEHOLDER):
+        raise ValueError(f"Stash 家宽版：{g.name} 的筛选应以 {head}{home_mod.NO_PLACEHOLDER} 开头")
+    return exclude_builtins(head + "(?:" + lit(g.placeholder) + "$|" + rx[len(head):] + ")")
+
+
+def check_home_placeholders(groups: List[GroupSpec], names: List[str]) -> None:
+    """生成前核对：每个筛选组的筛选正好选中一个占位节点（它自己地区的），不选内置策略；没有筛选的组要有写明的成员。"""
+    for g in groups:
+        if not g.tiered:
+            if not g.members:
+                raise ValueError(f"Stash 家宽版：组 {g.name} 没有成员（Stash 当作直连）")
+            continue
+        rx = re.compile(home_filter_regex(g))
+        hit = [n for n in names if rx.search(n)]
+        if hit != [g.placeholder]:
+            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选应该只选中占位节点 {g.placeholder}，实际选中 {hit}")
+        builtin = [x for name in BUILTIN_POLICIES for x in (name, name.lower(), name.title()) if rx.search(x)]
+        if builtin:
+            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选会选中内置策略 {builtin}")
+
+
+def _home_group_dict(m: Model, g: GroupSpec) -> dict:
+    d = {"name": g.name, "type": g.kind}
+    if g.hidden:
+        d["hidden"] = True                    # 文档“策略组”的“隐藏策略组”：不出现在列表里，仍可被规则和其他组引用
+    if g.members:
+        d["proxies"] = list(g.members)
+    if g.tiered:
+        d["include-all"] = True
+        d["filter"] = FILTER_MARK
+        d["exclude-type"] = STASH_EXCLUDE_TYPE  # 同简易版（使用者 12-13 选的 ②）：订阅里直连类型的条目不进组
+    if g.kind == "select":
+        d["interval"] = m.simple["stash_group_interval_s"]   # 同简易版：每小时测一次、刷新显示的延迟
+    elif g.kind == "fallback":
+        d["interval"] = g.interval_s          # 家宽版：480 秒（使用者 12-13：“8 分钟测一次吧”）
+        d["lazy"] = bool(m.hc["lazy"])        # 同完整版的自动类组：一段时间没用到的组跳过定时测试
+    else:
+        raise ValueError(f"Stash 家宽版只有选择组和故障转移组：{g.name} 是 {g.kind}")
+    if g.role != "home_tier_pool":            # 各档小组藏起来，看不到，不配图标
+        icon = m.icon_url(g.name)
+        if icon:
+            d["icon"] = icon
+    return d
+
+
+def _home_groups_text(m: Model, groups: List[GroupSpec]) -> List[str]:
+    out: List[str] = []
+    for g in groups:
+        if g.comment:
+            out.append(f"  # {g.name}：{g.comment}")
+        block = _y([_home_group_dict(m, g)]).rstrip().splitlines()
+        if g.tiered:
+            rx = home_filter_regex(g)
+            check_regex_line_safe(rx)
+            i = block.index(f"  filter: {FILTER_MARK}")
+            block[i] = "  filter: " + _scalar(rx)
+        out.extend("  " + ln for ln in block)
+    return out
+
+
+def _home_notes(m: Model) -> List[str]:
+    iv = m.home["health_check_interval_s"]
+    return [
+        "# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。",
+        "# Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）。家宽版每个按名字筛节点的组（X·手动、X家宽·手动、",
+        "# 藏起来的“X·Y档”）的筛选都另外选中本地区的占位节点：这个地区（这一档）一个节点都没有时组里只剩它，连接失败而不是直连。",
+        "# 文档还说远程代理集为空时以 DIRECT 替代：每条筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。",
+        "# 文档“策略组”的成员组装：配置里的代理（占位节点）排在订阅的节点前面。故障转移组按顺序用第一个能用的，占位节点连不上，",
+        "# 测过一次就会被跳过；导入后还没测的那一会儿可能先选到它，连接失败（不会直连）。“X·手动”里请点一个真节点。",
+        f"# 选择组写 interval: {m.simple['stash_group_interval_s']}（同简易版：每小时测一次、刷新显示的延迟）；"
+        f"故障转移组每 {iv} 秒测一次（lazy：一段时间没用到的组跳过）。",
+    ]
+
+
+def _home_filter_notes() -> List[str]:
+    return [
+        "# 节点筛选（filter）：按节点名称分地区、分档的正则，由 source/regions.yaml 的词表和 source/home.yaml 的档拼出，不手写。",
+        "# 每条开头 (?!(?:DIRECT|REJECT|REJECT-DROP)$)：整个名字是内置策略的不选；接着是“本地区的占位节点”，或者“名字不以",
+        "# ·无可用节点结尾、落在这个地区（这一档）的节点”。",
+        "# X·手动：这个地区的全部节点（宽：含名字说不清落地的）；X家宽·手动：其中名字带家宽、蜂窝、星链的（繁体也认）；",
+        "# 藏起来的“X·Y档”：名字只指向这个地区、落在这一档的（严）。名字里有几档的词时按更贵的那档算（普通 → 家宽 → 蜂窝 → 星链）。",
+        "# 按名字筛节点的组写了 exclude-type: " + STASH_EXCLUDE_TYPE + "（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起、",
+        "# 测试版（Beta）；协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。",
+        "# 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。",
+        "# 名称只是初筛，不证明实际出口；想看每个节点进了哪个地区、哪一档，运行 tools/check_node_names.py --home。",
+    ]
+
+
 def build_rules_text(m: Model, plan: Plan, strict: bool) -> List[str]:
     lines: List[str] = []
 
@@ -295,13 +397,23 @@ def build_rules_text(m: Model, plan: Plan, strict: bool) -> List[str]:
     return lines
 
 
-def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bool = False, simple: bool = False) -> str:
-    """simple：简易版（docs/10，2026-10-21）。和完整版只差 proxy-groups（没有自动类的组）和几行说明。"""
+def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bool = False, simple: bool = False,
+          home: bool = False) -> str:
+    """simple：简易版（docs/10，2026-10-21）。和完整版只差 proxy-groups（没有自动类的组）和几行说明。
+    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差 proxy-groups、占位节点和几行说明。"""
     p = m.project
     dns = m.dns
     hc = m.hc
-    groups = build_groups(m, MODES, "simple" if simple else "full")
-    check_placeholders(m, groups)
+    if home:
+        if simple or strict:
+            raise ValueError("Stash 家宽版只有一份（不分简易版、严格版）")
+        groups = home_mod.with_tier_pools(m, build_groups(m, MODES, "home"))
+        ph_names = home_mod.placeholders(groups)
+        check_home_placeholders(groups, ph_names)
+    else:
+        groups = build_groups(m, MODES, "simple" if simple else "full")
+        check_placeholders(m, groups)
+        ph_names = list(placeholders(m).values())
 
     lan = p["lan"]["domain_suffix"]
     real_ip = [("+." + x["suffix"]) if "suffix" in x else x["domain"] for x in dns["real_ip"]]
@@ -338,7 +450,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         }
     dummy = [{"name": name, "type": "http", "server": PLACEHOLDER_SERVER, "port": PLACEHOLDER_PORT,
               "benchmark-url": hc["url_http"], "benchmark-timeout": hc["timeout_ms"] // 1000}
-             for name in placeholders(m).values()]
+             for name in ph_names]
 
     out: List[str] = []
     out.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")
@@ -346,6 +458,8 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("# 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。")
     if simple:
         out += simple_header(m, "stash-strict.yaml" if strict else "stash.yaml")
+    if home:
+        out += home_mod.header(m, "stash-simple.yaml")
     if strict:
         out.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 GEOSITE,cn 和 rule-providers 里的国内域名清单认出来。")
         out.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -361,24 +475,36 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("")
     out.append(_y(dns_block, _QuotedWildcards).rstrip())
     out.append("")
-    out.append("# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。")
-    out.append("# Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）；放上占位节点，某个地区一个节点都没有时，")
-    out.append("# 这个地区的组里只剩它，连接失败而不是直连。它的名字只会被这个地区的筛选正则选中。有真节点时不要选它。")
-    out.append("# 文档还说远程代理集为空时以 DIRECT 替代：下面每条节点筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。")
-    if simple:
-        out.append("# 简易版：地区组里直接是节点。文档说组内的代理默认按配置文件的顺序排（占位节点写在订阅前面），但 include-all 合并它们时的")
-        out.append("# 完整顺序、第一次导入时默认选哪个，文档没写——如果默认选中的是占位节点，")
-        out.append("# 走这个地区的连接会失败（不会直连）：导入后先在用到的地区组里点一个真节点（docs/09）。“国外默认”里没有占位节点。")
-        out.append(f"# 简易版的组都写 interval: {m.simple['stash_group_interval_s']}：每 {m.simple['stash_group_interval_s']} 秒测一次延迟、刷新显示"
-                   "（文档：不写时 Stash 默认每 600 秒测一次，负数关闭）。")
-        out.append("# 纯手选：测速只刷新显示的延迟，不决定用哪个节点。")
+    if home:
+        out += _home_notes(m)
     else:
-        out.append(f"# 选择组都写 interval: {m.hc['stash_select_interval_s']}：不定时测延迟（文档：不写时 Stash 默认每 600 秒测一次，组里有组时递归测）；"
-                   f"自动测速、故障转移、负载均衡组照旧每 {m.hc['interval_s']} 秒测（lazy）。")
+        out.append("# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。")
+        out.append("# Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）；放上占位节点，某个地区一个节点都没有时，")
+        out.append("# 这个地区的组里只剩它，连接失败而不是直连。它的名字只会被这个地区的筛选正则选中。有真节点时不要选它。")
+        out.append("# 文档还说远程代理集为空时以 DIRECT 替代：下面每条节点筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。")
+        if simple:
+            out.append("# 简易版：地区组里直接是节点。文档说组内的代理默认按配置文件的顺序排（占位节点写在订阅前面），但 include-all 合并它们时的")
+            out.append("# 完整顺序、第一次导入时默认选哪个，文档没写——如果默认选中的是占位节点，")
+            out.append("# 走这个地区的连接会失败（不会直连）：导入后先在用到的地区组里点一个真节点（docs/09）。“国外默认”里没有占位节点。")
+            out.append(f"# 简易版的组都写 interval: {m.simple['stash_group_interval_s']}：每 {m.simple['stash_group_interval_s']} 秒测一次延迟、刷新显示"
+                       "（文档：不写时 Stash 默认每 600 秒测一次，负数关闭）。")
+            out.append("# 纯手选：测速只刷新显示的延迟，不决定用哪个节点。")
+        else:
+            out.append(f"# 选择组都写 interval: {m.hc['stash_select_interval_s']}：不定时测延迟（文档：不写时 Stash 默认每 600 秒测一次，组里有组时递归测）；"
+                       f"自动测速、故障转移、负载均衡组照旧每 {m.hc['interval_s']} 秒测（lazy）。")
     out.append(_y({"proxies": dummy}).rstrip())
     out.append("")
     out.append(_y({"proxy-providers": providers}).rstrip())
     out.append("")
+    if home:
+        out += _home_filter_notes()
+        out.append("proxy-groups:")
+        out += _home_groups_text(m, groups)
+        out.append("")
+        out.append("rules:")
+        out.extend(build_rules_text(m, plan, strict))
+        out.append("")
+        return "\n".join(out)
     out.append("# 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写，和另外三个客户端是同一条，")
     out.append("# 只在开头多一段 (?!(?:DIRECT|REJECT|REJECT-DROP)$)：整个名字是内置策略的不选。")
     if simple:

@@ -732,7 +732,7 @@ CONFIG_NAME = re.compile(r"^(?:(?P<mihomo>mihomo)(?P<ms>-simple)?-(?:profile|cor
                          r"|(?P<singbox>sing-box)(?P<ss>-simple)?-1\.1[24]\.json"
                          r"|(?P<loon>loon)(?:(?P<ls>-simple)|(?P<lh>-jiakuan))?(?P<lt>-strict)?\.conf"
                          r"|(?P<qx>quantumultx)(?P<qs>-simple)?(?P<qt>-strict)?\.conf"
-                         r"|(?P<stash>stash)(?P<ts>-simple)?(?P<tt>-strict)?\.yaml)$")
+                         r"|(?P<stash>stash)(?:(?P<ts>-simple)|(?P<th>-jiakuan))?(?P<tt>-strict)?\.yaml)$")
 CONFIG_SUFFIXES = (".conf", ".yaml", ".json")
 
 
@@ -766,7 +766,19 @@ def home_spec(model) -> dict:
     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in gs]
     n = home_mod.Names(hm)
     h = hm.home
+    # Stash（2026-12-13）：组套组（各档一个藏起来的小组，home.with_tier_pools），不写平；筛选组的成员记成它那条筛选的标签
+    from .emit_stash import home_filter_regex
+    sg = home_mod.with_tier_pools(hm, gs)
+    stash = {
+        "filters": {home_filter_regex(g): g.tiered[0].label for g in sg if g.tiered},
+        "groups": [(g.name, g.kind, list(g.members) or [g.tiered[0].label], g.hidden) for g in sg],
+        "tier_pools": [g.name for g in sg if g.role == "home_tier_pool"],
+        "select_interval_s": hm.simple["stash_group_interval_s"],
+        "lazy": bool(hm.hc["lazy"]),
+    }
     return {
+        "stash": stash,
+        "placeholder_of": {r: home_mod.placeholder_name(hm, r) for r in h["region_order"]},
         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
         "no_hk": h["no_hk_region"], "us": "us",
         "claude": "Claude", "openai": "OpenAI", "paypal": "PayPal",
@@ -831,6 +843,27 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
             problems.append(f"家宽版 {g[0]} 应为 {want[g[0]][1]}：{','.join(want[g[0]][2])}，实际 {g[1]}：{','.join(g[2])}")
     graph = {g[0]: g[2] for g in got}
     kinds = {g[0]: g[1] for g in got}
+    for name, kind in kinds.items():
+        if kind != "select" and params[name].get("interval") != str(hs["interval_s"]):
+            problems.append(f"家宽版 {name} 的测试间隔应为 {hs['interval_s']} 秒，实际 {params[name].get('interval')}")
+    return problems + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
+
+
+def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
+    """成员 x（组名或筛选的标签）属于哪个地区：手动层按组名；筛选标签形如 hk-home、m-hk-home、m-hk-all（地区 id 在档的前面）。"""
+    if x in hs["manual_region"]:
+        return hs["manual_region"][x]
+    if x in hs["manual_home"]:
+        return hs["manual_home"][x]
+    if x in labels:
+        return (x[2:] if x.startswith("m-") else x).rsplit("-", 1)[0]
+    return None
+
+
+def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
+    """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等或筛选的标签），kinds 是 {组名: 类型}。
+    自动换的组碰不到直连、拒绝、国内直连；Claude、OpenAI（不算经过国外默认）碰不到香港的节点；PayPal 只碰得到美国的节点。"""
+    problems: List[str] = []
 
     def reach(start: str, skip=()) -> Set[str]:
         seen: Set[str] = set()
@@ -843,23 +876,12 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
             todo += graph.get(x, [])
         return seen
 
-    def region_of(x: str) -> Optional[str]:
-        if x in hs["manual_region"]:
-            return hs["manual_region"][x]
-        if x in hs["manual_home"]:
-            return hs["manual_home"][x]
-        if x in set(hs["filters"].values()):
-            return (x[2:] if x.startswith("m-") else x).rsplit("-", 1)[0]
-        return None
-
     bad_direct = {"DIRECT", "REJECT", hs["domestic"]}
     for name, kind in kinds.items():
         if kind != "select":
             hit = reach(name) & bad_direct
             if hit:
                 problems.append(f"家宽版自动换的组 {name} 碰得到 {sorted(hit)}：自动换不能换成直连或拒绝")
-            if params[name].get("interval") != str(hs["interval_s"]):
-                problems.append(f"家宽版 {name} 的测试间隔应为 {hs['interval_s']} 秒，实际 {params[name].get('interval')}")
     fd = hs["foreign_default"]
     for name, skip in ((hs["claude"], {fd}), (hs["openai"], {fd}), (hs["paypal"], set())):
         if name not in graph:
@@ -868,12 +890,72 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
         r = reach(name, skip) - {name}
         if r & bad_direct:
             problems.append(f"家宽版 {name} 碰得到直连：{sorted(r & bad_direct)}")
-        regions = {region_of(x) for x in r} - {None}
+        regions = {_label_region(x, hs, labels) for x in r} - {None}
         if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:
             problems.append(f"家宽版 {name}（不算经过{fd}）碰得到{hs['no_hk']}的节点")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
     return problems
+
+
+def check_home_stash(text: str, hs: dict) -> List[str]:
+    """家宽版 Stash（2026-12-13）：组、筛选和规则源一致（组套组，各档一个藏起来的小组）；每个筛选组用 include-all + filter、
+    排除直连类型，筛选只多选中本地区的占位节点；选择组、故障转移组的测试间隔；自动换的组碰不到直连；Claude、PayPal、OpenAI
+    碰不到不该去的地区。占位节点的写法、筛选正好选中一个占位节点、不选内置策略，check_stash 已经查过。"""
+    from .emit_stash import STASH_EXCLUDE_TYPE
+    st = hs["stash"]
+    problems: List[str] = []
+    c = yaml.safe_load(text)
+    holders = [p.get("name") for p in c.get("proxies") or []]
+    if holders != hs["placeholders"]:
+        problems.append(f"家宽版 proxies 应该正好是占位节点 {hs['placeholders']}，实际 {holders}")
+    got = []
+    for g in c.get("proxy-groups") or []:
+        name = g.get("name")
+        if "filter" in g:
+            label = st["filters"].get(g["filter"])
+            if label is None:
+                problems.append(f"家宽版 {name} 的筛选不是家宽版的任何一条")
+                label = "?"
+            if g.get("proxies") or g.get("use") or g.get("include-all") is not True:
+                problems.append(f"家宽版 {name} 应该只用 include-all + filter（不写 proxies、use）")
+            if g.get("exclude-type") != STASH_EXCLUDE_TYPE:
+                problems.append(f"家宽版 {name} 应该写 exclude-type: {STASH_EXCLUDE_TYPE}（订阅里直连类型的条目不进组）")
+            region = _label_region(label, hs, set(st["filters"].values()))
+            want_ph = hs["placeholder_of"].get(region)
+            try:
+                hit = [h for h in holders if re.search(g["filter"], h)]
+            except re.error:
+                hit = None
+            if hit != [want_ph]:
+                problems.append(f"家宽版 {name} 的筛选应该只选中本地区的占位节点 {want_ph}，实际 {hit}")
+            mem = [label]
+        else:
+            mem = list(g.get("proxies") or [])
+            for k in ("use", "include-all", "exclude-type"):
+                if k in g:
+                    problems.append(f"家宽版 {name} 没有筛选，不该写 {k}")
+        got.append((name, g.get("type"), mem, g.get("hidden") is True))
+        iv = g.get("interval")
+        if g.get("type") == "select":
+            if iv != st["select_interval_s"] or "lazy" in g:
+                problems.append(f"家宽版选择组 {name} 应写 interval: {st['select_interval_s']}（同简易版），实际 {iv!r}")
+        elif g.get("type") == "fallback":
+            if iv != hs["interval_s"] or g.get("lazy") is not st["lazy"]:
+                problems.append(f"家宽版 {name} 应写 interval: {hs['interval_s']}、lazy: {st['lazy']}，实际 {iv!r}、{g.get('lazy')!r}")
+        else:
+            problems.append(f"家宽版 {name} 是 {g.get('type')}：只该有选择组和故障转移组")
+    if [g[0] for g in got] != [g[0] for g in st["groups"]]:
+        problems.append("家宽版的策略组和规则源不一致（组名或顺序）")
+    want = {g[0]: g for g in st["groups"]}
+    for g in got:
+        if g[0] in want and g != want[g[0]]:
+            w = want[g[0]]
+            problems.append(f"家宽版 {g[0]} 应为 {w[1]}{'（藏起来）' if w[3] else ''}：{','.join(w[2])}，"
+                            f"实际 {g[1]}{'（藏起来）' if g[3] else ''}：{','.join(g[2])}")
+    graph = {g[0]: g[2] for g in got}
+    kinds = {g[0]: g[1] for g in got}
+    return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))
 
 
 def simple_spec(model) -> dict:
@@ -1243,7 +1325,8 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
         elif fam == "qx":
             probs = check_qx(text, strict=strict, own=own)
         else:
-            probs = check_stash(text, strict=strict, simple=simple)
+            # 家宽版的选择组照简易版写 3600（每小时刷新显示的延迟），由 check_home_stash 核对；这里不按完整版要求负数
+            probs = check_stash(text, strict=strict, simple=simple or is_home(base))
         if simple:
             probs += check_simple(fam, text, spec)
         if is_home(base):
@@ -1251,6 +1334,8 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
                 probs.append("家宽版要用规则源算出的组来核对，没给（verify.simple_spec）")
             elif fam == "loon":
                 probs += check_home_loon(text, spec["home"])
+            elif fam == "stash":
+                probs += check_home_stash(text, spec["home"])
             else:
                 probs.append(f"家宽版还没有 {fam} 的核对")
         out += [f"{rel}：{p}" for p in probs]

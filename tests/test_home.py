@@ -365,6 +365,153 @@ class Loon(unittest.TestCase):
         self.assertGreater(moved, 10)
 
 
+# ---- Stash（第 3 步） ----
+STASH = "stash/stash-jiakuan.yaml"
+BUILTIN = "(?!(?:DIRECT|REJECT|REJECT-DROP)$)"
+TIER_NAME = {"normal": "普通", "home": "家宽", "cell": "蜂窝", "sat": "星链"}
+ANY_HOME = "(?=.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))"
+ICON = "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"
+
+
+def stash_filter(base, r, cond):
+    """照总框架第五节 2 手写：(?i)^ + 不选内置策略 +（本地区的占位节点 | 不收占位 + 档的条件 + 地区正则的其余部分）。"""
+    return "(?i)^" + BUILTIN + "(?:" + REGION[r] + "·无可用节点$|" + NO_PH + cond + base[len("(?i)^"):] + ")"
+
+
+def tier_pool(r, t):
+    return f"{REGION[r]}·{TIER_NAME[t]}档"
+
+
+class Stash(unittest.TestCase):
+    """组套组：X·手动、X家宽·手动是选择组（一条宽筛选）；每个地区每档一个藏起来的故障转移小组（一条严筛选）；
+    地区组 = [X·手动, 四档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，跨地区轮换的成员是地区组。
+    每个筛选组用 include-all + filter，另外选中本地区的占位节点（Stash 文档：空组当直连）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        import yaml
+        from helpers import outputs
+        cls.files = outputs()
+        cls.text = cls.files[STASH]
+        cls.conf = yaml.safe_load(cls.text)
+        cls.m = model_and_plan()[0]
+        cls.groups = {g["name"]: g for g in cls.conf["proxy-groups"]}
+        cls.order = [g["name"] for g in cls.conf["proxy-groups"]]
+        cls.wide, cls.strict = cls.m.node_regexes(), cls.m.node_regexes_strict()
+
+    def test_placeholders(self):
+        want = [{"name": REGION[r] + "·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1,
+                 "benchmark-url": "http://www.gstatic.com/generate_204", "benchmark-timeout": 5} for r in ORDER]
+        self.assertEqual(self.conf["proxies"], want)
+
+    def check_filter_group(self, name, kind, rx, hidden, r):
+        g = dict(self.groups[name])
+        icon = g.pop("icon", None)
+        want = {"name": name, "type": kind, "include-all": True, "filter": rx, "exclude-type": "Direct"}
+        if hidden:
+            want.update({"hidden": True, "interval": INTERVAL, "lazy": True})
+        else:
+            want["interval"] = 3600
+        self.assertEqual(g, want, name)
+        # 各档小组藏起来，不配图标；手动层有自己的图
+        self.assertEqual(icon is None, hidden, name)
+        holders = [p["name"] for p in self.conf["proxies"]]
+        self.assertEqual([h for h in holders if re.search(rx, h)], [REGION[r] + "·无可用节点"], name)
+
+    def test_filter_groups(self):
+        for r in ORDER:
+            self.check_filter_group(REGION[r] + "·手动", "select", stash_filter(self.wide[r], r, ""), False, r)
+            for t in TIER_ORDER:
+                base = self.strict.get(r) or self.wide[r]
+                self.check_filter_group(tier_pool(r, t), "fallback", stash_filter(base, r, COND[t]), True, r)
+        for r in HOME_REGIONS:
+            self.check_filter_group(REGION[r] + "家宽·手动", "select", stash_filter(self.wide[r], r, ANY_HOME), False, r)
+
+    def test_samples_land_in_their_tier(self):
+        """“地区名 + 档的词 + 01”只进本地区的手动层和它那一档的小组（家宽、蜂窝、星链的还进家宽手动层）；占位节点只进本地区的。"""
+        words = {"normal": "", "home": "家宽", "cell": "蜂窩", "sat": "星链"}
+        sample_region = dict(REGION, other="英国")
+        flt = {n: g["filter"] for n, g in self.groups.items() if "filter" in g}
+        for r in ORDER:
+            for t in TIER_ORDER:
+                name = f"{sample_region[r]} {words[t]} 01".replace("  ", " ")
+                want = {REGION[r] + "·手动", tier_pool(r, t)}
+                if t != "normal" and r in HOME_REGIONS:
+                    want.add(REGION[r] + "家宽·手动")
+                self.assertEqual({n for n, rx in flt.items() if re.search(rx, name)}, want, name)
+
+    def check_fallback(self, name, members):
+        g = dict(self.groups[name])
+        self.assertTrue(g.pop("icon").startswith(ICON), name)
+        self.assertEqual(g, {"name": name, "type": "fallback", "hidden": True, "proxies": members,
+                             "interval": INTERVAL, "lazy": True}, name)
+
+    def test_nested_groups(self):
+        for r in ORDER:
+            self.check_fallback(REGION[r] + "·故障转移", [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER])
+        for r in HOME_REGIONS:
+            self.check_fallback(REGION[r] + "家宽", [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]])
+        for i, r in enumerate(ORDER):
+            self.check_fallback(REGION[r], [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
+        nh = [x for x in ORDER if x != "hk"]
+        for i, r in enumerate(nh):
+            self.check_fallback(REGION[r] + "·无港", [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
+
+    def test_order_counts_and_business_groups(self):
+        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
+        manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
+        pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
+        auto = ([REGION[r] + "·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
+                + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        self.assertEqual(self.order, biz + manual + pools + auto)
+        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (107, 54, 53))
+        for name in biz:
+            g = dict(self.groups[name])
+            self.assertTrue(g.pop("icon").startswith(ICON), name)
+            self.assertEqual((g["type"], g["interval"], set(g) - {"name", "type", "proxies", "interval"}), ("select", 3600, set()), name)
+        for name, want in EXPECT_MEMBERS.items():
+            self.assertEqual(self.groups[name]["proxies"], want, name)
+        for name, first in DEFAULT_FIRST.items():
+            self.assertEqual(self.groups[name]["proxies"], [first] + [x for x in STANDARD if x != first], name)
+
+    def test_routing_same_as_simple(self):
+        """规则和 Stash 简易版一样：用例和每条产品规则的主机去向相同；只有 Copilot 的变成其他 AI。"""
+        import emulate
+        from helpers import load_yaml
+        simple = emulate.parse_stash(self.files["stash/stash-simple.yaml"])
+        home_conf = emulate.parse_stash(self.text)
+        fx = emulate.Fixtures(load_yaml("fixtures.yaml"), ads_on=True)
+        conns = [emulate.Conn(host=c.get("host"), ip=c.get("ip")) for c in load_yaml("cases.yaml")["cases"]]
+        for s in self.m.services:
+            for r in s.rules:
+                if r.kind in ("domain", "suffix"):
+                    conns.append(emulate.Conn(host=r.value))
+        moved = 0
+        for c in conns:
+            a = emulate.stash_route(simple, c, fx)
+            b = emulate.stash_route(home_conf, c, fx)
+            if a == "Copilot":
+                self.assertEqual(b, "其他 AI", c)
+                moved += 1
+            else:
+                self.assertEqual(b, a, c)
+        self.assertGreater(len(conns), 1000)
+        self.assertGreater(moved, 10)
+
+    def test_same_as_simple_outside_groups(self):
+        """除了 proxy-groups、Copilot 的规则和占位节点的先后（家宽版按统一的地区顺序写，test_placeholders 查），其余部分和简易版逐项相同。"""
+        import yaml
+        simple = yaml.safe_load(self.files["stash/stash-simple.yaml"])
+        for k in set(simple) | set(self.conf):
+            if k in ("proxy-groups", "rules"):
+                continue
+            if k == "proxies":
+                self.assertEqual(sorted(self.conf[k], key=str), sorted(simple[k], key=str))
+                continue
+            self.assertEqual(self.conf.get(k), simple.get(k), k)
+        self.assertEqual([x.replace(",Copilot", ",其他 AI") for x in simple["rules"]], self.conf["rules"])
+
+
 class NodeNameTool(unittest.TestCase):
     """tools/check_node_names.py --home：每个地区各档几个节点、贵档的节点列出来。"""
 

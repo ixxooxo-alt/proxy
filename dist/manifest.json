@@ -4,7 +4,7 @@
   "simple_version": "2026.12.13-3",
   "home_version": "2026.12.13-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "c5935ea23e8a359b38bc55684c62641c5e879fd24d51f52434e50d629fa63c36",
+  "source_sha256": "97f24d2f090fa1c9806a11bd37c802fbffee7b96563f1d692b35f3e0839bbe6e",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,
@@ -47,6 +47,7 @@
     "sing-box/sing-box-1.14.json": "8b7201e8fd0b223d7fe59db4eac456ac22b6d6a73631cae470668072dca9b574",
     "sing-box/sing-box-simple-1.12.json": "7470315fb8dd60c18a6d7fb6d0a9a0717a6617e7c300808b98f7b5aecd96eb9b",
     "sing-box/sing-box-simple-1.14.json": "dacd58d8abcd8786c7c91869f0d64ab288fa37a3d65707b29cc6ff6b2a29202b",
+    "stash/stash-jiakuan.yaml": "2d1dfdd87235f956e31ca17474c721ea0e5dcb1e6d514511358476ca82ce64bc",
     "stash/stash-simple-strict.yaml": "f2f151045a26e4512baeb39578fe3257584a543f0640578660265942672635f4",
     "stash/stash-simple-subscription.stoverride": "0cf546b9ec81037a20316eea6ec82477232d06bca72ea6a2ca97f4a5bb584019",
     "stash/stash-simple.yaml": "b1271a67f3ecfdf9b6bdbcbefb488543f24df7e48bba30cc31284d3a1cdc7bb6",
