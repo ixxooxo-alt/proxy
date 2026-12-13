@@ -424,7 +424,7 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 ## 29. r22 第九份送审稿：GPT 审核第八份送审稿 + Stash 的两件事（2026-12-13，同一个云端会话；交审核前不跑测试和检查）
 
 1. **来源**：使用者 12-13 上传了 GPT 对第八份送审稿的审核报告，没有附话（存档 `docs/evidence/review-r22-draft8/`，报告里使用者的名字换成了“使用者”）。18 条（D8-01–D8-18），结论“需要改”：配置没查出错，判合格的工具能被反例骗过。逐条核实和处理在 `docs/08` 第 36 轮。
-2. **问了使用者的**（“罕见但严重又不易察觉”）：Stash 订阅里名字像地区的直连条目——使用者选 **② 加上**（`docs/00`）。FlClash 组上再加一层 `exclude-type`（GPT 第五节第 3 问）列为 `docs/06` **待决第 31 项**，还没问到答案（交付时一起问）。使用者看了我关于 Intercom 的进度说明说“这个必须避免”：回答是已经避免（三家都归 Claude 组），整个拦掉 Intercom 的代价告诉了使用者、等他说，没说不改（`docs/00` 最后一节）。
+2. **问了使用者的**（“罕见但严重又不易察觉”）：Stash 订阅里名字像地区的直连条目——使用者选 **② 加上**（`docs/00`）。FlClash 组上再加一层 `exclude-type`（GPT 第五节第 3 问）列为 `docs/06` **待决第 31 项**，交出审核提示词第二版以后使用者选了 ②（见第 7 条）。使用者看了我关于 Intercom 的进度说明说“这个必须避免”：回答是已经避免（三家都归 Claude 组），整个拦掉 Intercom 的代价告诉了使用者、等他说，没说不改（`docs/00` 最后一节）。
 3. **改了的**（代码、提交 `313866a`、`b23600b`、`b5294da` 和之后的文档提交）：
    - `generator/emit_stash.py`：`STASH_EXCLUDE_TYPE = "Direct"`，简易版直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写组级 `exclude-type`，写明了 `DIRECT` 的组不写（有就报错）；`build_sub_override` 生成 `dist/stash/stash-simple-subscription.stoverride`（`arguments-version: 1`，必填参数 `sub_url`，只改“订阅1”的 url）；简易版文件头多了两行说明，公开的那份另有一行换订阅的提示。
    - `build.py`：生成器 1.22.0（交出审核提示词以后改 Claude 组，又改成 1.23.0）；公开产物 26 份（加了上面的覆写）；节点分组报告里 Stash 的说法。`source/project.yaml`：2026.12.13-1（后来 2026.12.13-2）。
@@ -447,4 +447,12 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - `private_vs_draft8.py`：版本号，和第 4 条“Claude 组那一处”（`claude_change`：旧的一份上按格式做正好一处替换）；
    - 文档：`docs/00`、`docs/06`（“2026-12-13 你定下的事项”最后一行、第九份一节）、`docs/07`、`docs/08` 第 36 轮、`docs/09`（开头、“只做这三个 App”、第 0c 节第 2 步、新的第 8 步）、README 两份、`PROJECT_STATE.md`、`00-审核说明.md`、审核提示词。
    只运行了 `python3 build.py`，和把 DIRECT、香港加回去看两处检查拦不拦（`docs/08` 第 36 轮“验证”）。
-7. **下一步**：使用者把 `handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt` 转给 GPT。报告回来：“需要改”就照常逐条核实、改、再交；“不需要改”就写“跑测试”的提示词，两边一起跑全部检查（单元测试、官方核对、全套 464 类变异、私密产物比较、版本对比、打包核对）。跑之前要先定稿（代码状态记下来）；跑出问题改了代码，就要重新定稿、重跑。待决第 31 项使用者选了 ② 的话，要先改代码再定稿。
+7. **交出审核提示词第二版以后使用者选了待决第 31 项 ②**（“31 项选二”，`docs/00` 最后一节）。改了（提交 `3ba4c58`）：
+   - `generator/emit_mihomo.py`：`MIHOMO_GROUP_EXCLUDE_TYPES`（等于订阅上那串）；`_group_dict` 多一个 `simple` 参数，简易版拉订阅的组（`g.nodes` 不是 None）写 `exclude-type`，写明了 DIRECT、REJECT 就报错；`build` 传 `simple`；简易版筛选说明里多两行注释；
+   - `generator/verify.py` 的 `check_simple` mihomo 一段：拉订阅的组（`include-all`、`include-all-providers`、`include-all-proxies`、`use`）必须写、按 `|` 拆开不分大小写不去空格比；不拉订阅的不能写；写明 DIRECT、REJECT 的不能写；
+   - 依据：自己读的官方 mihomo v1.19.31 源码（`/root/proxy-vendor/src/mihomo`，提交 ab405bad）`adapter/outboundgroup/groupbase.go` 第 61、211–227 行、`parser.go` 第 178–183 行、`constant/adapters.go`；**官方内核实测没做**，放到最后跑（虚构订阅：名字像“香港 01”的 direct 条目、四种类型、去掉订阅上那一层只留组上的、大写写法）；
+   - 版本：统一源、简易版 2026.12.13-3，生成器 1.24.0；
+   - 测试（**写了、没运行**）：`tests/test_build_pipeline.py` 新的 `test_mihomo_simple_groups_exclude_type`；变异 M465–M477（共 477 类），全部静态核对过：都改得上，原有的 464 类改前改后改到同一行；
+   - `private_vs_draft8.py`：版本号，第 5 条（两份 mihomo 简易版的 10 行 `exclude-type`、2 行说明，位置写死）和结构核对；在公开产物上对过规则，脚本没运行；
+   - 文档：`docs/00`、`docs/01`（FlClash 导入那一步）、`docs/02`（新的“组上也写一层”）、`docs/06`（第 31 项移到“2026-12-13 你定下的事项”最后一行、第 30 项一行、第九份一节）、`docs/07`、`docs/08` 第 36 轮、`docs/09`（开头、“只做这三个 App”、第 0c 节第 0 步、新的第 9 步）、README 两份、`PROJECT_STATE.md`、`00-审核说明.md`、审核提示词第三版。
+8. **下一步**：使用者把 `handoff/notes/r22_draft9/审核提示词-第九份送审稿.txt`（第三版）转给 GPT。报告回来：“需要改”就照常逐条核实、改、再交；“不需要改”就写“跑测试”的提示词，两边一起跑全部检查（单元测试、官方核对（含第 31 项 ② 的组上 `exclude-type` 实测）、全套 477 类变异、私密产物比较、版本对比、打包核对）。跑之前要先定稿（代码状态记下来）；跑出问题改了代码，就要重新定稿、重跑。
