@@ -1,0 +1,18 @@
+# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
+# 统一源版本 2026.12.13-1；用于 stash-simple.yaml、stash-simple-strict.yaml（简易版 2026.12.13-1）。
+# 换订阅用的覆写：订阅链接不写在这个文件里，装好以后在 App 的“参数”里填（文档“覆写文件”的“覆写参数”，Stash 5.0 以上）。
+# 填的链接只存在这台设备上；覆写、配置远程更新时保留；分享或导出这个覆写只带这个文件本身。
+# 5.0 以下的 Stash 不认参数：不要用这份，照 docs/01“换订阅”一节手写四行的覆写。
+
+name: 统一源简易版：换订阅
+desc: 装好后在这个覆写的“参数”里填机场给的订阅链接（Clash / Stash 格式）。只改 stash-simple.yaml、stash-simple-strict.yaml 的“订阅1”；配置、覆写更新后填的链接不丢。要 Stash 5.0 以上。
+arguments-version: 1
+arguments:
+  sub_url:
+    type: input
+    title: 订阅链接
+    description: 机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。
+    required: true
+proxy-providers:
+  订阅1:
+    url: '${args.sub_url}'

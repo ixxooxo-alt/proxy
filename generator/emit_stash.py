@@ -195,6 +195,15 @@ class _Filters:
 #   完整版的自动测速、故障转移、负载均衡组：照旧 health_check.interval_s + lazy（同一地区里自动换节点靠它们）；
 #   简易版的组（全是选择组）：simple.stash_group_interval_s（3600，每小时测一次、刷新显示的延迟；R20-F01 时是 -1）。
 
+# 简易版里直接用订阅的组（“国外默认”、七个地区、“PayPal·美国固定”）按协议类型排除直连类型的条目（使用者 2026-12-13 选的
+# ②，docs/00；mihomo 那边是 12-12 定的待决第 30 项 ②）。订阅里类型是 direct、名字像“香港 01”的条目会被地区组按名字收进来，
+# 选到它就是直连。文档“策略组”（stash.wiki，2026-12-01 更新、12-13 读）：组级 exclude-type，多个用 | 分隔，按节点的完整协议
+# 类型名比、不分大小写，对组装后的全部成员（含组自己写明的 proxies）生效；标 Beta、iOS/tvOS/macOS 5.1+。
+# 直连类型的“完整协议类型名”文档没有直接写（协议类型页里 direct 只出现在“指定网卡的直连代理”一节的 type: direct），
+# Direct 是推断；5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。
+# 只写在没有写明 DIRECT 的组上：对写明的成员也生效，写了 DIRECT 的业务组会把这个选项也排掉。
+STASH_EXCLUDE_TYPE = "Direct"
+
 
 def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optional[List[str]] = None) -> dict:
     hc = m.hc
@@ -215,6 +224,10 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
         else:
             d["include-all"] = True          # 文档“策略组”：引用所有的代理和远程代理集（含上面的占位节点），再按 filter 筛
         d["filter"] = FILTER_MARK
+        if simple:
+            if "DIRECT" in (g.members or []):
+                raise ValueError(f"Stash 简易版：组 {g.name} 写明了 DIRECT，又要按类型排除直连类型（会把 DIRECT 也排掉）")
+            d["exclude-type"] = STASH_EXCLUDE_TYPE
     if simple:
         if g.kind != "select":
             raise ValueError(f"Stash 简易版只该有选择组：{g.name} 是 {g.kind}")
@@ -398,4 +411,46 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("rules:")
     out.extend(build_rules_text(m, plan, strict))
     out.append("")
+    return "\n".join(out)
+
+
+# 换订阅用的覆写（使用者 2026-12-13 定的，docs/00：“需要做一下 / 等 GPT 审核报告再改版做进去”）。
+# 文档“覆写文件”的“覆写参数”一节（stash.wiki，2026-12-01 更新、12-13 读；iOS/tvOS/macOS 5.0+）：
+#   顶层写 arguments-version: 1 和 arguments，正文里用 '${args.参数名}' 引用；input 类型 + required: true 是必填的文本，
+#   没填不能启用；arguments、arguments-version 只用来生成表单，不进最终配置；
+#   参数值随每个装好的覆写单独存在本设备上，覆写远程更新时保留；分享、导出覆写时只带原始文件（不带填的值）。
+# 合并规则（同一页）：字典递归合并——proxy-providers → 订阅1 → url 只换掉 url，interval、benchmark-url 等照旧用配置里的。
+# 所以仓库里这份文件不含订阅；订阅链接只在 App 的参数表单里填一次，配置更新、覆写更新都不会冲掉。
+# 只覆盖“订阅1”：公开的简易版只有这一个订阅（另加订阅的写法见 docs/01）。标准版、严格版的订阅名相同，一份覆写两份都管。
+SUB_OVERRIDE_ARG = "sub_url"
+
+
+def build_sub_override(m: Model) -> str:
+    """Stash 简易版换订阅用的覆写文件（.stoverride）。不含订阅链接、不含节点。"""
+    p = m.project
+    body = {
+        "name": "统一源简易版：换订阅",
+        "desc": "装好后在这个覆写的“参数”里填机场给的订阅链接（Clash / Stash 格式）。只改 stash-simple.yaml、"
+                "stash-simple-strict.yaml 的“订阅1”；配置、覆写更新后填的链接不丢。要 Stash 5.0 以上。",
+        "arguments-version": 1,
+        "arguments": {
+            SUB_OVERRIDE_ARG: {
+                "type": "input",
+                "title": "订阅链接",
+                "description": "机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。",
+                "required": True,
+            },
+        },
+    }
+    out = [
+        "# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。",
+        f"# 统一源版本 {p['project']['source_version']}；用于 stash-simple.yaml、stash-simple-strict.yaml（简易版 {m.simple['version']}）。",
+        "# 换订阅用的覆写：订阅链接不写在这个文件里，装好以后在 App 的“参数”里填（文档“覆写文件”的“覆写参数”，Stash 5.0 以上）。",
+        "# 填的链接只存在这台设备上；覆写、配置远程更新时保留；分享或导出这个覆写只带这个文件本身。",
+        "# 5.0 以下的 Stash 不认参数：不要用这份，照 docs/01“换订阅”一节手写四行的覆写。",
+        "",
+    ]
+    out.append(_y(body).rstrip())
+    # 引用写在加了引号的字符串里（文档：“引用需要写在 YAML 字符串中，建议加上引号”）；PyYAML 不给这种值加引号，所以手写这三行
+    out += ["proxy-providers:", "  订阅1:", "    url: '${args." + SUB_OVERRIDE_ARG + "}'", ""]
     return "\n".join(out)

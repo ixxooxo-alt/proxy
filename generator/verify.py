@@ -519,7 +519,11 @@ def own_files(model, files: Dict[str, str]) -> dict:
     """这次生成的自有远程规则文件：{"base": 发布前缀, "files": {地址: (相对路径, 内容)}}。
     私密产物里的严格版引用的也是这几个公开文件，所以检查私密产物时传同一份。"""
     base = model.strict["publish_base"]
-    return {"base": base, "files": {base + rel: (rel, files[rel]) for rel in strict_mod.OWN_FILES if rel in files}}
+    # 严格版的国内域名清单该有哪几条、按什么顺序（第 36 轮 D8-03：以前只查“有一条交给国内的清单”，上游那条改去向、被删掉都放过）
+    domestic = {fam: [x["url"] if "url" in x else base + x["own"] for x in lists]
+                for fam, lists in model.strict["domestic_lists"].items()}
+    return {"base": base, "files": {base + rel: (rel, files[rel]) for rel in strict_mod.OWN_FILES if rel in files},
+            "domestic": domestic}
 
 
 def _remote_entries(lines: List[str], policy_key: str) -> List[dict]:
@@ -611,6 +615,18 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
     loop = _cycles(graph)
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
+    # 第 36 轮 D8-03：以前只查目标找得到、不是“国内直连”组，国内的去向写成另一个找得到的组（例如国外默认）也放过。
+    # “国内直连”组本身（Apple AI、Apple Push 的选项里用它）只能是 select,DIRECT；按 IP 判断国内的 GEOIP,CN 只有一条、交给 DIRECT
+    for line in s.get("Proxy Group", []):
+        name, rest = [x.strip() for x in line.split("=", 1)]
+        if name == DOMESTIC_GROUP:
+            items = [x.strip() for x in rest.split(",") if "=" not in x]
+            if items != ["select", "DIRECT"]:
+                problems.append(f"“{DOMESTIC_GROUP}”组应该只有 DIRECT 一个成员（select,DIRECT），实际是 {','.join(items)}")
+    geoip = [[x.strip() for x in line.split(",")] for line in s.get("Rule", [])]
+    geoip = [r for r in geoip if r[0].upper() == "GEOIP" and len(r) > 2 and r[1].upper() == "CN"]
+    if len(geoip) != 1 or geoip[0][2] != "DIRECT":
+        problems.append("[Rule] 里应该正好有一条 GEOIP,CN，交给 DIRECT：" + ("没有" if not geoip else "；".join(",".join(r) for r in geoip)))
     remote = _remote_entries(s.get("Remote Rule", []), "policy")
     problems += _check_own_refs(remote, own)
     if strict:
@@ -619,6 +635,16 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
             if parts[0].upper() in LOON_IP_RULES and "no-resolve" not in parts[3:]:
                 problems.append(f"严格版里按 IP 判断的规则 {line} 没有 no-resolve：没命中域名规则的域名又要在本机解析")
         problems += _check_domestic_after_ads(remote, " [Remote Rule] ", domestic="DIRECT")
+        # 第 36 轮 D8-03：远程规则只有两种去向——广告集合交给“广告拦截”，国内域名清单交给 DIRECT；
+        # 国内清单要正好是规则源写的那几条、按那个顺序（给了 own 时；生成时都给）
+        for e in remote:
+            if e["policy"] not in ("广告拦截", "DIRECT"):
+                problems.append(f"严格版的远程规则 {e['url']} 交给了 {e['policy']}：只能交给“广告拦截”（广告集合）或 DIRECT（国内域名清单）")
+        want = (own or {}).get("domestic", {}).get("loon")
+        got = [e["url"] for e in remote if e["policy"] == "DIRECT"]
+        if want is not None and got != want:
+            problems.append("严格版交给 DIRECT 的国内域名清单应该正好是规则源（source/strict.yaml 的 domestic_lists.loon）那几条、"
+                            f"按那个顺序：应为 {want}，实际 {got}")
     return problems
 
 
@@ -726,7 +752,35 @@ def simple_spec(model) -> dict:
         "interval_s": model.simple["health_check_interval_s"],
         "singbox_dns_interval_s": model.simple["singbox_foreign_dns_interval_s"],
         "stash_interval_s": model.simple["stash_group_interval_s"],
+        # 第 36 轮 D8-14：PayPal 的固定入口按什么筛（没固定节点时和它所在地区的组用同一条；固定了就只认那一个名字）
+        "paypal_fixed": model.special_entries["paypal_fixed"]["name"],
+        "paypal_region": next(r["name"] for r in model.regions if r["id"] == model.special_entries["paypal_fixed"]["region"]),
+        "paypal_pinned": model.special_entries["paypal_fixed"].get("pinned_node_name") or "",
     }
+
+
+def _check_paypal_fixed(groups: Dict[str, dict], spec: dict) -> List[str]:
+    """第 36 轮 D8-14：PayPal 的固定入口只删掉 filter 时，组会收进全部订阅节点（不只美国的），以前的检查放过。
+    groups：{组名: 这个组在配置里的原样字典}。没固定节点时，它的筛选要和所在地区的组逐字一样；固定了节点时，筛选要认得那个名字、
+    又不能和整个地区一样（这里用 Python 的正则试，客户端的正则引擎见 docs/02）。"""
+    name, region = spec["paypal_fixed"], spec["paypal_region"]
+    g, r = groups.get(name), groups.get(region)
+    if g is None:
+        return [f"简易版缺少 {name}"]
+    flt = g.get("filter")
+    if not isinstance(flt, str) or not flt:
+        return [f"{name} 没有节点筛选（filter）：会收进订阅里的全部节点，不只{region}的"]
+    if not spec["paypal_pinned"]:
+        if r is None or flt != r.get("filter"):
+            return [f"{name} 的节点筛选应该和“{region}”组的一样（没有固定节点时就是{region}节点里手选一个）"]
+        return []
+    try:
+        ok = re.search(flt, spec["paypal_pinned"]) is not None
+    except re.error:
+        ok = False
+    if not ok or (r is not None and flt == r.get("filter")):
+        return [f"{name} 固定了节点 {spec['paypal_pinned']!r}，筛选应该只认这个名字"]
+    return []
 
 
 def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[str]:
@@ -761,6 +815,50 @@ def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[
     for name, g in groups.items():
         if g["kind"] != "select" and name != spec["dns_group"]:
             problems.append(f"简易版的 {name} 应该是选择组（简易版不自动换节点），实际是 {g['kind']}")
+    return problems
+
+
+def _check_mihomo_proxy_dns(c: dict, dns_group: str) -> List[str]:
+    """第 36 轮 D8-14：默认走代理的组接住的域名（DOMAIN、DOMAIN-SUFFIX 规则），dns.nameserver-policy 里要明写交给境外 DNS
+    （和 dns.nameserver 同一组地址），而且写在 geosite: 那几条前面——生成器（emit_mihomo.product_dns_policy）就是这样写的；
+    以前把 +.stripe.com 这一条删掉、改成国内 DNS，写盘前的检查都放过。
+    “默认走代理”从配置本身看：组的第一个成员一路往下找，落到节点（按节点筛选的组）算走代理，落到 DIRECT、REJECT 不算；
+    交给内部组（境外DNS）的那几条（GEO 数据、测速地址的下载）不在这一层，不查。"""
+    problems: List[str] = []
+    raw = {g["name"]: g for g in c.get("proxy-groups", [])}
+
+    def lands(name: str, seen=()) -> str:
+        if name in ("DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE"):
+            return name
+        g = raw.get(name)
+        if g is None or name in seen:
+            return "?"
+        mem = list(g.get("proxies") or [])
+        return lands(mem[0], seen + (name,)) if mem else "节点"
+
+    dns = c.get("dns") or {}
+    foreign = [str(x) for x in dns.get("nameserver") or []]
+    pol = dns.get("nameserver-policy") or {}
+    keys = list(pol)
+    geo = [i for i, k in enumerate(keys) if str(k).startswith("geosite:")]
+    first_geo = geo[0] if geo else len(keys)
+    checked = set()
+    for r in c.get("rules", []):
+        parts = [x.strip() for x in str(r).split(",")]
+        if len(parts) < 3 or parts[0] not in ("DOMAIN", "DOMAIN-SUFFIX"):
+            continue
+        pattern = ("+." + parts[1]) if parts[0] == "DOMAIN-SUFFIX" else parts[1]
+        if pattern in checked:          # 同一个写法的第二条规则接不到连接（先写的先生效），DNS 也按先写的那条
+            continue
+        checked.add(pattern)
+        if parts[2] == dns_group or lands(parts[2]) != "节点":
+            continue
+        if pattern not in pol:
+            problems.append(f"{parts[0]},{parts[1]} 交给默认走代理的组 {parts[2]}，dns.nameserver-policy 里却没有 {pattern}（应交给境外 DNS）")
+        elif [str(x) for x in (pol[pattern] if isinstance(pol[pattern], list) else [pol[pattern]])] != foreign:
+            problems.append(f"dns.nameserver-policy 的 {pattern} 应该交给境外 DNS {foreign}（{parts[2]} 默认走代理），实际 {pol[pattern]}")
+        elif keys.index(pattern) > first_geo:
+            problems.append(f"dns.nameserver-policy 的 {pattern} 写在了 geosite: 那几条后面（geosite 按书写顺序先比，可能先被国内 DNS 接走）")
     return problems
 
 
@@ -799,9 +897,33 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
             groups[items[0]] = {"kind": kinds.get(kind.strip(), kind.strip()), "members": mem, "nodes": bool(regex_at)}
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "stash":
-        for g in yaml.safe_load(text).get("proxy-groups", []):
+        from .emit_stash import STASH_EXCLUDE_TYPE
+        c = yaml.safe_load(text)
+        raw = {g["name"]: g for g in c.get("proxy-groups", [])}
+        providers = c.get("proxy-providers") or {}
+        if not providers:
+            problems.append("简易版没有订阅（proxy-providers 是空的）：所有组都只剩占位节点或写明的成员")
+        for g in c.get("proxy-groups", []):
             groups[g["name"]] = {"kind": g["type"], "members": list(g.get("proxies") or []),
                                  "nodes": bool((g.get("include-all") or g.get("use")) and g.get("filter"))}
+            for u in g.get("use") or []:
+                if u not in providers:
+                    problems.append(f"组 {g['name']} 引用了不存在的订阅 {u}")
+            # 使用者 2026-12-13 选 ②（docs/00）：直接用订阅的组按类型排除直连类型的条目（名字像地区的 direct 条目选到就是直连）；
+            # 写明了 DIRECT 的组不能写（组级 exclude-type 对写明的成员也生效，会把 DIRECT 这个选项排掉）。
+            # 按 | 拆开、不分大小写比（文档“策略组”：完整协议名、大小写不敏感）
+            et = g.get("exclude-type")
+            pulls = bool(g.get("include-all") or g.get("include-all-providers") or g.get("use") or g.get("use-url"))
+            if pulls:
+                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(
+                        x.lower() for x in STASH_EXCLUDE_TYPE.split("|")):
+                    problems.append(f"组 {g['name']} 直接用订阅，应该写 exclude-type: {STASH_EXCLUDE_TYPE}（订阅里直连类型的条目不进组），实际 {et!r}")
+            elif et is not None:
+                problems.append(f"组 {g['name']} 不直接用订阅，不该写 exclude-type（写明的 DIRECT 也会被排掉）")
+            if "DIRECT" in (g.get("proxies") or []) and et is not None:
+                problems.append(f"组 {g['name']} 写明了 DIRECT，又写了 exclude-type：DIRECT 这个选项会被排掉")
+        problems += _check_paypal_fixed(raw, spec)
+        for g in c.get("proxy-groups", []):
             # Stash 默认每 600 秒给组里的代理测一次延迟（select 组也测，R20-F01）；简易版每个组都写规则源定的间隔
             # （simple.stash_group_interval_s，2026-10-31 起是 3600：每小时刷新显示的延迟）
             iv = g.get("interval")
@@ -844,6 +966,11 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
             hc = pv.get("health-check") or {}
             if hc.get("enable") and hc.get("interval") != spec["interval_s"]:
                 problems.append(f"订阅 {name} 的健康检查间隔应该是简易版的 {spec['interval_s']} 秒（mihomo 按订阅上的间隔检查）")
+        # 第 36 轮 D8-14：以前把整个 proxy-providers 删掉也是 0 个错误（遍历空表等于没查）
+        if not c.get("proxy-providers"):
+            problems.append("简易版没有订阅（proxy-providers 是空的）：所有按节点筛选的组都是空的")
+        problems += _check_paypal_fixed({g["name"]: g for g in c.get("proxy-groups", [])}, spec)
+        problems += _check_mihomo_proxy_dns(c, dns_group)
         return problems + _simple_common(groups, spec, with_dns=True)
     if fam == "singbox":
         c = json.loads(text)
@@ -881,6 +1008,46 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
     raise ValueError(fam)
 
 
+STASH_SUB_OVERRIDE = "stash-simple-subscription.stoverride"
+
+
+def check_stash_override(text: str, configs: Dict[str, str]) -> List[str]:
+    """Stash 简易版换订阅用的覆写（2026-12-13，emit_stash.build_sub_override）。公开文件，所以：
+      不能有任何网址（订阅只在 App 的参数表单里填）；只有展示字段、参数声明和 proxy-providers 一项；
+      参数只有一个：必填的输入框 sub_url；proxy-providers 只把“订阅1”的 url 换成 '${args.sub_url}'（加引号，文档建议）；
+      configs：这次生成的 Stash 简易版（{文件名: 内容}），“订阅1”要在每一份的 proxy-providers 里（不然覆写加出一个新订阅、原来的占位还在）。"""
+    from .emit_stash import SUB_OVERRIDE_ARG
+    problems: List[str] = []
+    if "://" in text:
+        problems.append("覆写里出现了网址：这份是公开文件，订阅只能在 App 的参数里填")
+    try:
+        c = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        return problems + [f"覆写读不出来：{e}"]
+    if not isinstance(c, dict):
+        return problems + ["覆写应该是一个 YAML 字典"]
+    extra = set(c) - {"name", "desc", "arguments-version", "arguments", "proxy-providers"}
+    if extra:
+        problems.append(f"覆写里不该有别的字段（会改到配置的其他部分）：{sorted(extra)}")
+    if c.get("arguments-version") != 1 or isinstance(c.get("arguments-version"), bool):
+        problems.append("覆写应该写 arguments-version: 1（文档“覆写参数”）")
+    args = c.get("arguments")
+    a = args.get(SUB_OVERRIDE_ARG) if isinstance(args, dict) else None
+    if not isinstance(args, dict) or list(args) != [SUB_OVERRIDE_ARG] or not isinstance(a, dict) \
+            or a.get("type") != "input" or a.get("required") is not True or not a.get("title") \
+            or "default" in a or a.get("value-type", "string") != "string":
+        problems.append(f"覆写的参数应该只有一个：必填、没有默认值的文字输入框 {SUB_OVERRIDE_ARG}")
+    want = {"订阅1": {"url": "${args." + SUB_OVERRIDE_ARG + "}"}}
+    if c.get("proxy-providers") != want:
+        problems.append(f"覆写的 proxy-providers 应该正好是 {want}（只换“订阅1”的 url）")
+    if f"    url: '${{args.{SUB_OVERRIDE_ARG}}}'\n" not in text:
+        problems.append("覆写里引用参数的那一行应该加单引号（文档：引用写在 YAML 字符串里，建议加引号）")
+    for rel, cfg in sorted(configs.items()):
+        if "订阅1" not in ((yaml.safe_load(cfg) or {}).get("proxy-providers") or {}):
+            problems.append(f"{rel} 里没有“订阅1”：覆写会另加一个订阅，原来的占位还在")
+    return problems
+
+
 def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optional[dict] = None) -> List[str]:
     """files：{相对路径: 内容}。按文件名判断格式（CONFIG_NAME），返回“文件：问题”列表。
     own：这次生成的自有远程规则文件（own_files 的返回值）；给了才检查配置里对它们的引用。
@@ -890,6 +1057,15 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
     for rel, text in sorted(files.items()):
         base = rel.rsplit("/", 1)[-1]
         kind = config_kind(base)
+        if base.endswith(".stoverride"):
+            if base != STASH_SUB_OVERRIDE:
+                out.append(f"{rel}：认不出这是哪个覆写（只有 {STASH_SUB_OVERRIDE}），没有核对")
+                continue
+            sims = {r: t for r, t in files.items() if config_kind(r.rsplit("/", 1)[-1]) in (("stash", True, False), ("stash", True, True))}
+            if not sims:
+                out.append(f"{rel}：这次没有生成 Stash 简易版，覆写对不上")
+            out += [f"{rel}：{p}" for p in check_stash_override(text, sims)]
+            continue
         if kind is None:
             if base.endswith(CONFIG_SUFFIXES) and base != "manifest.json":
                 out.append(f"{rel}：认不出这是哪个客户端的配置（文件名不在 verify.CONFIG_NAME 里），没有核对")

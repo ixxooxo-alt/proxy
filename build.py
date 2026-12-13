@@ -37,7 +37,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.21.0"
+GENERATOR_VERSION = "1.22.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -65,6 +65,8 @@ PUBLIC_OUTPUTS = {
     "quantumultx/quantumultx-simple-strict.conf": lambda m, p: emit_qx.build(m, p, strict=True, simple=True),
     "stash/stash-simple.yaml": lambda m, p: emit_stash.build(m, p, simple=True),
     "stash/stash-simple-strict.yaml": lambda m, p: emit_stash.build(m, p, strict=True, simple=True),
+    # Stash 简易版换订阅用的覆写（2026-12-13 使用者定的）：不含订阅，订阅在 App 的“参数”表单里填。说明见 emit_stash.build_sub_override
+    "stash/stash-simple-subscription.stoverride": lambda m, p: emit_stash.build_sub_override(m),
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,
@@ -507,11 +509,13 @@ def main(argv=None, root: str = ROOT) -> int:
             if special:
                 # 第 33 轮 F07：mihomo 认 direct、dns、reject、rematch 这几种不是代理节点的类型（v1.19.31 adapter/parser.go），
                 # 地区组只按名字筛。2026-12-12 起 mihomo 的订阅上写了 exclude-type（使用者选的待决第 30 项 ②），这几种不进任何组；
-                # Stash 的远程代理集文档里没有按类型排除的写法，读不读、进不进地区组不知道
+                # 2026-12-13 起 Stash 简易版直接用订阅的组上写了组级 exclude-type: Direct（使用者选 ②；文档标 5.1+ Beta，
+                # 直连类型的协议名是推断）；Stash 完整版随冻结没写。Stash 读不读另外几种不知道
                 head.append(f"订阅里有 {len(special)} 个条目的类型不是代理节点："
                             + "、".join(f"第 {i} 项（{t.lower()}）" for i, t in special[:20]) + ("…" if len(special) > 20 else "")
                             + "。Clash 系（mihomo）的订阅上写了 exclude-type，这几种条目不进任何组（docs/06 第 30 项，2026-12-12 定的）；"
-                              "Stash 的文档没有按类型排除的写法，Stash 读不读这种条目、名字像地区的会不会进地区组没有核对"
+                              "Stash 简易版直接用订阅的组上写了 exclude-type: Direct（2026-12-13 定的；Stash 5.1 起才有、标着测试版，"
+                              "直连类型在 Stash 里的协议名是推断，真机没有核对），Stash 完整版没写；Stash 读不读别的几种没有核对"
                               "（类型是 direct 的进了地区组，选到它时就是直连）。SFA 不收这几种类型。")
             private["节点分组报告.txt"] = "\n".join(head + [""] + rep_lines) + "\n"
             print(f"节点分组：没认出地区 {stats['unrecognized']} 个，说不清落地 {stats['ambiguous']} 个，"
