@@ -352,6 +352,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
                    + ("stash-simple.yaml" if simple else "stash.yaml") + "。")
     if not sub_urls:
         out.append("# ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。")
+        if simple:
+            out.append("# 换订阅不改这个文件：Stash 5.0 以上装同一目录的 stash-simple-subscription.stoverride，在它的“参数”里填订阅链接，"
+                       "配置更新以后不丢（docs/01“换订阅”一节）。")
     out.append("# 证书：本配置不含任何 MITM 证书或密码。")
     out.append("")
     out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())
@@ -383,6 +386,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         out.append("# 开头再多一段：七个占位节点不选。“国外默认”写明七个地区（proxies），节点用 use 引用订阅再按 filter 筛，不用 include-all：")
         out.append("# Stash 早期版本开了 include-all 会丢掉组里写明的成员（现行文档“策略组”；GPT 在 5.0.0 上看到七个地区都不见了）。")
         out.append("# 现行文档说写明的成员排在前面、不经 filter；5.0.0 上是不是这样要在设备上看（docs/09）。")
+        out.append(f"# 直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写了 exclude-type: {STASH_EXCLUDE_TYPE}：订阅里直连类型的条目不进组"
+                   "（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起、测试版（Beta）；协议名写 Direct 是推断，")
+        out.append("# 5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。写明了 DIRECT 的组不写（会把 DIRECT 这个选项也排掉）。")
     else:
         out.append("# 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；")
         out.append("# “自动 / 故障转移 / 负载均衡”用严的（flt-xx-auto：只收名字只指向这个地区的节点）。")

@@ -9,11 +9,17 @@
 # 开始前它会记下开始时间（UTC）和代码状态哈希。跑的过程中不要改 build.py、generator/、source/、tests/、tools/：
 # 改了，这一轮结果就作废，要重新定稿、从头再跑。只改 docs/、README、PROJECT_STATE.md、00-审核说明.md 没有关系。
 #
-# 看进度：grep -c '^\[' 工作目录/mut-*.log     跑完的标志：每份日志最后一行是“合计 N/N 被发现”。
+# 看进度：grep -c '^\[' 工作目录/mut-*.log（每份日志第一行“[通过] 基线…”也算在里面，要减 1）。
+# 跑完的标志（第 36 轮 D8-11 改了这几句：以前说看最后一行“合计”，第 34 轮 D6-14 起最后一行是“待核”那一行）：
+#   - pids-<时间>.txt 里登记的进程都结束了；
+#   - 每份日志末尾两行是“合计 N/N 被发现”和“没算发现、只有报错的（待核）M 类…”；
+#   - 按编号对：每个编号在各段日志里正好有一行“[发现] / [未发现] / [待核·只有报错] / [超时] 编号…”，一个不少、一个不重；
+#   - 全部是“[发现]”、待核是 0 类，开始和结束时的代码状态（code-state-<时间>.txt）、摘要（digest-<时间>.txt）都没变。
+#   只看日志尾一行、只数行数、只看启动命令返回成功，都不够。
 # 机器被回收时后台进程会消失、日志留着：把已经有结果的编号去掉，带上剩下的编号再运行一次（会另起一段日志），
 # 汇总时把各段都列进 segments.json（见 handoff/release/README.md）。
-# 要中止：pgrep -f '[c]heck_mutations\.py' | xargs -r kill
-#   （不要用 pkill -f "check_mutations.py"：那条命令自己的命令行里也有这串字，会把自己所在的 shell 一起杀掉。）
+# 要中止：xargs kill < 工作目录/pids-<时间>.txt（只停这一次登记的几个批次；第 36 轮 D8-11：不按名字扫，免得停掉别的同名进程）。
+#   每个批次的测试是它的子进程，批次停了以后正在跑的那一类会跑完或超时退出；要立刻停，看 ps 的父进程号再停。
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # 不用 realpath -m、mapfile、${数组[-1]}：macOS 自带的 Bash 3.2 和 realpath 都不支持（2026-12-06，和 GPT 的 A06 同一类）
@@ -54,9 +60,11 @@ seg="$(date -u +%Y%m%dT%H%M%SZ)"
 date -u +"%Y-%m-%d %H:%M:%S" > "$OUT/mut-start-$seg.txt"
 bash handoff/release/code_state.sh > "$OUT/code-state-$seg.txt"
 python3 -c 'import json; print(json.load(open("dist/manifest.json", encoding="utf-8"))["source_sha256"])' > "$OUT/digest-$seg.txt"
-if [ "${#A[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${A[@]}" > "$OUT/mut-A-$seg.log" 2>&1 & fi
-if [ "${#B[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${B[@]}" > "$OUT/mut-B-$seg.log" 2>&1 & fi
-if [ "${#C[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${C[@]}" > "$OUT/mut-C-$seg.log" 2>&1 & fi
-if [ "${#D[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${D[@]}" > "$OUT/mut-D-$seg.log" 2>&1 & fi
+: > "$OUT/pids-$seg.txt"
+if [ "${#A[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${A[@]}" > "$OUT/mut-A-$seg.log" 2>&1 & echo "$!" >> "$OUT/pids-$seg.txt"; fi
+if [ "${#B[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${B[@]}" > "$OUT/mut-B-$seg.log" 2>&1 & echo "$!" >> "$OUT/pids-$seg.txt"; fi
+if [ "${#C[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${C[@]}" > "$OUT/mut-C-$seg.log" 2>&1 & echo "$!" >> "$OUT/pids-$seg.txt"; fi
+if [ "${#D[@]}" -gt 0 ]; then nohup python3 tools/check_mutations.py "${D[@]}" > "$OUT/mut-D-$seg.log" 2>&1 & echo "$!" >> "$OUT/pids-$seg.txt"; fi
 echo "已在后台启动（$NB 批）：A ${#A[@]} 类、B ${#B[@]} 类、C ${#C[@]} 类、D ${#D[@]} 类 → $OUT/mut-?-$seg.log"
 echo "开始时间（UTC）$(cat "$OUT/mut-start-$seg.txt")；代码状态 $(cat "$OUT/code-state-$seg.txt")"
+echo "进程号登记在 $OUT/pids-$seg.txt（要中止：xargs kill < 这个文件）"
