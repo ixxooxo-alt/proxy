@@ -1,0 +1,43 @@
+运行时间（UTC）：2026-12-13 00:00:28
+Python：Python 3.13.18
+提交：ba522cf（第八份送审稿的代码定稿，第 24 项改完以后重新定稿）；代码状态 8b8a262783723d77c7101741f9a1dbf8f47b28d32ba8c0375168206762e13410
+命令：python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted
+
+要试跑 32 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 12 tests in 38.513s / OK
+[发现] M412 mihomo 的订阅又不写 exclude-type（名字像地区的 direct 条目进地区组，选到它就直连）：Ran 1 test in 2.756s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M413 exclude-type 又漏掉 rematch（写坏的 rematch 条目让整个订阅读不进来）：Ran 1 test in 2.813s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M414 写盘前检查又不查订阅上的 exclude-type：Ran 1 test in 2.988s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M415 写盘前检查又只看写没写 exclude-type、不看写了哪几种：Ran 1 test in 3.191s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M416 写盘前检查又按大小写、先后逐字比 exclude-type（mihomo 认的写法也拦）：Ran 1 test in 3.726s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M417 Stash 的 dns 段又不写 ipv6: false（没写时 Stash 按网络自己决定，可能给 App 返回 IPv6 地址）：Ran 1 test in 2.701s / FAILED (failures=1)；失败项 ['test_stash_dns_does_not_answer_ipv6.test_stash_dns_does_not_answer_ipv6']（只跑了 test_stash_dns_does_not_answer_ipv6）；失败项里有预设的信息
+[发现] M418 写盘前检查又不查 Stash 的 dns.ipv6：Ran 1 test in 2.823s / FAILED (failures=1)；失败项 ['test_stash_dns_does_not_answer_ipv6.test_stash_dns_does_not_answer_ipv6']（只跑了 test_stash_dns_does_not_answer_ipv6）；失败项里有预设的信息
+[发现] M419 写盘前检查又放过 Stash 的顶层 ipv6（写 false 时只有 IPv6 入口的节点连不上）：Ran 1 test in 3.053s / FAILED (failures=1)；失败项 ['test_stash_dns_does_not_answer_ipv6.test_stash_dns_does_not_answer_ipv6']（只跑了 test_stash_dns_does_not_answer_ipv6）；失败项里有预设的信息
+[发现] M420 节点分组报告又说 Clash 系的地区组会收进 direct 条目（写了 exclude-type 以后不对了）：Ran 1 test in 13.972s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M421 Claude 组又不收 Intercom 整家（客服窗口 widget.intercom.io 走国外默认）：Ran 1 test in 6.276s / FAILED (failures=1)；失败项 ['test_all_cases_all_clients.test_all_cases_all_clients']（只跑了 test_all_cases_all_clients）；失败项里有预设的信息
+[发现] M422 Claude 组又不收 Stripe 整家（付款页脚本 js.stripe.com 走国外默认）：Ran 1 test in 6.173s / FAILED (failures=1)；失败项 ['test_all_cases_all_clients.test_all_cases_all_clients']（只跑了 test_all_cases_all_clients）；失败项里有预设的信息
+[发现] M423 Claude 组又不收 Sift 的 sift.com（网页片段的脚本 cdn.sift.com 走国外默认）：Ran 1 test in 6.125s / FAILED (failures=1)；失败项 ['test_all_cases_all_clients.test_all_cases_all_clients']（只跑了 test_all_cases_all_clients）；失败项里有预设的信息
+[发现] M424 Claude 组又不收 Intercom 的备用域名 intercom-chat.com：Ran 1 test in 6.073s / FAILED (failures=1)；失败项 ['test_all_cases_all_clients.test_all_cases_all_clients']（只跑了 test_all_cases_all_clients）；失败项里有预设的信息
+[发现] M425 写盘前检查又去掉 exclude-type 每一项前后的空格再比（mihomo 不去空格，“direct| dns”排除不掉 dns）：Ran 1 test in 3.568s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M40 排除项的去向写错（js.stripe.com 的 to 写成 OpenAI）：Ran 1 test in 7.129s / FAILED (failures=1)；失败项 ['test_expectations_hold_with_real_sets.test_expectations_hold_with_real_sets']（只跑了 test_expectations_hold_with_real_sets）；失败项里有预设的信息
+[发现] M133 Stash 的 nameserver 换成境外 DNS（直连的连接拿境外 DNS 的结果，国内网站可能变慢）：Ran 1 test in 2.715s / FAILED (failures=1)；失败项 ['test_dns_block.test_dns_block']（只跑了 test_dns_block）；失败项里有预设的信息
+[发现] M331 mihomo 的订阅又写回无条件的 override.udp（有 Snell v1 / v2 节点时整份订阅读不进来）：Ran 1 test in 2.759s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M332 写盘前检查又不查规则后面的 UDP 守卫（只查订阅和最后两条）：Ran 1 test in 4.025s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M333 写盘前检查又放过 override-expr 旁边的无条件 udp：Ran 1 test in 4.445s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M386 节点分组报告又把有换行的名字算进分组：Ran 1 test in 4.703s / FAILED (failures=1)；失败项 ['test_region_report_skips_odd_names_and_lists_non_proxy_types.test_region_report_skips_odd_names_and_lists_non_proxy_types']（只跑了 test_region_report_skips_odd_names_and_lists_non_proxy_types）；失败项里有预设的信息
+[发现] M387 节点分组报告又不列出不是代理节点的条目：Ran 1 test in 4.782s / FAILED (failures=1)；失败项 ['test_region_report_skips_odd_names_and_lists_non_proxy_types.test_region_report_skips_odd_names_and_lists_non_proxy_types']（只跑了 test_region_report_skips_odd_names_and_lists_non_proxy_types）；失败项里有预设的信息
+[发现] M426 Loon 的规则又全部交给“国内直连”组（切换配置的那一刻组没加载，Loon 改用第一个节点）：Ran 1 test in 2.585s / FAILED (failures=1)；失败项 ['test_no_loon_rule_points_at_the_domestic_group.test_no_loon_rule_points_at_the_domestic_group']（只跑了 test_no_loon_rule_points_at_the_domestic_group）；失败项里有预设的信息
+[发现] M427 Loon 标准版的 GEOIP,CN 兜底又交给“国内直连”组：Ran 1 test in 2.574s / FAILED (failures=1)；失败项 ['test_no_loon_rule_points_at_the_domestic_group.test_no_loon_rule_points_at_the_domestic_group']（只跑了 test_no_loon_rule_points_at_the_domestic_group）；失败项里有预设的信息
+[发现] M428 Loon 严格版的 GEOIP,CN 兜底又交给“国内直连”组：Ran 1 test in 2.572s / FAILED (failures=1)；失败项 ['test_no_loon_rule_points_at_the_domestic_group.test_no_loon_rule_points_at_the_domestic_group']（只跑了 test_no_loon_rule_points_at_the_domestic_group）；失败项里有预设的信息
+[发现] M429 Loon 严格版的国内域名清单又交给“国内直连”组：Ran 1 test in 2.633s / FAILED (failures=1)；失败项 ['test_no_loon_rule_points_at_the_domestic_group.test_no_loon_rule_points_at_the_domestic_group']（只跑了 test_no_loon_rule_points_at_the_domestic_group）；失败项里有预设的信息
+[发现] M430 写盘前检查又不查 Loon 本地规则交给“国内直连”组：Ran 1 test in 2.573s / FAILED (failures=1)；失败项 ['test_verifier_rejects_rules_on_the_domestic_group.test_verifier_rejects_rules_on_the_domestic_group']（只跑了 test_verifier_rejects_rules_on_the_domestic_group）；失败项里有预设的信息
+[发现] M431 写盘前检查又不查 Loon 远程规则交给“国内直连”组：Ran 1 test in 2.633s / FAILED (failures=1)；失败项 ['test_verifier_rejects_rules_on_the_domestic_group.test_verifier_rejects_rules_on_the_domestic_group']（只跑了 test_verifier_rejects_rules_on_the_domestic_group）；失败项里有预设的信息
+[发现] M432 写盘前检查又按“国内直连”找 Loon 严格版的国内域名清单（改成 DIRECT 以后找不到，正常的严格版也被拦下）：Ran 1 test in 2.582s / FAILED (failures=1)；失败项 ['test_loon_breakages_are_caught.test_loon_breakages_are_caught']（只跑了 test_loon_breakages_are_caught）；失败项里有预设的信息
+[发现] M76 Loon 严格版：GEOIP,CN 又没有 no-resolve（没被接住的域名又要在本机解析）：Ran 1 test in 2.585s / FAILED (failures=1)；失败项 ['test_every_ip_rule_carries_no_resolve.test_every_ip_rule_carries_no_resolve']（只跑了 test_every_ip_rule_carries_no_resolve）；失败项里有预设的信息
+[发现] M77 Loon 严格版：没有订阅国内域名清单（国内网站全部走代理）：Ran 1 test in 2.642s / FAILED (failures=1)；失败项 ['test_no_loon_rule_points_at_the_domestic_group.test_no_loon_rule_points_at_the_domestic_group']（只跑了 test_no_loon_rule_points_at_the_domestic_group）；失败项里有预设的信息
+[发现] M78 Loon 严格版：国内域名清单排到广告集合前面（清单里的域名下的广告主机拦不到）：Ran 1 test in 2.663s / FAILED (failures=1)；失败项 ['test_ads_still_win_over_the_domestic_lists.test_ads_still_win_over_the_domestic_lists']（只跑了 test_ads_still_win_over_the_domestic_lists）；失败项里有预设的信息
+[发现] M87 标准版被牵连：Loon 标准版的 GEOIP,CN 也带上了 no-resolve（标准版不再靠解析认国内网站）：Ran 1 test in 5.962s / FAILED (failures=1)；失败项 ['test_all_cases_all_clients.test_all_cases_all_clients']（只跑了 test_all_cases_all_clients）；失败项里有预设的信息
+合计 32/32 被发现
+没算发现、只有报错的（待核）0 类
+退出码：0
+结束（UTC）：00:03:28

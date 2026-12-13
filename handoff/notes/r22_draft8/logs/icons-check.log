@@ -1,9 +1,9 @@
-运行时间（UTC）：2026-12-12 17:12:06
+运行时间（UTC）：2026-12-12 23:48:11
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：108e968；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 067a53670a93536b
+提交：ba522cf；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 3869b65d59fc3913
 命令：python3 tools/check_icons.py --icon-repo <vendor>/src/icon
 
-统一源 2026.12.12-1；图标地址前缀 https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/
+统一源 2026.12.12-2；图标地址前缀 https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/
 图标仓库检出目录的提交：f250126f57228b0b32f3445b21078e382e6152e9（2026-10-06 14:12:36 +0800）
 icons.yaml 登记的 checked_commit：f250126f57228b0b32f3445b21078e382e6152e9（2026-10-06）
   [符合] loon/loon-simple-strict.conf：51 个策略组的图标都在图标仓库里，是 PNG，尺寸对

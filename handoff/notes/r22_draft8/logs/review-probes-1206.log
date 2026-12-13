@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-12 17:21:16
+运行时间（UTC）：2026-12-12 23:56:37
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：108e968；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 067a53670a93536b
+提交：ba522cf；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 3869b65d59fc3913
 命令：python3 -B handoff/notes/r22_gpt1206_probes.py <vendor>/bin/mihomo-linux-amd64-v1.19.31 <vendor>/bin/sing-box-1.14.1-linux-amd64/sing-box <vendor>/bin/sing-box-1.12.0-linux-amd64/sing-box <work>/r22c-probes
 
 

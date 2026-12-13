@@ -1,6 +1,6 @@
-运行时间（UTC）：2026-12-12 17:14:39
+运行时间（UTC）：2026-12-12 23:50:27
 Python：Python 3.13.18，PyYAML：6.0.3
-提交：108e968；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 067a53670a93536b
+提交：ba522cf；代码和产物（build.py、generator、source、dist、tests、tools、handoff/release、这一稿的核对脚本）与提交相同；代码状态 3869b65d59fc3913
 命令：python3 -B handoff/notes/r22_draft8/private_vs_draft7.py <draft7> <repo> <work>/private-cmp
 
 第七份送审稿：build.py 退出码 0
@@ -12,11 +12,16 @@ Python：Python 3.13.18，PyYAML：6.0.3
   自检 通过：Loon 里出现 exclude-type 归不进任何一类
   自检 通过：Stash 删掉 ipv6: false 归不进任何一类
   自检 通过：mihomo 新增 exclude-type 归到第 30 项
+  自检 通过：Loon 成对的国内直连 → DIRECT 归到第 24 项（删掉的那行）
+  自检 通过：Loon 成对的国内直连 → DIRECT 归到第 24 项（新增的那行，远程规则）
+  自检 通过：Loon 新出现、旧版没有对应国内直连行的 DIRECT 规则归不进任何一类
+  自检 通过：Loon 改成别的去向（不是 DIRECT）归不进任何一类
+  自检 通过：mihomo 里同样的改动归不进任何一类（第 24 项只改 Loon）
 私密产物应当是 24 份：loon-simple-strict.conf、loon-simple.conf、loon-strict.conf、loon.conf、manifest.json、mihomo-core.yaml、mihomo-profile.yaml、mihomo-simple-core.yaml、mihomo-simple-profile.yaml、quantumultx-simple-strict.conf、quantumultx-simple.conf、quantumultx-strict.conf、quantumultx.conf、sing-box-1.12.json、sing-box-1.14.json、sing-box-simple-1.12.json、sing-box-simple-1.14.json、sing-box-节点转换报告.txt、stash-simple-strict.yaml、stash-simple.yaml、stash-strict.yaml、stash.yaml、节点分组报告.txt、请勿分享.txt
-  loon-simple-strict.conf：Claude 三家（第 25 项） 34 行
-  loon-simple.conf：Claude 三家（第 25 项） 34 行
-  loon-strict.conf：Claude 三家（第 25 项） 34 行
-  loon.conf：Claude 三家（第 25 项） 34 行
+  loon-simple-strict.conf：Claude 三家（第 25 项） 34 行、Loon 国内去向改 DIRECT（第 24 项） 56 行、Loon 组说明（第 24 项） 1 行
+  loon-simple.conf：Claude 三家（第 25 项） 34 行、Loon 国内去向改 DIRECT（第 24 项） 52 行、Loon 组说明（第 24 项） 1 行
+  loon-strict.conf：Claude 三家（第 25 项） 34 行、Loon 国内去向改 DIRECT（第 24 项） 56 行、Loon 组说明（第 24 项） 1 行
+  loon.conf：Claude 三家（第 25 项） 34 行、Loon 国内去向改 DIRECT（第 24 项） 52 行、Loon 组说明（第 24 项） 1 行
   mihomo-core.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
   mihomo-profile.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
   mihomo-simple-core.yaml：Claude 三家（第 25 项） 94 行、exclude-type（第 30 项） 1 行
@@ -37,7 +42,7 @@ Python：Python 3.13.18，PyYAML：6.0.3
   节点分组报告.txt：除版本号以外相同
   请勿分享.txt：除版本号以外相同
   manifest.json：版本号是旧值和新值，其余字段相符，outputs 的摘要和文件相符
-各类合计：Claude 三家（第 25 项） 784 行、dns.ipv6（第 27 项） 4 行、exclude-type（第 30 项） 4 行
+各类合计：Claude 三家（第 25 项） 784 行、Loon 国内去向改 DIRECT（第 24 项） 216 行、Loon 组说明（第 24 项） 4 行、dns.ipv6（第 27 项） 4 行、exclude-type（第 30 项） 4 行
 全部符合：24 份私密产物，相对第七份送审稿只差这一稿有意改的几类
 退出码：0
 结束：private-vs-draft7

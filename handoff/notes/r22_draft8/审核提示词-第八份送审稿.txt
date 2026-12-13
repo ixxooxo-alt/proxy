@@ -47,16 +47,16 @@
 
 ==================== 一、审哪一版 ====================
 
-- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 〔定稿后填：提交〕（〔定稿后填：完整提交号〕，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
+- 分支 claude/r22-draft3-fixes 的最新提交（分支名沿用第三份送审稿的）。代码和配置停在提交 ba522cf（ba522cfb3d245a4f642293778a338faf4db8eb9f，“代码定稿提交”），之后的提交只改了检查日志和文档（包括这份提示词），不在代码状态里。
   这一稿交过两次审核提示词：第一次的代码定稿是 108e968（统一源 2026.12.12-1、生成器 1.20.0）；交出以后我又定了第 24 项（第二节），维护方改完重新定稿、全部重跑。以这一次为准，第一次那份提示词作废；如果你已经按第一次那份开始审了，108e968 上的结论除了 Loon 国内规则的写法以外都仍然适用（两次定稿之间只差第 24 项，对比页面见下）。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
-  〔定稿后填：代码状态〕
+  8b8a262783723d77c7101741f9a1dbf8f47b28d32ba8c0375168206762e13410
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部文件内容的合并哈希。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
 - 生成的配置开头注释里写着版本：统一源 2026.12.12-2、简易版 2026.12.12-2；生成器 1.21.0（写在 dist/manifest.json）。这一稿配置变了（第七份是 2026.12.08-1、生成器 1.19.0；第一次交出时是 2026.12.12-1、1.20.0）。
 - 对比页面：
-  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...〔定稿后填：完整提交号〕
-  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...〔定稿后填：完整提交号〕
-  相对第一次交出的定稿（108e968，只差第 24 项和随之改的测试、文档）：https://github.com/ixxooxo-alt/proxy/compare/108e9680094efe469738be5628cc1e404d0dfac0...〔定稿后填：完整提交号〕
+  相对上一份送审稿（第七份，代码定稿 06da2b4）：https://github.com/ixxooxo-alt/proxy/compare/06da2b4ead35f49de28871d75721718a80e6da81...ba522cfb3d245a4f642293778a338faf4db8eb9f
+  相对已发布的 main（r21b，a6671c1）：https://github.com/ixxooxo-alt/proxy/compare/a6671c1db4f1a7c26df4fba1925648c97143d34d...ba522cfb3d245a4f642293778a338faf4db8eb9f
+  相对第一次交出的定稿（108e968，只差第 24 项和随之改的测试、文档）：https://github.com/ixxooxo-alt/proxy/compare/108e9680094efe469738be5628cc1e404d0dfac0...ba522cfb3d245a4f642293778a338faf4db8eb9f
 
 
 ==================== 二、这一稿为什么改、改了什么 ====================
@@ -79,7 +79,7 @@
 - 不改代码的：第 28 项（Stash 选中的节点不支持 UDP 时）维持，真机复验时看；严格版两份都留；D6-06（冻结的 SFA）只改说法（第七份已经改了）；G9 知道了；第 29 项随完整版冻结搁置。
 - 维护方写的时候自查改的（docs/08 第 35 轮）：写盘前检查一开始会去掉 exclude-type 每一项前后的空格再比，而 mihomo 不去空格（写成 "direct| dns" 时 dns 不会被排除，检查却能过）——改成和 mihomo 一样，测试加了这个反例，变异 M425 防它改回去。读 FlClash v0.9.5 源码（lib/providers/state/custom_import.dart 的 _proxyProviderOptions）发现：用“自定义配置”导入时订阅上只保留 filter、exclude-filter、health-check、override 的三项，exclude-type 也会被丢掉（和 override-expr 一样）——docs/01、docs/09 第 0 步写上了。第 24 项改完跑 --check-edits，原有的 M76、M78、M87 套不上了（它们改的正是改成 loon_target 的那几行），跟着改写；M77 预设的文字原来是“国内直连”，新的报错里不再出现这几个字，改成“国内域名清单”。
 
-数字（第七份 → 第八份）：自动测试 483 → 〔定稿后填：测试数〕 项（tests/test_build_pipeline.py 加 2 项；tests/test_strict.py 加 3 项（第 24 项）；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6；tests/helpers.py 加 as_written：Loon 上期望的“国内直连”按 DIRECT 比）；变异检查 411 → 432 类（M412–M425 是第一次定稿前加的，M426–M432 是第 24 项加的；M40、M76、M78、M87 跟着改写，M77 改了预设的文字）；官方内核结果快照 tests/data/real_sets.json 重录（326 个目标；快照只有 mihomo、sing-box 的结果，第 24 项只改 Loon，没有再录）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
+数字（第七份 → 第八份）：自动测试 483 → 488 项（tests/test_build_pipeline.py 加 2 项；tests/test_strict.py 加 3 项（第 24 项）；tests/cases.yaml 加 17 条主机期望；tests/test_stash.py 的 DNS 段期望加 ipv6；tests/helpers.py 加 as_written：Loon 上期望的“国内直连”按 DIRECT 比）；变异检查 411 → 432 类（M412–M425 是第一次定稿前加的，M426–M432 是第 24 项加的；M40、M76、M78、M87 跟着改写，M77 改了预设的文字）；官方内核结果快照 tests/data/real_sets.json 重录（326 个目标；快照只有 mihomo、sing-box 的结果，第 24 项只改 Loon，没有再录）；走代理的域名（四份 sing-box 配置里 DNS 交给国外的那部分）是 699 个后缀、122 个精确主机（docs/03；第七份是 672、125）。
 
 
 ==================== 三、请先读（都在仓库里） ====================
@@ -140,7 +140,7 @@ H. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 
 基本检查（命令都在仓库根目录运行；括号里是我们在 Linux 上的结果，日志在 handoff/notes/r22_draft8/logs/）：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”
-  python3 -m unittest discover -s tests            # 〔定稿后填：测试数〕 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
+  python3 -m unittest discover -s tests            # 488 项（OK）。有些测试要在 127.0.0.1 上监听端口，沙箱里不让监听的话会报错，请写明
   bash handoff/release/code_state.sh               # 应是上面第一节的值
   python3 tools/check_mutations.py --check-edits   # 432/432 个变异的改动能套到当前代码上（几秒钟；只说明改得上，不等于跑过）
   python3 -B handoff/notes/r22_draft8/mutation_trial.py targeted   # 这一稿的 32 类变异，每类只跑预设的那一项测试（先跑基线；几分钟）
@@ -193,8 +193,18 @@ H. 全面复查（不限于这一稿改的地方，但只看维护的部分）�
 - 全部测试（Python 3.13）：488 项，OK。
 这一批只为了在定稿前发现问题，不作为这一稿的结果；结果以第 5 批为准。
 
-第 5 批：代码定稿 〔定稿后填：提交〕 上（代码状态 〔定稿后填：代码状态短〕，就是这一稿）
-〔定稿后填：第 5 批〕
+第 5 批：代码定稿 ba522cf 上（代码状态 8b8a2627…，就是这一稿）
+- 快速检查（handoff/notes/r22_draft8/run_quick.sh），2026-12-12 23:37–23:57 UTC，全部通过，开始和结束的代码状态相同：
+  - build.py --check；
+  - 全部测试在 Python 3.13、3.12、3.11 上各 488 项；
+  - 官方 mihomo、sing-box 两版的配置检查（含简易版、带虚构节点的私密配置和实际分组，20 项）、字段核对（21182 个）、ICU、图标、规则证据（916 条，社区来源 563 条）、国内域名清单；
+  - 和 r21b、第七份送审稿的版本对比：和第七份比，Loon 以外的变化和第 3 批相同；Loon 多了 25 条国内规则和 GEOIP,CN 改写 DIRECT（严格版另有两条远程规则的 policy）；2272 个节点名分组相同；
+  - 432 类变异的改动都能套上；
+  - 打包验包自测 32 项；
+  - 私密产物（24 份，文件名写死）相对第七份：12 项自检通过，改动的行全部归得进这一稿有意改的几类（Claude 三家 784 行、Loon 国内去向改 DIRECT 216 行、Loon 组说明 4 行、dns.ipv6 4 行、exclude-type 4 行），私密 manifest 的字段相符；
+  - 第七份的订阅探针 mihomo_sub_probe.py 11/11；前几稿的探针重跑，都符合；
+  - 每步日志都按第七份的判法核对过；日志里的本机路径扫过一遍，没有漏的。
+- 定向变异试跑（mutation_trial.py targeted），同一提交上，快速检查结束以后，2026-12-13 00:00–00:03 UTC：32 类（第 3 批的 21 类，加上第 24 项新加的 M426–M432、改写的 M76、M78、M87 和改了预设文字的 M77），每类只跑预设的那一项测试：基线通过，32/32 被发现（都是断言失败），只有报错、列为待核的 0 类。
 
 没跑的：
 - 全部 432 类变异检查（等你审不出问题、代码定下来，两边一起跑）；
