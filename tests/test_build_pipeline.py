@@ -1396,3 +1396,63 @@ class Decisions1212Build(unittest.TestCase):
                 self.assertIn("Claude 组不能有", str(cm.exception))
             finally:
                 shutil.rmtree(d)
+
+    def test_mihomo_simple_groups_exclude_type(self):
+        """使用者 2026-12-13 选的待决第 31 项 ②（docs/00）：FlClash（mihomo 简易版）直接用订阅的 10 个组在组上也写
+        exclude-type: direct|dns|reject|rematch（FlClash“自定义配置”入口会丢订阅上那一层，组上这一层它保留）；
+        别的组不写，冻结的完整版不写。组上这一层对写明的成员也生效，所以写明 DIRECT、REJECT 的组不能写。"""
+        import dataclasses
+        from generator import emit_mihomo
+        from generator.groups import build_groups
+        spec = simple_spec()
+        want = ["国外默认", "PayPal·美国固定", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "境外DNS"]
+        value = "direct|dns|reject|rematch"
+        line = f"    exclude-type: {value}\n"
+        for n in ("mihomo-simple-profile.yaml", "mihomo-simple-core.yaml"):
+            text = outputs()["mihomo/" + n]
+            c = yaml.safe_load(text)
+            self.assertCountEqual([g["name"] for g in c["proxy-groups"] if g.get("include-all-providers")], want, n)
+            for g in c["proxy-groups"]:
+                self.assertEqual(g.get("exclude-type"), value if g["name"] in want else None, (n, g["name"]))
+            self.assertEqual(verify.check_simple("mihomo", text, spec), [], n)
+            pg = text.index("\nproxy-groups:\n")
+            head, tail = text[:pg], text[pg:]
+            self.assertEqual(tail.count(line), 10, n)
+            # 反例：少写一个、少一种类型、加了空格（mihomo 不去空格，dns 就排除不掉）；大小写不同照样认
+            for bad in (tail.replace(line, "", 1), tail.replace(line, "    exclude-type: direct|dns|reject\n", 1),
+                        tail.replace(line, "    exclude-type: direct| dns|reject|rematch\n", 1)):
+                probs = verify.check_simple("mihomo", head + bad, spec)
+                self.assertTrue(any("直接用订阅，应该在组上也写 exclude-type" in p for p in probs), (n, probs))
+            self.assertEqual(verify.check_simple(
+                "mihomo", head + tail.replace(line, "    exclude-type: DIRECT|Dns|REJECT|Rematch\n"), spec), [], n)
+            # 不直接用订阅的组写了（OpenAI 还写明了 DIRECT）；拉订阅的组写明了 DIRECT
+            c2 = yaml.safe_load(text)
+            next(g for g in c2["proxy-groups"] if g["name"] == "OpenAI")["exclude-type"] = value
+            probs = verify.check_simple("mihomo", yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), spec)
+            self.assertTrue(any("OpenAI 不直接用订阅" in p for p in probs), (n, probs))
+            self.assertTrue(any("OpenAI 写明了" in p for p in probs), (n, probs))
+            for extra in ("DIRECT", "REJECT"):
+                c3 = yaml.safe_load(text)
+                next(g for g in c3["proxy-groups"] if g["name"] == "国外默认")["proxies"].append(extra)
+                probs = verify.check_simple("mihomo", yaml.safe_dump(c3, allow_unicode=True, sort_keys=False), spec)
+                self.assertTrue(any("国外默认 写明了" in p and extra in p for p in probs), (n, extra, probs))
+            # 用别的写法拉订阅、却没写
+            for key in ("include-all", "include-all-proxies", "use"):
+                c4 = yaml.safe_load(text)
+                g = next(g for g in c4["proxy-groups"] if g["name"] == "OpenAI")
+                g[key] = list(c4["proxy-providers"]) if key == "use" else True
+                probs = verify.check_simple("mihomo", yaml.safe_dump(c4, allow_unicode=True, sort_keys=False), spec)
+                self.assertTrue(any("组 OpenAI 直接用订阅" in p for p in probs), (n, key, probs))
+        # 冻结的完整版不写
+        for n in ("mihomo-profile.yaml", "mihomo-core.yaml"):
+            c = yaml.safe_load(outputs()["mihomo/" + n])
+            self.assertEqual([g["name"] for g in c["proxy-groups"] if "exclude-type" in g], [], n)
+        # 生成器：拉订阅的组写明了 DIRECT、REJECT 时直接报错，不写出
+        m = model_and_plan()[0]
+        g = next(x for x in build_groups(m, emit_mihomo.MODES, "simple", foreign_dns=True) if x.name == "国外默认")
+        self.assertEqual(emit_mihomo._group_dict(m, g, True).get("exclude-type"), value)
+        self.assertNotIn("exclude-type", emit_mihomo._group_dict(m, g, False))
+        for extra in ("DIRECT", "REJECT", "direct"):
+            with self.assertRaises(ValueError) as cm:
+                emit_mihomo._group_dict(m, dataclasses.replace(g, members=list(g.members) + [extra]), True)
+            self.assertIn("又要按类型排除", str(cm.exception))

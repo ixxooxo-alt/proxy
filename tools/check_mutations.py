@@ -1663,6 +1663,60 @@ cases = [
         '            bad = [x for x in grp.members if x in DIRECT_LIKE or x in hk]\n',
         '            bad = [x for x in grp.members if x == "DIRECT" or x in hk]\n', 1))],
      "test_claude_group_has_no_direct_or_hong_kong"),
+    # ---- 2026-12-13 使用者选的待决第 31 项 ②：FlClash（mihomo 简易版）直接用订阅的组在组上也写 exclude-type ----
+    ("M465 mihomo 简易版又不在组上写 exclude-type（FlClash“自定义配置”导入丢了订阅那一层时，direct 条目进地区组）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            d["exclude-type"] = MIHOMO_GROUP_EXCLUDE_TYPES   # 见 MIHOMO_GROUP_EXCLUDE_TYPES 的说明\n', '', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M466 mihomo 组上的 exclude-type 又只排除 direct", [("generator/emit_mihomo.py", lambda s: s.replace(
+        'MIHOMO_GROUP_EXCLUDE_TYPES = MIHOMO_EXCLUDE_TYPES\n', 'MIHOMO_GROUP_EXCLUDE_TYPES = "direct"\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M467 生成 mihomo 策略组时又不分简易版和完整版（简易版组上没写 exclude-type）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '        d = _group_dict(m, g, simple)\n', '        d = _group_dict(m, g)\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M468 冻结的 mihomo 完整版也在组上写 exclude-type", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '        if simple:\n            bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]\n',
+        '        if True:\n            bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M469 生成器又不拦写明了 DIRECT、REJECT 的拉订阅组（组上排除会把这两个选项也排掉）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            if bad:\n                raise ValueError(f"mihomo 简易版：', '            if False:\n                raise ValueError(f"mihomo 简易版：', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M470 生成器又只拦写明的 DIRECT、不拦 REJECT", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]\n',
+        '            bad = [x for x in (g.members or []) if x.upper() == "DIRECT"]\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M471 写盘前检查又不查 mihomo 简易版组上的 exclude-type", [("generator/verify.py", lambda s: s.replace(
+        '                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写',
+        '                if False:\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M472 写盘前检查又去掉 mihomo 组上 exclude-type 每一项前后的空格再比（mihomo 不去空格，“direct| dns”排除不掉 dns）", [("generator/verify.py", lambda s: s.replace(
+        '                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写',
+        '                if not isinstance(et, str) or sorted(x.strip().lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M473 写盘前检查又按大小写、先后逐字比 mihomo 组上的 exclude-type（mihomo 认的写法也拦）", [("generator/verify.py", lambda s: s.replace(
+        '                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写',
+        '                if et != MIHOMO_EXCLUDE_TYPES:\n'
+        '                    problems.append(f"组 {g[\'name\']} 直接用订阅，应该在组上也写', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M474 写盘前检查又放过不直接用订阅、却写了 exclude-type 的 mihomo 组", [("generator/verify.py", lambda s: s.replace(
+        '            elif et is not None:\n                problems.append(f"组 {g[\'name\']} 不直接用订阅，不该写 exclude-type（写明的 DIRECT、REJECT',
+        '            elif False:\n                problems.append(f"组 {g[\'name\']} 不直接用订阅，不该写 exclude-type（写明的 DIRECT、REJECT', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M475 写盘前检查又放过写明了 DIRECT、REJECT 又写了 exclude-type 的 mihomo 组", [("generator/verify.py", lambda s: s.replace(
+        '            if listed and et is not None:\n', '            if False:\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M476 写盘前检查又只认 include-all-providers 算拉订阅（include-all、include-all-proxies、use 拉了也不查）", [("generator/verify.py", lambda s: s.replace(
+        '            pulls = bool(g.get("include-all") or g.get("include-all-providers") or g.get("include-all-proxies") or g.get("use"))\n',
+        '            pulls = bool(g.get("include-all-providers"))\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
+    ("M477 写盘前检查又只查写明的 DIRECT、不查 REJECT", [("generator/verify.py", lambda s: s.replace(
+        '            listed = [x for x in (g.get("proxies") or []) if str(x).upper() in ("DIRECT", "REJECT")]\n',
+        '            listed = [x for x in (g.get("proxies") or []) if str(x).upper() == "DIRECT"]\n', 1))],
+     "test_mihomo_simple_groups_exclude_type"),
 ]
 
 

@@ -7,8 +7,9 @@
 tests/node_samples.yaml 加一个叫“境外DNS”的节点、一个名字像香港的 direct 条目——各跑一次 build.py --singbox-nodes）。
 
 这一稿私密产物应当只差下面这几处，别的一个字都不该变：
-  1. 版本号：统一源 2026.12.12-2 → 2026.12.13-2，简易版同样；生成器 1.21.0 → 1.23.0（只在 manifest 里）。
-     （第九份送审稿第一次交出时是 2026.12.13-1、1.22.0；交出以后使用者定了 Claude 组，见第 4 条）；
+  1. 版本号：统一源 2026.12.12-2 → 2026.12.13-3，简易版同样；生成器 1.21.0 → 1.24.0（只在 manifest 里）。
+     （第九份送审稿第一次交出时是 2026.12.13-1、1.22.0；交出以后使用者定了 Claude 组，见第 4 条，是 -2、1.23.0；
+     又定了待决第 31 项 ②，见第 5 条，是 -3、1.24.0）；
   2. 两份 Stash 简易版（stash-simple.yaml、stash-simple-strict.yaml）：
      a. 正好 9 行“    exclude-type: Direct”，每一行紧跟在“国外默认”、七个地区、“PayPal·美国固定”这 9 个组各自的 filter 行后面，
         9 个组各一行；
@@ -17,14 +18,19 @@ tests/node_samples.yaml 加一个叫“境外DNS”的节点、一个名字像�
   4. 使用者 2026-12-13 定的 Claude 组（docs/00 最后一节）：20 份配置里各正好一处——Claude 组的选项去掉“香港”和 DIRECT
      （Quantumult X 写小写 direct），mihomo、Stash、Loon 在这个组前面多一行说明（下面 CLAUDE_NOTE），Quantumult X、sing-box 没有说明。
      做法：旧的一份上按格式做这一处替换（claude_change），找不到或不止一处都算不符；之后照样逐行比。
-  除此以外，Stash 完整版、四份 mihomo、四份 Loon、四份 Quantumult X、sing-box 的四份 JSON、SFA 转换报告、“请勿分享.txt”：
+  5. 使用者 2026-12-13 选的待决第 31 项 ②（docs/00 最后一节）：两份 mihomo 简易版（mihomo-simple-core.yaml、mihomo-simple-profile.yaml）
+     a. “proxy-groups:”以后正好 10 行“    exclude-type: direct|dns|reject|rematch”，每一行紧跟在“    empty-fallback: REJECT”后面，
+        国外默认、PayPal·美国固定、七个地区、境外DNS 这 10 个组各一行（订阅上原有的那一行在“proxy-groups:”前面，两边都有，不算插入）；
+     b. 正好 2 行说明（下面 MIHOMO_NOTE），紧跟在“# 订阅上的健康检查……是自动组）。”那一行后面。
+  除此以外，Stash 完整版、两份 mihomo 完整版、四份 Loon、四份 Quantumult X、sing-box 的四份 JSON、SFA 转换报告、“请勿分享.txt”：
   换了版本号以后逐字节相同。
 核对办法：
   - 两边的文件名正好是写死的 24 份；
   - 旧的一份把版本号换成新的（和第 3 条那半句）；新的一份按上面的位置条件逐行认出插入行、去掉；剩下的必须和旧的逐行相同
     （顺序、空白都算）。认不出的插入、位置不对、条数不对，都算不符；
   - 结构核对：新的两份 Stash 简易版里，直接用订阅的组正好是那 9 个、都写 exclude-type: Direct，别的组都没写；旧的没有一行 exclude-type；
-    新旧的 Stash 完整版都没有 exclude-type；
+    新旧的 Stash 完整版都没有 exclude-type；新的两份 mihomo 简易版里，直接用订阅的组正好是那 10 个、组上都写
+    exclude-type: direct|dns|reject|rematch，别的组都没写；旧的两份 mihomo 简易版、新的两份 mihomo 完整版，组上都没有 exclude-type；
   - 私密 manifest.json：字段名正好是写死的那几个；generator_version、source_version、simple_version 分别是旧值和新值；
     local_yaml_sha256 两边相同；not_refreshed 两边都是空的；source_sha256 和当前工程的公开 manifest 相同；
     outputs 的文件名正好是写死的 22 份、每个摘要和各自目录里的文件相符。
@@ -54,8 +60,8 @@ EXPECTED = sorted([
 MANIFEST_KEYS = sorted(["generator_version", "local_yaml_sha256", "not_refreshed", "outputs", "simple_version",
                         "source_sha256", "source_version"])
 OUTPUTS = sorted(x for x in EXPECTED if x not in ("manifest.json", "请勿分享.txt"))
-OLD_V, NEW_V = "2026.12.12-2", "2026.12.13-2"
-OLD_GEN_V, NEW_GEN_V = "1.21.0", "1.23.0"
+OLD_V, NEW_V = "2026.12.12-2", "2026.12.13-3"
+OLD_GEN_V, NEW_GEN_V = "1.21.0", "1.24.0"
 STASH_SIMPLE = ("stash-simple.yaml", "stash-simple-strict.yaml")
 PULLING = ["国外默认", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "PayPal·美国固定"]
 EXCLUDE = "    exclude-type: Direct"
@@ -64,6 +70,17 @@ STASH_NOTE = [
     "# 直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写了 exclude-type: Direct：订阅里直连类型的条目不进组"
     "（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起、测试版（Beta）；协议名写 Direct 是推断，",
     "# 5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。写明了 DIRECT 的组不写（会把 DIRECT 这个选项也排掉）。",
+]
+MIHOMO_SIMPLE = ("mihomo-simple-core.yaml", "mihomo-simple-profile.yaml")
+MIHOMO_FULL = ("mihomo-core.yaml", "mihomo-profile.yaml")
+MIHOMO_PULLING = ["国外默认", "PayPal·美国固定", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区", "境外DNS"]
+MIHOMO_TYPES = "direct|dns|reject|rematch"
+MIHOMO_EXCLUDE = "    exclude-type: " + MIHOMO_TYPES
+MIHOMO_PREV = "    empty-fallback: REJECT"
+MIHOMO_NOTE_ANCHOR = "# 订阅上的健康检查 1 小时一次（简易版只有“境外DNS”是自动组）。"
+MIHOMO_NOTE = [
+    "# 直接用订阅的组在组上也写了 exclude-type: direct|dns|reject|rematch（和订阅上的一样；FlClash 用“自定义配置”导入",
+    "# 会丢掉订阅上那一层，组上这一层还在）：订阅里不是代理节点的条目不进这些组。",
 ]
 CLAUDE_NOTE = "Claude：2026-12-13 使用者定的：Claude 组没有 DIRECT、没有香港；国外默认、其他地区留着（docs/00）。国外默认选了香港时 Claude 也走香港"
 CLAUDE_OLD = ["日本", "国外默认", "香港", "韩国", "台湾", "新加坡", "美国", "其他地区", "DIRECT"]
@@ -119,11 +136,31 @@ def strip_inserts(name, new_lines):
     problems, kept, groups = [], [], []
     group = None
     note_at = None
+    in_groups = False
     i = 0
     while i < len(new_lines):
         line = new_lines[i]
+        if line == "proxy-groups:":
+            in_groups = True
         if line.startswith("  - name: "):
             group = line[len("  - name: "):].strip()
+        if name in MIHOMO_SIMPLE and in_groups and line == MIHOMO_EXCLUDE:
+            prev = new_lines[i - 1] if i else ""
+            if prev != MIHOMO_PREV:
+                problems.append(f"第 {i + 1} 行 exclude-type 前一行不是这个组的 empty-fallback: REJECT")
+            elif group not in MIHOMO_PULLING:
+                problems.append(f"第 {i + 1} 行 exclude-type 写在了组 {group!r} 上（只该写在直接用订阅的 10 个组上）")
+            else:
+                groups.append(group)
+            i += 1
+            continue
+        if name in MIHOMO_SIMPLE and line == MIHOMO_NOTE_ANCHOR and new_lines[i + 1:i + 1 + len(MIHOMO_NOTE)] == MIHOMO_NOTE:
+            if note_at is not None:
+                problems.append(f"第 {i + 1} 行：说明又出现了一次")
+            note_at = i
+            kept.append(line)
+            i += 1 + len(MIHOMO_NOTE)
+            continue
         if name in STASH_SIMPLE and line == EXCLUDE:
             prev = new_lines[i - 1] if i else ""
             if not prev.startswith("    filter: "):
@@ -146,6 +183,11 @@ def strip_inserts(name, new_lines):
     if name in STASH_SIMPLE:
         if sorted(groups) != sorted(PULLING):
             problems.append(f"exclude-type 应该正好在这 9 个组上各一行：{PULLING}；实际 {groups}")
+        if note_at is None:
+            problems.append("缺那两行说明（或位置不对）")
+    if name in MIHOMO_SIMPLE:
+        if sorted(groups) != sorted(MIHOMO_PULLING):
+            problems.append(f"组上的 exclude-type 应该正好在这 10 个组上各一行：{MIHOMO_PULLING}；实际 {groups}")
         if note_at is None:
             problems.append("缺那两行说明（或位置不对）")
     return kept, problems
@@ -219,6 +261,10 @@ def main(argv):
             problems.append("第八份送审稿的 Stash 简易版里已经有 exclude-type（给的旧目录不对？）")
         if name in ("stash.yaml", "stash-strict.yaml") and "exclude-type" in n_text:
             problems.append("Stash 完整版不该有 exclude-type（随冻结不改）")
+        if name in MIHOMO_SIMPLE and any("exclude-type" in g for g in yaml.safe_load(o_text)["proxy-groups"]):
+            problems.append("第八份送审稿的 mihomo 简易版组上已经有 exclude-type（给的旧目录不对？）")
+        if name in MIHOMO_FULL and any("exclude-type" in g for g in yaml.safe_load(n_text)["proxy-groups"]):
+            problems.append("mihomo 完整版组上不该有 exclude-type（随冻结不改）")
         kept, probs = strip_inserts(name, n_text.split("\n"))
         problems += probs
         if kept != o_text.split("\n"):
@@ -232,11 +278,19 @@ def main(argv):
             if sorted(pulls) != sorted(PULLING) or sorted(marked) != sorted(PULLING) or \
                     any(g.get("exclude-type") != "Direct" for g in c["proxy-groups"] if "exclude-type" in g):
                 problems.append(f"结构：直接用订阅的组 {pulls}，写了 exclude-type 的组 {marked}")
+        if name in MIHOMO_SIMPLE:
+            c = yaml.safe_load(n_text)
+            pulls = [g["name"] for g in c["proxy-groups"]
+                     if g.get("include-all") or g.get("include-all-providers") or g.get("include-all-proxies") or g.get("use")]
+            marked = [g["name"] for g in c["proxy-groups"] if "exclude-type" in g]
+            if sorted(pulls) != sorted(MIHOMO_PULLING) or sorted(marked) != sorted(MIHOMO_PULLING) or \
+                    any(g.get("exclude-type") != MIHOMO_TYPES for g in c["proxy-groups"] if "exclude-type" in g):
+                problems.append(f"结构：直接用订阅的组 {pulls}，组上写了 exclude-type 的组 {marked}")
         if problems:
             bad += 1
             print(f"【不符】{name}：" + "；".join(problems))
         else:
-            print(f"相符  {name}" + ("（只差认可的插入行）" if name in STASH_SIMPLE else ""))
+            print(f"相符  {name}" + ("（只差认可的插入行）" if name in STASH_SIMPLE + MIHOMO_SIMPLE else ""))
 
     mans = {}
     for k in res:

@@ -170,6 +170,15 @@ UDP_OVERRIDE_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vl
 # 同一处还有一个副作用：开了 exclude-type 以后，没写 type、或 type 不是文字的条目直接略过（不开时这种条目解析失败，整个订阅报错）。
 # 官方 v1.19.31 实测：handoff/notes/r22_draft7/mihomo_sub_probe.py（四种类型、缺目标的 rematch、大写写法）
 MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"
+# 简易版直接用订阅的组（国外默认、PayPal·美国固定、七个地区、境外DNS）在组上也写同样的 exclude-type（使用者 2026-12-13 选的
+# 待决第 31 项 ②，docs/00）：FlClash 的“自定义配置”入口重新拼订阅时丢掉订阅上的 exclude-type，组上这一层它保留。
+# 组上这一层是另一处代码（v1.19.31 adapter/outboundgroup/groupbase.go 的 NewGroupBase、GetProxies）：节点读进来以后，
+# 按 strings.Split(ExcludeType, "|") 拆开，和每个成员的 p.Type().String()（Direct、Dns、Reject、Rematch，constant/adapters.go）
+# 用 strings.EqualFold 比，不去空格；对组装后的全部成员生效，组自己写明的 proxies 也算（parser.go 把它们包成一个订阅放在最前）；
+# 筛空了返回 empty-fallback（这些组都写了 REJECT）。所以写了 DIRECT、REJECT 的组不能写它（会把这两个选项也排掉）。
+# 它救不了写坏的 rematch 条目让整个订阅读不进来（那在读订阅时，组这一层在后面），也救不了“自定义配置”丢掉的 override-expr。
+# 完整版冻结，不写。官方内核上用虚构订阅的核对按使用者 12-13 的要求放到最后一起跑（docs/08 第 36 轮）。
+MIHOMO_GROUP_EXCLUDE_TYPES = MIHOMO_EXCLUDE_TYPES
 
 
 def udp_guard(line: str) -> str:
@@ -200,7 +209,7 @@ def needs_udp_guard(line: str) -> bool:
 FILTER_MARK = "NODEFILTERPLACEHOLDER"      # 先占位，写出 YAML 后再换成正则或锚点引用（见 _filter_lines）
 
 
-def _group_dict(m: Model, g: GroupSpec) -> dict:
+def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
     hc = m.hc
     d = {"name": g.name, "type": g.kind}
     if g.members:
@@ -209,6 +218,11 @@ def _group_dict(m: Model, g: GroupSpec) -> dict:
         d["include-all-providers"] = True
         d["filter"] = FILTER_MARK
         d["empty-fallback"] = "REJECT"          # 筛选为空时明确拒绝，不静默 DIRECT（默认 COMPATIBLE 等同直连）
+        if simple:
+            bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]
+            if bad:
+                raise ValueError(f"mihomo 简易版：组 {g.name} 写明了 {bad}，又要按类型排除（会把它们也排掉）")
+            d["exclude-type"] = MIHOMO_GROUP_EXCLUDE_TYPES   # 见 MIHOMO_GROUP_EXCLUDE_TYPES 的说明
     if g.kind in ("url-test", "fallback", "load-balance"):
         d["url"] = hc["url_https"]
         d["expected-status"] = str(hc["expected_status"])
@@ -506,6 +520,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# 写明的七个地区排在前面、不过筛选（v1.19.31 adapter/outboundgroup/parser.go、groupbase.go）。")
         out.append(f"# “{dns_group}”用六个地区的严筛选（只收名字只指向这个地区的节点），六条用反引号连在一起：mihomo 按反引号拆开、取并集。")
         out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（简易版只有“{dns_group}”是自动组）。")
+        out.append(f"# 直接用订阅的组在组上也写了 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}（和订阅上的一样；FlClash 用“自定义配置”导入")
+        out.append("# 会丢掉订阅上那一层，组上这一层还在）：订阅里不是代理节点的条目不进这些组。")
     else:
         out.append("# 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；")
         out.append("# “自动 / 故障转移 / 负载均衡”用严的（flt-xx-auto：只收名字只指向这个地区的节点）。")
@@ -514,7 +530,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     out.append("proxy-groups:")
     filters = _Filters(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
     for g in groups:
-        d = _group_dict(m, g)
+        d = _group_dict(m, g, simple)
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
         block = _y([d]).rstrip().splitlines()

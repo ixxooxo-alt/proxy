@@ -953,6 +953,21 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
                                  "nodes": bool(g.get("include-all-providers") and g.get("filter"))}
             if g.get("filter") and g.get("empty-fallback") != "REJECT" and not g.get("proxies"):
                 problems.append(f"组 {g['name']} 只按节点筛选，筛选为空时应该拒绝（empty-fallback: REJECT），不能悄悄直连")
+            # 使用者 2026-12-13 选的待决第 31 项 ②（docs/00）：直接用订阅的组在组上也按类型排除（FlClash“自定义配置”入口会丢掉
+            # 订阅上那一层）。组上这一层对组装后的全部成员生效，写明的 DIRECT、REJECT 也会被排掉，所以写了它们的组不能写；
+            # 不直接用订阅的组也不该写。按 | 拆开、不分大小写比，不去空格（v1.19.31 adapter/outboundgroup/groupbase.go 的
+            # NewGroupBase、GetProxies：strings.Split、strings.EqualFold 和 p.Type().String() 比）
+            et = g.get("exclude-type")
+            pulls = bool(g.get("include-all") or g.get("include-all-providers") or g.get("include-all-proxies") or g.get("use"))
+            if pulls:
+                if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):
+                    problems.append(f"组 {g['name']} 直接用订阅，应该在组上也写 exclude-type: \"{MIHOMO_EXCLUDE_TYPES}\""
+                                    f"（FlClash 用“自定义配置”导入时订阅上那一层会丢），实际 {et!r}")
+            elif et is not None:
+                problems.append(f"组 {g['name']} 不直接用订阅，不该写 exclude-type（写明的 DIRECT、REJECT 也会被排掉）")
+            listed = [x for x in (g.get("proxies") or []) if str(x).upper() in ("DIRECT", "REJECT")]
+            if listed and et is not None:
+                problems.append(f"组 {g['name']} 写明了 {listed}，又写了 exclude-type：这些选项会被排掉")
         dg = next((g for g in c.get("proxy-groups", []) if g["name"] == dns_group), None)
         if dg is not None:
             if not dg.get("hidden"):
