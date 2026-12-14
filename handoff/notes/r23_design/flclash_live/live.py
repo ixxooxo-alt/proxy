@@ -12,6 +12,7 @@
 2026-12-14 审核第 1 轮 F09 以后：有一项不过就以非零退出；记录的就是判断用的那批请求；“连不上”要很快失败（不是等超时）。
 用法（source ~/proxy-vendor/env.sh 以后，在仓库根目录）：python3 -I handoff/notes/r23_design/flclash_live/live.py <运行目录> <base_port>"""
 import json
+import re
 import os
 import sys
 import time
@@ -104,6 +105,17 @@ def ok(name, cond, detail):
 lab = mh.Lab(BASE, [{"id": f"n{i}", "delay_ms": d} for _, i, d in NODES], OUT)
 mi = mh.Mihomo(OUT, cfg, API)
 T0 = time.time()
+
+
+def n6_tested_since(t0):
+    """mihomo 记下的、t0 以后对“新加坡 家宽 01”的测速次数（含失败的）"""
+    from datetime import datetime
+    n = 0
+    for h in mi.get("/providers/proxies/订阅1/新加坡 家宽 01").get("history") or []:
+        ts = re.sub(r"(\.\d{6})\d*", r"\1", h["time"]).replace("Z", "+00:00")
+        if datetime.fromisoformat(ts).timestamp() >= t0:
+            n += 1
+    return n
 
 
 def now(g):
@@ -223,10 +235,18 @@ try:
     # 这时 Claude 已经闲了好几个检查间隔。组上 lazy：没用到的组不测，组自己写的成员（新加坡家宽·手动）的状态不更新
     time.sleep(INTERVAL * 2)
     lab.mode("n6", "refuse")
+    tj = time.time()
     t = wait_now("新加坡家宽", "新加坡 星链 01", INTERVAL * 4)
-    ok("J1 Claude 闲着时家宽档挂了：不发请求，组不测、不换（lazy，事实记录）", t is None,
-       {"等了秒": INTERVAL * 4, "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
-    # 有请求进来以后：连续失败 max-failed-times（3）次立即重测，换到星链档
+    # 审核第 1 轮 F09：这一步只看到“没换”，不说明“没测”。另记这段时间里 mihomo 测了 n6 几次：
+    # n6 是拒绝连接，测的请求到不了本机，所以从 mihomo 的 /providers/proxies/订阅1/<节点> 读 history（订阅里的节点不在 /proxies 里）（adapter.go URLTest 每测一次记一条，
+    # 失败的也记，最多留 10 条）
+    n6_tests = n6_tested_since(tj)
+    ok("J1 Claude 闲着时家宽档挂了：不发请求时组没换（lazy；只看到没换，不说明没测）", t is None,
+       {"等了秒": INTERVAL * 4, "这段时间 mihomo 测 n6 的次数（history）": n6_tests,
+        "n6 history 总条数（对照：不是读不到）": len(mi.get("/providers/proxies/订阅1/新加坡 家宽 01").get("history") or []),
+        "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
+    # 有请求进来以后换到星链档。n6 是“拒绝连接”：mihomo 遇到拒绝连接会让组马上重测（groupbase.go onDialFailed），
+    # 不是凑满 max-failed-times（3）次；这一步不证明“3 次失败”那条路（审核第 1 轮 F09）
     series, t1 = [], time.time()
     while time.time() - t1 < 40:
         r = req("Claude")[0]
@@ -260,6 +280,13 @@ try:
     ok("N 国外默认选 韩国（没有节点）→ 轮到美国（美国 家宽 01）", t is not None and r == ["node=n10"] * 2, {"秒": t, "res": r})
     seen = [e.get("node") for e in lab.events() if e.get("kind") not in ("probe",)]
     ok("全程没有直连到源站的连接", "direct" not in seen, sorted(set(x for x in seen if x)))
+    # 审核第 1 轮 F09：替身 DNS 有的名字答的不是本机地址，选了直连但没到源站的连接上面那条看不到。
+    # 这里直接读 mihomo 自己的日志：每个连接选中的出口写在 “using …”、拨号失败写在 “dial …”，有 DIRECT 就算错。
+    with open(os.path.join(OUT, "mihomo.log"), encoding="utf-8", errors="replace") as f:
+        mlog = [x for x in f if "[TCP]" in x or "[UDP]" in x]
+    direct = [x.strip()[-200:] for x in mlog if re.search(r"using (DIRECT|国内直连)|\[DIRECT\]|dial (DIRECT|国内直连) ", x)]
+    ok("mihomo 日志里没有一个连接选到直连（含没到源站的）", not direct and len(mlog) > 20,
+       {"日志里的连接行": len(mlog), "选到直连的": direct[:5]})
     # 业务连接 = 节点收到的、去测试网站以外的主机的连接（去 www.gstatic.com 的是健康检查：订阅上的检查会测订阅里的每个节点）
     biz = sorted({e.get("node") for e in lab.events() if e.get("kind") == "node_connect" and e.get("host") != "www.gstatic.com"})
     ok("全程没有经 韩国中转 家宽（n12）的业务连接（它只有点了才用；健康检查不算）", "n12" not in biz, biz)

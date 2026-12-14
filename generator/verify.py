@@ -1389,6 +1389,9 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
     dns_group = spec["dns_group"]
     if fam == "loon":
         s = _sections(text)
+        if not s.get("Remote Proxy"):
+            # 家宽版审核第 1 轮 F02 的同一类（2026-12-14 自查）：以前 [Remote Proxy] 整段删掉也是 0 个错误
+            problems.append("简易版没有订阅（[Remote Proxy] 是空的）：按节点筛选的组都只剩写明的成员")
         filters = {line.split("=", 1)[0].strip() for line in s.get("Remote Filter", [])}
         for line in s.get("Proxy Group", []):
             name, rest = [x.strip() for x in line.split("=", 1)]

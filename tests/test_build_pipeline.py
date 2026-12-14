@@ -1380,6 +1380,14 @@ class Decisions1212Build(unittest.TestCase):
             for extra in ("DIRECT", "香港"):
                 probs = verify.check_simple("loon", text.replace(head, head + extra + ",", 1), spec)
                 self.assertTrue(any("Claude 组不能有" in p and extra in p for p in probs), (rel, extra, probs))
+            # 订阅整段删掉也要报（家宽版审核第 1 轮 F02 的同一类，2026-12-14）
+            self.assertFalse(any("没有订阅" in p for p in verify.check_simple("loon", text, spec)), rel)
+            a = text.index("[Remote Proxy]\n") + len("[Remote Proxy]\n")
+            b = text.index("\n[", a)
+            empty = text[:a] + "\n".join(x for x in text[a:b].split("\n") if x.startswith("#")) + text[b:]
+            self.assertNotEqual(empty, text, rel)
+            probs = verify.check_simple("loon", empty, spec)
+            self.assertTrue(any("没有订阅" in p for p in probs), (rel, probs))
         # 读规则源时：加回 DIRECT、香港、国内直连，改回 standard，首选改成 DIRECT，都报错
         for change in (lambda g: g["options"].append("DIRECT"), lambda g: g["options"].insert(1, "香港"),
                        lambda g: g["options"].append("国内直连"), lambda g: g.update(options="standard"),
