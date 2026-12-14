@@ -240,7 +240,7 @@ K. 记录本身：有没有把没验证的写成事实；你上一次指出维�
   <mihomo> -t -f dist/mihomo/mihomo-jiakuan-profile.yaml -d <新的空目录>    # 应是 test is successful
   实验脚本（只监听 127.0.0.1，节点是本机的假节点，不碰真实网络；要设环境变量 MIHOMO_BIN 指向官方 mihomo，GEODATA_DIR 指向 GEO 数据目录；用法写在各脚本开头）：
   python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>          # 39 项，应全部 PASS，退出码 0（约 3 分钟）
-  python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02   # 退出码 0（约 6 分钟）；最后两个参数可换成 blackhole tw 等，见脚本开头
+  python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02   # 退出码 0（约 6 分钟）；最后两个参数可换成 blackhole tw 等，见脚本开头；blackhole、reset 几组会因为日志里失败拨号没有地址而退出码 1（第九节）
   python3 -I handoff/notes/r23_design/flclash_live/startup.py <新的空目录> <起始端口> 12   # 退出码总是 0，结果看 startup.json（约 5 分钟）
   起始端口请用 32768 以下的（例如 21000）：Linux 的临时端口在 32768–60999，实验会关掉再打开假节点的端口，落在这一段里可能被别的连接占掉，实验就半途出错。
   FlClash 0.9.5 自带的内核（可选，只有 Linux x86_64）：下载 https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb
@@ -258,11 +258,11 @@ K. 记录本身：有没有把没验证的写成事实；你上一次指出维�
 做了的：
 - python3 build.py、build.py --check：通过，一致。
 - tests/test_home.py + tests/test_strict.py：85 项通过（多的 7 项是这一轮加的：节点名工具 3 项、写盘前检查 4 项；各自在改之前的代码上试过，确实不过）。
-- tests/test_simple.py + tests/test_build_pipeline.py：〔TEST_RESULT〕
+- tests/test_simple.py + tests/test_build_pipeline.py：80 项，只有第八节列的 3 项旧失败，没有新失败。
 - 官方 mihomo v1.19.31 和 FlClashCore：
   · live.py 改过判据以后各 1 轮，39 项全过（report_run9.json、report_flclash_run4.json）。直连正对照 4/4 两边都看得到；连不上的请求全是 502，每个 1.9–4.0 秒；恢复都是第一个请求就到，0.02–0.03 秒；内核日志 175 条连接行，成功的最后出口全是节点，失败拨号的最后一跳全是节点或占位，除正对照以外没有直连。
   · core_checks.py（FlClashCore）：两项都过（core_checks_run2.json）。
-  · race2.py 7 组 × 8 回（新加台湾起步两组）：〔RACE2_RESULT〕
+  · race2.py 7 组 × 8 回（新加台湾起步两组，race2_r2_runs.json、race2_flclash_r2_runs.json）：7 组 × 8 回，两个内核都是 56 回全有效；跳出本地区 0、跳到本地区别的档 0、源站见到的直连 0、每回最后都到该到的节点。官方内核 2,918 个请求、33 个失败；FlClashCore 2,940 个请求、31 个失败（都在“接了不回”“接了马上断”几组）。新加的台湾起步两组（OpenAI 的台湾·无港链）也一样。但“接了不回”“接了马上断”的 5 组退出码是 1：这几种失败在内核日志里只写 context deadline exceeded / EOF，不写最后拨的地址，logcheck.py 记成“未知（没有地址）”，按判据不算过——这正是第二轮 B04 说的盲区：同一时段源站没见到直连，但这些失败拨号的最后一跳从日志定不了。
   · startup.py 各 12 回：见 review-2 第 5 节；手选被跳过：官方内核 台湾 4 回、台湾家宽 3 回，FlClashCore 台湾 6 回、台湾家宽 3 回；都在约 6.6 秒（一个实验间隔）内回到手选；没有直连、没有到本地区以外。
 - 读了官方资料：mihomo v1.19.31 源码（groupbase.go、selector.go、parser.go、healthcheck.go、tunnel.go）；stash.wiki 的策略组页（exclude-type 标 5.1+）。
 
