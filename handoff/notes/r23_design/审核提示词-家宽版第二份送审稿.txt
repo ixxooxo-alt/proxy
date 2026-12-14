@@ -262,7 +262,7 @@ K. 记录本身：《核实与处理.md》《进度.md》有没有把没验证�
 做了的：
 - python3 build.py、build.py --check：通过，一致。
 - tests/test_home.py + tests/test_strict.py：78 项通过（借独立稿的检查以后重跑；多的 1 项是手动层没点过时用哪个）。
-- tests/test_simple.py + tests/test_build_pipeline.py：80 项，只有第八节列的 3 项旧失败；新加反例的那一项（简易版 Loon 没有订阅要报错）通过。
+- tests/test_simple.py + tests/test_build_pipeline.py：80 项，只有第八节列的 3 项旧失败（借独立稿的检查以后重跑，结果相同）；新加反例的那一项（简易版 Loon 没有订阅要报错）通过。
 - review-1/repro_r1.py：上一次报告里检查报 0 个错的例子逐个重做，加上维护方自己补的几种（手动层把说不清落地的挪到占位前、Loon 的 fallback 去掉末尾占位、筛选里带等号、Python 编不过的筛选），改过的检查全部报出来，原件 0 个错。
 - 官方 mihomo v1.19.31：mihomo -t 通过；live.py 改完 F01 后实跑 34 项全过（report_run6.json），加了读日志查直连、改了 J1 以后重跑 35 项全过（report_run7.json）；race2.py 在新配置上重跑 五组（拒绝连接 2 组、不回话 1 组、接了马上断 2 组），40 回全部有效，2,198 个请求，17 个失败（不回话那组每回 2 个、接了马上断有 1 个），0 次跳出香港、0 次直连，每回最后都在该在的节点（race2_r1_runs.json）。
 - 借独立稿的检查以后（2026-12-14）：
