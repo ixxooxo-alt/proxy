@@ -39,7 +39,7 @@ EXPECT_MEMBERS = {
 DEFAULT_FIRST = {"Apple AI": "国内直连", "Bilibili 港澳台": "国内直连", "Apple": "国内直连", "Apple Music/TV": "国内直连",
                  "Apple Push": "国内直连", "Hulu US": "美国", "Hulu Japan": "日本", "Abema": "日本", "DMM": "日本",
                  "日本影音": "日本", "远程控制": "日本", "Bahamut": "台湾"}
-INTERVAL = 480                                                         # “8 分钟测一次吧”
+INTERVAL = 300                                                         # “改成 5 分钟试一下吧”（12-13 先定的是“8 分钟测一次吧”）
 
 
 def my_tier(name):
@@ -317,7 +317,7 @@ class Loon(unittest.TestCase):
         kind, got, params = self.groups[name]
         self.assertEqual((kind, got), ("fallback", members), name)
         self.assertEqual((params["interval"], params["max-timeout"], params["url"]),
-                         ("480", "5000", "http://www.gstatic.com/generate_204"), name)
+                         (str(INTERVAL), "5000", "http://www.gstatic.com/generate_204"), name)
 
     def test_fallback_groups_are_flat(self):
         """地区组、家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）。"""
@@ -526,7 +526,7 @@ def tier_rx(base, t):
 class Mihomo(unittest.TestCase):
     """手动层：选择组，几条宽筛选按档排（反引号连成一条）；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
     跨地区轮换的成员是地区组；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
-    订阅上的健康检查 480 秒（组上的间隔不起作用）。"""
+    订阅上的健康检查 5 分钟（组上的间隔不起作用）。"""
 
     @classmethod
     def setUpClass(cls):
@@ -558,7 +558,7 @@ class Mihomo(unittest.TestCase):
         self.check(name, want)
 
     def test_providers(self):
-        """订阅和简易版一样，只是健康检查 480 秒一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
+        """订阅和简易版一样，只是健康检查 5 分钟一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
         want = {k: dict(v) for k, v in self.simple["proxy-providers"].items()}
         for v in want.values():
             v["health-check"] = dict(v["health-check"], interval=INTERVAL)
@@ -590,7 +590,7 @@ class Mihomo(unittest.TestCase):
             fb(REGION[r] + "·无港", [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
 
     def test_foreign_dns_group(self):
-        """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 480 秒。"""
+        """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 5 分钟。"""
         s = {g["name"]: g for g in self.simple["proxy-groups"]}["境外DNS"]
         self.assertEqual(self.groups["境外DNS"], dict(s, interval=INTERVAL))
         self.assertEqual(self.order[-1], "境外DNS")

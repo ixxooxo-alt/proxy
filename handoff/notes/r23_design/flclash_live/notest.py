@@ -63,13 +63,13 @@ conf.update({"mixed-port": MIX, "allow-lan": False, "bind-address": "127.0.0.1",
              "profile": {"store-selected": False, "store-fake-ip": False}})
 pv = conf["proxy-providers"]["订阅1"]
 hc = dict(pv["health-check"])
-assert hc["interval"] == 480 and hc["lazy"] is True, hc
+assert hc["interval"] == 300 and hc["lazy"] is True, hc   # 2026-12-14 前是 480
 hc.update({"url": HURL, "interval": INTERVAL, "enable": False})  # 订阅上不定时测
 conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
                                     "exclude-type": pv["exclude-type"], "override": pv["override"]}}
 for g in conf["proxy-groups"]:
     if "url" in g:
-        assert g["interval"] == 480, g["name"]
+        assert g["interval"] == 300, g["name"]
         g["url"] = HURL
         g["interval"] = 86400   # 组上写 0 会被当成 300（parser.go），写一天等于不定时测
 cfg = os.path.join(OUT, "config.yaml")

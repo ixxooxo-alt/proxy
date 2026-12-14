@@ -910,7 +910,7 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
 
 def check_home_mihomo(text: str, hs: dict) -> List[str]:
     """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
-    订阅上的健康检查间隔是 480 秒（组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
+    订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
     exclude-type，写明的成员被第一条筛选选中（几个订阅时整体重排也仍在最前）；自动组的间隔、lazy、max-failed-times；
     自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     from .emit_mihomo import MIHOMO_GROUP_EXCLUDE_TYPES

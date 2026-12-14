@@ -1,9 +1,9 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
 # 统一源版本 2026.12.13-3；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
 # 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
-# 这是【家宽版】（2026.12.13-1）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 普通 → 家宽 → 蜂窝 → 星链 的顺序找第一个能用的，它恢复了换回来。
+# 这是【家宽版】（2026.12.14-1）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 普通 → 家宽 → 蜂窝 → 星链 的顺序找第一个能用的，它恢复了换回来。
 # 业务组里选的地区整个挂了，按 香港 → 台湾 → 日本 → 新加坡 → 韩国 → 美国 → 其他地区 轮到下一个地区（到最后回到开头）。自动换的时候不会换成直连；“国内直连”只在你手动选了才用。
-# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 8 分钟测一次。
+# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 5 分钟测一次。
 # 分流规则和 DNS 与简易版 mihomo-simple-profile.yaml 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
 
@@ -861,7 +861,7 @@ proxy-providers:
       enable: true
       url: https://www.gstatic.com/generate_204
       expected-status: '204'
-      interval: 480
+      interval: 300
       timeout: 5000
       lazy: true
     override:
@@ -873,7 +873,7 @@ proxy-providers:
 # X·手动、X家宽·手动用宽的（含名字说不清落地的）；藏起来的地区组、家宽组用严的（只收名字只指向这个地区的），
 # 它们写明的成员（手动层）排在最前、不过筛选。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。
 # 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连。
-# 订阅上的健康检查 8 分钟一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用（v1.19.31 adapter/provider/healthcheck.go）。
+# 订阅上的健康检查 5 分钟一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用（v1.19.31 adapter/provider/healthcheck.go）。
 # 直接用订阅的组在组上也写了 exclude-type: direct|dns|reject|rematch（同简易版）：订阅里不是代理节点的条目不进这些组。
 # “境外DNS”同简易版：六个地区的严筛选取并集，只给境外 DNS 和规则数据的下载用。
 # 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，运行 tools/check_node_names.py。
@@ -1171,7 +1171,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1187,7 +1187,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1203,7 +1203,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1219,7 +1219,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1235,7 +1235,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1251,7 +1251,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1267,7 +1267,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1283,7 +1283,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1299,7 +1299,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1315,7 +1315,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1331,7 +1331,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1347,7 +1347,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1359,7 +1359,7 @@ proxy-groups:
     proxies: [香港·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1371,7 +1371,7 @@ proxy-groups:
     proxies: [台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 香港·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1383,7 +1383,7 @@ proxy-groups:
     proxies: [日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 香港·故障转移, 台湾·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1395,7 +1395,7 @@ proxy-groups:
     proxies: [新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 香港·故障转移, 台湾·故障转移, 日本·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1407,7 +1407,7 @@ proxy-groups:
     proxies: [韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 香港·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1419,7 +1419,7 @@ proxy-groups:
     proxies: [美国·故障转移, 其他地区·故障转移, 香港·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1431,7 +1431,7 @@ proxy-groups:
     proxies: [其他地区·故障转移, 香港·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1443,7 +1443,7 @@ proxy-groups:
     proxies: [台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1455,7 +1455,7 @@ proxy-groups:
     proxies: [日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 台湾·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1467,7 +1467,7 @@ proxy-groups:
     proxies: [新加坡·故障转移, 韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 台湾·故障转移, 日本·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1479,7 +1479,7 @@ proxy-groups:
     proxies: [韩国·故障转移, 美国·故障转移, 其他地区·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1491,7 +1491,7 @@ proxy-groups:
     proxies: [美国·故障转移, 其他地区·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1503,7 +1503,7 @@ proxy-groups:
     proxies: [其他地区·故障转移, 台湾·故障转移, 日本·故障转移, 新加坡·故障转移, 韩国·故障转移, 美国·故障转移]
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     max-failed-times: 3
@@ -1518,7 +1518,7 @@ proxy-groups:
     exclude-type: direct|dns|reject|rematch
     url: https://www.gstatic.com/generate_204
     expected-status: '204'
-    interval: 480
+    interval: 300
     timeout: 5000
     lazy: true
     tolerance: 50

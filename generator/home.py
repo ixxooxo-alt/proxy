@@ -493,7 +493,7 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
       几条筛选用反引号连成一条：mihomo 按筛选的先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），
         手动层就按 普通 → 家宽 → 蜂窝 → 星链 排（没点过时用排第一的普通节点，和 Loon 一样）；
         地区组、家宽组写明的成员（手动层）排在最前、不过筛选（同一处：组自己写的 proxies 不经 filter）；
-      最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔 480 秒。"""
+      最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔和别的自动组一样（source/home.yaml）。"""
     from .groups import FOREIGN_DNS_LABEL
     out: List[GroupSpec] = []
     for g in groups:

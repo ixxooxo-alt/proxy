@@ -293,7 +293,7 @@ def _home_group_dict(m: Model, g: GroupSpec) -> dict:
     if g.kind == "select":
         d["interval"] = m.simple["stash_group_interval_s"]   # 同简易版：每小时测一次、刷新显示的延迟
     elif g.kind == "fallback":
-        d["interval"] = g.interval_s          # 家宽版：480 秒（使用者 12-13：“8 分钟测一次吧”）
+        d["interval"] = g.interval_s          # 家宽版：source/home.yaml 的间隔（使用者先定 8 分钟，后改 5 分钟）
         d["lazy"] = bool(m.hc["lazy"])        # 同完整版的自动类组：一段时间没用到的组跳过定时测试
     else:
         raise ValueError(f"Stash 家宽版只有选择组和故障转移组：{g.name} 是 {g.kind}")

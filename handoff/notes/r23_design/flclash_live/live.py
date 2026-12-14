@@ -4,7 +4,7 @@
 （做法同 handoff/notes/simple_mihomo/scripts/e6_simple_dist.py，实验台也用那里的 lab.py、mh.py）：
   - 订阅换成本机文件，节点是实验台的 SOCKS5（名字见 NODES；订阅里故意不按档排；没有韩国节点，看空地区）；
   - 健康检查地址改成 http（实验台没有 TLS）；
-  - 检查间隔：订阅上和组上都从 480 秒缩成 INTERVAL 秒。只为了实验快，切换的先后不变，切换要多久要按 480 秒算；
+  - 检查间隔：订阅上和组上都从 300 秒（2026-12-14 前是 480 秒）缩成 INTERVAL 秒。只为了实验快，切换的先后不变，切换要多久要按实际间隔算；
   - DNS 服务器换成本机替身，端口、控制口只开在 127.0.0.1；不记住选择（store-selected 关）；GEO 数据不自动更新。
 看的东西：各组的成员和先后；默认走哪个节点；手选的节点挂了按 普通 → 家宽 → 蜂窝 → 星链 换、恢复后换回；
 整个地区挂了轮到下一个地区；Claude 的家宽组全挂了连不上、不直连；没有节点的地区是“拒绝”。
@@ -68,13 +68,13 @@ conf.update({"mixed-port": MIX, "allow-lan": False, "bind-address": "127.0.0.1",
              "profile": {"store-selected": False, "store-fake-ip": False}})
 pv = conf["proxy-providers"]["订阅1"]
 hc = dict(pv["health-check"])
-assert hc["interval"] == 480 and hc["lazy"] is True, hc
+assert hc["interval"] == 300 and hc["lazy"] is True, hc   # 2026-12-14 前是 480
 hc.update({"url": HURL, "interval": INTERVAL})
 conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
                                     "exclude-type": pv["exclude-type"], "override": pv["override"]}}
 for g in conf["proxy-groups"]:
     if "url" in g:
-        assert g["interval"] == 480, g["name"]
+        assert g["interval"] == 300, g["name"]
         g["url"] = HURL
         g["interval"] = INTERVAL
 cfg = os.path.join(OUT, "config.yaml")
@@ -174,7 +174,7 @@ try:
     # D–G. 手选的挂了按档换，恢复后换回
     # D、E 期间一直发请求。第二次实跑（live2）发现：节点刚挂时，香港·故障转移 和外面一层的 香港（一串）同时因为连接失败
     # 立即重测（groupbase.go onDialFailed）；外层测 香港·故障转移 时它若还指着挂了的节点，外层就先换到 台湾·故障转移，
-    # 等外层下一次定时检查（实际是 480 秒以内）才回香港。所以这里不要求“立刻”到香港 01，只要求最后到、全程不失败不直连，
+    # 等外层下一次定时检查（实际是一个检查间隔以内）才回香港。所以这里不要求“立刻”到香港 01，只要求最后到、全程不失败不直连，
     # 中途有没有先去台湾、去了多久，照实记下来（另见 race.py 的重复实验）。
     hk = {"node=n1", "node=n2", "node=n3", "node=n4"}
     lab.mode("n4", "refuse")

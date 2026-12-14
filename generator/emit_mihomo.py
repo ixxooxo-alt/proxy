@@ -375,7 +375,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     """flavor: core（内核直接运行）| profile（Clash Verge Rev / CMFA 托管端口、TUN、控制面）
     simple：简易版（docs/10，2026-10-21）。和完整版的差别：策略组；境外 DNS 和 GEO 数据的下载走内部的自动测速组
     （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。
-    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（480 秒）和几行说明。"""
+    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（source/home.yaml）和几行说明。"""
     p = m.project
     dns = m.dns
     hc = m.hc
