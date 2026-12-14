@@ -1413,6 +1413,34 @@ def load_clash_proxies(text: str) -> List[dict]:
                      "请在机场处选择 Clash / mihomo 格式，或用 --singbox-sub-url 自动以 clash.meta UA 下载。")
 
 
+def safe_reason(e: BaseException) -> str:
+    """出错时显示什么：只给位置、类型这类信息，不显示订阅内容、订阅链接、节点密码这类原文（第 28 轮审核第一部分第 3 条：
+    以前把异常原文整个打到终端上，YAML 报错会带出出错的那一行订阅，urllib 的个别报错会带出整个链接）。
+    2026-12-14 从 build.py 挪过来，节点名工具也用（家宽版审核第 2 轮 X3：YAML 报错原样带出了出错那一行的密码）。"""
+    import errno
+    import os
+    import traceback
+    import urllib.error
+    if isinstance(e, SafeError):
+        return str(e)
+    if isinstance(e, yaml.MarkedYAMLError):
+        m = e.problem_mark or e.context_mark
+        return "订阅 / 节点文件不是合格的 YAML" + (f"（第 {m.line + 1} 行第 {m.column + 1} 列附近）" if m else "")
+    if isinstance(e, yaml.YAMLError):
+        return "订阅 / 节点文件不是合格的 YAML"
+    if isinstance(e, urllib.error.HTTPError):
+        return f"下载订阅失败：HTTP {e.code}"
+    if isinstance(e, urllib.error.URLError):
+        return f"下载订阅失败：连不上（{type(e.reason).__name__}）"
+    if isinstance(e, UnicodeDecodeError):
+        return f"{type(e).__name__}：文件不是 UTF-8 文字（第 {e.start} 个字节附近）"
+    if isinstance(e, OSError) and e.errno:
+        return f"{type(e).__name__}（{errno.errorcode.get(e.errno, e.errno)}）"
+    tb = traceback.extract_tb(e.__traceback__)
+    where = f"，出错位置 {os.path.basename(tb[-1].filename)} 第 {tb[-1].lineno} 行" if tb else ""
+    return f"{type(e).__name__}{where}（为了不把订阅链接、节点密码显示出来，这里不显示异常原文）"
+
+
 def single_url_problem(url) -> str:
     """--singbox-sub-url 只收一个 http / https 订阅链接；不是的话返回原因（不含链接本身），联网以前就拒绝。
     第 28 轮审核第一部分第 2 条：README 以前教人把可能有好几个机场的 SUB_URLS（逗号分开）整个交给它，

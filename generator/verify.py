@@ -229,6 +229,15 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
             problems.append(f"占位节点 {p['name']} 应该是连 {PLACEHOLDER_SERVER}:{PLACEHOLDER_PORT} 的 http 代理（连不上）")
     if len(holders) != len(proxies):
         problems.append("proxies 里只应该有占位节点（真节点从订阅来）")
+    # 测速地址和超时（家宽版审核第 2 轮 B06，2026-12-14）：Stash 的组上不写测速地址，按文档用订阅、节点上的 benchmark-url、
+    # benchmark-timeout（秒）；以前这里只核对占位节点的地址、端口、类型，把它们改掉写盘前检查是 0 错。期望值写死（HOME_TEST），不从模型取
+    want_bm = (HOME_TEST["url_http"], HOME_TEST["timeout_ms"] // 1000)
+    for kind, items in (("占位节点", [(p.get("name"), p) for p in proxies]),
+                        ("订阅", list((c.get("proxy-providers") or {}).items()))):
+        for name, p in items:
+            have = (p.get("benchmark-url"), p.get("benchmark-timeout"))
+            if have != want_bm:
+                problems.append(f"{kind} {name} 的 benchmark-url、benchmark-timeout 应为 {want_bm}（组上不写，测速按它），实际 {have}")
     # 待决第 27 项 ②（使用者 2026-12-12）：给 App 的 DNS 回答不带 IPv6 地址，和另外几端一样。没写时 Stash 按网络自己决定；
     # 写成顶层 ipv6: false 会连 Stash 自己连节点也只用 IPv4（只有 IPv6 入口的节点连不上），不是这次定的
     if (c.get("dns") or {}).get("ipv6") is not False:
@@ -763,10 +772,23 @@ HOME_FIXED_MEMBERS = {
     "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
 }
+# 业务组的成员（家宽版审核第 2 轮 B10，2026-12-14）：以前只锁了上面四个组，别的业务组的先后、默认选哪个都从模型算，
+# 模型改错了生成和核对一起错。这里按使用者 12-13 定的写死：大多数业务组是“国外默认、七个地区、国内直连”；
+# 几个组第一次导入时默认选别的（排在第一个，其余照标准顺序）；Grok、Google AI、其他 AI 不能直连（没有国内直连这一项）。
+HOME_REGION_GROUPS = ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]
+HOME_STANDARD = ["国外默认"] + HOME_REGION_GROUPS + ["国内直连"]
+HOME_FIXED_MEMBERS.update({
+    "Grok": ["国外默认"] + HOME_REGION_GROUPS, "Google AI": ["国外默认"] + HOME_REGION_GROUPS,
+    "其他 AI": ["国外默认"] + HOME_REGION_GROUPS,
+    "广告拦截": ["REJECT", "DIRECT"], "国内直连": ["DIRECT"],
+})
+HOME_DEFAULT_FIRST = {"Apple AI": "国内直连", "Bilibili 港澳台": "国内直连", "Apple": "国内直连", "Apple Music/TV": "国内直连",
+                      "Apple Push": "国内直连", "Hulu US": "美国", "Hulu Japan": "日本", "Abema": "日本", "DMM": "日本",
+                      "日本影音": "日本", "远程控制": "日本", "Bahamut": "台湾"}
 HOME_RULE_RETARGET = {"Copilot": "其他 AI"}       # 家宽版的规则和简易版只差这一处：Copilot 的规则改交给“其他 AI”
 HOME_FIXED_RULES = ("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,anthropic.com,Claude", "DOMAIN-SUFFIX,paypal.com,PayPal")
 HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "https://www.gstatic.com/generate_204",
-             "timeout_ms": 5000, "status": "204"}
+             "timeout_ms": 5000, "status": "204", "tolerance_ms": 50}
 
 
 def home_spec(model) -> dict:
@@ -815,6 +837,7 @@ def home_spec(model) -> dict:
         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
         "no_hk": h["no_hk_region"], "us": "us",
         "claude": "Claude", "openai": "OpenAI", "paypal": "PayPal",
+        "business": [g.name for g in hm.groups],
         "foreign_default": next(g.name for g in hm.groups if g.special == "foreign_default"),
         "domestic": DOMESTIC_GROUP,
         "manual_region": {n.of("manual", r): r for r in h["region_order"]},
@@ -933,7 +956,7 @@ def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
 def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
-    几个业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS）；Claude、OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
+    业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；Claude、OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
     PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
 
@@ -965,6 +988,22 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     for name, want in HOME_FIXED_MEMBERS.items():
         if name in graph and graph[name] != want:
             problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），实际 {graph[name]}")
+    # 其余业务组（B10）：默认选别的那几个是 [默认] + 标准顺序去掉它，别的都是标准顺序。业务组的名单从模型来（规则交给哪些组），
+    # 成员和先后不从模型来
+    for name in list(HOME_FIXED_MEMBERS) + list(HOME_DEFAULT_FIRST):
+        if name not in graph:
+            problems.append(f"家宽版缺少业务组 {name}")
+    for name in hs["business"]:
+        if name in HOME_FIXED_MEMBERS or name not in graph:
+            continue
+        first = HOME_DEFAULT_FIRST.get(name)
+        want = [first] + [x for x in HOME_STANDARD if x != first] if first else HOME_STANDARD
+        if graph[name] != want:
+            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的"
+                            + (f"，第一次导入默认选 {first}" if first else "") + f"），实际 {graph[name]}")
+    for name in HOME_RULE_RETARGET:
+        if name in graph:
+            problems.append(f"家宽版不该有 {name} 组（规则改交给 {HOME_RULE_RETARGET[name]}）")
     # 业务组里直接写的“国外默认”是使用者允许的例外（选了它就跟着国外默认走）；只跳过这一项，更深处的国外默认照查
     for name in (hs["claude"], hs["openai"], hs["paypal"]):
         if name not in graph:
@@ -1018,7 +1057,8 @@ def _mihomo_effective(own: List[str], parts: List[str], labels: List[str]) -> Li
 
 def check_home_mihomo(text: str, hs: dict) -> List[str]:
     """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
-    订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
+    订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上写的测试地址和订阅的一样时，不另起测速任务，按订阅的间隔测，
+    v1.19.31 adapter/provider/healthcheck.go 的 registerHealthCheckTask——家宽版审核第 2 轮 B11：以前写“组上的不起作用”，说宽了）；按名字筛节点的组写了 empty-fallback: REJECT、
     exclude-type，写明的第一个成员被第一条筛选选中、其余的哪条都不选中（mihomo 按筛选整体重排后，先后仍是写的那样；
     轮换的筛选和它第一个地区组的相同，2026-12-14）；手动层写明的占位节点最先被“只选中它名字的”那条选中（排在严的后面、
     说不清落地的前面）；组上只有认得的键（审核第 1 轮 F03）；自动组的测试地址、状态码、超时、间隔、lazy、max-failed-times；
@@ -1035,7 +1075,7 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
         if (h.get("enable"), h.get("interval"), h.get("lazy"), h.get("url"), str(h.get("expected-status")), h.get("timeout")) != \
                 (True, hs["interval_s"], True, HOME_TEST["url_https"], HOME_TEST["status"], HOME_TEST["timeout_ms"]):
             problems.append(f"家宽版订阅 {name} 的健康检查应为每 {hs['interval_s']} 秒一次（lazy）、测 {HOME_TEST['url_https']}、"
-                            f"状态码 {HOME_TEST['status']}、超时 {HOME_TEST['timeout_ms']} 毫秒（组上写的不起作用，这里就是自动组实际的检查）；实际 {h}")
+                            f"状态码 {HOME_TEST['status']}、超时 {HOME_TEST['timeout_ms']} 毫秒（组上写的地址和它相同，不另起任务，这就是自动组实际按的检查）；实际 {h}")
     holders = [p.get("name") for p in c.get("proxies") or []]
     if holders != hs["placeholders"]:
         problems.append(f"家宽版 proxies 应该正好是占位节点 {hs['placeholders']}，实际 {holders}")
@@ -1097,6 +1137,9 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
             have = (g.get("interval"), g.get("lazy"), g.get("max-failed-times"), g.get("url"), str(g.get("expected-status")), g.get("timeout"))
             if have != want:
                 problems.append(f"家宽版 {name} 应写 interval、lazy、max-failed-times、url、expected-status、timeout 为 {want}，实际 {have}")
+            # 测速组（境外DNS）的 tolerance（家宽版审核第 2 轮 B06：以前只查它有没有这个键，改成别的数是 0 错）
+            if g.get("type") == "url-test" and g.get("tolerance") != HOME_TEST["tolerance_ms"]:
+                problems.append(f"家宽版 {name} 应写 tolerance: {HOME_TEST['tolerance_ms']}（同简易版），实际 {g.get('tolerance')!r}")
         elif g.get("type") != "select":
             problems.append(f"家宽版 {name} 是 {g.get('type')}：只该有选择组、故障转移组和“{mh['dns_group']}”")
     if [g[0] for g in got] != [g[0] for g in mh["groups"]]:

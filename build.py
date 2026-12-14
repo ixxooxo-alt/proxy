@@ -174,30 +174,9 @@ def _tighten_private(pdir: str) -> None:
 
 
 def _safe_reason(e: BaseException) -> str:
-    """出错时显示什么：只给位置、类型这类信息，不显示订阅内容、订阅链接、节点密码这类原文（第 28 轮审核第一部分第 3 条：
-    以前把异常原文整个打到终端上，YAML 报错会带出出错的那一行订阅，urllib 的个别报错会带出整个链接）。"""
-    import errno
-    import traceback
-    import urllib.error
-    import yaml
-    if isinstance(e, nodeconv.SafeError):
-        return str(e)
-    if isinstance(e, yaml.MarkedYAMLError):
-        m = e.problem_mark or e.context_mark
-        return "订阅 / 节点文件不是合格的 YAML" + (f"（第 {m.line + 1} 行第 {m.column + 1} 列附近）" if m else "")
-    if isinstance(e, yaml.YAMLError):
-        return "订阅 / 节点文件不是合格的 YAML"
-    if isinstance(e, urllib.error.HTTPError):
-        return f"下载订阅失败：HTTP {e.code}"
-    if isinstance(e, urllib.error.URLError):
-        return f"下载订阅失败：连不上（{type(e.reason).__name__}）"
-    if isinstance(e, UnicodeDecodeError):
-        return f"{type(e).__name__}：文件不是 UTF-8 文字（第 {e.start} 个字节附近）"
-    if isinstance(e, OSError) and e.errno:
-        return f"{type(e).__name__}（{errno.errorcode.get(e.errno, e.errno)}）"
-    tb = traceback.extract_tb(e.__traceback__)
-    where = f"，出错位置 {os.path.basename(tb[-1].filename)} 第 {tb[-1].lineno} 行" if tb else ""
-    return f"{type(e).__name__}{where}（为了不把订阅链接、节点密码显示出来，这里不显示异常原文）"
+    """出错时显示什么：只给位置、类型这类信息（第 28 轮审核第一部分第 3 条）。2026-12-14 挪到 generator/nodes.py，
+    节点名工具（tools/check_node_names.py）也用它（家宽版审核第 2 轮 X3）。"""
+    return nodeconv.safe_reason(e)
 
 
 def write_all(writes: dict, private_dir: str | None = None) -> None:

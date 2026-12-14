@@ -469,8 +469,10 @@ def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
     return {g.name: (flat(g) + [holder[g.region]] if g.kind == "fallback" else own_items(g)) for g in groups}
 
 
-def header(hm: Model, simple_file: str) -> List[str]:
-    """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。"""
+def header(hm: Model, simple_file: str, client: str) -> List[str]:
+    """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash。
+    家宽版审核第 2 轮 B11（2026-12-14）：手动层没点过时用哪个，三端写法不同、证据也不同，按端分开写
+    （以前一句话三端共用，Stash 的文件头说严的在前，下面的说明却是占位在前、不分档；Loon 的首选写成了事实）。"""
     h = hm.home
     n = Names(hm)
     tiers = " → ".join(n.tier_name[t] for t in tier_ids(hm))
@@ -482,12 +484,23 @@ def header(hm: Model, simple_file: str) -> List[str]:
         f"# 业务组里选的地区整个挂了，按 {order} 轮到下一个地区（到最后回到开头）。"
         "自动换的时候不会换成直连；“国内直连”是业务组里的一项，" + "、".join(first_domestic)
         + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。",
-        "# X·手动 里没点过时用排第一的：名字只指向这个地区的节点排在前面，名字说不清落地的排在占位节点（连不上）后面，"
-        "只有你点了才用。",
+        MANUAL_HEAD[client],
         f"# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {interval_text(h['health_check_interval_s'])}"
         "测一次。",
         f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。",
-    ]
+    ] + (["# 断线、恢复的实验：上一行“目标”里的 mihomo v1.19.31 是原版内核的基线；另用 FlClash 0.9.5 自带的内核（FlClashCore）"
+          "跑过同样的实验（handoff/notes/r23_design/flclash_live），FlClash App 本身（界面、预处理）没验证。"]
+         if client == "mihomo" else [])
+
+
+MANUAL_HEAD = {
+    "mihomo": "# X·手动 里没点过时用排第一的（原版内核和 FlClash 自带内核实测）：名字只指向这个地区的节点按档排在前面，"
+              "然后是占位节点（连不上），名字说不清落地的排在占位后面，只有你点了才用。",
+    "loon": "# X·手动 里名字只指向这个地区的节点按档排在前面，然后是占位节点（连不上），名字说不清落地的排在占位后面、"
+            "只有你点了才用；没点过时用排第一的是按文档推断，没在 App 上验证。",
+    "stash": "# X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；"
+             "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
+}
 
 
 def manual_filter(hm: Model, g: GroupSpec) -> NodeFilter:
@@ -585,7 +598,7 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 raise ValueError(f"{g.name}：第一个成员应是地区组、本身不带筛选")
             out.append(dataclasses.replace(g, tiered=list(first.tiered), comment=(
                 g.comment + f"；{n.region_name[first.region]}的各档节点直接排在“{first.name}”后面"
-                "（手选的节点刚挂时不会先跳到下一个地区）")))
+                "（手选的节点刚挂时不必等地区组换好；两个内核的实验里没观察到先跳到下一个地区）")))
         else:
             out.append(g)
     strict = hm.node_regexes_strict()

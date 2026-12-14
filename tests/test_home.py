@@ -414,8 +414,10 @@ def tier_pool(r, t):
 
 class Stash(unittest.TestCase):
     """组套组：X·手动、X家宽·手动是选择组（一条宽筛选）；每个地区每档一个藏起来的故障转移小组（一条严筛选）；
-    地区组 = [X·手动, 四档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，跨地区轮换的成员是地区组。
-    每个筛选组用 include-all + filter，另外选中本地区的占位节点（Stash 文档：空组当直连）。"""
+    地区组 = [X·手动, 四档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；跨地区轮换照 Loon 写平（2026-12-14 起）：
+    成员是每个地区的 [手动层, 各档小组]，不是地区组。
+    每个筛选组用 include-all + filter，另外选中本地区的占位节点（Stash 文档：空组当直连）。手动层只一条宽筛选，
+    按文档占位排在订阅的节点前面。"""
 
     @classmethod
     def setUpClass(cls):
@@ -570,8 +572,9 @@ def unsure_rx(strict, wide, r, home_only=False):
 class Mihomo(unittest.TestCase):
     """手动层（2026-12-14 审核第 1 轮 F01 起）：选择组，写明的成员只有这个地区的占位节点；筛选（反引号连成一条）
     = 严的按档 → 占位节点自己的整名 → 说不清落地的，mihomo 按筛选的先后重排后，占位排在严的节点后面、说不清落地的前面；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
-    跨地区轮换的成员是地区组，筛选和第一个地区组的相同（2026-12-14 起）；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
-    订阅上的健康检查 5 分钟（组上的间隔不起作用）。"""
+    跨地区轮换的成员是地区组，筛选和第一个地区组的相同（2026-12-14 起）；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝）；
+    占位节点只写在手动层（地区组、家宽组、轮换不写）；另有藏起来的“境外DNS”。
+    订阅上的健康检查 5 分钟（组上写的测试地址和订阅的相同，不另起测速任务）。"""
 
     @classmethod
     def setUpClass(cls):
@@ -650,7 +653,7 @@ class Mihomo(unittest.TestCase):
 
     def test_chains(self):
         """跨地区轮换：成员是各地区组；筛选和第一个地区组的相同（2026-12-14 使用者定：第一个地区组后面直接排上这个地区的各档节点，
-        手选的节点刚挂时不先跳到下一个地区）。"""
+        手选的节点刚挂时不必等地区组换好；两个内核的实验里没观察到先跳到下一个地区）。"""
         def fb(name, regions):
             base = self.strict.get(regions[0]) or self.wide[regions[0]]
             self.filter_group(name, "fallback", [tier_rx(base, t) for t in TIER_ORDER], [REGION[x] + "·故障转移" for x in regions])
@@ -754,6 +757,87 @@ class Mihomo(unittest.TestCase):
         self.assertEqual((seen, manual), (13, 12))
 
 
+class VerifyRound2(unittest.TestCase):
+    """家宽版审核第 2 轮（2026-12-14）：写盘前检查以前放过的几种改法，只在内存里改。
+    B06：Stash 占位节点、订阅的 benchmark-url、benchmark-timeout（一侧改、家宽版和简易版两侧同改都要报）；FlClash 境外DNS 的 tolerance。
+    B10：业务组的成员和先后按使用者定的写死核对：模型里把 Grok 的前两项对调，生成和核对都用这个模型，以前三端都是 0 错。"""
+
+    @classmethod
+    def setUpClass(cls):
+        from helpers import outputs, simple_spec
+        cls.files = dict(outputs())
+        cls.spec = simple_spec()
+
+    def probs(self, files, rel, spec=None):
+        from generator import verify
+        return [x for x in verify.check_outputs(files, None, spec or self.spec) if x.startswith(rel)]
+
+    def changed(self, rel, change):
+        import yaml
+        c = yaml.safe_load(self.files[rel])
+        change(c)
+        return yaml.safe_dump(c, allow_unicode=True, sort_keys=False)
+
+    def test_originals_pass(self):
+        for rel in ("stash/stash-jiakuan.yaml", "stash/stash-simple.yaml", "mihomo/mihomo-jiakuan-profile.yaml"):
+            self.assertEqual(self.probs(self.files, rel), [], rel)
+
+    def test_stash_benchmark(self):
+        S, SS = "stash/stash-jiakuan.yaml", "stash/stash-simple.yaml"
+
+        def ph_url(c):
+            c["proxies"][0]["benchmark-url"] = "http://cp.cloudflare.com/generate_204"
+
+        def ph_timeout(c):
+            c["proxies"][0]["benchmark-timeout"] += 1
+
+        def prov_timeout(c):
+            for v in c["proxy-providers"].values():
+                v["benchmark-timeout"] += 1
+        for label, change in (("占位测速地址", ph_url), ("占位超时", ph_timeout), ("订阅超时", prov_timeout)):
+            f = dict(self.files)
+            f[S] = self.changed(S, change)
+            self.assertTrue(any("benchmark" in x for x in self.probs(f, S)), label)
+        f = dict(self.files)
+        f[S], f[SS] = self.changed(S, prov_timeout), self.changed(SS, prov_timeout)
+        for rel in (S, SS):
+            self.assertTrue(any("benchmark" in x for x in self.probs(f, rel)), ("两侧同改", rel))
+
+    def test_mihomo_dns_group_tolerance(self):
+        H = "mihomo/mihomo-jiakuan-profile.yaml"
+
+        def tol(c):
+            for g in c["proxy-groups"]:
+                if g.get("type") == "url-test":
+                    g["tolerance"] += 1
+        f = dict(self.files)
+        f[H] = self.changed(H, tol)
+        self.assertTrue(any("tolerance" in x for x in self.probs(f, H)))
+
+    def test_business_order_is_fixed(self):
+        import build
+        from generator import verify
+        from generator.model import build_plan
+        m = copy.deepcopy(model_and_plan()[0])
+        mem = m.home["groups"]["Grok"]["members"]
+        self.assertEqual(mem[:2], ["国外默认", "香港"])
+        mem[0], mem[1] = mem[1], mem[0]
+        f = build.render_public(m, build_plan(m))
+        sp = verify.simple_spec(m)
+        for rel in HOME_FILES_HERE:
+            self.assertTrue(any("Grok 的成员应是" in x for x in self.probs(f, rel, sp)), rel)
+        # 默认选别的那几个组：模型里把 Hulu US 的默认改成日本，三端都要报
+        m = copy.deepcopy(model_and_plan()[0])
+        m.home["groups"]["Hulu US"]["default"] = "日本"
+        f = build.render_public(m, build_plan(m))
+        sp = verify.simple_spec(m)
+        for rel in HOME_FILES_HERE:
+            self.assertTrue(any("Hulu US 的成员应是" in x for x in self.probs(f, rel, sp)), rel)
+
+
+HOME_FILES_HERE = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml")
+
+
 class Registered(unittest.TestCase):
     def test_home_outputs_are_registered(self):
         """build.py 写出的家宽版公开产物（文件名带 -jiakuan）和 tests/helpers.py 的 HOME_FILES 是同一批（test_strict 按它数公开产物）。"""
@@ -815,6 +899,79 @@ class NodeNameTool(unittest.TestCase):
                      "  台湾·手动：台湾·无可用节点（占位，连不上）"]:
             self.assertIn(line + "\n", out)
 
+
+    def _run_clash(self, text: str):
+        import contextlib
+        import io
+        import os
+        import sys
+        import tempfile
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import check_node_names
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "sub.yaml")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = check_node_names.main(["--clash", p, "--public", "--home"])
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_clash_input_excludes_non_proxy_types(self):
+        """家宽版审核第 2 轮 B01：类型是 direct 的条目（FlClash 的配置按类型排除）不能报成默认；
+        先排除、再去重：同名的直连条目在前，后面那个真节点仍是候选。只有名字和类型，没有地址、凭据。"""
+        rc, out, _ = self._run_clash(
+            "proxies:\n"
+            "  - {name: 美国 家宽 01, type: direct}\n"
+            "  - {name: 美国 家宽 02, type: http}\n"
+            "  - {name: 香港 01, type: DIRECT}\n"
+            "  - {name: 香港 01, type: ss}\n"
+            "  - {name: 日本 01, type: reject}\n"
+            "  - {name: 日本 02}\n")
+        self.assertEqual(rc, 0)
+        self.assertIn("  美国家宽·手动：美国 家宽 02\n", out)
+        self.assertIn("  美国·手动：美国 家宽 02\n", out)
+        self.assertIn("  香港·手动：香港 01\n", out)
+        self.assertIn("  日本·手动：日本·无可用节点（占位，连不上）\n", out)
+        self.assertIn("== 订阅里按类型排除的条目 4 个", out)
+        for line in ["  美国 家宽 01（类型 direct）", "  香港 01（类型 DIRECT）", "  日本 01（类型 reject）",
+                     "  日本 02（类型 （没写类型））"]:
+            self.assertIn(line + "\n", out)
+        self.assertIn("按名字和类型推算", out)
+        self.assertNotIn("美国 家宽 01", out.split("== 家宽版")[1])
+
+    def test_plain_names_say_guess(self):
+        """纯名字输入没有类型信息：标题写“只按名字推测”（B01）。"""
+        import contextlib
+        import io
+        import os
+        import sys
+        import tempfile
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import check_node_names
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "names.txt")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("美国 家宽 01\n")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                check_node_names.main([p, "--public", "--home"])
+        self.assertIn("只按名字推测", buf.getvalue())
+        self.assertNotIn("按类型排除的条目", buf.getvalue())
+
+    def test_bad_input_does_not_echo_text(self):
+        """家宽版审核第 2 轮 X3：订阅不是合格的 YAML 时只报行列和错误类型，不把出错那一行（可能带密码）显示出来。
+        用的是虚构的标记文字。"""
+        marker = "abc123secretMARK"
+        for text in (f"proxies:\n  - {{name: 香港 01, type: ss, password: {marker}\n  - [\n",
+                     f"proxies:\n  - name: 香港 01\n    password: {marker}\n   bad: [\n",
+                     f"proxies: {marker}\n"):
+            rc, out, err = self._run_clash(text)
+            self.assertEqual(rc, 2, text)
+            self.assertNotIn(marker, out + err, text)
+            self.assertIn("读不了输入：", err, text)
+        rc, out, err = self._run_clash(f"proxies:\n  - {{name: 香港 01, type: ss, password: {marker}\n  - [\n")
+        self.assertRegex(err, r"不是合格的 YAML（第 \d+ 行第 \d+ 列附近）")
 
 if __name__ == "__main__":
     unittest.main()

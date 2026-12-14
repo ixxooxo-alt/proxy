@@ -406,7 +406,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         if simple:
             raise ValueError("mihomo 家宽版不分简易版")
         groups = home_mod.for_mihomo(m, build_groups(m, MODES, "home"))
-        # 订阅上的检查间隔就是这些组实际的检查间隔：组上的不起作用（v1.19.31 adapter/provider/healthcheck.go 的
+        # 订阅上的检查间隔就是这些组实际的检查间隔：组上写的不另起测速任务（v1.19.31 adapter/provider/healthcheck.go 的
         # registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写间隔时用组的）。
         # 官方内核实测见 handoff/notes/simple_mihomo（gi-prov300-group30、gi-prov30-group300）
         interval_s = m.home["health_check_interval_s"]
@@ -557,7 +557,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     if simple:
         out += simple_header(m, f"mihomo-{flavor}.yaml", foreign_dns=True)
     if home:
-        out += home_mod.header(m, f"mihomo-simple-{flavor}.yaml")
+        out += home_mod.header(m, f"mihomo-simple-{flavor}.yaml", "mihomo")
     if not sub_urls:
         out.append("# ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。")
     out.append("")
@@ -586,10 +586,11 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# 只选中它的名字，mihomo 按筛选的先后整体重排后它就排在这里），最后是名字说不清落地的（宽有严无，你点了才用）。")
         out.append("# 藏起来的地区组、家宽组只用严的，写明的成员（手动层）排在最前。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
         out.append("# 跨地区轮换（香港、台湾……、X·无港）：第一个地区组后面直接排上这个地区的各档节点（筛选和那个地区组相同，")
-        out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：手选的节点刚挂时，不会因为地区组还没换好就先跳到下一个地区。")
+        out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：手选的节点刚挂时不必等地区组换好"
+                   "（两个内核的实验里没观察到先跳到下一个地区）。")
         out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连（手动层有占位，不会是空的）。")
-        out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用"
-                   "（v1.19.31 adapter/provider/healthcheck.go）。")
+        out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的测试地址和订阅的相同，"
+                   "不另起测速任务（v1.19.31 adapter/provider/healthcheck.go）。")
         out.append(f"# 直接用订阅的组在组上也写了 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}（同简易版）：订阅里不是代理节点的条目不进这些组。")
         out.append(f"# “{dns_group}”同简易版：六个地区的严筛选取并集，只给境外 DNS 和规则数据的下载用。")
     elif simple:

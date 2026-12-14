@@ -103,7 +103,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     if simple:
         L += simple_header(m, "loon-strict.conf" if strict else "loon.conf")
     if home:
-        L += home_mod.header(m, "loon-simple.conf")
+        L += home_mod.header(m, "loon-simple.conf", "loon")
     if strict:
         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [Remote Rule] 里的国内域名清单认出来。")
         L.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -164,7 +164,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 这个地区一个节点都没有时组里只剩它，连接失败而不是直连（Loon 官方没写空组怎么办）。写法照官方示例配置的 HTTP 节点，
         # 没有账号密码；导入、测试是否如上，要在设备上看（docs/09）
         L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连；"
-                 "X·手动 里名字说不清落地的节点排在它后面，没点过时不会被用上")
+                 "X·手动 里名字说不清落地的节点排在它后面，按文档没点过时不会被用上（没在 App 上验证）")
         for ph in home_mod.placeholders(groups):
             L.append(f"{ph} = HTTP,{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}")
     L += ["", "[Remote Proxy]",
