@@ -567,17 +567,27 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     out.append("")
     out.append(_y(sniffer).rstrip())
     out.append("")
+    if home:
+        # 占位节点（审核第 1 轮 F01，2026-12-14 起；Loon、Stash 2026-12-13 起就有）：连本机 1 号端口，没有程序在听，连接马上被拒绝。
+        # 写成手动层自己的成员，排在名字只指向这个地区的节点后面、名字说不清落地的前面（见下面 proxy-groups 的说明）
+        holders = list(dict.fromkeys(g.members[0] for g in groups if g.role in ("home_region_manual", "home_manual")))
+        out.append("# 占位节点：连不上（本机 1 号端口）。X·手动 里名字只指向这个地区的节点一个都没有时，排第一的就是它，")
+        out.append("# 没点过时连接失败而不是直连，也不会用上名字说不清落地的节点（它们排在占位后面，你点了才用）")
+        out.append(_y({"proxies": [{"name": x, "type": "http", "server": home_mod.PLACEHOLDER_SERVER,
+                                    "port": home_mod.PLACEHOLDER_PORT} for x in holders]}).rstrip())
+        out.append("")
     out.append(_y({"proxy-providers": providers}).rstrip())
     out.append("")
     out.append("# 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。")
     if home:
         out.append("# 家宽版：每个地区按名字里的词分四档（普通、家宽、蜂窝、星链；词表在 source/home.yaml，繁体也认；有几档的词时按更贵的算）。")
         out.append("# 一个组的几条筛选用反引号连成一条：mihomo 按反引号拆开、按先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go）。")
-        out.append("# X·手动、X家宽·手动用宽的（含名字说不清落地的）；藏起来的地区组、家宽组用严的（只收名字只指向这个地区的），")
-        out.append("# 它们写明的成员（手动层）排在最前、不过筛选。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
+        out.append("# X·手动、X家宽·手动：先是名字只指向这个地区的节点（严的，按档排），再是占位节点（组自己写的成员，筛选里另有一条")
+        out.append("# 只选中它的名字，mihomo 按筛选的先后整体重排后它就排在这里），最后是名字说不清落地的（宽有严无，你点了才用）。")
+        out.append("# 藏起来的地区组、家宽组只用严的，写明的成员（手动层）排在最前。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
         out.append("# 跨地区轮换（香港、台湾……、X·无港）：第一个地区组后面直接排上这个地区的各档节点（筛选和那个地区组相同，")
         out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：手选的节点刚挂时，不会因为地区组还没换好就先跳到下一个地区。")
-        out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连。")
+        out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连（手动层有占位，不会是空的）。")
         out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用"
                    "（v1.19.31 adapter/provider/healthcheck.go）。")
         out.append(f"# 直接用订阅的组在组上也写了 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}（同简易版）：订阅里不是代理节点的条目不进这些组。")

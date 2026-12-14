@@ -12,6 +12,9 @@ race.py 量过我们现在的写法 8 次里 2 次先跳到台湾（3.6–5.5 �
   MODE=refuse / reset / blackhole：节点怎么挂（拒绝连接 / 接了马上断 / 接了不回）。
   PIN=02：手选 香港 02，挂 02，应到 香港 01；PIN=01：不手选（默认 香港 01），挂 01，应到 香港 02。
 另外记每一轮各节点被测了多少次（只看 /generate_204），比较两种写法的测速量。
+2026-12-14 审核第 1 轮 F10 以后：开局出口不对（40 秒内没等到，或挂之前再确认一次不对）的那一回判无效、不计入；
+每个请求记开始、结束的秒数和结果（node=… 是实际出口，其余是失败的种类：HTTP 状态行 / timeout / oserr）；
+有无效的回、跳出香港、直连、或最后不在该在的节点，退出码非 0。“0 回跳出”只说明这几回没观察到，不证明不会跳。
 用法：python3 -I race2.py <运行目录> <base_port> <次数> <dist|old> <refuse|reset|blackhole> <01|02>"""
 import json
 import os
@@ -139,14 +142,26 @@ try:
     first = "node=n4" if PIN == "02" else "node=n3"
     for k in range(TRIALS):
         t = time.time()
-        while time.time() - t < 40 and mh.http_via_proxy(MIX, "en.wikipedia.org", BASE, timeout=5)[0] != first:
+        ok = False
+        while time.time() - t < 40:
+            if mh.http_via_proxy(MIX, "en.wikipedia.org", BASE, timeout=5)[0] == first:
+                ok = True
+                break
             time.sleep(0.5)
         time.sleep(1 + (k * 0.7) % INTERVAL)        # 挂的时刻相对检查的时刻错开
+        again = mh.http_via_proxy(MIX, "en.wikipedia.org", BASE, timeout=5)[0]
+        if not ok or again != first:                 # 开局出口不对：这一回无效，不挂、不计
+            res = {"trial": k, "无效": f"开局出口应是 {first}，等到了：{ok}，挂之前再确认：{again}"}
+            report["trials"].append(res)
+            print(json.dumps(res, ensure_ascii=False), flush=True)
+            time.sleep(INTERVAL * 2)
+            continue
         lab.mode(KILL, MODE)
         seq, t0 = [], time.time()
         while time.time() - t0 < INTERVAL * 4:
+            s0 = time.time()
             r = mh.http_via_proxy(MIX, "en.wikipedia.org", BASE, timeout=5)[0]
-            seq.append([round(time.time() - t0, 1), r])
+            seq.append([round(s0 - t0, 1), r, round(time.time() - t0, 1)])
             time.sleep(0.3)
         lab.mode(KILL, "up")
         away = [x for x in seq if x[1].startswith("node=") and x[1] not in HK]
@@ -155,7 +170,8 @@ try:
         res = {"trial": k, "跳出香港次数": len(away), "跳到": sorted({NAME.get(x[1][5:], x[1]) for x in away}),
                "从": away[0][0] if away else None, "到": away[-1][0] if away else None,
                "香港别的档次数": len(other_hk), "失败次数": len(fails), "失败到": fails[-1][0] if fails else None,
-               "直连次数": sum(1 for x in seq if x[1] == "node=direct"), "最后": seq[-1][1], "请求数": len(seq)}
+               "直连次数": sum(1 for x in seq if x[1] == "node=direct"), "最后": seq[-1][1], "请求数": len(seq),
+               "失败种类": sorted({x[1] for x in fails}), "逐请求（开始秒、结果、结束秒）": seq}
         report["trials"].append(res)
         print(json.dumps(res, ensure_ascii=False), flush=True)
         time.sleep(INTERVAL * 2)
@@ -164,7 +180,9 @@ finally:
     lab.stop()
     with open(os.path.join(OUT, "race2.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
-tr = report["trials"]
-print(f"[{VARIANT}/{MODE}/PIN={PIN}] 跳出香港：{sum(1 for x in tr if x['跳出香港次数'])}/{len(tr)}；"
-      f"有失败：{sum(1 for x in tr if x['失败次数'])}/{len(tr)}；直连：{sum(x['直连次数'] for x in tr)}；"
-      f"最后都到 {WANT}：{all(x['最后'] == WANT for x in tr)}")
+bad = [x for x in report["trials"] if "无效" in x]
+tr = [x for x in report["trials"] if "无效" not in x]
+print(f"[{VARIANT}/{MODE}/PIN={PIN}] 有效 {len(tr)} 回（无效 {len(bad)}）；观察到跳出香港：{sum(1 for x in tr if x['跳出香港次数'])}/{len(tr)}；"
+      f"有失败请求：{sum(1 for x in tr if x['失败次数'])}/{len(tr)}（共 {sum(x['失败次数'] for x in tr)} 个）；"
+      f"直连：{sum(x['直连次数'] for x in tr)}；最后都到 {WANT}：{all(x['最后'] == WANT for x in tr)}")
+sys.exit(1 if bad or not tr or any(x["跳出香港次数"] or x["直连次数"] or x["最后"] != WANT for x in tr) else 0)

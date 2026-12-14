@@ -572,7 +572,7 @@ LOON_ENUMS = {"ip-mode": {"v4-only", "dual", "prefer-v4", "prefer-v6", "v6-only"
 LOON_DEPRECATED = {"ipv6", "switch-node-after-failure-times", "force-http-engine-hosts", "skip-first-packet"}
 
 
-def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> List[str]:
+def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home: bool = False) -> List[str]:
     s = _sections(text)
     problems = []
     for line in s.get("General", []):
@@ -591,7 +591,9 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None) -> L
         if name in graph:
             problems.append(f"策略组重名 {name}")
         graph[name] = [x for x in items[1:] if "=" not in x]
-    local_nodes = {line.split("=", 1)[0].strip() for line in s.get("Proxy", []) if "=" in line}   # 家宽版的占位节点
+    # 家宽版的占位节点（[Proxy] 里写的本地节点）只在家宽版里算已知的成员；别的版本没有本地节点，组引用它们算错
+    # （审核第 1 轮第 4 节，2026-12-14：以前对所有 Loon 文件都放宽）
+    local_nodes = {line.split("=", 1)[0].strip() for line in s.get("Proxy", []) if "=" in line} if home else set()
     known = set(graph) | filters | local_nodes | {"DIRECT", "REJECT"}
     for name, mem in graph.items():
         for x in mem:
@@ -752,20 +754,36 @@ def is_home(base: str) -> bool:
     return "-jiakuan" in base
 
 
+# 家宽版的几条硬要求（使用者 2026-12-13 定的）在这里单独写一份，不从模型取：审核第 1 轮 F04（2026-12-14）指出，
+# 生成和核对都从同一个模型算，模型错了两边一起错、仍然相等。改这里要和 source/home.yaml、tests/test_home.py 一起改。
+HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal")     # 一路往下都碰不到直连
+HOME_FIXED_MEMBERS = {
+    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],
+    "PayPal": ["美国家宽"],
+    "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
+    "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
+}
+HOME_RULE_RETARGET = {"Copilot": "其他 AI"}       # 家宽版的规则和简易版只差这一处：Copilot 的规则改交给“其他 AI”
+HOME_FIXED_RULES = ("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,anthropic.com,Claude", "DOMAIN-SUFFIX,paypal.com,PayPal")
+HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "https://www.gstatic.com/generate_204",
+             "timeout_ms": 5000, "status": "204"}
+
+
 def home_spec(model) -> dict:
     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
-    filters：{筛选正则: 标签}，标签形如 hk-home（严，自动换用）、m-hk-home（宽，手动层用）；同一条正则只给一个标签（严的优先）。
-    groups：[(组名, 类型, [成员])]，成员是组名或筛选的标签；故障转移组里的故障转移组已经展开（Loon 的写法，home.flat_members）。"""
+    filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、u-hk-all / u-hk-home（名字说不清落地的，
+    只在手动层排在占位后面）；同一条正则只给一个标签。
+    groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签；故障转移组里的故障转移组已经展开（Loon 的写法，home.flat_members）。"""
     from . import groups as groups_mod, home as home_mod
     hm = home_mod.derive(model)
     gs = groups_mod.build_groups(hm, [], "home")
     filters: Dict[str, str] = {}
-    for f in sorted((f for g in gs for f in g.tiered), key=lambda f: f.label.startswith("m-")):
+    for f in (f for g in gs for f in list(g.tiered) + list(g.after_placeholder)):
         filters.setdefault(f.final_regex(), f.label)
     flat = home_mod.flat_members(gs)
     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in gs]
-    n = home_mod.Names(hm)
     h = hm.home
+    n = home_mod.Names(hm)
     # Stash（2026-12-13）：组套组（各档一个藏起来的小组，home.with_tier_pools），不写平；筛选组的成员记成它那条筛选的标签
     from .emit_stash import home_filter_regex
     sg = home_mod.with_tier_pools(hm, gs)
@@ -776,11 +794,16 @@ def home_spec(model) -> dict:
         "select_interval_s": hm.simple["stash_group_interval_s"],
         "lazy": bool(hm.hc["lazy"]),
     }
-    # mihomo（FlClash，2026-12-13）：组照 build_groups，几条筛选连成一条（home.for_mihomo）；成员 = 写明的 + 筛选的标签
+    # mihomo（FlClash，2026-12-13）：组照 build_groups，几条筛选连成一条（home.for_mihomo）；成员 = 写明的 + 筛选的标签。
+    # 手动层另有一条只选中占位节点名字的筛选（标签 ph-地区-holder，2026-12-14）
     mg = home_mod.for_mihomo(hm, gs)
+    mfilters = dict(filters)
+    for f in (f for g in mg for f in g.tiered):
+        mfilters.setdefault(f.final_regex(), f.label)
     dns = next(g for g in mg if g.nodes is not None)
     mihomo = {
-        "groups": [(g.name, g.kind, list(g.members) + [filters[f.final_regex()] for f in g.tiered]
+        "filters": mfilters,
+        "groups": [(g.name, g.kind, list(g.members) + [mfilters[f.final_regex()] for f in g.tiered]
                     + (["境外DNS筛选"] if g.nodes is not None else []), g.hidden) for g in mg],
         "dns_group": dns.name, "dns_filter": "`".join(dns.nodes.any_of),
         "max_failed_times": hm.hc["max_failed_times"],
@@ -801,10 +824,23 @@ def home_spec(model) -> dict:
     }
 
 
+def _composed_problems(where: str, rx: str) -> List[str]:
+    """审核第 1 轮 F07（2026-12-14）：家宽版写进配置的每条筛选都要过项目给各端定的正则写法（不许等号、逗号、引号等）。"""
+    from .regions import check_composed
+    try:
+        check_composed(rx)
+    except (ValueError, re.error) as e:
+        return [f"家宽版 {where} 的筛选不合项目的正则写法：{e}"]
+    return []
+
+
 def check_home_loon(text: str, hs: dict) -> List[str]:
     """家宽版 Loon：策略组、筛选和模型一致；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     s = _sections(text)
     problems: List[str] = []
+    if not s.get("Remote Proxy"):
+        # 审核第 1 轮 F02（2026-12-14）：以前订阅整段删掉也是 0 个错误
+        problems.append("家宽版没有订阅（[Remote Proxy] 是空的）：所有地区都只剩占位节点")
     fname: Dict[str, str] = {}                      # 筛选名 → 标签
     fregex: Dict[str, str] = {}                     # 筛选名 → 配置里写的正则
     for line in s.get("Remote Filter", []):
@@ -814,6 +850,7 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
             problems.append(f"筛选 {name} 不是 NameRegex 写法")
             continue
         fregex[name] = m.group(1)
+        problems += _composed_problems(name, m.group(1))
         label = hs["filters"].get(m.group(1))
         if label is None:
             problems.append(f"筛选 {name} 的正则不是家宽版的任何一条（按档的地区筛选）")
@@ -833,7 +870,10 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
         if v != "HTTP," + hs["placeholder_server"]:
             problems.append(f"家宽版占位节点 {k} 应连本机 1 号端口（HTTP,{hs['placeholder_server']}），实际 {v}")
     for fn, rx in fregex.items():                   # 按配置里实际写的正则查（Python 的正则；客户端的引擎见 docs/02）
-        hit = [k for k in local if re.search(rx, k)]
+        try:
+            hit = [k for k in local if re.search(rx, k)]
+        except re.error:                            # 编不过的：不是家宽版的任何一条，上面已报（以前这里直接抛异常）
+            continue
         if hit:
             problems.append(f"家宽版的筛选 {fn} 会挑中占位节点 {hit}")
     got = []
@@ -854,33 +894,55 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
     graph = {g[0]: g[2] for g in got}
     kinds = {g[0]: g[1] for g in got}
     for name, kind in kinds.items():
-        if kind != "select" and params[name].get("interval") != str(hs["interval_s"]):
-            problems.append(f"家宽版 {name} 的测试间隔应为 {hs['interval_s']} 秒，实际 {params[name].get('interval')}")
+        p = params[name]
+        if kind == "select":
+            extra = set(p) - {"img-url"}
+        else:
+            extra = set(p) - {"url", "interval", "max-timeout", "img-url"}
+            if (p.get("url"), p.get("interval"), p.get("max-timeout")) != (HOME_TEST["url_http"], str(hs["interval_s"]),
+                                                                          str(HOME_TEST["timeout_ms"])):
+                problems.append(f"家宽版 {name} 的测试应为 {HOME_TEST['url_http']}、每 {hs['interval_s']} 秒、超时 "
+                                f"{HOME_TEST['timeout_ms']} 毫秒，实际 {p.get('url')}、{p.get('interval')}、{p.get('max-timeout')}")
+            # 审核第 1 轮 F06：Loon 若忽略 fallback 里的选择组，组里还要剩一个不可用的叶子，不是空组
+            if not graph[name] or graph[name][-1] not in local:
+                problems.append(f"家宽版 {name} 的最后一个应是占位节点（Loon 忽略组里的 X·手动 时也不是空组）")
+        if extra:
+            problems.append(f"家宽版 {name} 写了不该有的参数 {sorted(extra)}")
     return problems + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
 
 
 def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
-    """成员 x（组名或筛选的标签）属于哪个地区：手动层按组名；筛选标签形如 hk-home、m-hk-home、m-hk-all（地区 id 在档的前面）。"""
+    """成员 x（组名、占位节点或筛选的标签）属于哪个地区：手动层按组名；占位节点按名字；
+    筛选标签形如 hk-home、u-hk-all、m-hk-all、ph-hk-holder（地区 id 在最后一段的前面）。"""
     if x in hs["manual_region"]:
         return hs["manual_region"][x]
     if x in hs["manual_home"]:
         return hs["manual_home"][x]
+    for r, ph in hs["placeholder_of"].items():
+        if x == ph:
+            return r
     if x in labels:
-        return (x[2:] if x.startswith("m-") else x).rsplit("-", 1)[0]
+        for pre in ("m-", "u-", "ph-"):
+            if x.startswith(pre):
+                x = x[len(pre):]
+                break
+        return x.rsplit("-", 1)[0]
     return None
 
 
 def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
-    """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等或筛选的标签），kinds 是 {组名: 类型}。
-    自动换的组碰不到直连、拒绝、国内直连；Claude、OpenAI（不算经过国外默认）碰不到香港的节点；PayPal 只碰得到美国的节点。"""
+    """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
+    kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
+    几个业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS）；Claude、OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
+    PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
 
-    def reach(start: str, skip=()) -> Set[str]:
+    def reach(starts: List[str]) -> Set[str]:
         seen: Set[str] = set()
-        todo = [start]
+        todo = list(starts)
         while todo:
             x = todo.pop()
-            if x in seen or x in skip:
+            if x in seen:
                 continue
             seen.add(x)
             todo += graph.get(x, [])
@@ -889,47 +951,115 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     bad_direct = {"DIRECT", "REJECT", hs["domestic"]}
     for name, kind in kinds.items():
         if kind != "select":
-            hit = reach(name) & bad_direct
+            hit = reach([name]) & bad_direct
             if hit:
                 problems.append(f"家宽版自动换的组 {name} 碰得到 {sorted(hit)}：自动换不能换成直连或拒绝")
     fd = hs["foreign_default"]
-    for name, skip in ((hs["claude"], {fd}), (hs["openai"], {fd}), (hs["paypal"], set())):
+    for name in HOME_NO_DIRECT + (fd,):
         if name not in graph:
             problems.append(f"家宽版缺少 {name}")
             continue
-        r = reach(name, skip) - {name}
-        if r & bad_direct:
-            problems.append(f"家宽版 {name} 碰得到直连：{sorted(r & bad_direct)}")
+        hit = reach([name]) & bad_direct
+        if hit:
+            problems.append(f"家宽版 {name} 碰得到直连：{sorted(hit)}")
+    for name, want in HOME_FIXED_MEMBERS.items():
+        if name in graph and graph[name] != want:
+            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），实际 {graph[name]}")
+    # 业务组里直接写的“国外默认”是使用者允许的例外（选了它就跟着国外默认走）；只跳过这一项，更深处的国外默认照查
+    for name in (hs["claude"], hs["openai"], hs["paypal"]):
+        if name not in graph:
+            continue
+        r = reach([x for x in graph[name] if not (x == fd and name != hs["paypal"])])
         regions = {_label_region(x, hs, labels) for x in r} - {None}
         if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:
-            problems.append(f"家宽版 {name}（不算经过{fd}）碰得到{hs['no_hk']}的节点")
+            problems.append(f"家宽版 {name}（不算业务组里直接写的{fd}）碰得到{hs['no_hk']}的节点")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
+    holders = set(hs["placeholders"])
+    for name, mem in graph.items():
+        unsure = [i for i, x in enumerate(mem) if x in labels and x.startswith(("u-", "m-"))]
+        if not unsure:
+            continue
+        if kinds.get(name) != "select":
+            problems.append(f"家宽版自动换的组 {name} 直接用了名字说不清落地的节点（{[mem[i] for i in unsure]}）")
+            continue
+        if not any(mem[i].startswith("u-") for i in unsure):
+            continue                                    # Stash 的手动层：一条宽筛选，占位排在最前（check_home_stash 查）
+        ph = next((i for i, x in enumerate(mem) if x in holders), None)
+        if ph is None or ph > unsure[0]:
+            problems.append(f"家宽版 {name}：名字说不清落地的节点要排在占位节点后面（没点过时不能用上它们）")
+        elif any(x not in labels or x.startswith(("u-", "m-", "ph-")) for x in mem[:ph]):
+            problems.append(f"家宽版 {name}：占位节点前面只能是名字只指向这个地区的节点，实际 {mem[:ph]}")
     return problems
+
+
+MIHOMO_HOME_KEYS = {"name", "type", "proxies", "hidden", "icon"}
+MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "empty-fallback", "exclude-type"}
+MIHOMO_HOME_TEST_KEYS = {"url", "expected-status", "interval", "timeout", "lazy", "max-failed-times"}
+
+
+def _mihomo_effective(own: List[str], parts: List[str], labels: List[str]) -> List[str]:
+    """mihomo v1.19.31 GetProxies：来源（组自己写的成员算一个来源）和筛选都多于一个时，按筛选的先后把全部成员整体重排，
+    哪条都不匹配的按原来的先后排到最后。这里把组自己写的成员放到它最先匹配的那条筛选的位置（同一条里排在订阅节点前面）。"""
+    if not own or len(parts) < 2:
+        return own + labels
+    rx = []
+    for x in parts:
+        try:
+            rx.append(re.compile(x))
+        except re.error:
+            rx.append(None)
+    first = {x: next((i for i, r in enumerate(rx) if r is not None and r.search(x)), None) for x in own}
+    out: List[str] = []
+    for i, lab in enumerate(labels):
+        out += [x for x in own if first[x] == i] + [lab]
+    return out + [x for x in own if first[x] is None]
 
 
 def check_home_mihomo(text: str, hs: dict) -> List[str]:
     """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
     订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
     exclude-type，写明的第一个成员被第一条筛选选中、其余的哪条都不选中（mihomo 按筛选整体重排后，先后仍是写的那样；
-    轮换的筛选和它第一个地区组的相同，2026-12-14）；自动组的间隔、lazy、max-failed-times；
+    轮换的筛选和它第一个地区组的相同，2026-12-14）；手动层写明的占位节点最先被“只选中它名字的”那条选中（排在严的后面、
+    说不清落地的前面）；组上只有认得的键（审核第 1 轮 F03）；自动组的测试地址、状态码、超时、间隔、lazy、max-failed-times；
     自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     from .emit_mihomo import MIHOMO_GROUP_EXCLUDE_TYPES
     mh = hs["mihomo"]
     problems: List[str] = []
     c = yaml.safe_load(text)
-    for name, pv in (c.get("proxy-providers") or {}).items():
+    providers = c.get("proxy-providers") or {}
+    if not providers:
+        problems.append("家宽版没有订阅（proxy-providers 是空的）：按名字筛节点的组都只剩写明的成员")
+    for name, pv in providers.items():
         h = pv.get("health-check") or {}
-        if (h.get("enable"), h.get("interval"), h.get("lazy")) != (True, hs["interval_s"], True):
-            problems.append(f"家宽版订阅 {name} 的健康检查应为每 {hs['interval_s']} 秒一次（lazy）：组上写的间隔不起作用，"
-                            f"这里就是自动组实际的检查间隔；实际 {h}")
+        if (h.get("enable"), h.get("interval"), h.get("lazy"), h.get("url"), str(h.get("expected-status")), h.get("timeout")) != \
+                (True, hs["interval_s"], True, HOME_TEST["url_https"], HOME_TEST["status"], HOME_TEST["timeout_ms"]):
+            problems.append(f"家宽版订阅 {name} 的健康检查应为每 {hs['interval_s']} 秒一次（lazy）、测 {HOME_TEST['url_https']}、"
+                            f"状态码 {HOME_TEST['status']}、超时 {HOME_TEST['timeout_ms']} 毫秒（组上写的不起作用，这里就是自动组实际的检查）；实际 {h}")
+    holders = [p.get("name") for p in c.get("proxies") or []]
+    if holders != hs["placeholders"]:
+        problems.append(f"家宽版 proxies 应该正好是占位节点 {hs['placeholders']}，实际 {holders}")
+    for p in c.get("proxies") or []:
+        if (p.get("type"), f"{p.get('server')},{p.get('port')}", set(p)) != ("http", hs["placeholder_server"], {"name", "type", "server", "port"}):
+            problems.append(f"家宽版占位节点 {p.get('name')} 应只连本机 1 号端口（http,{hs['placeholder_server']}），实际 {p}")
     got = []
+    eff: Dict[str, List[str]] = {}
     for g in c.get("proxy-groups") or []:
         name = g.get("name")
         mem = list(g.get("proxies") or [])
+        allowed = set(MIHOMO_HOME_KEYS)
         if "filter" in g:
-            if g.get("use") or g.get("include-all-providers") is not True:
-                problems.append(f"家宽版 {name} 应该用 include-all-providers + filter（不写 use）")
+            allowed |= MIHOMO_HOME_FILTER_KEYS
+        if g.get("type") in ("fallback", "url-test"):
+            allowed |= MIHOMO_HOME_TEST_KEYS | ({"tolerance"} if g.get("type") == "url-test" else set())
+        extra = set(g) - allowed
+        if extra:
+            problems.append(f"家宽版 {name} 写了不该有的键 {sorted(extra)}（会多出成员或改掉筛选，审核第 1 轮 F03）")
+        own = list(g.get("proxies") or [])
+        eff[name] = own
+        if "filter" in g:
+            if g.get("include-all-providers") is not True:
+                problems.append(f"家宽版 {name} 应该用 include-all-providers + filter")
             if g.get("empty-fallback") != "REJECT":
                 problems.append(f"家宽版 {name} 应该写 empty-fallback: REJECT（筛空了拒绝，不直连）")
             if g.get("exclude-type") != MIHOMO_GROUP_EXCLUDE_TYPES:
@@ -938,29 +1068,35 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
                 if g["filter"] != mh["dns_filter"]:
                     problems.append(f"家宽版 {name} 的筛选应该是六个地区严筛选的并集（同简易版）")
                 mem.append("境外DNS筛选")
+                eff[name] = mem
             else:
                 parts = g["filter"].split("`")
-                labels = [hs["filters"].get(x) for x in parts]
+                for i, x in enumerate(parts):
+                    problems += _composed_problems(f"{name}（第 {i + 1} 条）", x)
+                labels = [mh["filters"].get(x) for x in parts]
                 if None in labels:
                     problems.append(f"家宽版 {name} 的筛选里有不是家宽版的正则（第 {labels.index(None) + 1} 条）")
-                mem += [x or "?" for x in labels]
-                own = list(g.get("proxies") or [])
-                try:
-                    rx = [re.compile(x) for x in parts]
-                    late = own[:1] if own and not rx[0].search(own[0]) else []
-                    early = [x for x in own[1:] if any(r.search(x) for r in rx)]
-                except re.error:
-                    late, early = ["（筛选 Python 读不懂）"], []
-                if late:
-                    problems.append(f"家宽版 {name} 写明的成员 {late} 不被第一条筛选选中：mihomo 按筛选整体重排时它会排到后面")
-                if early:
-                    problems.append(f"家宽版 {name} 写明的成员 {early} 会被筛选选中：mihomo 按筛选整体重排时会被挪到前面（轮换里其余的地区组要排在最后）")
+                labels = [x or "?" for x in labels]
+                mem += labels
+                eff[name] = _mihomo_effective(own, parts, labels)
+                if own:
+                    e = eff[name]
+                    if name in hs["manual_region"] or name in hs["manual_home"]:
+                        ph = next((x for x in labels if x.startswith("ph-")), None)
+                        if ph is None or e.index(own[0]) + 1 != e.index(ph):
+                            problems.append(f"家宽版 {name} 写明的占位节点 {own[0]} 应该最先被只选中它名字的那条筛选选中"
+                                            "（排在名字只指向这个地区的节点后面）：mihomo 按筛选整体重排后不在该在的位置")
+                    elif e[0] != own[0]:
+                        problems.append(f"家宽版 {name} 写明的成员 {own[0]} 不被第一条筛选选中：mihomo 按筛选整体重排时它会排到后面")
+                    if len(own) > 1 and e[-(len(own) - 1):] != own[1:]:
+                        problems.append(f"家宽版 {name} 写明的成员 {own[1:]} 会被筛选选中：mihomo 按筛选整体重排时会被挪到前面"
+                                        "（轮换里其余的地区组要排在最后）")
         got.append((name, g.get("type"), mem, g.get("hidden") is True))
         if g.get("type") in ("fallback", "url-test"):
-            want = (hs["interval_s"], True, mh["max_failed_times"])
-            if (g.get("interval"), g.get("lazy"), g.get("max-failed-times")) != want:
-                problems.append(f"家宽版 {name} 应写 interval、lazy、max-failed-times 为 {want}，"
-                                f"实际 {(g.get('interval'), g.get('lazy'), g.get('max-failed-times'))}")
+            want = (hs["interval_s"], True, mh["max_failed_times"], HOME_TEST["url_https"], HOME_TEST["status"], HOME_TEST["timeout_ms"])
+            have = (g.get("interval"), g.get("lazy"), g.get("max-failed-times"), g.get("url"), str(g.get("expected-status")), g.get("timeout"))
+            if have != want:
+                problems.append(f"家宽版 {name} 应写 interval、lazy、max-failed-times、url、expected-status、timeout 为 {want}，实际 {have}")
         elif g.get("type") != "select":
             problems.append(f"家宽版 {name} 是 {g.get('type')}：只该有选择组、故障转移组和“{mh['dns_group']}”")
     if [g[0] for g in got] != [g[0] for g in mh["groups"]]:
@@ -971,32 +1107,42 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
             w = want[g[0]]
             problems.append(f"家宽版 {g[0]} 应为 {w[1]}{'（藏起来）' if w[3] else ''}：{','.join(w[2])}，"
                             f"实际 {g[1]}{'（藏起来）' if g[3] else ''}：{','.join(g[2])}")
-    graph = {g[0]: g[2] for g in got}
     kinds = {g[0]: g[1] for g in got}
-    return problems + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
+    return problems + _home_route_problems(eff, kinds, hs, set(mh["filters"].values()))
+
+
+STASH_HOME_KEYS = {"name", "type", "hidden", "icon", "interval", "lazy"}
 
 
 def check_home_stash(text: str, hs: dict) -> List[str]:
     """家宽版 Stash（2026-12-13）：组、筛选和规则源一致（组套组，各档一个藏起来的小组）；每个筛选组用 include-all + filter、
-    排除直连类型，筛选只多选中本地区的占位节点；选择组、故障转移组的测试间隔；自动换的组碰不到直连；Claude、PayPal、OpenAI
-    碰不到不该去的地区。占位节点的写法、筛选正好选中一个占位节点、不选内置策略，check_stash 已经查过。"""
+    排除直连类型，筛选只多选中本地区的占位节点；组上只有认得的键（审核第 1 轮 F03）；选择组、故障转移组的测试间隔；
+    自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。占位节点的写法、筛选正好选中一个占位节点、
+    不选内置策略，check_stash 已经查过。"""
     from .emit_stash import STASH_EXCLUDE_TYPE
     st = hs["stash"]
     problems: List[str] = []
     c = yaml.safe_load(text)
+    if not c.get("proxy-providers"):
+        problems.append("家宽版没有订阅（proxy-providers 是空的）：所有按名字筛节点的组都只剩占位节点")
     holders = [p.get("name") for p in c.get("proxies") or []]
     if holders != hs["placeholders"]:
         problems.append(f"家宽版 proxies 应该正好是占位节点 {hs['placeholders']}，实际 {holders}")
     got = []
     for g in c.get("proxy-groups") or []:
         name = g.get("name")
+        allowed = STASH_HOME_KEYS | ({"include-all", "filter", "exclude-type"} if "filter" in g else {"proxies"})
+        extra = set(g) - allowed
+        if extra:
+            problems.append(f"家宽版 {name} 写了不该有的键 {sorted(extra)}（会多出成员或排掉占位，审核第 1 轮 F03）")
         if "filter" in g:
+            problems += _composed_problems(name, g["filter"])
             label = st["filters"].get(g["filter"])
             if label is None:
                 problems.append(f"家宽版 {name} 的筛选不是家宽版的任何一条")
                 label = "?"
-            if g.get("proxies") or g.get("use") or g.get("include-all") is not True:
-                problems.append(f"家宽版 {name} 应该只用 include-all + filter（不写 proxies、use）")
+            if g.get("proxies") or g.get("include-all") is not True:
+                problems.append(f"家宽版 {name} 应该只用 include-all + filter（不写 proxies）")
             if g.get("exclude-type") != STASH_EXCLUDE_TYPE:
                 problems.append(f"家宽版 {name} 应该写 exclude-type: {STASH_EXCLUDE_TYPE}（订阅里直连类型的条目不进组）")
             region = _label_region(label, hs, set(st["filters"].values()))
@@ -1010,9 +1156,6 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
             mem = [label]
         else:
             mem = list(g.get("proxies") or [])
-            for k in ("use", "include-all", "exclude-type"):
-                if k in g:
-                    problems.append(f"家宽版 {name} 没有筛选，不该写 {k}")
         got.append((name, g.get("type"), mem, g.get("hidden") is True))
         iv = g.get("interval")
         if g.get("type") == "select":
@@ -1034,6 +1177,70 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
     graph = {g[0]: g[2] for g in got}
     kinds = {g[0]: g[1] for g in got}
     return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))
+
+
+def _retarget_ok(simple_line: str, home_line: str) -> bool:
+    """家宽版的一行规则和简易版的同一行相同，或者只是把 Copilot 改交给“其他 AI”（HOME_RULE_RETARGET）。"""
+    if simple_line == home_line:
+        return True
+    for a, b in HOME_RULE_RETARGET.items():
+        if re.sub(r"(?:(?<=,)|(?<==)|(?<=, )|(?<== ))" + re.escape(a) + r"(?=\s*,|\s*$)", b, simple_line) == home_line:
+            return True
+    return False
+
+
+def _rules_diff(simple_rules: List[str], home_rules: List[str], where: str) -> List[str]:
+    if len(simple_rules) != len(home_rules):
+        return [f"家宽版的{where}和简易版的条数不同（{len(home_rules)} / {len(simple_rules)}）：只该把 Copilot 改交给其他 AI"]
+    bad = [i for i, (a, b) in enumerate(zip(simple_rules, home_rules)) if not _retarget_ok(a, b)]
+    if bad:
+        i = bad[0]
+        return [f"家宽版的{where}有 {len(bad)} 行和简易版不同（只该把 Copilot 改交给其他 AI），第一处第 {i + 1} 行："
+                f"{home_rules[i][:120]}，简易版 {simple_rules[i][:120]}"]
+    return []
+
+
+def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str]:
+    """审核第 1 轮 F05（2026-12-14）：家宽版只换策略组（和占位节点、订阅上的检查间隔），规则、DNS 和其余设置都和简易版相同。
+    以前只查“读得进来”，把 claude.ai 改交给别的组、把 UDP 兜底改成直连都查不出来。另有几处固定断言（HOME_FIXED_RULES 等）。"""
+    problems: List[str] = []
+    if fam == "loon":
+        h, s = _sections(home_text), _sections(simple_text)
+        skip = {"Proxy", "Remote Filter", "Proxy Group", "Rule"}
+        for sec in sorted((set(h) | set(s)) - skip):
+            if sec in ("Remote Rule",):
+                problems += _rules_diff(s.get(sec, []), h.get(sec, []), f" [{sec}]")
+            elif h.get(sec) != s.get(sec):
+                problems.append(f"家宽版的 [{sec}] 和简易版不同（家宽版只该换策略组、筛选和占位节点）")
+        problems += _rules_diff(s.get("Rule", []), h.get("Rule", []), " [Rule]")
+        rules = set(h.get("Rule", []))
+        gen = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in h.get("General", []) if "=" in x))
+        if gen.get("udp-fallback-mode") != "REJECT":
+            problems.append(f"家宽版 [General] 的 udp-fallback-mode 应为 REJECT（不支持 UDP 的节点不改走直连），实际 {gen.get('udp-fallback-mode')}")
+    else:
+        h, s = yaml.safe_load(home_text) or {}, yaml.safe_load(simple_text) or {}
+        skip = {"proxy-groups", "proxies", "rules", "proxy-providers"}
+        for k in sorted((set(h) | set(s)) - skip):
+            if h.get(k) != s.get(k):
+                problems.append(f"家宽版的 {k} 和简易版不同（家宽版只该换策略组和占位节点）")
+        hp, sp = h.get("proxy-providers") or {}, s.get("proxy-providers") or {}
+
+        def norm(pv):
+            pv = json.loads(json.dumps(pv))
+            (pv.get("health-check") or {}).pop("interval", None)     # mihomo：订阅上的检查间隔家宽版另定（source/home.yaml）
+            return pv
+        if {k: norm(v) for k, v in hp.items()} != {k: norm(v) for k, v in sp.items()}:
+            problems.append("家宽版的 proxy-providers 和简易版不同（只该差 mihomo 订阅上的检查间隔）")
+        problems += _rules_diff(list(s.get("rules") or []), list(h.get("rules") or []), "规则")
+        rules = set(h.get("rules") or [])
+        if fam == "mihomo":
+            dns = h.get("dns") or {}
+            if (dns.get("nameserver-policy") or {}).get("+.claude.ai") != dns.get("nameserver") or not dns.get("nameserver"):
+                problems.append("家宽版 dns.nameserver-policy 的 +.claude.ai 应交给境外 DNS（和 nameserver 相同）")
+    missing = [r for r in HOME_FIXED_RULES if r not in rules]
+    if missing:
+        problems.append(f"家宽版缺少这几条规则（或改交给了别的组）：{missing}")
+    return problems
 
 
 def simple_spec(model) -> dict:
@@ -1399,7 +1606,7 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
         elif fam == "singbox":
             probs = check_singbox(text)
         elif fam == "loon":
-            probs = check_loon(text, strict=strict, own=own)
+            probs = check_loon(text, strict=strict, own=own, home=is_home(base))
         elif fam == "qx":
             probs = check_qx(text, strict=strict, own=own)
         else:
@@ -1418,6 +1625,13 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
                 probs += check_home_mihomo(text, spec["home"])
             else:
                 probs.append(f"家宽版还没有 {fam} 的核对")
+            # 审核第 1 轮 F05：和同一次生成的简易版比，只许策略组那几处不同
+            twin = rel.replace("-jiakuan", "-simple")
+            if fam in ("loon", "stash", "mihomo"):
+                if twin not in files:
+                    probs.append(f"这次没有生成对应的简易版 {twin}，没法核对家宽版只换了策略组")
+                else:
+                    probs += check_home_vs_simple(fam, text, files[twin])
         out += [f"{rel}：{p}" for p in probs]
     out += check_own_lists(files)
     return out

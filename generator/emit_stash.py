@@ -327,7 +327,8 @@ def _home_notes(m: Model) -> List[str]:
         "# 藏起来的“X·Y档”）的筛选都另外选中本地区的占位节点：这个地区（这一档）一个节点都没有时组里只剩它，连接失败而不是直连。",
         "# 文档还说远程代理集为空时以 DIRECT 替代：每条筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。",
         "# 文档“策略组”的成员组装：配置里的代理（占位节点）排在订阅的节点前面。故障转移组按顺序用第一个能用的，占位节点连不上，",
-        "# 测过一次就会被跳过；导入后还没测的那一会儿可能先选到它，连接失败（不会直连）。“X·手动”里请点一个真节点。",
+        "# 按文档应被跳过（测过以后会不会马上跳过、导入后第一次用时要等多久，没在 App 上验证）；还没跳过的那一会儿选到它，",
+        "# 连接失败（不会直连）。“X·手动”里请点一个真节点。",
         f"# 选择组写 interval: {m.simple['stash_group_interval_s']}（同简易版：每小时测一次、刷新显示的延迟）；"
         f"故障转移组每 {iv} 秒测一次（lazy：一段时间没用到的组跳过）。",
     ]
@@ -460,6 +461,10 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         out += simple_header(m, "stash-strict.yaml" if strict else "stash.yaml")
     if home:
         out += home_mod.header(m, "stash-simple.yaml")
+        # 审核第 1 轮 F08（2026-12-14）：上面“目标”那一行是节点 DNS 的版本下限，不是家宽版全部写法的下限
+        out.append("# 家宽版另外用到：exclude-type（排除订阅里直连类型的条目；官方“策略组”页标 Beta、iOS/tvOS/macOS 5.1 起）、"
+                   "hidden（藏起来的组；页面没写从哪一版起）。")
+        out.append("# 更早的版本遇到它们是略过、报错还是不认，没有核对；不能拿旧版导入简易版成功来证明这份也排掉了直连类型的条目（docs/09）。")
     if strict:
         out.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 GEOSITE,cn 和 rule-providers 里的国内域名清单认出来。")
         out.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "

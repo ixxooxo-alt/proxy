@@ -7,7 +7,9 @@
   - 检查间隔：订阅上和组上都从 300 秒（2026-12-14 前是 480 秒）缩成 INTERVAL 秒。只为了实验快，切换的先后不变，切换要多久要按实际间隔算；
   - DNS 服务器换成本机替身，端口、控制口只开在 127.0.0.1；不记住选择（store-selected 关）；GEO 数据不自动更新。
 看的东西：各组的成员和先后；默认走哪个节点；手选的节点挂了按 普通 → 家宽 → 蜂窝 → 星链 换、恢复后换回；
-整个地区挂了轮到下一个地区；Claude 的家宽组全挂了连不上、不直连；没有节点的地区是“拒绝”。
+整个地区挂了轮到下一个地区；Claude 的家宽组全挂了连不上、不直连；只有名字说不清落地的节点的地区（韩国）没点过时用占位、
+连接失败，不会用上那个节点（审核第 1 轮 F01，2026-12-14）。
+2026-12-14 审核第 1 轮 F09 以后：有一项不过就以非零退出；记录的就是判断用的那批请求；“连不上”要很快失败（不是等超时）。
 用法（source ~/proxy-vendor/env.sh 以后，在仓库根目录）：python3 -I handoff/notes/r23_design/flclash_live/live.py <运行目录> <base_port>"""
 import json
 import os
@@ -30,7 +32,8 @@ HURL = "http://www.gstatic.com/generate_204"
 NODES = [("香港 蜂窝 01", 1, 10), ("香港 家宽 01", 2, 10), ("香港 01", 3, 10), ("香港 02", 4, 10),
          ("新加坡 星链 01", 5, 10), ("新加坡 家宽 01", 6, 10),
          ("台湾 家宽 01", 7, 10), ("台湾 01", 8, 10),
-         ("日本 01", 9, 10), ("美国 家宽 01", 10, 10), ("英国 01", 11, 10)]
+         ("日本 01", 9, 10), ("美国 家宽 01", 10, 10), ("英国 01", 11, 10),
+         ("韩国中转 家宽", 12, 10)]     # 名字说不清落地（只进手动层、排在占位后面）；韩国没有别的节点
 NID = {n: f"n{i}" for n, i, _ in NODES}
 HOSTS = {"国外默认": "en.wikipedia.org", "Claude": "claude.ai", "OpenAI": "chatgpt.com", "PayPal": "www.paypal.com"}
 
@@ -146,13 +149,15 @@ try:
     time.sleep(4)
     # A. 成员和先后
     want_all = {
-        "香港·手动": ["香港 01", "香港 02", "香港 家宽 01", "香港 蜂窝 01"],
+        "香港·手动": ["香港 01", "香港 02", "香港 家宽 01", "香港 蜂窝 01", "香港·无可用节点"],
         "香港·故障转移": ["香港·手动", "香港 01", "香港 02", "香港 家宽 01", "香港 蜂窝 01"],
-        "新加坡家宽·手动": ["新加坡 家宽 01", "新加坡 星链 01"],
+        "新加坡家宽·手动": ["新加坡 家宽 01", "新加坡 星链 01", "新加坡·无可用节点"],
         "新加坡家宽": ["新加坡家宽·手动", "新加坡 家宽 01", "新加坡 星链 01"],
         "台湾家宽": ["台湾家宽·手动", "台湾 家宽 01"],
-        "韩国·手动": ["REJECT"], "韩国家宽·手动": ["REJECT"], "韩国·故障转移": ["韩国·手动"],
-        "其他地区·手动": ["英国 01"],
+        # 2026-12-14 起手动层有占位（排在名字只指向这个地区的节点后面），名字说不清落地的排在占位后面
+        "韩国·手动": ["韩国·无可用节点", "韩国中转 家宽"], "韩国家宽·手动": ["韩国·无可用节点", "韩国中转 家宽"],
+        "韩国·故障转移": ["韩国·手动"], "韩国家宽": ["韩国家宽·手动"],
+        "其他地区·手动": ["英国 01", "其他地区·无可用节点"],
         # 2026-12-14 起：香港的各档节点直接排在 香港·故障转移 后面（筛选同 香港·故障转移），其余地区组按原来的先后排在最后
         "香港": ["香港·故障转移", "香港 01", "香港 02", "香港 家宽 01", "香港 蜂窝 01",
                "台湾·故障转移", "日本·故障转移", "新加坡·故障转移", "韩国·故障转移", "美国·故障转移", "其他地区·故障转移"],
@@ -162,16 +167,23 @@ try:
     for g, w in want_all.items():
         a = all_of(g)
         ok(f"A 成员 {g}", a == w, a)
+    # A2. 没点过时用排第一的：韩国只有说不清落地的节点，排第一的是占位
+    for g in ("韩国·手动", "韩国家宽·手动"):
+        ok(f"A2 {g} 没点过 → 占位（不是 韩国中转 家宽）", now(g) == "韩国·无可用节点", now(g))
     hidden = {g: mi.group(g).get("hidden") for g in ["香港·故障转移", "新加坡家宽", "香港", "台湾·无港", DNS_GROUP, "香港·手动", "Claude"]}
     ok("A 藏起来的组", hidden == {"香港·故障转移": True, "新加坡家宽": True, "香港": True, "台湾·无港": True, DNS_GROUP: True,
                             "香港·手动": None, "Claude": None} or all(hidden[k] for k in ["香港·故障转移", "新加坡家宽", "香港", "台湾·无港", DNS_GROUP])
        and not any(hidden[k] for k in ["香港·手动", "Claude"]), hidden)
     # B. 默认走哪里（各组第一次检查之后）
     time.sleep(2)
-    ok("B 国外默认 → 香港 01", req("国外默认", 2) == ["node=n3"] * 2, {"res": req("国外默认"), "now": [now(x) for x in ["国外默认", "香港", "香港·故障转移", "香港·手动"]]})
-    ok("B Claude → 新加坡 家宽 01", req("Claude", 2) == ["node=n6"] * 2, {"now": [now(x) for x in ["Claude", "新加坡家宽", "新加坡家宽·手动"]]})
-    ok("B OpenAI → 台湾 01（不轮香港，首选台湾）", req("OpenAI", 2) == ["node=n8"] * 2, {"now": [now(x) for x in ["OpenAI", "台湾·无港"]]})
-    ok("B PayPal → 美国 家宽 01", req("PayPal", 2) == ["node=n10"] * 2, {"now": [now(x) for x in ["PayPal", "美国家宽"]]})
+    r = req("国外默认", 2)
+    ok("B 国外默认 → 香港 01", r == ["node=n3"] * 2, {"res": r, "now": [now(x) for x in ["国外默认", "香港", "香港·故障转移", "香港·手动"]]})
+    r = req("Claude", 2)
+    ok("B Claude → 新加坡 家宽 01", r == ["node=n6"] * 2, {"res": r, "now": [now(x) for x in ["Claude", "新加坡家宽", "新加坡家宽·手动"]]})
+    r = req("OpenAI", 2)
+    ok("B OpenAI → 台湾 01（不轮香港，首选台湾）", r == ["node=n8"] * 2, {"res": r, "now": [now(x) for x in ["OpenAI", "台湾·无港"]]})
+    r = req("PayPal", 2)
+    ok("B PayPal → 美国 家宽 01", r == ["node=n10"] * 2, {"res": r, "now": [now(x) for x in ["PayPal", "美国家宽"]]})
     # C. 手选
     mi.select("香港·手动", "香港 02")
     ok("C 手选 香港 02", req("国外默认", 2) == ["node=n4"] * 2, now("香港·故障转移"))
@@ -228,13 +240,14 @@ try:
     lab.mode("n5", "refuse")
     time.sleep(INTERVAL * 3)
     r = req("Claude", 4)
-    ok("K 新加坡家宽、星链都挂了 → Claude 连不上（不直连、不换到别的地区）",
-       all(not x.startswith("node=") for x in r), {"res": r, "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
-    # L. 没有节点的地区是“拒绝”
+    ok("K 新加坡家宽、星链都挂了 → Claude 连不上、很快失败（不直连、不换到别的地区、不是等超时）",
+       all(not x.startswith("node=") and x != "timeout" for x in r), {"res": r, "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
+    # L. 只有名字说不清落地的节点的地区：没点过时用占位，连不上（2026-12-13 起是“拒绝”，2026-12-14 起是占位）
     mi.select("Claude", "韩国家宽")
     time.sleep(1)
     r = req("Claude", 2)
-    ok("L Claude 选 韩国家宽（没有韩国节点）→ 拒绝，不直连", all(not x.startswith("node=") for x in r), {"res": r})
+    ok("L Claude 选 韩国家宽（韩国只有 韩国中转 家宽，没点过）→ 连不上、很快失败，不直连、不用那个节点",
+       all(not x.startswith("node=") and x != "timeout" for x in r), {"res": r, "now": [now(x) for x in ["韩国家宽", "韩国家宽·手动"]]})
     lab.mode("n5", "up")
     lab.mode("n6", "up")
     mi.select("Claude", "新加坡家宽")
@@ -247,6 +260,9 @@ try:
     ok("N 国外默认选 韩国（没有节点）→ 轮到美国（美国 家宽 01）", t is not None and r == ["node=n10"] * 2, {"秒": t, "res": r})
     seen = [e.get("node") for e in lab.events() if e.get("kind") not in ("probe",)]
     ok("全程没有直连到源站的连接", "direct" not in seen, sorted(set(x for x in seen if x)))
+    # 业务连接 = 节点收到的、去测试网站以外的主机的连接（去 www.gstatic.com 的是健康检查：订阅上的检查会测订阅里的每个节点）
+    biz = sorted({e.get("node") for e in lab.events() if e.get("kind") == "node_connect" and e.get("host") != "www.gstatic.com"})
+    ok("全程没有经 韩国中转 家宽（n12）的业务连接（它只有点了才用；健康检查不算）", "n12" not in biz, biz)
 finally:
     mi.stop()
     lab.stop()
@@ -254,3 +270,4 @@ finally:
     with open(os.path.join(OUT, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
 print("失败：", fails if fails else "无")
+sys.exit(1 if fails else 0)

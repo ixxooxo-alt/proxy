@@ -61,7 +61,7 @@ class Tiers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.m, cls.hm, cls.gs = setup_model()
-        cls.rx = {f.label: re.compile(f.regex) for g in cls.gs for f in g.tiered}
+        cls.rx = {f.label: re.compile(f.regex) for g in cls.gs for f in list(g.tiered) + list(g.after_placeholder)}
 
     def test_hand_written_samples(self):
         for name, want in TIER_SAMPLES:
@@ -69,26 +69,32 @@ class Tiers(unittest.TestCase):
             self.assertEqual(home.classify_tier(self.hm, name), want, name)
 
     def test_every_filter_is_there(self):
-        want = {f"{r}-{t}" for r in ORDER for t in TIER_ORDER} | {f"m-{r}-{t}" for r in ORDER for t in TIER_ORDER}
+        # 2026-12-14（审核第 1 轮 F01）起：按档的只有严的一套（手动层和地区组共用）；名字说不清落地的另有一条
+        # （u-地区-all；家宽手动层 u-地区-home），排在手动层的占位后面。其他地区宽严相同，没有这一条
+        want = ({f"{r}-{t}" for r in ORDER for t in TIER_ORDER} | {f"u-{r}-all" for r in ORDER if r != "other"}
+                | {f"u-{r}-home" for r in HOME_REGIONS})
         self.assertEqual(set(self.rx), want)
 
-    def matches(self, name, manual):
-        return sorted(k for k, v in self.rx.items() if k.startswith("m-") == manual and v.search(name))
+    def matches(self, name, unsure):
+        return sorted(k for k, v in self.rx.items() if k.startswith("u-") == unsure and v.search(name))
 
     def test_region_samples_times_tier_words(self):
-        """节点名样本（tests/node_names.yaml）× 每个档的词：手动层按宽的地区、自动部分按严的地区，档都对。"""
+        """节点名样本（tests/node_names.yaml）× 每个档的词：按档的按严的地区；说不清落地的（宽有严无）只进 u- 那条，
+        家宽手动层那条另要名字带家宽、蜂窝、星链；两者合起来正好是宽的地区（手动层能选到的和以前一样多）。"""
         wide, strict = region_expected(), expected_auto()
         checked = 0
         for base in wide:
             for extra in ["", " 家宽", " 家寬", " 蜂窝", " 蜂窩", " 星链", " 星鏈", " 家宽 蜂窝", " 蜂窝 星链"]:
                 name = base + extra
                 t = my_tier(name)
-                manual_want = sorted(f"m-{r}-{t}" for r in wide[base])
                 auto_regions = strict[base] or (["other"] if wide[base] == ["other"] else [])
                 auto_want = sorted(f"{r}-{t}" for r in auto_regions)
+                unsure_regions = [r for r in wide[base] if r not in auto_regions]
+                unsure_want = sorted([f"u-{r}-all" for r in unsure_regions]
+                                     + [f"u-{r}-home" for r in unsure_regions if r in HOME_REGIONS and t != "normal"])
                 if name.endswith("·无可用节点"):           # 占位节点（2026-12-13）：家宽版的筛选一律不收
-                    manual_want, auto_want = [], []
-                self.assertEqual(self.matches(name, True), manual_want, name)
+                    unsure_want, auto_want = [], []
+                self.assertEqual(self.matches(name, True), unsure_want, name)
                 self.assertEqual(self.matches(name, False), auto_want, name)
                 checked += 1
         self.assertGreater(checked, 1000)
@@ -124,8 +130,11 @@ class Groups(unittest.TestCase):
         """地区组：先用手动层固定的节点；挂了按 普通 → 家宽 → 蜂窝 → 星链 从上往下取第一个能用的；不跨地区。"""
         for r in ORDER:
             man, pool = self.by[f"{REGION[r]}·手动"], self.by[f"{REGION[r]}·故障转移"]
-            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder),
-                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER], REGION[r] + "·无可用节点"), r)
+            # 手动层（2026-12-14 起）：严的按档 → 占位 → 说不清落地的（没点过时不会用上它们）
+            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder,
+                              [f.label for f in man.after_placeholder]),
+                             ("select", [], [f"{r}-{t}" for t in TIER_ORDER], REGION[r] + "·无可用节点",
+                              [] if r == "other" else [f"u-{r}-all"]), r)
             self.assertEqual((pool.kind, pool.members, [f.label for f in pool.tiered], pool.interval_s),
                              ("fallback", [f"{REGION[r]}·手动"], [f"{r}-{t}" for t in TIER_ORDER], INTERVAL), r)
 
@@ -133,8 +142,9 @@ class Groups(unittest.TestCase):
         """家宽组：只有家宽、蜂窝、星链；全挂了连不上（不跨地区，不换普通档）。"""
         for r in HOME_REGIONS:
             man, g = self.by[f"{REGION[r]}家宽·手动"], self.by[f"{REGION[r]}家宽"]
-            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder),
-                             ("select", [], [f"m-{r}-{t}" for t in TIER_ORDER[1:]], REGION[r] + "·无可用节点"), r)
+            self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder,
+                              [f.label for f in man.after_placeholder]),
+                             ("select", [], [f"{r}-{t}" for t in TIER_ORDER[1:]], REGION[r] + "·无可用节点", [f"u-{r}-home"]), r)
             self.assertEqual((g.kind, g.members, [f.label for f in g.tiered], g.interval_s),
                              ("fallback", [f"{REGION[r]}家宽·手动"], [f"{r}-{t}" for t in TIER_ORDER[1:]], INTERVAL), r)
 
@@ -235,16 +245,23 @@ class BadSettings(unittest.TestCase):
 LOON = "loon/loon-jiakuan.conf"
 UP = {"hk": "HK", "tw": "TW", "jp": "JP", "sg": "SG", "kr": "KR", "us": "US", "other": "OTHER"}
 TIER_UP = {"normal": "NORMAL", "home": "HOME", "cell": "CELL", "sat": "SAT"}
-# 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面，前面先排除占位节点“地区名·无可用节点”）
+# 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面，前面先排除占位节点“地区名·无可用节点”）。
+# “名字里有”写成双重否定 (?!(?!…))，不用 (?=…)：项目给各端定的正则写法不许有等号（审核第 1 轮 F07，2026-12-14）
 NO_PH = "(?!.*·无可用节点$)"
 COND = {"normal": "(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))",
-        "home": "(?=.*(?:家宽|家寬))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
-        "cell": "(?=.*(?:蜂窝|蜂窩))(?!.*(?:星链|星鏈))",
-        "sat": "(?=.*(?:星链|星鏈))"}
+        "home": "(?!(?!.*(?:家宽|家寬)))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
+        "cell": "(?!(?!.*(?:蜂窝|蜂窩)))(?!.*(?:星链|星鏈))",
+        "sat": "(?!(?!.*(?:星链|星鏈)))"}
+ANY_HOME = "(?!(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈)))"
 
 
-def loon_filter(r, t, wide):
-    return f"F-{UP[r]}-{'WIDE-' if wide and r != 'other' else ''}{TIER_UP[t]}"
+def loon_filter(r, t):
+    return f"F-{UP[r]}-{TIER_UP[t]}"
+
+
+def loon_unsure(r, home_only=False):
+    """名字说不清落地的（宽有严无）：手动层排在占位节点后面，只供手选（审核第 1 轮 F01，2026-12-14）。"""
+    return f"F-{UP[r]}-UNSURE" + ("-HOME" if home_only else "")
 
 
 class Loon(unittest.TestCase):
@@ -276,16 +293,23 @@ class Loon(unittest.TestCase):
             cls.filters[name] = re.fullmatch(r'NameRegex, FilterKey = "(.*)"', rest).group(1)
 
     def test_filters(self):
-        """52 条：六个地区 × 宽严 × 四档，加其他地区四档；正则 = 地区正则开头插上档的条件。"""
+        """39 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加六个地区说不清落地的、五个家宽地区说不清落地的家宽类。
+        正则 = 地区正则开头插上档的条件；说不清落地的 = 宽的地区正则开头插上“严的不成立”。都没有等号（F07）。"""
         want = {}
         strict, wide = self.m.node_regexes_strict(), self.m.node_regexes()
         for r in ORDER:
+            base = (wide if r == "other" else strict)[r]
             for t in TIER_ORDER:
-                for w in (False, True):
-                    base = (wide if (w or r == "other") else strict)[r]
-                    want[loon_filter(r, t, w)] = "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
-        self.assertEqual(len(want), 52)
+                want[loon_filter(r, t)] = "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
+            if r != "other":
+                tail = "(?!" + strict[r][len("(?i)^"):] + ")" + wide[r][len("(?i)^"):]
+                want[loon_unsure(r)] = "(?i)^" + NO_PH + tail
+                if r in HOME_REGIONS:
+                    want[loon_unsure(r, True)] = "(?i)^" + NO_PH + ANY_HOME + tail
+        self.assertEqual(len(want), 39)
         self.assertEqual(self.filters, want)
+        for name, rx in self.filters.items():
+            self.assertNotIn("=", rx, name)
 
     def test_groups_in_order_with_icons(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
@@ -295,13 +319,15 @@ class Loon(unittest.TestCase):
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
 
     def test_manual_layers(self):
-        """手动层：按档的宽筛选，最后是这个地区的占位节点（2026-12-13 使用者定的：不放的话空组可能被当成直连）。"""
+        """手动层（2026-12-14 审核第 1 轮 F01 起）：名字只指向这个地区的按档排，再是这个地区的占位节点，最后是名字说不清落地的。
+        没点过时用排第一的：只有说不清落地的节点时，排第一的是占位（连不上），不会被自动用上（2026-10-04 使用者定：只进手动组）。"""
         for r in ORDER:
             self.assertEqual(self.groups[REGION[r] + "·手动"][:2],
-                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER] + [REGION[r] + "·无可用节点"]), r)
+                             ("select", [loon_filter(r, t) for t in TIER_ORDER] + [REGION[r] + "·无可用节点"]
+                              + ([] if r == "other" else [loon_unsure(r)])), r)
         for r in HOME_REGIONS:
             self.assertEqual(self.groups[REGION[r] + "家宽·手动"][:2],
-                             ("select", [loon_filter(r, t, True) for t in TIER_ORDER[1:]] + [REGION[r] + "·无可用节点"]), r)
+                             ("select", [loon_filter(r, t) for t in TIER_ORDER[1:]] + [REGION[r] + "·无可用节点", loon_unsure(r, True)]), r)
 
     def test_placeholders(self):
         """七个占位节点，连本机 1 号端口；任何筛选都不挑中它们。"""
@@ -311,7 +337,7 @@ class Loon(unittest.TestCase):
             self.assertEqual([k for k, v in self.filters.items() if re.search(v, name)], [], name)
 
     def pool(self, r, tiers=TIER_ORDER, manual=None):
-        return [manual or REGION[r] + "·手动"] + [loon_filter(r, t, False) for t in tiers]
+        return [manual or REGION[r] + "·手动"] + [loon_filter(r, t) for t in tiers]
 
     def check_fallback(self, name, members):
         kind, got, params = self.groups[name]
@@ -320,19 +346,24 @@ class Loon(unittest.TestCase):
                          (str(INTERVAL), "5000", "http://www.gstatic.com/generate_204"), name)
 
     def test_fallback_groups_are_flat(self):
-        """地区组、家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）。"""
+        """地区组、家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）；最后再放一个本地区的占位节点
+        （轮换放第一个地区的；审核第 1 轮 F06，2026-12-14：Loon 若忽略组里的 X·手动、筛选又都空，组里还剩它，不是空组）。"""
+        ph = {r: REGION[r] + "·无可用节点" for r in ORDER}
         for r in ORDER:
-            self.check_fallback(REGION[r] + "·故障转移", self.pool(r))
+            self.check_fallback(REGION[r] + "·故障转移", self.pool(r) + [ph[r]])
         for r in HOME_REGIONS:
-            self.check_fallback(REGION[r] + "家宽", self.pool(r, TIER_ORDER[1:], REGION[r] + "家宽·手动"))
+            self.check_fallback(REGION[r] + "家宽", self.pool(r, TIER_ORDER[1:], REGION[r] + "家宽·手动") + [ph[r]])
         for i, r in enumerate(ORDER):
-            self.check_fallback(REGION[r], sum((self.pool(x) for x in ORDER[i:] + ORDER[:i]), []))
+            self.check_fallback(REGION[r], sum((self.pool(x) for x in ORDER[i:] + ORDER[:i]), []) + [ph[r]])
         nh = [x for x in ORDER if x != "hk"]
         for i, r in enumerate(nh):
-            self.check_fallback(REGION[r] + "·无港", sum((self.pool(x) for x in nh[i:] + nh[:i]), []))
-        # 例：日本这条从日本开始，最后是台湾
+            self.check_fallback(REGION[r] + "·无港", sum((self.pool(x) for x in nh[i:] + nh[:i]), []) + [ph[r]])
+        # 例：日本这条从日本开始，最后是台湾，再是日本的占位
         self.assertEqual(self.groups["日本"][1][:2], ["日本·手动", "F-JP-NORMAL"])
-        self.assertEqual(self.groups["日本"][1][-5:], self.pool("tw"))
+        self.assertEqual(self.groups["日本"][1][-6:], self.pool("tw") + ["日本·无可用节点"])
+        for name, (kind, mem, _) in self.groups.items():
+            if kind == "fallback":
+                self.assertFalse([x for x in mem if "UNSURE" in x], name)     # 说不清落地的不进自动换的组
 
     def test_business_groups(self):
         for name, want in EXPECT_MEMBERS.items():
@@ -369,7 +400,6 @@ class Loon(unittest.TestCase):
 STASH = "stash/stash-jiakuan.yaml"
 BUILTIN = "(?!(?:DIRECT|REJECT|REJECT-DROP)$)"
 TIER_NAME = {"normal": "普通", "home": "家宽", "cell": "蜂窝", "sat": "星链"}
-ANY_HOME = "(?=.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))"
 ICON = "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"
 
 
@@ -526,8 +556,20 @@ def tier_rx(base, t):
     return "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
 
 
+def ph_rx(r):
+    """占位节点自己的那条筛选：照字面整名匹配（名字里没有正则的特殊字符）。"""
+    return "^" + REGION[r] + "·无可用节点$"
+
+
+def unsure_rx(strict, wide, r, home_only=False):
+    """说不清落地的：宽的地区正则成立、严的不成立；家宽手动层只收名字带家宽、蜂窝、星链的。"""
+    return ("(?i)^" + NO_PH + (ANY_HOME if home_only else "") + "(?!" + strict[r][len("(?i)^"):] + ")"
+            + wide[r][len("(?i)^"):])
+
+
 class Mihomo(unittest.TestCase):
-    """手动层：选择组，几条宽筛选按档排（反引号连成一条）；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
+    """手动层（2026-12-14 审核第 1 轮 F01 起）：选择组，写明的成员只有这个地区的占位节点；筛选（反引号连成一条）
+    = 严的按档 → 占位节点自己的整名 → 说不清落地的，mihomo 按筛选的先后重排后，占位排在严的节点后面、说不清落地的前面；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
     跨地区轮换的成员是地区组，筛选和第一个地区组的相同（2026-12-14 起）；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
     订阅上的健康检查 5 分钟（组上的间隔不起作用）。"""
 
@@ -569,10 +611,34 @@ class Mihomo(unittest.TestCase):
         self.assertEqual(self.conf["proxy-providers"]["订阅1"]["health-check"]["lazy"], True)
 
     def test_manual_layers(self):
+        """没点过时用重排后的第一个：有名字只指向这个地区的节点就是它，没有就是占位（连不上），
+        不会是名字说不清落地的（2026-10-04 使用者定：它们只供手选）。"""
         for r in ORDER:
-            self.filter_group(REGION[r] + "·手动", "select", [tier_rx(self.wide[r], t) for t in TIER_ORDER])
+            base = self.strict.get(r) or self.wide[r]
+            rxs = [tier_rx(base, t) for t in TIER_ORDER] + [ph_rx(r)]
+            if r != "other":
+                rxs.append(unsure_rx(self.strict, self.wide, r))
+            self.filter_group(REGION[r] + "·手动", "select", rxs, [REGION[r] + "·无可用节点"])
         for r in HOME_REGIONS:
-            self.filter_group(REGION[r] + "家宽·手动", "select", [tier_rx(self.wide[r], t) for t in TIER_ORDER[1:]])
+            rxs = [tier_rx(self.strict[r], t) for t in TIER_ORDER[1:]] + [ph_rx(r), unsure_rx(self.strict, self.wide, r, True)]
+            self.filter_group(REGION[r] + "家宽·手动", "select", rxs, [REGION[r] + "·无可用节点"])
+
+    def test_placeholders(self):
+        """七个占位节点写在顶层 proxies，连本机 1 号端口；只有手动层写明了它（没有组用 include-all / include-all-proxies / use
+        把顶层节点整个拉进来），家宽版自己的分档筛选也都不挑中它（NO_PH；“境外DNS”照抄简易版，只收订阅，看不到它）。"""
+        self.assertEqual(self.conf["proxies"], [{"name": REGION[r] + "·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}
+                                                for r in ORDER])
+        holders = {REGION[r] + "·无可用节点" for r in ORDER}
+        for g in self.conf["proxy-groups"]:
+            self.assertFalse({"include-all", "include-all-proxies", "use"} & set(g), g["name"])
+            if set(g.get("proxies", [])) & holders:
+                self.assertTrue(g["name"].endswith("·手动"), g["name"])
+            if g["name"] == "境外DNS":
+                continue
+            for f in g.get("filter", "").split("`"):
+                if f and not f.startswith("^"):
+                    for r in ORDER:
+                        self.assertFalse(re.search(f, REGION[r] + "·无可用节点"), (g["name"], r))
 
     def test_pools_and_home_groups(self):
         for r in ORDER:
@@ -604,7 +670,9 @@ class Mihomo(unittest.TestCase):
             flt = [x for x in lines[i:j] if x.startswith("    filter: ")]
             self.assertEqual(len(flt), 1, name)
             self.assertRegex(flt[0], r"^    filter: \*tier-[a-z-]+$", name)
-        self.assertLess(len(text.encode()), 1_500_000)
+        # 第一份送审稿 1,388,465 字节；手动层改成严的按档 + 占位 + 说不清落地的以后（F01）1,733,198 字节：
+        # 手动层的严筛选和地区组的是同一串的前几条，但连在一条字符串里，别名引用不了。这里只防“链又整串复制一遍”。
+        self.assertLess(len(text.encode()), 1_900_000)
 
     def test_foreign_dns_group(self):
         """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 5 分钟。"""
@@ -655,24 +723,35 @@ class Mihomo(unittest.TestCase):
     def test_same_as_simple_outside_groups(self):
         """除了 proxy-groups、订阅的检查间隔（test_providers 查）和 Copilot 的规则，其余和简易版逐项相同（DNS 也经“境外DNS”）。"""
         for k in set(self.simple) | set(self.conf):
-            if k in ("proxy-groups", "rules", "proxy-providers"):
+            if k in ("proxy-groups", "rules", "proxy-providers", "proxies"):
                 continue
             self.assertEqual(self.conf.get(k), self.simple.get(k), k)
         self.assertEqual([x.replace(",Copilot", ",其他 AI") for x in self.simple["rules"]], self.conf["rules"])
+        self.assertNotIn("proxies", self.simple)
 
     def test_own_members_match_first_filter(self):
         """mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的按原来的先后排到最后；v1.19.31 groupbase.go 的 GetProxies）：
         写明的第一个成员（地区组、家宽组的手动层，轮换的第一个地区组）要被第一条筛选选中，才仍排在最前；
+        手动层写明的占位节点第一个选中它的要是它自己那条整名筛选，才排在严的节点后面、说不清落地的前面；
         轮换里其余的地区组哪条筛选都不能选中，才仍按写的先后排在最后。"""
-        seen = 0
+        seen = manual = 0
         for name, g in self.groups.items():
             if g.get("proxies") and "filter" in g:
                 rx = g["filter"].split("`")
-                self.assertTrue(re.search(rx[0], g["proxies"][0]), (name, g["proxies"][0]))
+                first = g["proxies"][0]
+                hits = [i for i, f in enumerate(rx) if re.search(f, first)]
+                if name.endswith("·手动"):
+                    self.assertEqual(g["proxies"], [first], name)
+                    self.assertTrue(first.endswith("·无可用节点"), name)
+                    self.assertEqual(hits, [rx.index("^" + first + "$")], name)
+                    self.assertGreater(hits[0], 0, name)
+                    manual += 1
+                else:
+                    self.assertEqual(hits[:1], [0], (name, first))
                 for x in g["proxies"][1:]:
                     self.assertFalse(any(re.search(f, x) for f in rx), (name, x))
                 seen += len(g["proxies"]) > 1
-        self.assertEqual(seen, 13)
+        self.assertEqual((seen, manual), (13, 12))
 
 
 class Registered(unittest.TestCase):

@@ -1,0 +1,30 @@
+原件                                           loon      0 
+原件                                           stash     0 
+原件                                           mihomo    0 
+F02 无订阅                                      loon      2 loon/loon-jiakuan.conf：家宽版没有订阅（[Remote Proxy] 是空的）：所有地区都只剩占位节点
+F02 无订阅                                      stash     2 stash/stash-jiakuan.yaml：家宽版没有订阅（proxy-providers 是空的）：所有按名字筛节点的组都只剩占位节点
+F02 无订阅                                      mihomo    2 mihomo/mihomo-jiakuan-profile.yaml：家宽版没有订阅（proxy-providers 是空的）：按名字筛节点的组都只剩写明的成员
+F03 PayPal 加 include-all                     stash     1 stash/stash-jiakuan.yaml：家宽版 PayPal 写了不该有的键 ['include-all']（会多出成员或排掉占位，审核第 1 轮 F03）
+F03 PayPal 加 include-all-providers           mihomo    1 mihomo/mihomo-jiakuan-profile.yaml：家宽版 PayPal 写了不该有的键 ['include-all-providers']（会多出成员或改掉筛选，审核第 1 轮 F03）
+F03 PayPal 加 use                             mihomo    1 mihomo/mihomo-jiakuan-profile.yaml：家宽版 PayPal 写了不该有的键 ['use']（会多出成员或改掉筛选，审核第 1 轮 F03）
+F03 Stash 新加坡家宽·手动 排除占位                      stash     1 stash/stash-jiakuan.yaml：家宽版 新加坡家宽·手动 写了不该有的键 ['exclude-filter']（会多出成员或排掉占位，审核第 1 轮 F03）
+F03 mihomo 新加坡家宽·手动 排除占位                     mihomo    1 mihomo/mihomo-jiakuan-profile.yaml：家宽版 新加坡家宽·手动 写了不该有的键 ['exclude-filter']（会多出成员或改掉筛选，审核第 1 轮 F03）
+F04 模型里 Grok 加 Apple                         loon      1 loon/loon-jiakuan.conf：家宽版 Grok 碰得到直连：['DIRECT', '国内直连']
+F04 模型里 Grok 加 Apple                         stash     1 stash/stash-jiakuan.yaml：家宽版 Grok 碰得到直连：['DIRECT', '国内直连']
+F04 模型里 Grok 加 Apple                         mihomo    1 mihomo/mihomo-jiakuan-profile.yaml：家宽版 Grok 碰得到直连：['DIRECT', '国内直连']
+F05 claude.ai 改给 OpenAI                      loon      2 loon/loon-jiakuan.conf：家宽版的 [Rule]有 1 行和简易版不同（只该把 Copilot 改交给其他 AI），第一处第 150 行：DOMAIN-SUFFIX,claude.ai,OpenAI，简易版 DOMAIN-SUFFIX,claude.ai,Claude
+F05 udp-fallback-mode 改 DIRECT               loon      2 loon/loon-jiakuan.conf：家宽版的 [General] 和简易版不同（家宽版只该换策略组、筛选和占位节点）
+F05 claude.ai 改给 OpenAI                      stash     2 stash/stash-jiakuan.yaml：家宽版的规则有 1 行和简易版不同（只该把 Copilot 改交给其他 AI），第一处第 151 行：DOMAIN-SUFFIX,claude.ai,OpenAI，简易版 DOMAIN-SUFFIX,claude.ai,Claude
+F05 claude.ai 改给 OpenAI                      mihomo    2 mihomo/mihomo-jiakuan-profile.yaml：家宽版的规则有 1 行和简易版不同（只该把 Copilot 改交给其他 AI），第一处第 271 行：DOMAIN-SUFFIX,claude.ai,OpenAI，简易版 DOMAIN-SUFFIX,claude.ai,Claud
+F05 Claude 的解析改用系统 DNS                       mihomo    2 mihomo/mihomo-jiakuan-profile.yaml：家宽版的 dns 和简易版不同（家宽版只该换策略组和占位节点）
+F05 一个组的测速状态码改 200                           mihomo    1 mihomo/mihomo-jiakuan-profile.yaml：家宽版 香港·故障转移 应写 interval、lazy、max-failed-times、url、expected-status、timeout 为 (300, True, 3, 'https://www.gstatic.com
+F05 Loon 测速地址改别的                             loon      1 loon/loon-jiakuan.conf：家宽版的 [General] 和简易版不同（家宽版只该换策略组、筛选和占位节点）
+F06 Loon 香港·故障转移去掉末尾占位                       loon      2 loon/loon-jiakuan.conf：家宽版 香港·故障转移 应为 fallback：香港·手动,hk-normal,hk-home,hk-cell,hk-sat,香港·无可用节点，实际 fallback：香港·手动,hk-normal,hk-home,hk-cell,hk-sat
+F07 Loon 一条筛选里带等号                            loon     13 loon/loon-jiakuan.conf：家宽版 F-HK-NORMAL 的筛选不合项目的正则写法：生成的节点筛选正则含不允许的字符 '='
+F07 Loon 一条筛选 Python 编不过                     loon     13 loon/loon-jiakuan.conf：家宽版 F-HK-NORMAL 的筛选不合项目的正则写法：生成的节点筛选正则含不允许的字符 '='
+F01 mihomo 美国·手动 说不清落地的挪到占位前                 mihomo    2 mihomo/mihomo-jiakuan-profile.yaml：家宽版 美国·手动 应为 select：美国·无可用节点,us-normal,us-home,us-cell,us-sat,ph-us-holder,u-us-all，实际 select：美国·无可用节点,us-normal,us
+F01 Loon 美国·手动 说不清落地的挪到占位前                   loon      2 loon/loon-jiakuan.conf：家宽版 美国·手动 应为 select：us-normal,us-home,us-cell,us-sat,美国·无可用节点,u-us-all，实际 select：us-normal,us-home,us-cell,us-sat,u-us-all,美国·无
+Stash 美国·手动 键： ['exclude-type', 'filter', 'icon', 'include-all', 'interval', 'name', 'type']
+
+没报出来的： []
+原件有报错的： []

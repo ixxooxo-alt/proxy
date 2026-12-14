@@ -55,16 +55,20 @@ def _filter_regex(nf: NodeFilter) -> str:
 
 
 def home_filter_names(groups: List[GroupSpec]) -> dict:
-    """家宽版：{正则: 筛选名}。严的（自动换用）叫 F-HK-HOME，宽的（手动层用）叫 F-HK-WIDE-HOME；
-    同一条正则只写一次——其他地区只有一条（宽严相同），用不带 WIDE 的名字。"""
+    """家宽版：{正则: 筛选名}。按档的（名字只指向这个地区的；地区组和手动层共用）叫 F-HK-HOME；
+    名字说不清落地的（手动层排在占位节点后面，只供手选；审核第 1 轮 F01，2026-12-14）叫 F-HK-UNSURE、F-HK-UNSURE-HOME。
+    同一条正则只写一次。"""
     names: dict = {}
-    fs = [f for g in groups for f in g.tiered]
-    for f in sorted(fs, key=lambda f: f.label.startswith("m-")):          # 严的先登记，正则相同时用它的名字
+    for f in (f for g in groups for f in list(g.tiered) + list(g.after_placeholder)):
         rx = f.final_regex()
-        if rx not in names:
-            wide = f.label.startswith("m-")
-            rid, tid = f.label[2:].rsplit("-", 1) if wide else f.label.rsplit("-", 1)
-            names[rx] = "F-" + rid.upper() + ("-WIDE-" if wide else "-") + tid.upper()
+        if rx in names:
+            continue
+        if f.label.startswith("u-"):
+            rid, kind = f.label[2:].rsplit("-", 1)
+            names[rx] = "F-" + rid.upper() + "-UNSURE" + ("-HOME" if kind == "home" else "")
+        else:
+            rid, tid = f.label.rsplit("-", 1)
+            names[rx] = "F-" + rid.upper() + "-" + tid.upper()
     if len(set(names.values())) != len(names):
         raise ValueError("家宽版 Loon 的筛选名重复")
     return names
@@ -155,10 +159,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     node_dns = ",".join(dns["node_server_dns"])
     L += ["", "[Proxy]"]
     if home:
-        # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都马上失败。放在每个地区手动层的最后：
+        # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都马上失败。放在每个地区手动层里
+        # 名字只指向这个地区的节点后面（2026-12-14 起后面还有名字说不清落地的），每个故障转移组的最后也放一个：
         # 这个地区一个节点都没有时组里只剩它，连接失败而不是直连（Loon 官方没写空组怎么办）。写法照官方示例配置的 HTTP 节点，
         # 没有账号密码；导入、测试是否如上，要在设备上看（docs/09）
-        L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连")
+        L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连；"
+                 "X·手动 里名字说不清落地的节点排在它后面，没点过时不会被用上")
         for ph in home_mod.placeholders(groups):
             L.append(f"{ph} = HTTP,{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}")
     L += ["", "[Remote Proxy]",
@@ -172,7 +178,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
           "# 在电脑上运行 tools/check_node_names.py。"]
     if home:
         L += ["# 每个地区每档一条（档按名字里的词分：家宽、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
-              "# F-XX-档 只收名字只指向这个地区的节点（自动换用）；F-XX-WIDE-档 还收名字说不清落地的（X·手动 里给你选）。",
+              "# F-XX-档 只收名字只指向这个地区的节点（自动换用，X·手动 里也排在前面）；",
+              "# F-XX-UNSURE（家宽手动层用 F-XX-UNSURE-HOME）是名字说不清落地的，只在 X·手动 里排在占位节点后面，你点了才用。",
               "# 其他地区只有一套（F-OTHER-档）。"]
     elif simple:
         L += ["# 每个地区一条：F-XX 是按名字归到这个地区的全部节点（含名字说不清落地的）；",
@@ -182,7 +189,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# F-XX-AUTO 只收名字只指向这个地区的节点（自动 / 故障转移 / 负载均衡用）。"]
     seen = set()
     for g in groups:
-        for nf in (g.nodes, g.backup_nodes, *g.tiered):
+        for nf in (g.nodes, g.backup_nodes, *g.tiered, *g.after_placeholder):
             if nf is None:
                 continue
             name = _filter_name(nf)
@@ -196,9 +203,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     if home:
         L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；X·故障转移、X家宽、跨地区轮换（香港、台湾……、X·无港）",
               "# 都是故障转移组（fallback：官方策略组页“定期测试节点，并选择列表中第一个可用节点”）。",
-              "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区——",
-              "# 官方以前的示例配置写过 fallback 里放策略组会被忽略，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
-              "# 也只是少了“先用你固定的”，剩下的筛选照样按顺序换，不跨到别处、不会变成空组。实际是哪一种要在设备上看（docs/09）。",
+              "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区；",
+              "# 每个故障转移组最后再放一个本地区（轮换放第一个地区）的占位节点。官方以前的示例配置（LoonExampleConfig 的 example.conf）",
+              "# 在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
+              "# 也只是少了“先用你固定的”，剩下的筛选照样按顺序换，不跨到别处；筛选都是空的时还剩占位（连不上），不是空组。",
+              "# 实际是哪一种要在设备上看（docs/09）。",
               "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
     elif simple:
         L += ["# 简易版只有选择组（select）：地区组里直接是节点，点哪个用哪个，挂了不会自动换。",
