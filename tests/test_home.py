@@ -788,6 +788,33 @@ class NodeNameTool(unittest.TestCase):
             self.assertIn(line + "\n", out)
         self.assertNotIn("剩余流量", out.split("== 家宽版")[1])
 
+    def test_manual_layer_defaults(self):
+        """手动层没点过时用哪个（2026-12-14，借独立稿“只供手选的节点不能排第一”）：按档不按订阅先后；
+        一个严的都没有时是占位；说不清落地的只列在占位后面。"""
+        import contextlib
+        import io
+        import os
+        import sys
+        import tempfile
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import check_node_names
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "names.txt")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("韩国中转 家宽\n美国中转 家宽\n美国 星链 01\n美国 家宽 01\n香港 家宽 01\n香港 01\n")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = check_node_names.main([p, "--public", "--home"])
+        out = buf.getvalue()
+        self.assertEqual(rc, 0)
+        for line in ["  香港·手动：香港 01",
+                     "  韩国·手动：韩国·无可用节点（占位，连不上）；排在占位后面、只有你点了才用的 1 个：韩国中转 家宽",
+                     "  韩国家宽·手动：韩国·无可用节点（占位，连不上）；排在占位后面、只有你点了才用的 1 个：韩国中转 家宽",
+                     "  美国·手动：美国 家宽 01；排在占位后面、只有你点了才用的 1 个：美国中转 家宽",
+                     "  美国家宽·手动：美国 家宽 01；排在占位后面、只有你点了才用的 1 个：美国中转 家宽",
+                     "  台湾·手动：台湾·无可用节点（占位，连不上）"]:
+            self.assertIn(line + "\n", out)
+
 
 if __name__ == "__main__":
     unittest.main()

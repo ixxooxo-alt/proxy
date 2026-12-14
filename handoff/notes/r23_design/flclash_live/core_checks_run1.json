@@ -1,0 +1,44 @@
+{
+ "说明": "core_checks.py 在 FlClash 0.9.5 自带内核（FlClashCore，官方 deb 里取的）上跑（2026-12-14，Linux x86_64，只在 127.0.0.1）。1：dist 里原样的家宽版 FlClash 配置能不能读懂；2：读不懂时（坏配置）会不会直连——补上端口以后直连了，审核第 1 轮 X2。退出码 0。",
+ "内核": {
+  "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+  "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+  "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+ },
+ "1 读不读得懂": {
+  "配置": "dist/mihomo/mihomo-jiakuan-profile.yaml",
+  "sha256": "3b63e12d33f7361b5f6a510d86ef5b5fe462abc9a127fa2bb1d46552284c857a",
+  "config.setup": "读懂了（没有回错误）",
+  "用时秒": 0.6,
+  "组数（含内置的 GLOBAL）": 81,
+  "回退到默认配置的日志": [],
+  "ok": true
+ },
+ "2 读不懂时会不会直连（X2）": {
+  "config.setup": {
+   "code": "config_rejected",
+   "message": "proxy group[0]: G: '不存在的节点' not found",
+   "details": null
+  },
+  "回退到默认配置的日志": [
+   "time=\"2026-12-14T07:52:41.851967349Z\" level=error msg=\"config apply failed, falling back to the built-in default - no proxies will be available: proxy group[0]: G: '不存在的节点' not found\""
+  ],
+  "跑着的配置里的策略": [
+   "COMPATIBLE",
+   "DIRECT",
+   "GLOBAL",
+   "PASS",
+   "PASS-RULE",
+   "REJECT",
+   "REJECT-DROP"
+  ],
+  "补端口之前经配置里的端口请求": "连不上：ConnectionRefusedError",
+  "源站收到（补端口之前）": 0,
+  "补端口以后经代理请求": "HTTP/1.0 200 OK",
+  "源站收到（共）": 1,
+  "直连的日志": [
+   "time=\"2026-12-14T07:52:42.869292304Z\" level=info msg=\"[TCP] 127.0.0.1:37798 --> 127.0.0.1:42067 doesn't match any rule using DIRECT\""
+  ],
+  "ok": true
+ }
+}

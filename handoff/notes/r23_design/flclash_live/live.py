@@ -10,7 +10,9 @@
 整个地区挂了轮到下一个地区；Claude 的家宽组全挂了连不上、不直连；只有名字说不清落地的节点的地区（韩国）没点过时用占位、
 连接失败，不会用上那个节点（审核第 1 轮 F01，2026-12-14）。
 2026-12-14 审核第 1 轮 F09 以后：有一项不过就以非零退出；记录的就是判断用的那批请求；“连不上”要很快失败（不是等超时）。
-用法（source ~/proxy-vendor/env.sh 以后，在仓库根目录）：python3 -I handoff/notes/r23_design/flclash_live/live.py <运行目录> <base_port>"""
+用法（source ~/proxy-vendor/env.sh 以后，在仓库根目录）：python3 -I handoff/notes/r23_design/flclash_live/live.py <运行目录> <base_port>
+  起始端口请选 32768 以下：节点“挂掉”时实验台关掉它的端口、恢复时再打开，Linux 默认把 32768–60999 分给临时连接，中间可能被占用（2026-12-14 两次因此没跑完）。
+2026-12-14 起另设 CORE=flclash、FLCLASH_CORE_BIN=<FlClashCore> 就换成 FlClash 0.9.5 自带的内核跑（flcore.py；配置检查 -t 仍用 MIHOMO_BIN）。"""
 import json
 import re
 import os
@@ -19,7 +21,9 @@ import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 sys.path.insert(0, os.path.join(REPO, "handoff", "notes", "simple_mihomo", "scripts"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mh  # noqa: E402
+import flcore  # noqa: E402  CORE=flclash 时换成 FlClash 0.9.5 自带的内核
 import yaml  # noqa: E402
 
 OUT, BASE = sys.argv[1], int(sys.argv[2])
@@ -91,7 +95,7 @@ if rc != 0:
     print(out[-3000:])
     sys.exit(1)
 
-report = {"mihomo_t": [rc, out.splitlines()[-1][:200]], "steps": []}
+report = {"内核": flcore.describe(), "mihomo_t": [rc, out.splitlines()[-1][:200]], "steps": []}
 fails = []
 
 
@@ -103,7 +107,7 @@ def ok(name, cond, detail):
 
 
 lab = mh.Lab(BASE, [{"id": f"n{i}", "delay_ms": d} for _, i, d in NODES], OUT)
-mi = mh.Mihomo(OUT, cfg, API)
+mi = flcore.make(OUT, cfg, API)
 T0 = time.time()
 
 
@@ -262,6 +266,16 @@ try:
     r = req("Claude", 4)
     ok("K 新加坡家宽、星链都挂了 → Claude 连不上、很快失败（不直连、不换到别的地区、不是等超时）",
        all(not x.startswith("node=") and x != "timeout" for x in r), {"res": r, "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
+    # K2. PayPal 同理（2026-12-14 借独立稿“Claude、PayPal 全断不直连”的检查）：美国家宽只有 美国 家宽 01
+    lab.mode("n10", "refuse")
+    req("PayPal", 2)          # 让组用上（lazy），再等几个检查间隔
+    time.sleep(INTERVAL * 3)
+    r = req("PayPal", 4)
+    ok("K2 美国家宽档全挂了 → PayPal 连不上、很快失败（不直连、不换到别的地区、不是等超时）",
+       all(not x.startswith("node=") and x != "timeout" for x in r), {"res": r, "now": [now(x) for x in ["美国家宽", "美国家宽·手动"]]})
+    lab.mode("n10", "up")
+    t = wait_now("美国家宽", "美国家宽·手动")
+    ok("K3 恢复以后 PayPal → 美国 家宽 01", t is not None and req("PayPal", 2) == ["node=n10"] * 2, {"秒": t})
     # L. 只有名字说不清落地的节点的地区：没点过时用占位，连不上（2026-12-13 起是“拒绝”，2026-12-14 起是占位）
     mi.select("Claude", "韩国家宽")
     time.sleep(1)

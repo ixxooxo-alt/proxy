@@ -54,10 +54,13 @@ def home_report(model, names: list) -> list:
     hm = homemod.derive(model)
     n = homemod.Names(hm)
     filters = {}
+    manual = []
     for g in groupmod.build_groups(hm, [], "home"):
         for f in g.tiered:
             if not f.label.startswith("m-"):
                 filters[f.label] = re.compile(f.regex)
+        if g.role in ("home_region_manual", "home_manual"):
+            manual.append(g)
     tids = homemod.tier_ids(hm)
     order = hm.home["region_order"]
     count = {(r, t): 0 for r in order for t in tids}
@@ -77,7 +80,29 @@ def home_report(model, names: list) -> list:
         out.append("  （没有）")
     for r, t, name in special:
         out.append(f"  {n.region_name[r]} · {n.tier_name[t]}：{name}")
-    out.append("说明：只看名字。手动层（X·手动）按宽的判断，可能比这里多几个说不清落地的节点。")
+    out += manual_defaults(manual, names)
+    out.append("说明：只看名字。手动层（X·手动）还收名字说不清落地的节点，排在占位后面，只有你点了才用。")
+    return out
+
+
+def manual_defaults(manual, names: list) -> list:
+    """每个手动层没点过时选哪个（2026-12-14，借独立稿“只供手选的节点不能排第一”的检查；手动层的先后见审核第 1 轮 F01）。
+    先是严筛选按档选中的（档内按订阅里的先后），再是占位，最后是说不清落地的；这里按规则源算，生成的配置是不是这个先后
+    由写盘前检查（generator/verify.py）核对。"""
+    import re
+    out = ["== 家宽版：每个手动层没点过时用哪个（FlClash、Loon 用排第一的；Stash 的手动层占位排最前，没点过时是占位）=="]
+    for g in manual:
+        strict = []
+        for f in g.tiered:
+            strict += [x for x in names if re.search(f.final_regex(), x) and x not in strict]
+        unsure = []
+        for f in g.after_placeholder:
+            unsure += [x for x in names if re.search(f.final_regex(), x) and x not in strict and x not in unsure]
+        first = (strict + [g.placeholder])[0]
+        line = f"  {g.name}：{first}" + ("（占位，连不上）" if first == g.placeholder else "")
+        if unsure:
+            line += f"；排在占位后面、只有你点了才用的 {len(unsure)} 个：{'、'.join(unsure[:5])}{' 等' if len(unsure) > 5 else ''}"
+        out.append(line)
     return out
 
 

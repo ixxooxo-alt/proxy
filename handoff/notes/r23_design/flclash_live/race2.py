@@ -15,7 +15,9 @@ race.py 量过我们现在的写法 8 次里 2 次先跳到台湾（3.6–5.5 �
 2026-12-14 审核第 1 轮 F10 以后：开局出口不对（40 秒内没等到，或挂之前再确认一次不对）的那一回判无效、不计入；
 每个请求记开始、结束的秒数和结果（node=… 是实际出口，其余是失败的种类：HTTP 状态行 / timeout / oserr）；
 有无效的回、跳出香港、直连、或最后不在该在的节点，退出码非 0。“0 回跳出”只说明这几回没观察到，不证明不会跳。
-用法：python3 -I race2.py <运行目录> <base_port> <次数> <dist|old> <refuse|reset|blackhole> <01|02>"""
+用法：python3 -I race2.py <运行目录> <base_port> <次数> <dist|old> <refuse|reset|blackhole> <01|02>
+  起始端口请选 32768 以下：节点“挂掉”时实验台关掉它的端口、恢复时再打开，Linux 默认把 32768–60999 分给临时连接，中间可能被占用（2026-12-14 两次因此没跑完）。
+2026-12-14 起另设 CORE=flclash、FLCLASH_CORE_BIN=<FlClashCore> 就换成 FlClash 0.9.5 自带的内核跑（flcore.py）。"""
 import json
 import os
 import sys
@@ -23,7 +25,9 @@ import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 sys.path.insert(0, os.path.join(REPO, "handoff", "notes", "simple_mihomo", "scripts"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mh  # noqa: E402
+import flcore  # noqa: E402  CORE=flclash 时换成 FlClash 0.9.5 自带的内核
 import yaml  # noqa: E402
 
 OUT, BASE, TRIALS, VARIANT, MODE, PIN = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6]
@@ -107,8 +111,8 @@ if rc != 0:
     sys.exit(1)
 
 lab = mh.Lab(BASE, [{"id": f"n{i}", "delay_ms": d} for _, i, d in NODES], OUT)
-mi = mh.Mihomo(OUT, cfg, API)
-report = {"variant": VARIANT, "mode": MODE, "pin": PIN, "interval_s": INTERVAL, "config_bytes": os.path.getsize(cfg),
+mi = flcore.make(OUT, cfg, API)
+report = {"内核": flcore.describe(), "variant": VARIANT, "mode": MODE, "pin": PIN, "interval_s": INTERVAL, "config_bytes": os.path.getsize(cfg),
           "members": {}, "trials": [], "probes": {}}
 
 
