@@ -3,14 +3,16 @@
 起因：GPT 独立写的家宽版（2026-12-14 使用者转来）把每个地区的节点直接排在链里该地区的池子后面；
 race.py 量过我们现在的写法 8 次里 2 次先跳到台湾（3.6–5.5 秒，检查间隔缩成 5 秒）。这里看照做以后还跳不跳。
 实验台、改动和 race.py 一样（本机 SOCKS5 假节点、健康检查改 http、间隔缩成 5 秒、DNS 换本机替身），另外：
-  VARIANT=base  ：dist 原样（链 = 7 个地区池子）；
-  VARIANT=flat  ：每条链（香港、台湾…、台湾·无港…）加 include-all-providers 和“链里第一个地区池子”的同一个 filter
-                  （同一串文字，正式写可以用 YAML 别名，不增加文件大小）。mihomo 多 filter 时按 filter 先后重排，
-                  池子名字只匹配自己地区第一档，所以顺序是：本地区池子、本地区各档节点、其余地区池子（原顺序）。
+  （2026-12-14 第一次跑时 dist 还是只套地区池子的写法，用的名字是 base / flat，结果在 race2_runs.json；
+    使用者当天定了照 flat 改，dist 改了以后这里换成 dist / old 两种）
+  VARIANT=dist ：dist 原样（12-14 起：每条链加 include-all-providers 和“链里第一个地区池子”的同一个 filter，
+                 dist 里用 YAML 别名引用。mihomo 多 filter 时按 filter 先后重排，池子名字只匹配自己地区第一档，
+                 所以顺序是：本地区池子、本地区各档节点、其余地区池子（原顺序））；
+  VARIANT=old  ：把链上这几项去掉，回到 12-14 以前只套地区池子的写法（= 当时的 base）。
   MODE=refuse / reset / blackhole：节点怎么挂（拒绝连接 / 接了马上断 / 接了不回）。
   PIN=02：手选 香港 02，挂 02，应到 香港 01；PIN=01：不手选（默认 香港 01），挂 01，应到 香港 02。
 另外记每一轮各节点被测了多少次（只看 /generate_204），比较两种写法的测速量。
-用法：python3 -I race2.py <运行目录> <base_port> <次数> <base|flat> <refuse|reset|blackhole> <01|02>"""
+用法：python3 -I race2.py <运行目录> <base_port> <次数> <dist|old> <refuse|reset|blackhole> <01|02>"""
 import json
 import os
 import sys
@@ -22,7 +24,7 @@ import mh  # noqa: E402
 import yaml  # noqa: E402
 
 OUT, BASE, TRIALS, VARIANT, MODE, PIN = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6]
-assert VARIANT in ("base", "flat") and MODE in ("refuse", "reset", "blackhole") and PIN in ("01", "02")
+assert VARIANT in ("dist", "old") and MODE in ("refuse", "reset", "blackhole") and PIN in ("01", "02")
 os.makedirs(OUT, exist_ok=True)
 MIX, API, DNSL = BASE + 7, BASE + 8, BASE + 9
 DDNS, SDNS = BASE + 3, BASE + 4
@@ -85,13 +87,11 @@ for g in conf["proxy-groups"]:
     pools = [x for x in g.get("proxies", []) if x.endswith("·故障转移")]
     if g["type"] == "fallback" and len(pools) > 1:
         chains.append(g["name"])
-        if VARIANT == "flat":
-            first = G[g["proxies"][0]]
-            assert "filter" not in g and "include-all-providers" not in g, g["name"]
-            g["include-all-providers"] = True
-            g["filter"] = first["filter"]
-            g["exclude-type"] = first["exclude-type"]
-            g["empty-fallback"] = "REJECT"
+        first = G[g["proxies"][0]]
+        assert g["filter"] == first["filter"] and g["include-all-providers"] is True, g["name"]
+        if VARIANT == "old":
+            for k in ("include-all-providers", "filter", "exclude-type", "empty-fallback"):
+                del g[k]
 assert len(chains) == 13, chains
 cfg = os.path.join(OUT, "config.yaml")
 mh.write_yaml(cfg, conf)

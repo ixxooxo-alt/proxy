@@ -273,7 +273,30 @@ class _Filters:
                 count[rx] = count.get(rx, 0) + 1
         labels = shared_filter_labels(groups, region_ids)
         self.name = {rx: "flt-" + labels[rx] for rx, n in count.items() if n > 1}
+        # 家宽版（2026-12-14）：跨地区轮换和它第一个地区的池子用同一串分档筛选，也只写一次（锚点名取第一条筛选的标签，如 tier-hk-normal）
+        tcount: dict = {}
+        tname: dict = {}
+        for g in groups:
+            if g.tiered:
+                rx = _tiered_text(g)
+                tcount[rx] = tcount.get(rx, 0) + 1
+                tname.setdefault(rx, "tier-" + g.tiered[0].label)
+        self.tier_name = {rx: tname[rx] for rx, n in tcount.items() if n > 1}
+        if len(set(self.tier_name.values())) != len(self.tier_name):
+            raise ValueError(f"mihomo 家宽版：分档筛选的锚点名重复 {sorted(self.tier_name.values())}")
+        if set(self.tier_name.values()) & set(self.name.values()):
+            raise ValueError("mihomo：分档筛选和单条筛选的锚点名重复")
         self.defined: set = set()
+
+    def tiered_line(self, g: GroupSpec) -> str:
+        rx = _tiered_text(g)
+        anchor = self.tier_name.get(rx)
+        if anchor is None:
+            return "filter: " + _scalar(rx)
+        if anchor in self.defined:
+            return f"filter: *{anchor}"
+        self.defined.add(anchor)
+        return f"filter: &{anchor} " + _scalar(rx)
 
     def line(self, nf) -> str:
         if nf.any_of:
@@ -292,11 +315,11 @@ class _Filters:
         return f"filter: &{anchor} " + _scalar(rx)
 
 
-def _tiered_filter(g: GroupSpec) -> str:
+def _tiered_text(g: GroupSpec) -> str:
     """家宽版：组的几条筛选用反引号连成一条（mihomo 按反引号拆开，按先后排节点；v1.19.31 groupbase.go）。每条都不能含反引号。"""
     for f in g.tiered:
         check_regex_line_safe(f.final_regex())
-    return "filter: " + _scalar("`".join(f.final_regex() for f in g.tiered))
+    return "`".join(f.final_regex() for f in g.tiered)
 
 
 GEOX_URLS = {
@@ -552,6 +575,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# 一个组的几条筛选用反引号连成一条：mihomo 按反引号拆开、按先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go）。")
         out.append("# X·手动、X家宽·手动用宽的（含名字说不清落地的）；藏起来的地区组、家宽组用严的（只收名字只指向这个地区的），")
         out.append("# 它们写明的成员（手动层）排在最前、不过筛选。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
+        out.append("# 跨地区轮换（香港、台湾……、X·无港）：第一个地区组后面直接排上这个地区的各档节点（筛选和那个地区组相同，")
+        out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：手选的节点刚挂时，不会因为地区组还没换好就先跳到下一个地区。")
         out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连。")
         out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的不起作用"
                    "（v1.19.31 adapter/provider/healthcheck.go）。")
@@ -579,7 +604,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         block = _y([d]).rstrip().splitlines()
         if g.tiered:
             i = block.index(f"  filter: {FILTER_MARK}")
-            block[i] = "  " + _tiered_filter(g)
+            block[i] = "  " + filters.tiered_line(g)
         if g.nodes is not None:
             i = block.index(f"  filter: {FILTER_MARK}")
             block[i] = "  " + filters.line(g.nodes)

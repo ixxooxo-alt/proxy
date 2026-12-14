@@ -453,7 +453,10 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Stash 用（总框架第五节）：每个地区每档一个藏起来的小组（故障转移，一条严筛选；最前面放这个地区的占位节点，
     这一档一个节点都没有时组里只剩它——Stash 文档：没有代理的组当作直连）；地区组、家宽组的成员换成 [手动层, 各档小组]，
     组里的先后就是档的先后（文档：fallback 按配置顺序由上至下选首个健康的）。手动层换成一条筛选（manual_filter）。
-    跨地区轮换不变（成员是地区组）。顺序：业务组、手动层、各档小组、地区组、家宽组、轮换。"""
+    跨地区轮换照 Loon 写平（2026-12-14 使用者定）：成员不再是地区组，而是每个地区的 [手动层, 各档小组]，一个地区接一个地区。
+    地区组套在轮换里时，手选的节点刚挂、地区组还没换好，外层会以为整个地区挂了、先跳到下一个地区（mihomo 实测，
+    handoff/notes/r23_design/进度.md；Stash 有没有这事没法在这里跑）；写平以后外层直接看手动层和各档小组，没有这一层。
+    顺序：业务组、手动层、各档小组、地区组、家宽组、轮换。"""
     n = Names(hm)
     iv = hm.home["health_check_interval_s"]
     mft = hm.hc["max_failed_times"]
@@ -467,6 +470,7 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 comment=f"{n.region_name[r]}的{n.tier_name[tid]}档节点（名字只指向这个地区的）；最前面是占位，这一档没有节点时组里只剩它")
     out: List[GroupSpec] = []
     tail: List[GroupSpec] = []
+    pool_members: Dict[str, List[str]] = {}         # 地区组 → 换过以后的成员（轮换写平用；地区组排在轮换前面）
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):
             what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
@@ -477,7 +481,16 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 f"{what}，在这里点一个就是固定它；不分档（Stash 写几条筛选时怎么排，文档没写）。"
                 f"最前面是占位（连不上），{tail_note}；没点过时用的就是它，故障转移组测过以后会跳过它、按档自动选")))
         elif g.role in ("home_pool", "home_home"):
-            tail.append(dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[]))
+            g2 = dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[])
+            if g.role == "home_pool":
+                pool_members[g.name] = g2.members
+            tail.append(g2)
+        elif g.role in ("home_chain", "home_chain_no_hk"):
+            missing = [x for x in g.members if x not in pool_members]
+            if missing:
+                raise ValueError(f"{g.name}：成员 {missing} 不是排在前面的地区组")
+            tail.append(dataclasses.replace(g, members=[y for x in g.members for y in pool_members[x]],
+                                            comment=g.comment + "；成员照 Loon 写平：每个地区先手动层、再各档小组"))
         elif g.tiered:
             raise ValueError(f"{g.name}：没想到的带筛选的组")
         elif g.hidden:
@@ -493,8 +506,14 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
       几条筛选用反引号连成一条：mihomo 按筛选的先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），
         手动层就按 普通 → 家宽 → 蜂窝 → 星链 排（没点过时用排第一的普通节点，和 Loon 一样）；
         地区组、家宽组写明的成员（手动层）排在最前、不过筛选（同一处：组自己写的 proxies 不经 filter）；
+      跨地区轮换（2026-12-14 使用者定）：第一个地区的池子后面直接排上这个地区的各档节点（筛选和那个池子相同，
+        生成时用 YAML 锚点 / 别名引用，不重复写）。只套地区组时，手选的节点刚挂、地区组还没换好，外层会以为整个地区挂了、
+        先跳到下一个地区几秒到一个检查间隔（官方内核实测 8 回里 5–8 回；这样写以后 0 回，handoff/notes/r23_design/进度.md）；
+        只管第一个地区：整个地区都挂了、已经轮到后面的地区时不管（先要整个地区挂掉，少见，也不会直连）；
       最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔和别的自动组一样（source/home.yaml）。"""
     from .groups import FOREIGN_DNS_LABEL
+    n = Names(hm)
+    by = {g.name: g for g in groups}
     out: List[GroupSpec] = []
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):
@@ -504,6 +523,13 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
             out.append(dataclasses.replace(g, placeholder="", comment=g.comment[:cut] + note))
         elif g.placeholder:
             raise ValueError(f"{g.name}：只有手动层该有占位节点")
+        elif g.role in ("home_chain", "home_chain_no_hk"):
+            first = by[g.members[0]]
+            if first.role != "home_pool" or g.tiered:
+                raise ValueError(f"{g.name}：第一个成员应是地区组、本身不带筛选")
+            out.append(dataclasses.replace(g, tiered=list(first.tiered), comment=(
+                g.comment + f"；{n.region_name[first.region]}的各档节点直接排在“{first.name}”后面"
+                "（手选的节点刚挂时不会先跳到下一个地区）")))
         else:
             out.append(g)
     strict = hm.node_regexes_strict()
@@ -513,13 +539,16 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         interval_s=hm.home["health_check_interval_s"], max_failed_times=hm.hc["max_failed_times"],
         comment="内部用：只给境外 DNS 和规则数据的下载用，不管网页和 App 的连接走哪里。在六个地区里名字只指向一个地区的节点"
                 "（不含其他地区）中自动测速"))
-    # 有几个订阅时 mihomo 按筛选的先后把全部成员（组自己写的也算）整体重排一次，哪条都不匹配的排到最后（同上 GetProxies）：
-    # 手动层的名字要被这个组的第一条筛选选中，才仍排在最前
+    # mihomo 按筛选的先后把全部成员（组自己写的也算）整体重排一次，哪条都不匹配的按原来的先后排到最后（同上 GetProxies；
+    # 组自己写了成员时就有两个以上的来源，一定会重排）：写明的第一个成员（地区组、家宽组的手动层，轮换的第一个地区组）
+    # 要被这个组的第一条筛选选中，才仍排在最前；轮换里其余的地区组哪条筛选都不能选中，才仍按原来的先后排在最后
     import re as _re
     for g in out:
         if g.members and g.tiered:
-            first = _re.compile(g.tiered[0].final_regex())
-            bad = [x for x in g.members if not first.search(x)]
-            if bad:
-                raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {bad} 不被第一条筛选选中，几个订阅时会被排到后面")
+            rx = [_re.compile(f.final_regex()) for f in g.tiered]
+            if not rx[0].search(g.members[0]):
+                raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {g.members[0]} 不被第一条筛选选中，重排时会被排到后面")
+            late = [x for x in g.members[1:] if any(r.search(x) for r in rx)]
+            if late:
+                raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {late} 会被筛选选中，重排时会被挪到前面")
     return out

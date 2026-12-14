@@ -451,11 +451,14 @@ class Stash(unittest.TestCase):
             self.check_fallback(REGION[r] + "·故障转移", [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER])
         for r in HOME_REGIONS:
             self.check_fallback(REGION[r] + "家宽", [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]])
+        # 跨地区轮换照 Loon 写平（2026-12-14 使用者定）：每个地区先手动层、再各档小组，一个地区接一个地区，不再套地区组
+        def flat(regions):
+            return [y for x in regions for y in [REGION[x] + "·手动"] + [tier_pool(x, t) for t in TIER_ORDER]]
         for i, r in enumerate(ORDER):
-            self.check_fallback(REGION[r], [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
+            self.check_fallback(REGION[r], flat(ORDER[i:] + ORDER[:i]))
         nh = [x for x in ORDER if x != "hk"]
         for i, r in enumerate(nh):
-            self.check_fallback(REGION[r] + "·无港", [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
+            self.check_fallback(REGION[r] + "·无港", flat(nh[i:] + nh[:i]))
 
     def test_order_counts_and_business_groups(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
@@ -525,7 +528,7 @@ def tier_rx(base, t):
 
 class Mihomo(unittest.TestCase):
     """手动层：选择组，几条宽筛选按档排（反引号连成一条）；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
-    跨地区轮换的成员是地区组；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
+    跨地区轮换的成员是地区组，筛选和第一个地区组的相同（2026-12-14 起）；按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝），不放占位节点；另有藏起来的“境外DNS”。
     订阅上的健康检查 5 分钟（组上的间隔不起作用）。"""
 
     @classmethod
@@ -580,14 +583,28 @@ class Mihomo(unittest.TestCase):
                               [REGION[r] + "家宽·手动"])
 
     def test_chains(self):
-        def fb(name, members):
-            self.check(name, {"name": name, "type": "fallback", "proxies": members, **{k: v for k, v in AUTO.items() if k != "hidden"},
-                              "max-failed-times": 3, "hidden": True})
+        """跨地区轮换：成员是各地区组；筛选和第一个地区组的相同（2026-12-14 使用者定：第一个地区组后面直接排上这个地区的各档节点，
+        手选的节点刚挂时不先跳到下一个地区）。"""
+        def fb(name, regions):
+            base = self.strict.get(regions[0]) or self.wide[regions[0]]
+            self.filter_group(name, "fallback", [tier_rx(base, t) for t in TIER_ORDER], [REGION[x] + "·故障转移" for x in regions])
         for i, r in enumerate(ORDER):
-            fb(REGION[r], [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
+            fb(REGION[r], ORDER[i:] + ORDER[:i])
         nh = [x for x in ORDER if x != "hk"]
         for i, r in enumerate(nh):
-            fb(REGION[r] + "·无港", [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
+            fb(REGION[r] + "·无港", nh[i:] + nh[:i])
+
+    def test_chain_filters_written_once(self):
+        """轮换的筛选和第一个地区组的是同一串，文件里只写一次：地区组那里定义锚点，轮换用别名引用（YAML 锚点 / 别名）。"""
+        text = self.text
+        lines = text.splitlines()
+        for name in [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"]:
+            i = lines.index(f"  - name: {name}")
+            j = next(k for k in range(i + 1, len(lines)) if lines[k].startswith("  - name: "))
+            flt = [x for x in lines[i:j] if x.startswith("    filter: ")]
+            self.assertEqual(len(flt), 1, name)
+            self.assertRegex(flt[0], r"^    filter: \*tier-[a-z-]+$", name)
+        self.assertLess(len(text.encode()), 1_500_000)
 
     def test_foreign_dns_group(self):
         """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 5 分钟。"""
@@ -644,13 +661,18 @@ class Mihomo(unittest.TestCase):
         self.assertEqual([x.replace(",Copilot", ",其他 AI") for x in self.simple["rules"]], self.conf["rules"])
 
     def test_own_members_match_first_filter(self):
-        """有几个订阅时 mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的排到最后）：
-        地区组、家宽组写明的手动层要被第一条筛选选中，才仍排在最前（v1.19.31 groupbase.go 的 GetProxies）。"""
+        """mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的按原来的先后排到最后；v1.19.31 groupbase.go 的 GetProxies）：
+        写明的第一个成员（地区组、家宽组的手动层，轮换的第一个地区组）要被第一条筛选选中，才仍排在最前；
+        轮换里其余的地区组哪条筛选都不能选中，才仍按写的先后排在最后。"""
+        seen = 0
         for name, g in self.groups.items():
             if g.get("proxies") and "filter" in g:
-                first = g["filter"].split("`")[0]
-                for x in g["proxies"]:
-                    self.assertTrue(re.search(first, x), (name, x))
+                rx = g["filter"].split("`")
+                self.assertTrue(re.search(rx[0], g["proxies"][0]), (name, g["proxies"][0]))
+                for x in g["proxies"][1:]:
+                    self.assertFalse(any(re.search(f, x) for f in rx), (name, x))
+                seen += len(g["proxies"]) > 1
+        self.assertEqual(seen, 13)
 
 
 class Registered(unittest.TestCase):

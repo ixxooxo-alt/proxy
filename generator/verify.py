@@ -911,7 +911,8 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
 def check_home_mihomo(text: str, hs: dict) -> List[str]:
     """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
     订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上的不起作用，v1.19.31 healthcheck.go）；按名字筛节点的组写了 empty-fallback: REJECT、
-    exclude-type，写明的成员被第一条筛选选中（几个订阅时整体重排也仍在最前）；自动组的间隔、lazy、max-failed-times；
+    exclude-type，写明的第一个成员被第一条筛选选中、其余的哪条都不选中（mihomo 按筛选整体重排后，先后仍是写的那样；
+    轮换的筛选和它第一个地区组的相同，2026-12-14）；自动组的间隔、lazy、max-failed-times；
     自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     from .emit_mihomo import MIHOMO_GROUP_EXCLUDE_TYPES
     mh = hs["mihomo"]
@@ -943,13 +944,17 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
                 if None in labels:
                     problems.append(f"家宽版 {name} 的筛选里有不是家宽版的正则（第 {labels.index(None) + 1} 条）")
                 mem += [x or "?" for x in labels]
+                own = list(g.get("proxies") or [])
                 try:
-                    first = re.compile(parts[0])
-                    late = [x for x in g.get("proxies") or [] if not first.search(x)]
+                    rx = [re.compile(x) for x in parts]
+                    late = own[:1] if own and not rx[0].search(own[0]) else []
+                    early = [x for x in own[1:] if any(r.search(x) for r in rx)]
                 except re.error:
-                    late = ["（第一条筛选 Python 读不懂）"]
+                    late, early = ["（筛选 Python 读不懂）"], []
                 if late:
-                    problems.append(f"家宽版 {name} 写明的成员 {late} 不被第一条筛选选中：有几个订阅时 mihomo 按筛选整体重排，它会排到后面")
+                    problems.append(f"家宽版 {name} 写明的成员 {late} 不被第一条筛选选中：mihomo 按筛选整体重排时它会排到后面")
+                if early:
+                    problems.append(f"家宽版 {name} 写明的成员 {early} 会被筛选选中：mihomo 按筛选整体重排时会被挪到前面（轮换里其余的地区组要排在最后）")
         got.append((name, g.get("type"), mem, g.get("hidden") is True))
         if g.get("type") in ("fallback", "url-test"):
             want = (hs["interval_s"], True, mh["max_failed_times"])
