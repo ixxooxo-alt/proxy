@@ -11,6 +11,10 @@
   · 《核实与处理.md》：每一条核实了什么、怎么改的、哪些没采纳和为什么、上一次指出维护方说错的；
   · repro_r1.py / repro_r1.log：把上一次报告里“内存对照、检查报 0 个错”的例子逐个重做，看改过的检查能不能报出来。
   这一次请**先逐条核对上一次的问题是不是真的改好了、改法有没有带来新问题**，再照常把整个家宽版审一遍（不只看改动）。
+- 改完以后，我把另一个 AI 对照“独立写的家宽版”和这一稿的意见转给了维护方，维护方借了里面两种检查（不改分组、不改 5 分钟和 lazy），记在《进度.md》最后一节“借独立稿的两种检查”：
+  · 防默认选错：tools/check_node_names.py --home 按我自己的节点名列出每个手动层没点过时用哪个，tests/test_home.py 加了一项；
+  · 用 FlClash 0.9.5 自带的内核（FlClashCore，从官方 deb 里取的）实跑断线：新写了驱动 flclash_live/flcore.py，live.py、race2.py 设 CORE=flclash 就换成它跑；live.py 加了 K2、K3（PayPal 的美国家宽全挂）；另写了 flclash_live/core_checks.py，在这个内核上看 dist 的配置能不能读懂、读不懂时会不会直连（上一次的 X2）。
+  这些只加了工具、测试和实验，三份配置和生成器没变（第一节）。
 - 这一稿**还没有正式文档**：家宽版自己的说明（docs/11）、送审说明、真机步骤都还没写。设计、我的原话、做了什么和实测结果，都在 handoff/notes/r23_design/ 这个文件夹里（第四节）。docs/00–docs/10 讲的是简易版（第九份送审稿），这一稿没有为家宽版改它们。
 - 维护方这一稿跑了一部分检查（第九节），没跑全部测试，也没有为家宽版加变异检查。全量检查照我 12-13 定的顺序放到最后：你审完、说不需要改了，两边再一起跑。
 - 以读为主：读代码、配置、文档，核对依据。第八节里几秒到几分钟的检查你可以跑（可选），跑了请把命令和结果写进报告。
@@ -33,7 +37,7 @@
      · 家宽版的规则源 source/home.yaml，和 source/icons.yaml 里登记的图标；
      · 生成器：generator/home.py；为家宽版改的 generator/emit_loon.py、emit_stash.py、emit_mihomo.py、groups.py、model.py；写盘前检查 generator/verify.py 里的家宽版部分（check_home_loon、check_home_stash、check_home_mihomo、_home_route_problems、_mihomo_effective、check_home_vs_simple 等），和这一稿给简易版 Loon 补的“没有订阅”检查（check_simple）；
      · 工具和测试：tools/check_node_names.py 的 --home；tests/test_home.py；tests/helpers.py、tests/test_build_pipeline.py、tests/test_strict.py 里为家宽版改的几行；
-     · 官方 mihomo 内核上的实验脚本和结果：handoff/notes/r23_design/flclash_live/；
+     · 实验脚本和结果：handoff/notes/r23_design/flclash_live/（官方 mihomo 内核上的，和这一稿新加的 FlClash 0.9.5 自带内核 FlClashCore 的驱动 flcore.py、检查 core_checks.py）；
      · 设计和记录：handoff/notes/r23_design/ 里的《总框架.md》《进度.md》《使用者原话-2026-12-13.md》，和 review-1/ 下的三份。
    - 不审：简易版、严格版、完整版本身（它们是这一稿的起点，另有自己的审核）；Quantumult X、sing-box 的家宽版（还没写）。
      例外：共用的代码改了，请看有没有影响到已有产物（第五节 I）；已有部分要是有泄露、悄悄直连、国外域名交给国内 DNS 这类问题，请照样写出来，我单独决定。
@@ -63,15 +67,16 @@
 ==================== 一、审哪一版 ====================
 
 - 分支 claude/r23-residential-groups 的最新提交。它从第九份送审稿（分支 claude/r22-draft3-fixes 的 91a0a77）分出来；第一份送审稿是同一分支上的 e0bf5a8。
-- 代码和配置最后一次改在提交 60333f52a72e79cd7ea9d01ed175f682ce872010；之后的提交只加这份提示词和记录，不改代码和配置。
+- 代码和配置最后一次改在提交 17d73112c41c9f9d5aeed6dcfcf124faa6273284；之后的提交只加这份提示词和记录，不改代码和配置。
+  （这份提示词第一次交出时代码停在 60333f5；之后为“借独立稿的两种检查”改了 tools/check_node_names.py、tests/test_home.py 和 flclash_live/ 里的实验，dist/ 一个字节没变。）
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
-  88c842ca1c9c26e08a22269ced1e3398031a6a7f1138ca869e2908d161d41213
+  682c819813066b2b9bfe72cd7963ae40d5d5c7287426a949f2ff5b990ccc8265
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部内容的合并哈希，不含 dist/；dist/ 和规则源是否一致用 python3 build.py --check 核对。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
 - 版本（dist/manifest.json）：家宽版 home_version 2026.12.14-3（第一份是 -2）；统一源、简易版仍是 2026.12.13-3；生成器版本号仍是 1.24.0（生成器的代码改了；说好正式出版时再定，送审期间按提交和哈希区分）。
 - 改动：
-  · 相对第一份送审稿：https://github.com/ixxooxo-alt/proxy/compare/e0bf5a8a934dd58cdcd38773dcb2c0de92807026...60333f52a72e79cd7ea9d01ed175f682ce872010
+  · 相对第一份送审稿：https://github.com/ixxooxo-alt/proxy/compare/e0bf5a8a934dd58cdcd38773dcb2c0de92807026...17d73112c41c9f9d5aeed6dcfcf124faa6273284
     dist/ 里只有三份家宽版配置和 manifest.json 变了。
-  · 相对第九份送审稿：https://github.com/ixxooxo-alt/proxy/compare/91a0a77b120b77dabaadeb3f374486e4a9336653...60333f52a72e79cd7ea9d01ed175f682ce872010
+  · 相对第九份送审稿：https://github.com/ixxooxo-alt/proxy/compare/91a0a77b120b77dabaadeb3f374486e4a9336653...17d73112c41c9f9d5aeed6dcfcf124faa6273284
     第九稿的 dist/ 有 26 个文件：其中 25 个非清单产物一个字节没变，manifest.json 变了（家宽版的版本和摘要、源文件摘要）；另新增 3 份家宽版配置，现在一共 29 个。
 
 
@@ -161,7 +166,7 @@ FlClash（dist/mihomo/mihomo-jiakuan-profile.yaml，约 1.73 MB【第二稿，�
    - 《总框架.md》：我的全部要求（第四节分组、第五节各 App 的写法、第八节组名和图标）；
    - 《使用者原话-2026-12-13.md》：我的原话和每次答复对应的选项；
    - 《进度.md》：每一步做了什么、跑了什么（事实）、要在真机上看什么（没验证）、对照 GPT 版的实测、12-14 的改动；第一轮审核指出说过头的地方原文保留，旁边加了“（审核第 1 轮更正）”；
-   - flclash_live/：官方 mihomo 内核上的实验脚本（live.py、race.py、race2.py、lazy.py、notest.py）和结果（*.json；这一稿的是 report_run6.json（改完 F01 后第一次）、report_run7.json（加了读日志查直连、改了 J1 以后）、race2_r1_runs.json）。
+   - flclash_live/：实验脚本（live.py、race.py、race2.py、lazy.py、notest.py；flcore.py 是 FlClashCore 的驱动，core_checks.py 是在 FlClashCore 上的两项检查）和结果（*.json；这一稿的是 report_run6.json（改完 F01 后第一次）、report_run7.json（加了读日志查直连、改了 J1 以后）、race2_r1_runs.json；借独立稿的检查以后：report_run8.json（官方内核，加了 K2、K3）、report_flclash_run1–3.json、race2_flclash_runs.json、core_checks_run1.json）。
 4. source/home.yaml、generator/home.py（家宽版的模型、校验、组的排列、写平、FlClash / Stash 的变换）。
 5. docs/03-DNS决策表.md、docs/06-已知限制与待决事项.md 里讲 DNS、IPv6、各端口子的部分：家宽版照用简易版的 DNS 设计，这些限制同样适用。
 6. 简易版三份配置（dist/loon/loon-simple.conf、dist/stash/stash-simple.yaml、dist/mihomo/mihomo-simple-profile.yaml）可以拿来对照：家宽版除了策略组、占位节点和 Copilot 的规则，应该和它们一样。
@@ -171,6 +176,7 @@ FlClash（dist/mihomo/mihomo-jiakuan-profile.yaml，约 1.73 MB【第二稿，�
 
 0. 上一次的问题（F01–F13、§4–§10、X1–X4）：对照《核实与处理.md》逐条看——改好了没有；改法有没有新问题；不采纳、只标出、只改说明的理由站不站得住；维护方写的“查了什么（事实）”能不能复查。特别是：
    - F01 的新写法在三端是不是真能做到“没点过时不会用上说不清落地的节点”：Loon 选择组没点过时是不是用第一个成员（第一个是筛选时，用的是筛选出来的第一个节点吗）；FlClash 的重排（写明的占位 + 只匹配它的整名筛选）在 v1.19.31 和 FlClash v0.9.5 带的内核上是不是都成立，只有一个订阅时是不是也会重排；Stash 的“占位排第一”。
+   - tools/check_node_names.py --home 这一稿新加了“每个手动层没点过时用哪个”（借独立稿的“防默认选错”）：它按规则源算先后，不读生成的配置；请看它和三份配置实际的先后是不是一致、说法（FlClash、Loon 用排第一的，Stash 占位排最前）有没有依据。
    - F06：Loon 的 fallback 嵌套要是**有效**，每个故障转移组末尾多出的占位会不会带来别的问题（多一次失败重试、全挂时选到占位、显示多一行）。
    - F03、F05 的白名单和“和简易版逐段比”会不会误拦正常的配置——尤其带订阅（build.py --sub-url）和本地补充（source/local.yaml）生成的私密配置。
 
@@ -191,6 +197,8 @@ G. 测试 tests/test_home.py：期望是不是独立写的（照我的原话人�
 H. 实验（handoff/notes/r23_design/flclash_live/）：
    - live.py 这一稿加了：有一项失败就非零退出；记录和断言同一次请求；K、L 要求很快失败；“没有经 n12 的业务连接”不算测速；J1 只说“没换”，另记 mihomo 自己的测速记录（订阅里的节点从 /providers/proxies/订阅1/<节点> 读 history）；J2 历次都是第一个请求就到星链、失败 0 个，维护方读源码认为是 tunnel/tunnel.go 的 retry 替这个连接重拨了（推断，请核对）；读 mihomo 自己的日志查有没有连接选到直连（含没到源站的）；新加的“韩国中转 家宽”节点查 F01。
    - race2.py 这一稿加了：开局出口不对的回判无效；逐请求记开始、结束和结果；有问题非零退出；在新配置上重跑了五组（含 reset）。
+   - FlClashCore（借独立稿的检查）：flcore.py 是按 FlClash v0.9.5 core/ 源码写的驱动（连回启动它的程序、收发带长度的 JSON；core.init → config.setup → listener.start），请核对读法对不对、和 App 真正启动内核的做法差在哪（App 还会改端口、DNS、TUN 等设置，驱动没做）；live.py 第 1 轮 E 不过（普通档全挂那一刻 1 个请求 502），维护方认为是切换那一刻的失败、不是 FlClash 特有的，判据没改，请看这个判断站不站得住；core_checks.py 的 X2 检查（坏配置 → config_rejected → 补端口以后直连）证明了什么、没证明什么。
+   - live.py 的 J1：这一次 FlClashCore 两轮和官方内核一轮都看到这 20 秒里 mihomo 测了 n6 1 次（之前一轮 0 次），组仍没换；维护方读源码的解释在《进度.md》，请核对。
    - 这些改法够不够；还有没有“断言通过但证明不了它说的”的地方；《进度.md》的事实、推断有没有说过头。
 
 I. 共用代码的改动有没有影响已有产物：emit_loon.py、emit_stash.py、emit_mihomo.py、groups.py、verify.py 改了；已有的 25 个非清单产物一个字节没变，但带订阅、带 source/local.yaml 的私密产物，和别的输入下的行为有没有变。这一稿还给简易版 Loon 的写盘前检查补了“没有订阅”（check_simple），看会不会误拦。
@@ -204,13 +212,13 @@ K. 记录本身：《核实与处理.md》《进度.md》有没有把没验证�
 
 1. Loon 的 fallback 组里放选择组：上一次找到旧示例 example.conf 说“只支持单个节点和远端节点，其他会被忽略”，现行策略组页说“支持嵌套”。有没有更新的、能说明现版本（3.5.x）怎么处理的依据？这一稿每个 fallback 末尾放了占位，嵌套无效时会怎样、有效时又会怎样，请帮忙推一遍。
 2. Stash：第一次导入时手动层选的是不是占位、外层 fallback 多久跳过它；全部测试失败时选哪个。有新依据请补。
-3. 上一次的 X2：FlClash 读不懂配置时会换成内置的默认配置（core/config.go），默认配置可能让连接直连。除了“导入以后看当前配置名和组对不对”，有没有更好的办法让我察觉？只给事实和办法，改不改由我定。
+3. 上一次的 X2：FlClash 读不懂配置时会换成内置的默认配置（core/config.go），默认配置可能让连接直连。这一稿在 FlClashCore 上实跑过（core_checks.py）：坏配置回 config_rejected，换成只有内置策略、没有规则的默认配置；配置里写的端口没开时连不上；用 config.update 补上端口以后，请求直连到了本机“源站”。App 收到 config_rejected 以后会不会照样开端口、TUN、系统代理，没验证。除了“导入以后看当前配置名和组对不对”，有没有更好的办法让我察觉？只给事实和办法，改不改由我定。
 
 
 ==================== 七、等我决定的事（请只给事实和依据，不要替我选） ====================
 
 1. 家宽版要不要也出严格版（Loon、Stash）：上一次 §8 已给事实。有补充或更正再写。
-2. 上一次的 X2（FlClash 配置读不懂时退回默认配置）：维护方建议写进说明、真机步骤加一步，不加代码。我还没定。
+2. 上一次的 X2（FlClash 配置读不懂时退回默认配置）：维护方建议写进说明、真机步骤加一步，不加代码。这一稿在 FlClashCore 上证实了内核这一层的行为（见第六节第 3 条），App 那一层没验证。我还没定。
 3. 上一次的 X3（tools/check_node_names.py 读到格式坏掉的私密订阅时，Python 的报错会把出错那一行打出来，可能带着密码的一部分）：维护方建议改成只报行号、列号和错误种类。我还没定。
 4. lazy、5 分钟、回国节点我已经定了，不用再给选项；你认为有问题的写清后果。
 
@@ -224,7 +232,7 @@ K. 记录本身：《核实与处理.md》《进度.md》有没有把没验证�
 命令都在仓库根目录运行：
   python3 build.py --check                         # 应输出“产物与统一源一致（含 manifest.json）。”（几秒钟）
   bash handoff/release/code_state.sh               # 应是第一节的值
-  cd tests && python3 -m unittest test_home test_strict && cd ..   # 家宽版的测试和公开产物的测试，77 项，约 35 秒
+  cd tests && python3 -m unittest test_home test_strict && cd ..   # 家宽版的测试和公开产物的测试，78 项，约 1 分钟
   python3 handoff/notes/r23_design/review-1/repro_r1.py           # 上一次的内存对照逐个重做；最后两行应是“没报出来的： []”“原件有报错的： []”（约 1 分钟）
   全部测试（python3 -m unittest discover -s tests，约十分钟）：维护方这一稿没跑全部，只跑了 test_home、test_strict、test_simple、test_build_pipeline。第九份送审稿留下 3 项已知失败（那一稿按我的要求没跑测试），不是家宽版引起的：
     test_simple 的 Registered.test_every_full_output_has_a_simple_one；
@@ -235,8 +243,15 @@ K. 记录本身：《核实与处理.md》《进度.md》有没有把没验证�
 官方程序的检查（可选；要先下载官方 mihomo v1.19.31，handoff/setup_env.sh 登记了 Linux x86_64 的版本和 SHA-256，别的系统照版本号自己取、核对）：
   <mihomo> -t -f dist/mihomo/mihomo-jiakuan-profile.yaml -d <新的空目录>    # 应是 test is successful
   实验脚本（只监听 127.0.0.1，节点是本机的假节点，不碰真实网络；要设环境变量 MIHOMO_BIN 指向官方 mihomo，GEODATA_DIR 指向 GEO 数据目录；用法写在各脚本开头）：
-  python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>          # 35 项，应全部 PASS，退出码 0
+  python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>          # 37 项，应全部 PASS，退出码 0
   python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02   # 退出码 0
+  起始端口请用 32768 以下的（例如 21000）：Linux 的临时端口在 32768–60999，实验会关掉再打开假节点的端口，落在这一段里可能被别的连接占掉，实验就半途出错（维护方这次碰到过）。
+  FlClash 0.9.5 自带的内核（可选，只有 Linux x86_64）：下载 https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb
+  （SHA-256 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8），用 dpkg-deb -x 解到仓库以外的新目录，取 opt/FlClash/FlClashCore
+  （SHA-256 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5，flcore.py 会核对）。还要上面的 MIHOMO_BIN、GEODATA_DIR。
+  FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py <新的空目录> <端口>   # 两项 ok，退出码 0
+  CORE=flclash FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>   # 37 项；维护方 3 轮里 1 轮 E 不过（第九节）
+  CORE=flclash FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02
   全套变异检查这次不要跑。
 
 
@@ -246,17 +261,23 @@ K. 记录本身：《核实与处理.md》《进度.md》有没有把没验证�
 
 做了的：
 - python3 build.py、build.py --check：通过，一致。
-- tests/test_home.py + tests/test_strict.py：77 项通过。
+- tests/test_home.py + tests/test_strict.py：78 项通过（借独立稿的检查以后重跑；多的 1 项是手动层没点过时用哪个）。
 - tests/test_simple.py + tests/test_build_pipeline.py：80 项，只有第八节列的 3 项旧失败；新加反例的那一项（简易版 Loon 没有订阅要报错）通过。
 - review-1/repro_r1.py：上一次报告里检查报 0 个错的例子逐个重做，加上维护方自己补的几种（手动层把说不清落地的挪到占位前、Loon 的 fallback 去掉末尾占位、筛选里带等号、Python 编不过的筛选），改过的检查全部报出来，原件 0 个错。
 - 官方 mihomo v1.19.31：mihomo -t 通过；live.py 改完 F01 后实跑 34 项全过（report_run6.json），加了读日志查直连、改了 J1 以后重跑 35 项全过（report_run7.json）；race2.py 在新配置上重跑 五组（拒绝连接 2 组、不回话 1 组、接了马上断 2 组），40 回全部有效，2,198 个请求，17 个失败（不回话那组每回 2 个、接了马上断有 1 个），0 次跳出香港、0 次直连，每回最后都在该在的节点（race2_r1_runs.json）。
+- 借独立稿的检查以后（2026-12-14）：
+  · FlClash 0.9.5 自带的内核 FlClashCore：core_checks.py 两项 ok（dist 的家宽版配置读得懂，0.6 秒，81 个组含内置的 GLOBAL；坏配置回 config_rejected、补端口以后直连到本机源站），core_checks_run1.json；
+  · live.py 在 FlClashCore 上 3 轮：第 1 轮（加 K2 以前）34/35，E 不过——普通档全挂那一刻 1 个请求 502（日志里这个请求的 10 次重试全派给了还记作“通”的 香港 01），2.3 秒后到家宽档，没跳出香港、没直连；第 2、3 轮 37 项全过（report_flclash_run1–3.json）。官方内核加 K2 以后 1 轮 37 项全过（report_run8.json）；
+  · race2.py 五组在 FlClashCore 上：40 回全有效，2,180 个请求，17 个失败，0 次跳出香港，0 次直连，每组失败数和官方内核那次相同（race2_flclash_runs.json）；
+  · tools/check_node_names.py --home 的新输出，用虚构节点名人工看过一遍，另有 test_home 那 1 项。
 - 读了官方资料：mihomo v1.19.31 源码（groupbase.go、selector.go、parser.go、healthcheck.go）；stash.wiki 的策略组页（2026-12-01 版，exclude-type 标 5.1+）。
 
 没做的：
 - 全部测试、全套变异检查（家宽版还没加变异类）、版本对比、官方程序的全面核对、打包验包——放到最后一起跑；
 - docs/11、送审说明、真机步骤（docs/09 格式）还没写；我的原话还没抄进 docs/00；
 - Loon、Stash 没有能在电脑上运行的官方内核：这两端的结论来自按官方文档写的模拟器（tests/emulate.py）和读文档，文档没写清的地方是推断。模拟器通过不等于 App 上通过；
-- FlClash 只用官方内核 v1.19.31 实跑过，FlClash App 本身（v0.9.5，内核是 fork fea29264）、Stash、Loon 都没上机；
+- FlClash 用官方内核 v1.19.31 和 FlClash 0.9.5 自带的内核（FlClashCore）实跑过，没跑 FlClash App 本身（App 启动内核前还会改端口、DNS、TUN 等设置，驱动没做）；Stash、Loon 都没上机；
+- FlClash 的 deb：这个会话里 GitHub 的发布接口用不了，直接从发布地址下载，SHA-256 和独立稿记的发布页摘要一致，没能自己再从发布页取一次摘要；
 - race2 没测：非香港出发、无港链、“整个地区挂了、轮到第二个地区后又挂”；
 - macOS、Windows、真机、设备上的流量观测；
 - Quantumult X、sing-box 的家宽版。
