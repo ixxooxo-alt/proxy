@@ -10,7 +10,13 @@
      （App 那边 lib/providers/actions/setup.dart 收到 config_rejected 会把内核的报错当消息抛出来）。
 驱动方式见 flcore.py 的说明（按 FlClash v0.9.5 core/ 源码写）。
 用法（在仓库根目录）：FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py <新的空目录> <端口>
-结果打印成 JSON；两项都符合预期（1 读得懂；2 被拒、补端口后源站收到 1 个请求）退出码 0。"""
+结果打印成 JSON；两项都符合预期退出码 0。
+2026-12-14 家宽版审核第 2 轮 B05 以后，“符合预期”逐条核对（以前 1 只看没回错误，2 只看错误码和源站前后收到几次）：
+  1：没回错误、没有“回退到默认配置”的日志；组数 = 文件里的组数 + 内置的 GLOBAL；几个关键的组和全部占位节点都在；
+     内核规则表（rule.list）的条数 = 文件里 rules 的条数；
+  2：回 config_rejected、有“回退到默认配置”的日志；跑着的策略正好是内置的那 7 个；内核规则表是空的；
+     补端口之前请求连不上、源站没收到；补端口以后请求回 200、源站正好收到 1 个；日志里有这个请求“没命中规则、用 DIRECT”。
+  这只是内核层的检查：App 收到 config_rejected 以后怎么做（报错、要不要补端口、VPN 开不开）不在这里。"""
 import hashlib
 import http.server
 import json
@@ -29,6 +35,10 @@ sys.path.insert(0, os.path.join(REPO, "handoff", "notes", "simple_mihomo", "scri
 sys.path.insert(0, HERE)
 import mh  # noqa: E402
 import flcore  # noqa: E402
+import yaml  # noqa: E402
+
+KEY_GROUPS = ("国外默认", "Claude", "PayPal", "OpenAI", "境外DNS", "香港·手动", "香港·故障转移", "香港", "新加坡家宽", "台湾·无港")
+BUILTIN = ["COMPATIBLE", "DIRECT", "GLOBAL", "PASS", "PASS-RULE", "REJECT", "REJECT-DROP"]
 
 
 class Core:
@@ -86,6 +96,11 @@ def accept(home):
     os.makedirs(home)
     src = os.path.join(REPO, "dist", "mihomo", "mihomo-jiakuan-profile.yaml")
     shutil.copyfile(src, os.path.join(home, "config.yaml"))
+    with open(src, encoding="utf-8") as f:
+        conf = yaml.safe_load(f)
+    want_groups = len(conf["proxy-groups"]) + 1
+    want_rules = len(conf["rules"])
+    placeholders = [p["name"] for p in conf.get("proxies") or []]
     mh.copy_geodata(home)
     core = Core(home)
     try:
@@ -94,12 +109,21 @@ def accept(home):
         r = core.call("config.setup", {"selected-map": {}, "options": {}})
         took = round(time.time() - t, 1)
         groups = (core.call("proxy.list").get("result") or {}).get("proxies") or {}
+        rules = (core.call("rule.list").get("result") or {}).get("rules")
     finally:
         core.close()
-    return {"配置": "dist/mihomo/mihomo-jiakuan-profile.yaml", "sha256": hashlib.sha256(open(src, "rb").read()).hexdigest(),
-            "config.setup": r.get("error") or "读懂了（没有回错误）", "用时秒": took,
-            "组数（含内置的 GLOBAL）": sum(1 for v in groups.values() if v.get("type") in ("Selector", "Fallback", "URLTest", "LoadBalance", "Relay")),
-            "回退到默认配置的日志": core.log_lines("falling back")[:2], "ok": not r.get("error")}
+    n_groups = sum(1 for v in groups.values() if v.get("type") in ("Selector", "Fallback", "URLTest", "LoadBalance", "Relay"))
+    fallback = core.log_lines("falling back")[:2]
+    missing = [g for g in KEY_GROUPS + tuple(placeholders) if g not in groups]
+    res = {"配置": "dist/mihomo/mihomo-jiakuan-profile.yaml", "sha256": hashlib.sha256(open(src, "rb").read()).hexdigest(),
+           "config.setup": r.get("error") or "读懂了（没有回错误）", "用时秒": took,
+           "组数（含内置的 GLOBAL）/ 文件里的组数 + 1": [n_groups, want_groups],
+           "关键的组、占位节点缺了的": missing,
+           "内核规则表条数 / 文件里 rules 条数": [len(rules) if isinstance(rules, list) else rules, want_rules],
+           "回退到默认配置的日志": fallback}
+    res["ok"] = (not r.get("error") and not fallback and n_groups == want_groups and not missing
+                 and isinstance(rules, list) and len(rules) == want_rules)
+    return res
 
 
 def rejected(home, port):
@@ -152,14 +176,19 @@ def rejected(home, port):
         time.sleep(0.5)
         after = get()
         groups = sorted(((core.call("proxy.list").get("result") or {}).get("proxies") or {}).keys())
+        rules = (core.call("rule.list").get("result") or {}).get("rules")
     finally:
         core.close()
         origin.shutdown()
     err = setup.get("error") or {}
-    res = {"config.setup": err or "没有回错误", "回退到默认配置的日志": core.log_lines("falling back")[:1],
-           "跑着的配置里的策略": groups, "补端口之前经配置里的端口请求": before, "源站收到（补端口之前）": hits_before,
-           "补端口以后经代理请求": after, "源站收到（共）": len(hits), "直连的日志": core.log_lines("using DIRECT")[:2]}
-    res["ok"] = err.get("code") == "config_rejected" and len(hits) == 1 and hits_before == 0
+    fallback = core.log_lines("falling back")[:1]
+    direct = core.log_lines("using DIRECT")[:2]
+    res = {"config.setup": err or "没有回错误", "回退到默认配置的日志": fallback,
+           "跑着的配置里的策略": groups, "内核规则表": rules, "补端口之前经配置里的端口请求": before, "源站收到（补端口之前）": hits_before,
+           "补端口以后经代理请求": after, "源站收到（共）": len(hits), "直连的日志": direct}
+    res["ok"] = (err.get("code") == "config_rejected" and bool(fallback) and groups == BUILTIN and rules == []
+                 and before.startswith("连不上") and hits_before == 0 and " 200 " in after + " " and len(hits) == 1
+                 and any(f"127.0.0.1:{op} doesn't match any rule using DIRECT" in x for x in direct))
     return res
 
 

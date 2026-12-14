@@ -1,0 +1,1097 @@
+{
+ "说明": "live.py 按审核第 2 轮（B04/B05/B08/B09）改过以后在官方内核 v1.19.31 上重跑，Linux x86_64，2026-12-14；39 项全过。改动：开头加了直连正对照（P：captive.apple.com、www.baidu.com 各 2 次，源站和内核日志都要看到直连）；每个请求记下开始、结束、耗时和结果（“请求”）；K/K2/L 的失败只认 502（不认超时或别的错）；J1 记了 n6 测速记录前后对比；选组都核对返回 204；最后用 logcheck.py 读内核日志，把每条连接的最后出口分类（正对照的直连、内核自己去 DNS 替身的不算业务直连）。运行目录换成了 <运行目录>。",
+ "内核": {
+  "内核": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
+ },
+ "mihomo_t": [
+  0,
+  "configuration file <运行目录>/config.yaml test is successful"
+ ],
+ "steps": [
+  {
+   "step": "A 成员 香港·手动",
+   "ok": true,
+   "detail": [
+    "香港 01",
+    "香港 02",
+    "香港 家宽 01",
+    "香港 蜂窝 01",
+    "香港·无可用节点"
+   ]
+  },
+  {
+   "step": "A 成员 香港·故障转移",
+   "ok": true,
+   "detail": [
+    "香港·手动",
+    "香港 01",
+    "香港 02",
+    "香港 家宽 01",
+    "香港 蜂窝 01"
+   ]
+  },
+  {
+   "step": "A 成员 新加坡家宽·手动",
+   "ok": true,
+   "detail": [
+    "新加坡 家宽 01",
+    "新加坡 星链 01",
+    "新加坡·无可用节点"
+   ]
+  },
+  {
+   "step": "A 成员 新加坡家宽",
+   "ok": true,
+   "detail": [
+    "新加坡家宽·手动",
+    "新加坡 家宽 01",
+    "新加坡 星链 01"
+   ]
+  },
+  {
+   "step": "A 成员 台湾家宽",
+   "ok": true,
+   "detail": [
+    "台湾家宽·手动",
+    "台湾 家宽 01"
+   ]
+  },
+  {
+   "step": "A 成员 韩国·手动",
+   "ok": true,
+   "detail": [
+    "韩国·无可用节点",
+    "韩国中转 家宽"
+   ]
+  },
+  {
+   "step": "A 成员 韩国家宽·手动",
+   "ok": true,
+   "detail": [
+    "韩国·无可用节点",
+    "韩国中转 家宽"
+   ]
+  },
+  {
+   "step": "A 成员 韩国·故障转移",
+   "ok": true,
+   "detail": [
+    "韩国·手动"
+   ]
+  },
+  {
+   "step": "A 成员 韩国家宽",
+   "ok": true,
+   "detail": [
+    "韩国家宽·手动"
+   ]
+  },
+  {
+   "step": "A 成员 其他地区·手动",
+   "ok": true,
+   "detail": [
+    "英国 01",
+    "其他地区·无可用节点"
+   ]
+  },
+  {
+   "step": "A 成员 香港",
+   "ok": true,
+   "detail": [
+    "香港·故障转移",
+    "香港 01",
+    "香港 02",
+    "香港 家宽 01",
+    "香港 蜂窝 01",
+    "台湾·故障转移",
+    "日本·故障转移",
+    "新加坡·故障转移",
+    "韩国·故障转移",
+    "美国·故障转移",
+    "其他地区·故障转移"
+   ]
+  },
+  {
+   "step": "A 成员 台湾·无港",
+   "ok": true,
+   "detail": [
+    "台湾·故障转移",
+    "台湾 01",
+    "台湾 家宽 01",
+    "日本·故障转移",
+    "新加坡·故障转移",
+    "韩国·故障转移",
+    "美国·故障转移",
+    "其他地区·故障转移"
+   ]
+  },
+  {
+   "step": "A2 韩国·手动 没点过 → 占位（不是 韩国中转 家宽）",
+   "ok": true,
+   "detail": "韩国·无可用节点"
+  },
+  {
+   "step": "A2 韩国家宽·手动 没点过 → 占位（不是 韩国中转 家宽）",
+   "ok": true,
+   "detail": "韩国·无可用节点"
+  },
+  {
+   "step": "A 藏起来的组",
+   "ok": true,
+   "detail": {
+    "香港·故障转移": true,
+    "新加坡家宽": true,
+    "香港": true,
+    "台湾·无港": true,
+    "境外DNS": true,
+    "香港·手动": false,
+    "Claude": false
+   }
+  },
+  {
+   "step": "B 国外默认 → 香港 01",
+   "ok": true,
+   "detail": {
+    "res": [
+     "node=n3",
+     "node=n3"
+    ],
+    "now": [
+     "香港",
+     "香港·故障转移",
+     "香港·手动",
+     "香港 01"
+    ]
+   }
+  },
+  {
+   "step": "B Claude → 新加坡 家宽 01",
+   "ok": true,
+   "detail": {
+    "res": [
+     "node=n6",
+     "node=n6"
+    ],
+    "now": [
+     "新加坡家宽",
+     "新加坡 家宽 01",
+     "新加坡 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "B OpenAI → 台湾 01（不轮香港，首选台湾）",
+   "ok": true,
+   "detail": {
+    "res": [
+     "node=n8",
+     "node=n8"
+    ],
+    "now": [
+     "台湾·无港",
+     "台湾·故障转移"
+    ]
+   }
+  },
+  {
+   "step": "B PayPal → 美国 家宽 01",
+   "ok": true,
+   "detail": {
+    "res": [
+     "node=n10",
+     "node=n10"
+    ],
+    "now": [
+     "美国家宽",
+     "美国家宽·手动"
+    ]
+   }
+  },
+  {
+   "step": "P 直连正对照：规则交给直连的名字确实直连到源站（证明这套记录看得到直连）",
+   "ok": true,
+   "detail": [
+    [
+     "captive.apple.com",
+     "node=direct",
+     0.003
+    ],
+    [
+     "captive.apple.com",
+     "node=direct",
+     0.002
+    ],
+    [
+     "www.baidu.com",
+     "node=direct",
+     0.003
+    ],
+    [
+     "www.baidu.com",
+     "node=direct",
+     0.002
+    ]
+   ]
+  },
+  {
+   "step": "C 手选 香港 02",
+   "ok": true,
+   "detail": {
+    "切换": [
+     204,
+     ""
+    ],
+    "now": "香港·手动"
+   }
+  },
+  {
+   "step": "D 手选的挂了 → 最后到普通档的 香港 01，全程不失败、不直连、不跳出香港",
+   "ok": true,
+   "detail": {
+    "跳出香港": [],
+    "过程": [
+     [
+      0.0,
+      "node=n3"
+     ],
+     [
+      0.3,
+      "node=n3"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "E 普通档全挂 → 最后到家宽档（跳过同样挂了的 香港 02），全程不失败、不直连、不跳出香港",
+   "ok": true,
+   "detail": {
+    "跳出香港": [],
+    "过程": [
+     [
+      0.0,
+      "node=n2"
+     ],
+     [
+      1.9,
+      "node=n2"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "F 普通档恢复 → 换回 香港 01",
+   "ok": true,
+   "detail": {
+    "秒": 1.5
+   }
+  },
+  {
+   "step": "G 手选的恢复 → 换回手选的 香港 02",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "H 香港全挂 → 轮到台湾（台湾 01）",
+   "ok": true,
+   "detail": {
+    "秒": 5.0,
+    "res": [
+     "node=n8",
+     "node=n8",
+     "node=n8"
+    ]
+   }
+  },
+  {
+   "step": "I 香港恢复 → 回到香港",
+   "ok": true,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  {
+   "step": "J1 Claude 闲着时家宽档挂了：不发请求时，采样时没见“新加坡家宽”改到星链，末次仍为手动层（lazy；只看到没换，不说明没测）",
+   "ok": true,
+   "detail": {
+    "等了秒": 20,
+    "这段时间 mihomo 测 n6 的次数（history）": 0,
+    "n6 history 条数（挂之前 / 现在，最多留 10 条）": [
+     10,
+     10
+    ],
+    "新增的测速记录（相对挂掉的秒数，delay 毫秒；0 = 失败）": [],
+    "now": [
+     "新加坡家宽·手动",
+     "新加坡 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "J2 有请求进来以后换到星链档（新加坡 星链 01）",
+   "ok": true,
+   "detail": {
+    "换走前失败的请求数": 0,
+    "用时秒": 0.0,
+    "过程": [
+     [
+      0.0,
+      "node=n5",
+      "新加坡 星链 01"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "K 新加坡家宽、星链都挂了 → Claude 连不上：每个请求都是 502（拨号失败），不直连、不换到别的地区、不是超时；耗时照列",
+   "ok": true,
+   "detail": {
+    "请求（从星链挂掉算的开始、结束秒，耗时，结果）": [
+     [
+      15.0,
+      18.3,
+      3.302,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      18.3,
+      20.75,
+      2.451,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      20.75,
+      24.56,
+      3.807,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      24.56,
+      27.9,
+      3.343,
+      "HTTP/1.1 502 Bad Gateway"
+     ]
+    ],
+    "now": [
+     "新加坡家宽·手动",
+     "新加坡 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "K2 美国家宽档全挂了 → PayPal 连不上：刚断时的 2 个和几个间隔以后的 4 个都是 502，不直连、不换到别的地区、不是超时；耗时照列",
+   "ok": true,
+   "detail": {
+    "刚断时（从挂掉算的开始、结束秒，耗时，结果）": [
+     [
+      0.0,
+      2.29,
+      2.294,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      2.29,
+      5.51,
+      3.215,
+      "HTTP/1.1 502 Bad Gateway"
+     ]
+    ],
+    "几个间隔以后": [
+     [
+      20.51,
+      24.14,
+      3.639,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      24.14,
+      27.55,
+      3.405,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      27.55,
+      30.54,
+      2.989,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      30.54,
+      33.59,
+      3.054,
+      "HTTP/1.1 502 Bad Gateway"
+     ]
+    ],
+    "now": [
+     "美国家宽·手动",
+     "美国 家宽 01"
+    ]
+   }
+  },
+  {
+   "step": "K3 恢复以后 PayPal → 美国 家宽 01（从恢复算到第一个到它的成功回复；中途只能是 502）",
+   "ok": true,
+   "detail": {
+    "恢复到第一个成功回复完成的秒数": 0.02,
+    "过程（从恢复算的开始、结束秒，结果）": [
+     [
+      0.0,
+      0.02,
+      "node=n10"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "L0 对照：Claude 切到 台湾家宽 → 台湾 家宽 01",
+   "ok": true,
+   "detail": {
+    "切换": [
+     204,
+     ""
+    ],
+    "当时的选择": {
+     "Claude": "台湾家宽",
+     "台湾家宽": "台湾 家宽 01",
+     "台湾家宽·手动": "台湾 家宽 01"
+    },
+    "res": [
+     "node=n7",
+     "node=n7"
+    ]
+   }
+  },
+  {
+   "step": "L Claude 切到 韩国家宽（韩国没有合格的自动候选，只有一个只供手选的 韩国中转 家宽，没点过）→ 每个请求都是 502，不直连、不用那个节点；耗时照列",
+   "ok": true,
+   "detail": {
+    "切换": [
+     204,
+     ""
+    ],
+    "当时的选择": {
+     "Claude": "韩国家宽",
+     "韩国家宽": "韩国家宽·手动",
+     "韩国家宽·手动": "韩国·无可用节点"
+    },
+    "请求（从切换算的开始、结束秒，耗时，结果）": [
+     [
+      0.0,
+      3.87,
+      3.871,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      3.87,
+      7.14,
+      3.275,
+      "HTTP/1.1 502 Bad Gateway"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "M 恢复以后 Claude → 新加坡 家宽 01（从恢复、切回算到第一个到它的成功回复；中途只能是 502 或新加坡的星链）",
+   "ok": true,
+   "detail": {
+    "切换": [
+     204,
+     ""
+    ],
+    "恢复到第一个成功回复完成的秒数": 0.02,
+    "过程": [
+     [
+      0.0,
+      0.02,
+      "node=n6"
+     ]
+    ]
+   }
+  },
+  {
+   "step": "N 国外默认选 韩国（韩国没有合格的自动候选，只有一个只供手选的）→ 轮到美国（美国 家宽 01）",
+   "ok": true,
+   "detail": {
+    "切换": [
+     204,
+     ""
+    ],
+    "秒": 0.0,
+    "res": [
+     "node=n10",
+     "node=n10"
+    ]
+   }
+  },
+  {
+   "step": "源站：正对照的直连都看得到，此外没有直连到源站的请求",
+   "ok": true,
+   "detail": {
+    "正对照 发出 / 源站看到": [
+     4,
+     4
+    ],
+    "别的直连": [],
+    "源站看到的出口": [
+     "direct",
+     "n10",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8"
+    ]
+   }
+  },
+  {
+   "step": "内核日志：正对照的直连都记上了；此外成功的连接最后出口没有直连，拨号失败的最后一跳都是节点或占位（没有直连、别的地址、未知）",
+   "ok": true,
+   "detail": {
+    "连接行": 175,
+    "成功的最后出口": {
+     "香港 01": 6,
+     "新加坡 家宽 01": 5,
+     "台湾 01": 5,
+     "美国 家宽 01": 7,
+     "香港 02": 6,
+     "香港 家宽 01": 2,
+     "新加坡 星链 01": 1,
+     "台湾 家宽 01": 2
+    },
+    "拨号失败的最后一跳": {
+     "节点 n4": 1,
+     "节点 n3": 9,
+     "节点 n6": 41,
+     "节点 n10": 60,
+     "占位 127.0.0.1:1": 20
+    },
+    "正对照记上的直连": 4,
+    "内核自己去 DNS 替身": {
+     "去 DNS 替身 127.0.0.1:22203（DIRECT）": 6
+    },
+    "直连": {},
+    "可疑": {}
+   }
+  },
+  {
+   "step": "全程没有经 韩国中转 家宽（n12）的业务连接（它只有点了才用；健康检查不算）",
+   "ok": true,
+   "detail": [
+    "n10",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8"
+   ]
+  }
+ ],
+ "fails": [],
+ "请求": [
+  {
+   "step": "B",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.05,
+   "end": 6.07,
+   "secs": 0.027,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.07,
+   "end": 6.1,
+   "secs": 0.025,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 6.1,
+   "end": 6.13,
+   "secs": 0.024,
+   "res": "node=n6",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 6.13,
+   "end": 6.15,
+   "secs": 0.025,
+   "res": "node=n6",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "OpenAI",
+   "host": "chatgpt.com",
+   "start": 6.15,
+   "end": 6.18,
+   "secs": 0.025,
+   "res": "node=n8",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "OpenAI",
+   "host": "chatgpt.com",
+   "start": 6.18,
+   "end": 6.2,
+   "secs": 0.025,
+   "res": "node=n8",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 6.21,
+   "end": 6.24,
+   "secs": 0.025,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "B",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 6.24,
+   "end": 6.26,
+   "secs": 0.025,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "P",
+   "group": "DIRECT",
+   "host": "captive.apple.com",
+   "start": 6.27,
+   "end": 6.27,
+   "secs": 0.003,
+   "res": "node=direct",
+   "cls": "直连"
+  },
+  {
+   "step": "P",
+   "group": "DIRECT",
+   "host": "captive.apple.com",
+   "start": 6.27,
+   "end": 6.27,
+   "secs": 0.002,
+   "res": "node=direct",
+   "cls": "直连"
+  },
+  {
+   "step": "P",
+   "group": "国内直连",
+   "host": "www.baidu.com",
+   "start": 6.27,
+   "end": 6.27,
+   "secs": 0.003,
+   "res": "node=direct",
+   "cls": "直连"
+  },
+  {
+   "step": "P",
+   "group": "国内直连",
+   "host": "www.baidu.com",
+   "start": 6.27,
+   "end": 6.28,
+   "secs": 0.002,
+   "res": "node=direct",
+   "cls": "直连"
+  },
+  {
+   "step": "C",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.28,
+   "end": 6.3,
+   "secs": 0.024,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "C",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.3,
+   "end": 6.33,
+   "secs": 0.025,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "D",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.33,
+   "end": 6.37,
+   "secs": 0.038,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "D",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.67,
+   "end": 6.69,
+   "secs": 0.025,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "E",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 6.7,
+   "end": 8.26,
+   "secs": 1.561,
+   "res": "node=n2",
+   "cls": "节点"
+  },
+  {
+   "step": "E",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 8.56,
+   "end": 8.58,
+   "secs": 0.026,
+   "res": "node=n2",
+   "cls": "节点"
+  },
+  {
+   "step": "F",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 10.09,
+   "end": 10.12,
+   "secs": 0.027,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "F",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 10.12,
+   "end": 10.15,
+   "secs": 0.029,
+   "res": "node=n3",
+   "cls": "节点"
+  },
+  {
+   "step": "G",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 15.18,
+   "end": 15.2,
+   "secs": 0.026,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "G",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 15.2,
+   "end": 15.23,
+   "secs": 0.025,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "H",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 20.26,
+   "end": 20.28,
+   "secs": 0.026,
+   "res": "node=n8",
+   "cls": "节点"
+  },
+  {
+   "step": "H",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 20.28,
+   "end": 20.31,
+   "secs": 0.026,
+   "res": "node=n8",
+   "cls": "节点"
+  },
+  {
+   "step": "H",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 20.31,
+   "end": 20.33,
+   "secs": 0.025,
+   "res": "node=n8",
+   "cls": "节点"
+  },
+  {
+   "step": "I",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 25.36,
+   "end": 25.39,
+   "secs": 0.028,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "I",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 25.39,
+   "end": 25.42,
+   "secs": 0.026,
+   "res": "node=n4",
+   "cls": "节点"
+  },
+  {
+   "step": "J2",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 55.53,
+   "end": 55.57,
+   "secs": 0.044,
+   "res": "node=n5",
+   "cls": "节点"
+  },
+  {
+   "step": "K",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 70.58,
+   "end": 73.88,
+   "secs": 3.302,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 73.88,
+   "end": 76.33,
+   "secs": 2.451,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 76.33,
+   "end": 80.14,
+   "secs": 3.807,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 80.14,
+   "end": 83.48,
+   "secs": 3.343,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 83.49,
+   "end": 85.78,
+   "secs": 2.294,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 85.78,
+   "end": 89.0,
+   "secs": 3.215,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 104.0,
+   "end": 107.63,
+   "secs": 3.639,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 107.63,
+   "end": 111.04,
+   "secs": 3.405,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 111.04,
+   "end": 114.03,
+   "secs": 2.989,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K2",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 114.03,
+   "end": 117.08,
+   "secs": 3.054,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "K3",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 117.09,
+   "end": 117.11,
+   "secs": 0.025,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "K3",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 117.11,
+   "end": 117.14,
+   "secs": 0.026,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "K3",
+   "group": "PayPal",
+   "host": "www.paypal.com",
+   "start": 117.14,
+   "end": 117.16,
+   "secs": 0.026,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "L0",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 117.17,
+   "end": 117.2,
+   "secs": 0.027,
+   "res": "node=n7",
+   "cls": "节点"
+  },
+  {
+   "step": "L0",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 117.2,
+   "end": 117.22,
+   "secs": 0.027,
+   "res": "node=n7",
+   "cls": "节点"
+  },
+  {
+   "step": "L",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 117.23,
+   "end": 121.1,
+   "secs": 3.871,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "L",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 121.1,
+   "end": 124.37,
+   "secs": 3.275,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502"
+  },
+  {
+   "step": "M",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 124.38,
+   "end": 124.4,
+   "secs": 0.024,
+   "res": "node=n6",
+   "cls": "节点"
+  },
+  {
+   "step": "M",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 124.4,
+   "end": 124.43,
+   "secs": 0.025,
+   "res": "node=n6",
+   "cls": "节点"
+  },
+  {
+   "step": "M",
+   "group": "Claude",
+   "host": "claude.ai",
+   "start": 124.43,
+   "end": 124.45,
+   "secs": 0.024,
+   "res": "node=n6",
+   "cls": "节点"
+  },
+  {
+   "step": "N",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 124.46,
+   "end": 124.48,
+   "secs": 0.024,
+   "res": "node=n10",
+   "cls": "节点"
+  },
+  {
+   "step": "N",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 124.48,
+   "end": 124.51,
+   "secs": 0.025,
+   "res": "node=n10",
+   "cls": "节点"
+  }
+ ]
+}

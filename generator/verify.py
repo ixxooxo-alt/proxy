@@ -1107,6 +1107,8 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
             if name == mh["dns_group"]:
                 if g["filter"] != mh["dns_filter"]:
                     problems.append(f"家宽版 {name} 的筛选应该是六个地区严筛选的并集（同简易版）")
+                for i, x in enumerate(g["filter"].split("`")):        # 家宽版审核第 2 轮 §4.3：这一支以前没逐段过写法检查
+                    problems += _composed_problems(f"{name}（第 {i + 1} 条）", x)
                 mem.append("境外DNS筛选")
                 eff[name] = mem
             else:

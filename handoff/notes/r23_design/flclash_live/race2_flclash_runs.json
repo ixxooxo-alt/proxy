@@ -1,5 +1,5 @@
 {
- "说明": "race2.py 在 FlClashCore 上跑（CORE=flclash，VARIANT=dist，检查间隔缩成 5 秒，每组 8 回）。FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的，sha256 见“内核”），Linux x86_64，2026-12-14。和官方内核的 race2_dist_runs.json 同样五组。",
+ "说明": "race2.py 在 FlClashCore 上跑（CORE=flclash，VARIANT=dist，检查间隔缩成 5 秒，每组 8 回）。FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的，sha256 见“内核”），Linux x86_64，2026-12-14。和官方内核的 race2_r1_runs.json 同样五组（家宽版审核第 2 轮 B09 更正：以前误写成只有三组的 race2_dist_runs.json）。这一份只记了实验配置的大小，没记公开稿和实验配置的 sha256，不能凭大小认定和 race2_r1_runs.json 的实验配置逐字相同。各回的“失败到”是最后一个失败请求的开始时刻，不是结束时刻（B07）。",
  "runs": [
   {
    "内核": {

@@ -1,0 +1,28 @@
+# FlClashCore 第 1 轮 live.py（report_flclash_run1.json，起始端口 47400）E 步那个 502 的原始拨号日志（家宽版审核第 2 轮 B08、§4.2：以前只在进度里口述）。
+# 节点端口 = 起始端口 + 10 + 编号：47413 是 n3（香港 01），47414 是 n4（香港 02）。实验台切换记录（events.jsonl，UTC）：
+#   07:48:35.438 n4 up -> refuse
+#   07:48:35.799 n3 up -> refuse
+#   07:48:38.465 n3 refuse -> up
+#   07:48:39.521 n4 refuse -> up
+# 内核日志里这段时间去 en.wikipedia.org 的连接（51344 是 D 步的第一个请求：先拨 47414（n4，刚挂）失败一次，再拨成功到 香港 01；51354 是 E 的那个 502：10 次拨号都去 47413（香港 01，刚挂），约 1.0 秒；之后 2.3、2.6 秒发出的两个请求到了 香港 家宽 01）：
+time="2026-12-14T07:48:35.189629144Z" level=info msg="[TCP] 127.0.0.1:51240 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"
+time="2026-12-14T07:48:35.214025855Z" level=info msg="[TCP] 127.0.0.1:51244 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"
+time="2026-12-14T07:48:35.398544420Z" level=info msg="[TCP] 127.0.0.1:51318 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 02]"
+time="2026-12-14T07:48:35.424303608Z" level=info msg="[TCP] 127.0.0.1:51334 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 02]"
+time="2026-12-14T07:48:35.439775626Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51344 --> en.wikipedia.org:47400 error: 127.0.0.1:47414 connect error: dial tcp 127.0.0.1:47414: connect: connection refused"
+time="2026-12-14T07:48:35.462316844Z" level=info msg="[TCP] 127.0.0.1:51344 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"
+time="2026-12-14T07:48:35.786924260Z" level=info msg="[TCP] 127.0.0.1:51346 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"
+time="2026-12-14T07:48:35.800708856Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.811808613Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.831477305Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.858321237Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.904117407Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.928115151Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:35.970946467Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:36.417891394Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:36.465873530Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:36.810080270Z" level=warning msg="[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:51354 --> en.wikipedia.org:47400 error: 127.0.0.1:47413 connect error: dial tcp 127.0.0.1:47413: connect: connection refused"
+time="2026-12-14T07:48:38.125808347Z" level=info msg="[TCP] 127.0.0.1:58056 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 家宽 01]"
+time="2026-12-14T07:48:38.451938129Z" level=info msg="[TCP] 127.0.0.1:58072 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 家宽 01]"
+time="2026-12-14T07:48:39.483844977Z" level=info msg="[TCP] 127.0.0.1:58078 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"
+time="2026-12-14T07:48:39.508309133Z" level=info msg="[TCP] 127.0.0.1:58084 --> en.wikipedia.org:47400 match GeoSite(geolocation-!cn) using 国外默认[香港 01]"

@@ -1,0 +1,53 @@
+{
+ "说明": "core_checks.py（家宽版审核第 2 轮 B05 改过：两项的“符合预期”逐条核对，见脚本开头）在 FlClash 0.9.5 自带内核（FlClashCore）上跑（2026-12-14，Linux x86_64，只在 127.0.0.1）。1：dist 里原样的家宽版 FlClash 配置（第三份送审稿的，sha256 见下）读得懂，组数、关键组、占位节点、内核规则表条数都对得上；2：读不懂时（坏配置）内核换成内置的默认配置、规则表是空的，补上端口以后那个请求没命中规则、走了 DIRECT（审核第 1 轮 X2）。只是内核层：App 收到 config_rejected 以后怎么做没验证。退出码 0。",
+ "内核": {
+  "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+  "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+  "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+ },
+ "1 读不读得懂": {
+  "配置": "dist/mihomo/mihomo-jiakuan-profile.yaml",
+  "sha256": "098ea8401134faa50f0399e0b5537d0bf3fe3b1eb1cd59ba669f7630c0338d2c",
+  "config.setup": "读懂了（没有回错误）",
+  "用时秒": 0.7,
+  "组数（含内置的 GLOBAL）/ 文件里的组数 + 1": [
+   81,
+   81
+  ],
+  "关键的组、占位节点缺了的": [],
+  "内核规则表条数 / 文件里 rules 条数": [
+   2114,
+   2114
+  ],
+  "回退到默认配置的日志": [],
+  "ok": true
+ },
+ "2 读不懂时会不会直连（X2）": {
+  "config.setup": {
+   "code": "config_rejected",
+   "message": "proxy group[0]: G: '不存在的节点' not found",
+   "details": null
+  },
+  "回退到默认配置的日志": [
+   "time=\"2026-12-14T12:51:37.404038059Z\" level=error msg=\"config apply failed, falling back to the built-in default - no proxies will be available: proxy group[0]: G: '不存在的节点' not found\""
+  ],
+  "跑着的配置里的策略": [
+   "COMPATIBLE",
+   "DIRECT",
+   "GLOBAL",
+   "PASS",
+   "PASS-RULE",
+   "REJECT",
+   "REJECT-DROP"
+  ],
+  "内核规则表": [],
+  "补端口之前经配置里的端口请求": "连不上：ConnectionRefusedError",
+  "源站收到（补端口之前）": 0,
+  "补端口以后经代理请求": "HTTP/1.0 200 OK",
+  "源站收到（共）": 1,
+  "直连的日志": [
+   "time=\"2026-12-14T12:51:38.427167958Z\" level=info msg=\"[TCP] 127.0.0.1:55140 --> 127.0.0.1:38423 doesn't match any rule using DIRECT\""
+  ],
+  "ok": true
+ }
+}
