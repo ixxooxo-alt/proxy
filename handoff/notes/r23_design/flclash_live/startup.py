@@ -158,14 +158,27 @@ for k in range(TRIALS):
     trials.append(rec)
     print(json.dumps(rec, ensure_ascii=False)[:600], flush=True)
 
-summary = {
-    "内核": flcore.describe(), "公开稿 sha256": PROFILE_SHA, "回数": TRIALS, "检查间隔（实验值）": INTERVAL,
-    "手动层第一次测速不通的回数": {m: sum(1 for t in trials if not t["手动层第一次测速"].get(m, {}).get("alive", True)) for m in PICKS},
-    "第一个请求没到手选节点的回数": {m: sum(1 for t in trials if not t["第一个请求就到手选的"][m]) for m in PICKS},
-    "到了本地区以外的请求数": {m: sum(len(t["其中不是本地区另一个节点的"][m]) for t in trials) for m in PICKS},
-    "最晚到手选节点的秒": {m: max((t["到手选节点的秒（连着两次的第一次开始）"][m] or 999) for t in trials) for m in PICKS},
-    "trials": trials,
-}
+
+
+def summarize(trials):
+    """按回汇总。请求结果分三类：到手选的节点、到本地区另一个节点（严筛选第一个）、别的（502 等失败，或到了本地区以外）。"""
+    def other(t, m):
+        return [x for x in t["其中不是本地区另一个节点的"][m]]
+    return {
+        "选择没生效（返回不是 204）的回数": {m: sum(1 for t in trials if t["选择返回码"][m] != 204) for m in PICKS},
+        "手动层第一次测速不通的回数": {m: sum(1 for t in trials if not t["手动层第一次测速"].get(m, {}).get("alive", True)) for m in PICKS},
+        "台湾·故障转移 在轮换“台湾”里第一次测速不通的回数": sum(1 for t in trials if not t["手动层第一次测速"].get("台湾·故障转移", {}).get("alive", True)),
+        "第一个请求没到手选节点的回数": {m: sum(1 for t in trials if not t["第一个请求就到手选的"][m]) for m in PICKS},
+        "窗口内一直没到手选节点的回数": {m: sum(1 for t in trials if t["到手选节点的秒（连着两次的第一次开始）"][m] is None) for m in PICKS},
+        "到了本地区以外的请求数": {m: sum(1 for t in trials for x in other(t, m) if x[2].startswith("node=")) for m in PICKS},
+        "失败的请求（502 等）": {m: [[t["trial"]] + x[:3] for t in trials for x in other(t, m) if not x[2].startswith("node=")] for m in PICKS},
+        "到了手选节点的回里最晚的秒": {m: max([t["到手选节点的秒（连着两次的第一次开始）"][m] for t in trials
+                                    if t["到手选节点的秒（连着两次的第一次开始）"][m] is not None] or [None]) for m in PICKS},
+    }
+
+
+summary = {"内核": flcore.describe(), "公开稿 sha256": PROFILE_SHA, "回数": TRIALS, "检查间隔（实验值）": INTERVAL,
+           **summarize(trials), "trials": trials}
 with open(os.path.join(OUT_ROOT, "startup.json"), "w", encoding="utf-8") as f:
     json.dump(summary, f, ensure_ascii=False, indent=1)
 print(json.dumps({k: v for k, v in summary.items() if k != "trials"}, ensure_ascii=False))
