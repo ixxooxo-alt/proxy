@@ -51,7 +51,7 @@ class StrictOutputs(unittest.TestCase):
         # 2026-10-07 多了 Quantumult X 严格版的上游大清单副本（待决事项第 19 项）；2026-10-13 多了 Stash 的标准版和严格版（共 15 个）；
         # 2026-10-21 多了十份简易版（docs/10），严格版的简易版和完整版共用那 4 个规则文件；
         # 2026-12-13 多了 Stash 简易版换订阅用的覆写（使用者定的“覆写参数”，docs/00）；
-        # 同一天起多了家宽版（tests/helpers.py 的 HOME_FILES，按端依次加：Loon、Stash、FlClash 这三个）
+        # 同一天起多了家宽版（tests/helpers.py 的 HOME_FILES，按端依次加：Loon、Stash、FlClash、Quantumult X 这四个）
         self.assertEqual(len(files), 26 + len(HOME_FILES))
 
     def test_standard_configs_do_not_use_any_strict_part(self):

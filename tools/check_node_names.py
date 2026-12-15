@@ -137,6 +137,7 @@ def manual_defaults(manual, names: list, typed: bool = True) -> list:
     家宽版审核第 2 轮 B01：标题以前写“没点过时用哪个”，说得太肯定。这里是按规则源推算的“排第一的候选”：
     FlClash 没点过时用排第一的（两个内核实测）；Loon 用排第一的是按文档推断，没在 App 上看过；Stash 的手动层只写一条宽筛选，
     占位排在订阅节点前面（按文档的组装顺序），没点过时是占位，订阅节点不按档重排、按订阅里的先后。
+    Quantumult X（2026-12-15）的手动层先写明占位、再写一条宽筛选，没点过时选哪个文档没写，推断是写在最前面的占位。
     typed=False（纯名字输入）时没有类型信息，订阅里直连类型的条目也会算成候选。"""
     import re
     how = ("按名字和 FlClash 的类型排除推算" if typed
@@ -144,7 +145,8 @@ def manual_defaults(manual, names: list, typed: bool = True) -> list:
     out = [f"== 家宽版：每个手动层排第一的候选（{how}）==",
            "  下面这一列按 FlClash 的写法算：FlClash 没点过时用排第一的（两个内核实测）；"
            "Loon 按文档推断也用排第一的，按名字筛、不按类型排除，没在 App 上看过；"
-           "Stash 的手动层按文档的组装顺序占位排在订阅节点前面，推断没点过时是占位（没在 App 上看过），订阅节点按订阅里的先后、不分档"]
+           "Stash 的手动层按文档的组装顺序占位排在订阅节点前面，推断没点过时是占位（没在 App 上看过），订阅节点按订阅里的先后、不分档；"
+           "Quantumult X 的手动层占位写在筛选前面，推断没点过时也是占位（文档没写，没在 App 上看过）"]
     for g in manual:
         strict = []
         for f in g.tiered:

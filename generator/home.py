@@ -471,7 +471,7 @@ def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
 
 
 def header(hm: Model, simple_file: str, client: str) -> List[str]:
-    """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash。
+    """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash、qx。
     家宽版审核第 2 轮 B11（2026-12-14）：手动层没点过时用哪个，三端写法不同、证据也不同，按端分开写
     （以前一句话三端共用，Stash 的文件头说严的在前，下面的说明却是占位在前、不分档；Loon 的首选写成了事实）。"""
     h = hm.home
@@ -481,15 +481,16 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
     first_domestic = [g.name for g in hm.groups if g.members and g.members[0] == DOMESTIC_GROUP]
     return [
         f"# 这是【家宽版】（{h['version']}）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 {tiers} 的顺序"
-        "找第一个能用的，它恢复了换回来。",
+        "找第一个能用的，" + ("它恢复了换回来。" if client != "qx" else "它恢复了什么时候换回来见下面 Quantumult X 那几行。"),
         f"# 业务组里选的地区整个挂了，按 {order} 轮到下一个地区（到最后回到开头）。"
         "自动换的时候不会换成直连；“国内直连”是业务组里的一项，" + "、".join(first_domestic)
         + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。",
         MANUAL_HEAD[client],
-        f"# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {interval_text(h['health_check_interval_s'])}"
-        "测一次。",
+        "# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。"
+        + (f"自动换的组每 {interval_text(h['health_check_interval_s'])}测一次。" if client != "qx"
+           else "自动换的组什么时候测、恢复以后什么时候换回，见下面 Quantumult X 那几行。"),
         f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。",
-    ] + (["# 断线、恢复的实验：第 2 行“目标”里的 mihomo v1.19.31 是原版内核的基线；家宽版另用 FlClash 0.9.5 自带的内核（FlClashCore）"
+    ] + (QX_HEAD if client == "qx" else []) + (["# 断线、恢复的实验：第 2 行“目标”里的 mihomo v1.19.31 是原版内核的基线；家宽版另用 FlClash 0.9.5 自带的内核（FlClashCore）"
           "跑过同样的实验（handoff/notes/r23_design/flclash_live），所以那里“唯一验证过的版本”对家宽版不全对：FlClash 自带内核也有部分实测。"
           "FlClash App 本身（界面、预处理、启动时放回上次的选择）没验证。",
           # 审核第 3 轮 C09（2026-12-15，FlClash 自带内核实测，handoff/notes/r23_design/flclash_live/migrate.py）
@@ -499,6 +500,19 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
          if client == "mihomo" else [])
 
 
+# Quantumult X 家宽版（2026-12-15，总框架第五节 4）的文件头另加的几行。依据：官方 sample.conf（v1.9.0 build 973 那一版的注释）
+QX_HEAD = [
+    "# Quantumult X：自动换的组都是“可用”（available）类型。官方 sample.conf 说它用排在前面、第一个能用的；"
+    "设不了检查间隔：被用到、而且当前的结果不可用时才马上把成员一起测一遍，没有连接用它时不测。",
+    "#   所以（按这句说明推断，没在 App 上看过）：你点的节点挂了又恢复以后，要等正在用的那个也不可用、"
+    "或者你在 App 里手动测一次，才会换回来；不像 Loon、Stash、FlClash 那样定时测、恢复了就换回。",
+    "# 组里放组：自动换的组的成员是别的组（X·手动、每档一个的“X·Y档”），官方示例没有这样写的，没在 App 上看过（完整版的"
+    "“X·手动优先”也是这样写的）。万一组里的组不起作用，地区组、家宽组、轮换最后都放了一个占位节点（连不上）："
+    "连接失败而不是直连（docs/09）。",
+    "# Quantumult X 没有藏组的写法：这里的组你都看得到。业务组列表里选的“香港”“台湾”等就是跨地区轮换；"
+    "“X·Y档”“X·故障转移”是给自动换用的，不用去点。",
+]
+
 MANUAL_HEAD = {
     "mihomo": "# X·手动 里没点过时用排第一的（原版内核和 FlClash 自带内核实测）：名字只指向这个地区的节点按档排在前面，"
               "然后是占位节点（连不上），名字说不清落地的排在占位后面，只有你点了才用。",
@@ -506,6 +520,11 @@ MANUAL_HEAD = {
             "只有你点了才用；没点过时用排第一的是按文档推断，没在 App 上验证。",
     "stash": "# X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；"
              "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
+    # 一行只能写一个 server-tag-regex（官方示例每行一个），没法像 Loon、FlClash 那样分档排；写明的成员和筛选混写在一行，
+    # 官方示例里没有（简易版的“国外默认”也是这样混写的，同样没验证）
+    "qx": "# X·手动 只写一条筛选（一行只能写一个 server-tag-regex），前面写明一个占位节点（连不上）："
+          "写明的成员和筛选混写，官方示例里没有，两者谁排在前面、没点过时用哪个，都没在 App 上看过；"
+          "订阅的节点按 Quantumult X 自己的先后、不分档。请在里面点一个真节点。",
 }
 
 
@@ -569,6 +588,42 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         else:
             out.append(g)
     return out + list(pools.values()) + tail
+
+
+def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+    """Quantumult X 用（总框架第五节 4，2026-12-15）。依据是官方 sample.conf：static（手选）、available（用排在前面、第一个能用的）、
+    server-tag-regex（按节点名筛，一行一个）。一行只能写一个筛选，没法像 Loon、FlClash 那样在一个组里分档排，所以照 Stash 的写法
+    （with_tier_pools）：每个地区每档一个“X·Y档”小组，地区组 = [X·手动, 各档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，
+    跨地区轮换照 Loon、Stash 写平。和 Stash 不同的几处：
+      写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），不像 Stash
+        把占位的名字并进筛选——Quantumult X 的筛选挑不挑本地写的节点，官方没写；写明的成员和筛选混写在一行，官方示例里也没有
+        （简易版的“国外默认”同样这样混写），两种都要在 App 上看（docs/09）。筛选本身都不收占位的名字（NO_PLACEHOLDER）；
+      没有筛选的 available（地区组、家宽组、轮换）最后再放一个本地区（轮换放第一个地区）的占位：组里放的组不起作用时
+        （官方示例没有组里放组的写法），组里还剩它，连接失败而不是空组（同 Loon，审核第 1 轮 F06 的理由）；
+      Quantumult X 没有藏组的写法：hidden 只是标记，不写出来，组都看得到；
+      available 设不了检查间隔（官方：被用到、当前结果不可用时才测），interval_s 不写出来。"""
+    holder = {g.region: g.placeholder for g in groups if g.role == "home_region_manual"}
+    out: List[GroupSpec] = []
+    for g in with_tier_pools(hm, groups):
+        if g.tiered:
+            if len(g.tiered) != 1 or g.members or not g.placeholder:
+                raise ValueError(f"Quantumult X 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有别的成员")
+            if g.role in ("home_region_manual", "home_manual"):
+                what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
+                        else "家宽组的手动层：这个地区名字带家宽、蜂窝、星链的节点")
+                g = dataclasses.replace(g, comment=(
+                    f"{what}，在这里点一个就是固定它；不分档（一行只能写一个筛选）。筛选前面写明了本地区的占位节点（连不上）："
+                    "写明的成员和筛选谁排在前面、没点过时用哪个，没在 App 上看过；请点一个真节点"))
+            else:
+                g = dataclasses.replace(g, comment=g.comment.replace("最前面是占位", "筛选前面写明了占位"))
+        elif g.kind == "fallback":
+            if g.placeholder or g.region not in holder:
+                raise ValueError(f"Quantumult X 家宽版：{g.name} 没想到的写法")
+            g = dataclasses.replace(g, members=list(g.members) + [holder[g.region]], comment=(
+                g.comment.replace("，恢复后换回", "，恢复后什么时候换回见文件头")
+                + "；最后是占位（连不上）：组里的组不起作用时，组里还剩它，连接失败而不是直连"))
+        out.append(g)
+    return out
 
 
 def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:

@@ -676,7 +676,9 @@ def check_qx(text: str, strict: bool = False, own: Optional[dict] = None) -> Lis
         if name in graph:
             problems.append(f"策略重名 {name}")
         graph[name] = [x for x in items[1:] if "=" not in x]
-    known = set(graph) | {"direct", "reject", "proxy", "DIRECT", "REJECT"}
+    # [server_local] 里写的节点（家宽版的占位节点，2026-12-15）：按 tag= 取名字
+    local = [m.group(1).strip() for m in (re.search(r"(?:^|,)\s*tag\s*=\s*([^,]+)", x) for x in s.get("server_local", [])) if m]
+    known = set(graph) | set(local) | {"direct", "reject", "proxy", "DIRECT", "REJECT"}
     for name, mem in graph.items():
         for x in mem:
             if x not in known:
@@ -742,7 +744,7 @@ def check_own_lists(files: Dict[str, str]) -> List[str]:
 CONFIG_NAME = re.compile(r"^(?:(?P<mihomo>mihomo)(?:(?P<ms>-simple)|(?P<mh>-jiakuan))?-(?:profile|core)\.yaml"
                          r"|(?P<singbox>sing-box)(?P<ss>-simple)?-1\.1[24]\.json"
                          r"|(?P<loon>loon)(?:(?P<ls>-simple)|(?P<lh>-jiakuan))?(?P<lt>-strict)?\.conf"
-                         r"|(?P<qx>quantumultx)(?P<qs>-simple)?(?P<qt>-strict)?\.conf"
+                         r"|(?P<qx>quantumultx)(?:(?P<qs>-simple)|(?P<qh>-jiakuan))?(?P<qt>-strict)?\.conf"
                          r"|(?P<stash>stash)(?:(?P<ts>-simple)|(?P<th>-jiakuan))?(?P<tt>-strict)?\.yaml)$")
 CONFIG_SUFFIXES = (".conf", ".yaml", ".json")
 
@@ -787,6 +789,7 @@ HOME_DEFAULT_FIRST = {"Apple AI": "国内直连", "Bilibili 港澳台": "国内�
                       "日本影音": "日本", "远程控制": "日本", "Bahamut": "台湾"}
 HOME_RULE_RETARGET = {"Copilot": "其他 AI"}       # 家宽版的规则和简易版只差这一处：Copilot 的规则改交给“其他 AI”
 HOME_FIXED_RULES = ("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,anthropic.com,Claude", "DOMAIN-SUFFIX,paypal.com,PayPal")
+HOME_FIXED_RULES_QX = ("host-suffix,claude.ai,Claude", "host-suffix,anthropic.com,Claude", "host-suffix,paypal.com,PayPal")
 HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "https://www.gstatic.com/generate_204",
              "timeout_ms": 5000, "status": "204", "tolerance_ms": 50}
 
@@ -830,9 +833,18 @@ def home_spec(model) -> dict:
         "dns_group": dns.name, "dns_filter": "`".join(dns.nodes.any_of),
         "max_failed_times": hm.hc["max_failed_times"],
     }
+    # Quantumult X（2026-12-15）：照 Stash 每档一个小组（home.for_qx）；按名字筛节点的组 = [写明的占位节点, 那条筛选的标签]，
+    # 没有筛选的 available 最后多一个占位
+    qg = home_mod.for_qx(hm, gs)
+    qx = {
+        "filters": {g.tiered[0].final_regex(): g.tiered[0].label for g in qg if g.tiered},
+        "groups": [(g.name, g.kind, ([g.placeholder, g.tiered[0].label] if g.tiered else list(g.members))) for g in qg],
+        "tier_pools": [g.name for g in qg if g.role == "home_tier_pool"],
+    }
     return {
         "mihomo": mihomo,
         "stash": stash,
+        "qx": qx,
         "placeholder_of": {r: home_mod.placeholder_name(hm, r) for r in h["region_order"]},
         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
         "no_hk": h["no_hk_region"], "us": "us",
@@ -1225,6 +1237,90 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
     return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))
 
 
+QX_HOME_KINDS = {"static": "select", "available": "fallback"}
+QX_HOME_PARAMS = {"server-tag-regex", "img-url"}
+
+
+def check_home_qx(text: str, hs: dict) -> List[str]:
+    """家宽版 Quantumult X（2026-12-15）：组、筛选和规则源一致（照 Stash 每档一个组，home.for_qx）；只有 static、available，
+    参数只有 server-tag-regex、img-url（available 设不了间隔，官方 sample.conf）；按名字筛节点的组先写明本地区的占位节点、
+    再写一条筛选，筛选挑不中任何占位；没有筛选的 available 最后一个是占位（组里的组不起作用时不是空组）；
+    [server_local] 正好是占位节点、连本机 1 号端口、不转发 UDP；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+    qx = hs["qx"]
+    s = _sections(text)
+    problems: List[str] = []
+    if not s.get("server_remote"):
+        problems.append("家宽版没有订阅（[server_remote] 是空的）：所有按名字筛节点的组都只剩占位节点")
+    local: Dict[str, str] = {}
+    for line in s.get("server_local", []):
+        m = re.search(r"(?:^|,)\s*tag\s*=\s*([^,]+)$", line)
+        if not m:
+            problems.append(f"家宽版 [server_local] 有一行没有 tag：{line[:80]}")
+            continue
+        local[m.group(1).strip()] = line
+    if list(local) != hs["placeholders"]:
+        problems.append(f"家宽版 [server_local] 应该正好是占位节点 {hs['placeholders']}，实际 {list(local)}")
+    host, port = hs["placeholder_server"].split(",")
+    for k, v in local.items():
+        if v != f"http={host}:{port}, fast-open=false, udp-relay=false, tag={k}":
+            problems.append(f"家宽版占位节点 {k} 应连本机 1 号端口、不转发 UDP（http={host}:{port}, fast-open=false, "
+                            f"udp-relay=false, tag={k}），实际 {v[:120]}")
+    got = []
+    for line in s.get("policy", []):
+        kind, rest = [x.strip() for x in line.split("=", 1)]
+        items = [x.strip() for x in rest.split(",")]
+        name = items[0]
+        params = [x.split("=", 1) for x in items[1:] if "=" in x]
+        explicit = [x for x in items[1:] if "=" not in x]
+        first_param = next((i for i, x in enumerate(items[1:]) if "=" in x), len(items) - 1)
+        if any("=" not in x for x in items[1 + first_param:]):
+            problems.append(f"家宽版 {name}：写明的成员要写在参数前面（官方示例都是这样写的）")
+        keys = [k.strip() for k, _ in params]
+        extra = set(keys) - QX_HOME_PARAMS
+        if extra:
+            problems.append(f"家宽版 {name} 写了不该有的参数 {sorted(extra)}")
+        if len(keys) != len(set(keys)):
+            problems.append(f"家宽版 {name} 有重复的参数（一行只能写一个 server-tag-regex）")
+        if kind not in QX_HOME_KINDS:
+            problems.append(f"家宽版 {name} 是 {kind}：只该有 static、available")
+        # Quantumult X 的内置策略写小写（direct、reject）：换成大写再核对，直连检查（_home_route_problems）才认得出来
+        mem = [{"direct": "DIRECT", "reject": "REJECT"}.get(x.lower(), x) for x in explicit]
+        rx = dict((k.strip(), v.strip()) for k, v in params).get("server-tag-regex")
+        if rx is not None:
+            problems += _composed_problems(name, rx)
+            label = qx["filters"].get(rx)
+            if label is None:
+                problems.append(f"家宽版 {name} 的筛选不是家宽版的任何一条")
+                label = "?"
+            try:
+                hit = [h for h in local if re.search(rx, h)]
+            except re.error:
+                hit = None
+            if hit:
+                problems.append(f"家宽版 {name} 的筛选会挑中占位节点 {hit}")
+            mem.append(label)
+        got.append((name, QX_HOME_KINDS.get(kind, kind), mem))
+    if [g[0] for g in got] != [g[0] for g in qx["groups"]]:
+        problems.append("家宽版的策略组和规则源不一致（组名或顺序）")
+    want = {g[0]: g for g in qx["groups"]}
+    for g in got:
+        if g[0] in want and g != want[g[0]]:
+            w = want[g[0]]
+            problems.append(f"家宽版 {g[0]} 应为 {w[1]}：{','.join(w[2])}，实际 {g[1]}：{','.join(g[2])}")
+    graph = {g[0]: g[2] for g in got}
+    kinds = {g[0]: g[1] for g in got}
+    labels = set(qx["filters"].values())
+    for name, mem in graph.items():
+        if kinds.get(name) != "fallback":
+            continue
+        # 组里放组官方示例没有：组里的组不起作用时，组里还要剩一个占位节点（连不上），不是空组
+        if not any(x in local for x in mem):
+            problems.append(f"家宽版 {name} 里没有占位节点：组里的组不起作用时会是空组")
+        elif not any(x in labels for x in mem) and mem[-1] not in local:
+            problems.append(f"家宽版 {name} 的最后一个应是占位节点")
+    return problems + _home_route_problems(graph, kinds, hs, labels)
+
+
 def _retarget_ok(simple_line: str, home_line: str) -> bool:
     """家宽版的一行规则和简易版的同一行相同，或者只是把 Copilot 改交给“其他 AI”（HOME_RULE_RETARGET）。"""
     if simple_line == home_line:
@@ -1250,6 +1346,24 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
     """审核第 1 轮 F05（2026-12-14）：家宽版只换策略组（和占位节点、订阅上的检查间隔），规则、DNS 和其余设置都和简易版相同。
     以前只查“读得进来”，把 claude.ai 改交给别的组、把 UDP 兜底改成直连都查不出来。另有几处固定断言（HOME_FIXED_RULES 等）。"""
     problems: List[str] = []
+    if fam == "qx":
+        # Quantumult X（2026-12-15）：只差 [policy]、[server_local]（占位节点）；规则只把 Copilot 改交给其他 AI
+        h, s = _sections(home_text), _sections(simple_text)
+        for sec in sorted((set(h) | set(s)) - {"policy", "server_local", "filter_local", "filter_remote"}):
+            if h.get(sec) != s.get(sec):
+                problems.append(f"家宽版的 [{sec}] 和简易版不同（家宽版只该换策略组和占位节点）")
+        if s.get("server_local"):
+            problems.append("简易版的 [server_local] 不是空的：没想到的写法")
+        problems += _rules_diff(s.get("filter_remote", []), h.get("filter_remote", []), " [filter_remote]")
+        problems += _rules_diff(s.get("filter_local", []), h.get("filter_local", []), " [filter_local]")
+        gen = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in h.get("general", []) if "=" in x))
+        if gen.get("fallback_udp_policy") != "reject":
+            problems.append(f"家宽版 [general] 的 fallback_udp_policy 应为 reject（不支持 UDP 的节点不改走直连），实际 {gen.get('fallback_udp_policy')}")
+        rules = {",".join(x.strip() for x in ln.split(",")) for ln in h.get("filter_local", [])}
+        missing = [r for r in HOME_FIXED_RULES_QX if r not in rules]
+        if missing:
+            problems.append(f"家宽版缺少这几条规则（或改交给了别的组）：{missing}")
+        return problems
     if fam == "loon":
         h, s = _sections(home_text), _sections(simple_text)
         skip = {"Proxy", "Remote Filter", "Proxy Group", "Rule"}
@@ -1672,11 +1786,13 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
                 probs += check_home_stash(text, spec["home"])
             elif fam == "mihomo":
                 probs += check_home_mihomo(text, spec["home"])
+            elif fam == "qx":
+                probs += check_home_qx(text, spec["home"])
             else:
                 probs.append(f"家宽版还没有 {fam} 的核对")
             # 审核第 1 轮 F05：和同一次生成的简易版比，只许策略组那几处不同
             twin = rel.replace("-jiakuan", "-simple")
-            if fam in ("loon", "stash", "mihomo"):
+            if fam in ("loon", "stash", "mihomo", "qx"):
                 if twin not in files:
                     probs.append(f"这次没有生成对应的简易版 {twin}，没法核对家宽版只换了策略组")
                 else:

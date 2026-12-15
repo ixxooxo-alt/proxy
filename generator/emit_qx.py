@@ -13,12 +13,15 @@
      因为官方仓库的问题单 #251（用户报告）说它放在本地时全部远程规则不再触发——广告集合和国内清单都是远程的。
      代价：这个远程文件没有加载成功时，兜底不存在，行为回到标准版（验收步骤见 docs/09）。
   2. 本地规则与标准版相同（按 IP 判断的规则全部保留，原本就是 IP 的连接照旧按它们走）。
+家宽版（2026-12-15，quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 和
+[server_local] 里的占位节点不同；写法和依据见 for_qx 和文件头。
 要真实地址的名单（dns_exclusion_list）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
 （以前这里写着严格版另外补上，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
 from __future__ import annotations
 
 from typing import List
 
+from . import home as home_mod
 from . import strict as strict_mod
 from .groups import NodeFilter, build_groups, simple_header
 from .model import Model, Plan
@@ -50,18 +53,28 @@ def _regex(nf: NodeFilter) -> str:
     return rx
 
 
-def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False) -> str:
-    """simple：简易版（docs/10，2026-10-21）。和完整版只差 [policy]（没有自动类的策略）和几行说明。"""
+def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
+          home: bool = False) -> str:
+    """simple：简易版（docs/10，2026-10-21）。和完整版只差 [policy]（没有自动类的策略）和几行说明。
+    home：家宽版（2026-12-15，generator/home.py 的 for_qx）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，
+    只差 [policy]、[server_local] 里的占位节点和几行说明。家宽版只出标准版（没有严格版）。"""
+    if home and (simple or strict):
+        raise ValueError("家宽版只出标准版，不和 simple / strict 一起用")
     p = m.project
     hc = m.hc
     dns = m.dns
-    groups = build_groups(m, MODES, "simple" if simple else "full")
+    if home:
+        groups = home_mod.for_qx(m, build_groups(m, MODES, "home"))
+    else:
+        groups = build_groups(m, MODES, "simple" if simple else "full")
     L: List[str] = []
     L.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")
     L.append(f"# 统一源版本 {p['project']['source_version']}；目标：{p['targets']['quantumultx']['core']}")
     L.append("# 适用：iPhone / iPad / Mac 共用同一份配置（平台验收分别记录）")
     if simple:
         L += simple_header(m, "quantumultx-strict.conf" if strict else "quantumultx.conf")
+    if home:
+        L += home_mod.header(m, "quantumultx-simple.conf", "qx")
     if strict:
         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [filter_remote] 里的国内域名清单认出来。")
         L.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -100,7 +113,17 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
 
     L += ["", "[policy]",
           "# server-tag-regex：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。"]
-    if simple:
+    if home:
+        L += ["# 家宽版：X·手动、X家宽·手动 是 static（手选，你在里面点的节点就是这个地区固定用的）；",
+              "# 其余的地区组、家宽组、跨地区轮换（香港、台湾……、X·无港）和每档一个的“X·Y档”都是 available（可用）。",
+              "# 每个地区每档一条筛选（档按名字里的词分：家宽、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算），",
+              "# 只收名字只指向这个地区的节点（自动换用）；X·手动 用宽的那条（含名字说不清落地的，只有你点了才用）。",
+              "# 一行只能写一个 server-tag-regex，所以每档一个组：X·故障转移 = [X·手动, X·普通档, X·家宽档, X·蜂窝档, X·星链档, 占位]，",
+              "# 组里的先后就是档的先后；X家宽 = [X家宽·手动, X·家宽档, X·蜂窝档, X·星链档, 占位]（最后的占位见各组说明）。",
+              "# 跨地区轮换照 Loon、Stash 写平：每个地区先 X·手动、再各档组，一个地区接一个地区，最后是第一个地区的占位。",
+              "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上）：这个地区（这一档）一个节点都没有时组里还剩它，",
+              "# 不是空组（Quantumult X 空组怎么办，官方没写）。每条筛选都不收名字以“·无可用节点”结尾的，不会把占位挑进去。"]
+    elif simple:
         L += ["# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行）。",
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
               "# “国外默认”把写明的七个地区和 server-tag-regex 写在同一行：官方 sample.conf 没有这样混写的例子，",
@@ -108,19 +131,28 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     else:
         L += ["# 每个地区两条：“手动”用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；",
               "# “自动 / 故障转移 / 负载均衡”用严的（只收名字只指向这个地区的节点）。"]
-    L += ["# 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，在电脑上运行 tools/check_node_names.py。",
+    L += ["# 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，在电脑上运行 tools/check_node_names.py"
+          + (" --home。" if home else "。"),
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
     for g in groups:
         kind = KIND_MAP[g.kind]
-        # 写明的成员在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一）
+        if home:
+            if g.comment:
+                L.append(f"# {g.name}：{g.comment}")
+            if kind not in ("static", "available"):
+                raise ValueError(f"Quantumult X 家宽版只有 static、available：{g.name} 是 {kind}")
+        # 写明的成员在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一；家宽版按名字筛节点的组是占位节点 + 一条筛选）
         parts = [_pol(x) for x in g.members]
+        if home and g.tiered:
+            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]
         if g.nodes is not None:
             parts.append(f"server-tag-regex={_regex(g.nodes)}")
         body = ", ".join(parts)
         line = f"{kind}={g.name}, {body}"
         if kind == "url-latency-benchmark":
             line += f", check-interval={hc['interval_s']}, alive-checking=false, tolerance={hc['tolerance_ms']}"
-        icon = m.icon_url(g.name)
+        # 家宽版每档一个的“X·Y档”不配图标（同 Stash：名字带“档”字，图标仓库里没有；Quantumult X 藏不了组，看得到这些组）
+        icon = None if (home and g.role == "home_tier_pool") else m.icon_url(g.name)
         if icon:
             line += f", img-url={icon}"           # 图标只影响显示；地址已做百分号编码，不含逗号和空格
         L.append(line)
@@ -143,7 +175,15 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append(f"{strict_mod.own_url(m, fb['own'])}, tag={fb['tag']}, force-policy=国外默认, update-interval=86400, "
                  "opt-parser=false, enabled=true")
 
-    L += ["", "[rewrite_remote]", "", "[server_local]", "", "[filter_local]"]
+    L += ["", "[rewrite_remote]", "", "[server_local]"]
+    if home:
+        # 占位节点（2026-12-13 使用者定的“Loon、Quantumult X 每个组最后放一个连不上的占位节点”）：写法照官方 sample.conf 的 http 节点，
+        # 没有账号密码；连本机 1 号端口，没有程序在听，测试和连接都马上失败。不转发 UDP（udp-relay=false）：规则选到它的 UDP
+        # 按 [general] 的 fallback_udp_policy=reject 拒绝
+        L.append("# 占位节点：连不上（本机 1 号端口）。某个地区（某一档）一个节点都没有时，那个组里只剩它，连接失败而不是直连。")
+        for ph in home_mod.placeholders(groups):
+            L.append(f"http={home_mod.PLACEHOLDER_SERVER}:{home_mod.PLACEHOLDER_PORT}, fast-open=false, udp-relay=false, tag={ph}")
+    L += ["", "[filter_local]"]
 
     def emit(rules: List[Rule], by_service=True):
         last = None
