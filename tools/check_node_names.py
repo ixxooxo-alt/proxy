@@ -15,8 +15,8 @@
 
 --clash 时会读入并解析整个订阅文件，报告里只用节点的名称和类型（按类型排除订阅里不是代理节点的条目，和 FlClash 配置写的
 exclude-type 一样；名称不是文字的条目也略过，单独计数），不输出服务器地址、密码等其他字段。
-出错时（输入、统一源、生成报告、写报告文件，哪一步都一样）只报哪一步、错误类型和行列，不显示输入原文或异常原文；不联网。
-报告里会列出节点名，只在自己电脑上看。订阅链接不要贴进来，贴节点名就够了。
+出错时（输入、统一源、生成报告、输出和写报告文件，哪一步都一样）只报哪一步、错误类型和行列，不显示输入原文或异常原文；不联网。
+这只管出错的时候：正常的报告本身就会列出节点名，只在自己电脑上看。订阅链接不要贴进来，贴节点名就够了。
 名称只是初筛：这里判断的是“名字写的是哪里”，不证明节点实际从哪里出去。
 退出码：0 正常（有没认出的节点也是 0，这是报告不是校验）；2 输入读不了、没有能进组的节点、统一源有错或写不了报告文件；3 两种判断方式结果不一致（请反馈）。
 """
@@ -33,25 +33,37 @@ from generator.util import safe_stdout  # noqa: E402
 
 
 def read_names(a) -> tuple:
-    """返回 (节点名, 按类型排除的条目, 有没有类型信息, 名称不是文字的条目数)。
+    """返回 (节点名, 按类型排除的条目, 有没有类型信息, 按名称略过的条目数 {原因: 个数})。
     --clash：先按类型排除订阅里不是代理节点的条目，再按名字去重（家宽版审核第 2 轮 B01：以前只留名字，类型是 direct、
     名字像“美国 家宽 01”的条目被报成默认节点；FlClash 的配置在订阅上、组上都写了 exclude-type，这种条目进不了组）。
     排除的是 MIHOMO_EXCLUDE_TYPES 里的四种（不分大小写）和没写类型的（开了 exclude-type 的 mihomo 直接略过它们），
     和 mihomo 一样先排除、再去重（同名的直连条目在前时，后面那个真节点仍会进组）。
     纯名字输入没有类型信息，报告只能按名字推测。
     家宽版审核第 3 轮 C06：名称不是文字的条目（YAML 里没加引号的纯数字名会读成整数）以前被 str() 转成文字算作候选，
-    两个内核只认文字的名称，现在略过、单独计数，不列名字。"""
-    excluded, nontext = [], 0
+    两个内核只认文字的名称，现在略过、单独计数，不列名字。
+    家宽版审核第 4 轮 D09（2026-12-15）：不是条目（空值等）、没写名称或名称为空、重名的，以前悄悄略过不计数；现在都分开计数，
+    报告里只写个数、不列原文。"""
+    excluded, skipped = [], {}
+
+    def skip(why):
+        skipped[why] = skipped.get(why, 0) + 1
     if a.clash:
         with open(a.clash, encoding="utf-8") as f:
             proxies = nodeconv.load_clash_proxies(f.read())
         drop = {t.lower() for t in MIHOMO_EXCLUDE_TYPES.split("|")}
         names = []
         for p in proxies:
-            if not isinstance(p, dict) or p.get("name") is None:
+            if not isinstance(p, dict):
+                skip("不是一个条目（空值等）")
+                continue
+            if p.get("name") is None:
+                skip("没写名称或名称为空")
                 continue
             if not isinstance(p["name"], str):
-                nontext += 1
+                skip("名称不是文字")
+                continue
+            if not p["name"].strip():
+                skip("没写名称或名称为空")
                 continue
             t = p.get("type")
             if not isinstance(t, str) or t.lower() in drop:
@@ -67,17 +79,27 @@ def read_names(a) -> tuple:
         names = [line.strip() for line in text.splitlines()]
     seen, out = set(), []
     for n in names:
-        if n and n not in seen:
-            seen.add(n)
-            out.append(n)
-    return out, excluded, bool(a.clash), nontext
+        if not n:
+            if a.clash:
+                skip("没写名称或名称为空")
+            continue            # 纯名字输入的空行不算
+        if n in seen:
+            skip("重名（只算第一个）")
+            continue
+        seen.add(n)
+        out.append(n)
+    return out, excluded, bool(a.clash), skipped
 
 
-def excluded_report(excluded: list, nontext: int = 0) -> list:
+def excluded_report(excluded: list, skipped: dict = None) -> list:
     out = []
-    if nontext:
-        out.append(f"== 订阅里名称不是文字的条目 {nontext} 个：略过，不算进下面的统计（YAML 里没加引号的纯数字名会读成数字；"
+    skipped = skipped or {}
+    if skipped.get("名称不是文字"):
+        out.append(f"== 订阅里名称不是文字的条目 {skipped['名称不是文字']} 个：略过，不算进下面的统计（YAML 里没加引号的纯数字名会读成数字；"
                    "两个 mihomo 内核只认文字的名称）==")
+    others = [f"{k} {v} 个" for k, v in skipped.items() if k != "名称不是文字" and v]
+    if others:
+        out.append("== 另外按名称略过的（只写个数，不算进下面的统计）：" + "，".join(others) + " ==")
     if not excluded:
         return out
     out += [f"== 订阅里按类型排除的条目 {len(excluded)} 个（不算进下面的统计）==",
@@ -191,14 +213,17 @@ def main(argv=None, root: str = ROOT) -> int:
     # 家宽版审核第 2 轮 X3、第 3 轮 C07：每一步出错都只显示哪一步、错误类型和行列，不显示输入原文或异常原文
     # （YAML 报错会带出那一行的密码；统一源的报错可能带上 local.yaml 里的内容）
     try:
-        names, excluded, typed, nontext = read_names(a)
+        names, excluded, typed, skipped = read_names(a)
     except Exception as e:   # noqa: BLE001
         print(f"读不了输入：{nodeconv.safe_reason(e)}", file=sys.stderr)
         return 2
     if not names:
         # 第 3 轮 C06：全被排除时也把排除的原因列出来（以前只说没读到）
-        sys.stdout.write("".join(x + "\n" for x in excluded_report(excluded, nontext)))
-        print("没有读到任何能进组的节点名" + ("（上面列的条目都按类型或名称略过了）" if excluded or nontext else "") + "。",
+        try:
+            sys.stdout.write("".join(x + "\n" for x in excluded_report(excluded, skipped)))
+        except Exception as e:   # noqa: BLE001
+            print(f"输出报告时出错：{nodeconv.safe_reason(e)}", file=sys.stderr)
+        print("没有读到任何能进组的节点名" + ("（上面列的条目都按类型或名称略过了）" if excluded or skipped else "") + "。",
               file=sys.stderr)
         return 2
     try:
@@ -209,7 +234,7 @@ def main(argv=None, root: str = ROOT) -> int:
     try:
         has_local = (not a.public) and os.path.exists(os.path.join(root, "source", "local.yaml"))
         lines, stats = regions.render_report(model.region_spec, names, show_all=a.all)
-        lines = excluded_report(excluded, nontext) + lines
+        lines = excluded_report(excluded, skipped) + lines
         if a.home:
             lines += home_report(model, names, typed)
         head = (f"统一源 {model.project['project']['source_version']}，"
@@ -218,7 +243,11 @@ def main(argv=None, root: str = ROOT) -> int:
     except Exception as e:   # noqa: BLE001
         print(f"生成报告时出错：{_source_reason(e)}", file=sys.stderr)
         return 2
-    sys.stdout.write(text)
+    try:
+        sys.stdout.write(text)
+    except Exception as e:   # noqa: BLE001  审核第 4 轮 D09：输出失败也只报错误种类
+        print(f"输出报告时出错：{nodeconv.safe_reason(e)}", file=sys.stderr)
+        return 2
     if a.out:
         try:
             with open(a.out, "w", encoding="utf-8", newline="\n") as f:

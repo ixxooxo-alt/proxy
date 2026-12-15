@@ -614,6 +614,19 @@ class Mihomo(unittest.TestCase):
             want["hidden"] = want.pop("hidden")
         self.check(name, want)
 
+    def test_header_migration_and_exceptions(self):
+        """审核第 4 轮 D08、D01（2026-12-15）：文件头的迁移说明不能再说“家宽、蜂窝、星链节点不在轮换里”（第一个地区的各档节点
+        都直接排在轮换里，migrate.py 第 5 种情况）；要写出实验里看到的例外：启动、恢复时手选的暂时被跳过，第二个地区起可能先跳到下一个地区。"""
+        head = self.text.split("\nproxy-groups:")[0]
+        self.assertNotIn("或是家宽、蜂窝、星链节点", head)
+        for phrase in ("新建一个配置导入", "可能被带过来", "这个组直接排着的", "名字说不清落地的", "例外", "刚启动时",
+                       "已经轮到第二个地区以后", "可能先跳到再下一个地区", "只在第一个地区这样排"):
+            self.assertIn(phrase, head, phrase)
+        chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "·故障转移”后面" in x]
+        self.assertEqual(len(chain_notes), 13)
+        for line in chain_notes:
+            self.assertIn("第二个地区起没有这样排", line)
+
     def test_providers(self):
         """订阅和简易版一样，只是健康检查 5 分钟一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
         want = {k: dict(v) for k, v in self.simple["proxy-providers"].items()}
@@ -1208,6 +1221,19 @@ class NodeNameTool(unittest.TestCase):
         self.assertIn("  香港·手动：香港 01\n", out)
         self.assertIn("  其他地区·手动：456\n", out)          # 加了引号的纯数字名是文字，照常算
         self.assertNotIn("123", out.split("== 家宽版")[1])
+
+    def test_every_entry_is_accounted_for(self):
+        """审核第 4 轮 D09：空值、没写名称、空名称、非文字名称、按类型排除、重名，每一种都有去处（候选、排除或按名称略过的个数），
+        不再悄悄丢掉；只写个数，不列这些条目的原文。"""
+        rc, out, _ = self._run_clash("proxies:\n  - null\n  - {type: ss}\n  - {name: '', type: ss}\n  - {name: 123, type: ss}\n"
+                                     "  - {name: true, type: ss}\n  - {name: a-direct, type: direct}\n"
+                                     "  - {name: 香港 01, type: ss}\n  - {name: 香港 01, type: ss}\n")
+        self.assertEqual(rc, 0)
+        self.assertIn("== 订阅里名称不是文字的条目 2 个", out)
+        self.assertIn("== 订阅里按类型排除的条目 1 个", out)
+        self.assertIn("== 另外按名称略过的（只写个数，不算进下面的统计）：不是一个条目（空值等） 1 个，没写名称或名称为空 2 个，"
+                      "重名（只算第一个） 1 个 ==", out)
+        self.assertIn("  香港·手动：香港 01\n", out)
 
     def _main_with(self, patch_name, exc, extra=()):
         import contextlib
