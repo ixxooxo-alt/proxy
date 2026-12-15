@@ -74,21 +74,36 @@
 ==================== 一、审哪一版 ====================
 
 - 分支 claude/r23-residential-groups 的最新提交。它从第九份送审稿（分支 claude/r22-draft3-fixes 的 91a0a77）分出来；第一份送审稿是 e0bf5a8，第二份是 fe521f5，第三份是 9e94e71，都在同一分支上。
-- 代码、配置和实验脚本最后一次改在提交 〔代码提交〕；之后的提交只加实验结果、记录和这份提示词，不改代码、配置和脚本（第三轮 §7 指出上一次“之后不改代码”的说法漏了一个实验脚本，这一次把脚本也定在同一个提交里，下面列了 sha256）。
+- 代码和配置最后一次改在提交 c40b2eea46e1651bead64046957dbc45544e2446；实验脚本最后一次改在它之后的 b2911586bf79ce02a5883cd3cea52d796bb5847b（只改了 migrate.py 一处注释，第九节）。b2911586 之后的提交只加实验结果、记录和这份提示词，不改代码、配置和脚本（第三轮 §7 指出上一次“之后不改代码”的说法漏了一个实验脚本，这一次把脚本也算进来，下面列了 sha256）。
   核对办法：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是
   f6bd4c52c942506cb0843989b5b552a21e1f3cfcde3fd3b750478090d2d2fcc9
   （它是 build.py、generator/、source/、tests/、tools/、.gitignore 全部内容的合并哈希，不含 dist/ 和 handoff/；dist/ 和规则源是否一致用 python3 build.py --check 核对。macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；写明你是怎么算的。）
   code_state 不含 handoff/，所以实验脚本另列 sha256（sha256sum 输出；第九节的每份结果都是用这些版本跑的）：
-〔脚本 sha256〕
+  2980d5d413264dd859cfd3360951d9b9735ce590420ad803a0fcbf16211d8f73  handoff/notes/r23_design/flclash_live/core_checks.py
+  40564f5637c3f535314d004506da5dcc401690e837fa6b453983148d67469e5f  handoff/notes/r23_design/flclash_live/flcore.py
+  fbfbdc2aedbccc77a7ecfc00779b4301f467256ea595162befaad06eb9434764  handoff/notes/r23_design/flclash_live/jkbuild.py
+  999a89b409f9a3c6eddb495b447f19ec435785f2082bda15a1b846b8565ef684  handoff/notes/r23_design/flclash_live/lazy.py
+  5c28a14cb80ac55cfea038feaddcfca6de68c6c35e277694b4a0e24842542298  handoff/notes/r23_design/flclash_live/live.py
+  4a2b548553bfb9add179c4f097093653121949c55979283e393d1b37b529df6c  handoff/notes/r23_design/flclash_live/logcheck.py
+  ced3f743bada335cb226a149845402a50ea78b721f71e94a2a7d46c624d41723  handoff/notes/r23_design/flclash_live/migrate.py
+  a8bb29cbbc9d729cf29bbd9802d4885476fcf39310a91a58ae5c8df50303c91c  handoff/notes/r23_design/flclash_live/notest.py
+  479feb22c4b27d9492d83ba58e667e877f030f649994c3a7eea9970b1f397ea4  handoff/notes/r23_design/flclash_live/race.py
+  31b757eb6621e55c0f01d23912ef5504166318da812b8f7b4522711efc527594  handoff/notes/r23_design/flclash_live/race2.py
+  b4fb8fcd0929e5dc790c6fcdd305048d112f5f60f95c5b17d108313d8aa8bb77  handoff/notes/r23_design/flclash_live/race2_sum.py
+  605694ae5f987d5f28763c314e4b35d0c59b69ae8ce9926568be05fef7e5d33d  handoff/notes/r23_design/flclash_live/reqtrace.py
+  00ab2666f85ab324763c54560c5edcfad192297bee335fa9b2c6c3fce306cb0c  handoff/notes/r23_design/flclash_live/startup.py
+  141b9f5b4cce62153e5392d7371fddfe242505887054d84a9fb68e828769b445  handoff/notes/simple_mihomo/scripts/mh.py
+  231f3ce03a39752aa1d055e08ff0b29abe158d10e3deacd30f6cbe69bc4a4cc8  handoff/notes/simple_mihomo/scripts/lab.py
+  （其余脚本在 c40b2ee 和 b2911586 两个提交里相同。）
 - 版本（dist/manifest.json）：家宽版 home_version 2026.12.15-1（第三份是 2026.12.14-4）；统一源、简易版仍是 2026.12.13-3；生成器版本号仍是 1.24.0（说好正式出版时再定，送审期间按提交和哈希区分）。
 - 三份家宽版配置的 sha256：
   loon-jiakuan.conf      32f271d99d7366342da5b838a99dc69d7618442b47276613c2087a97118fa2db
   stash-jiakuan.yaml     ac0df6db71509d3f2fe676125edf4e375b7f8dc78a3629749c6985083b890d97
   mihomo-jiakuan-profile.yaml  a2caafc9bce5ccd2c1a85277356a59583d808faa2f8c9cbf28e3a1c6eb244039（实验结果里的“公开稿 sha256”就是它）
 - 改动：
-  · 相对第三份送审稿：https://github.com/ixxooxo-alt/proxy/compare/9e94e71396900f6cdeddadd9184368cdf6c289b1...〔代码提交〕
+  · 相对第三份送审稿：https://github.com/ixxooxo-alt/proxy/compare/9e94e71396900f6cdeddadd9184368cdf6c289b1...b2911586bf79ce02a5883cd3cea52d796bb5847b
     dist/ 里三份家宽版配置只改了注释（Loon 去掉注释后和第三稿相同；FlClash 按 YAML 解析和第三稿相同；Stash 只有版本号那一行），另有 manifest.json。
-  · 相对第九份送审稿：https://github.com/ixxooxo-alt/proxy/compare/91a0a77b120b77dabaadeb3f374486e4a9336653...〔代码提交〕
+  · 相对第九份送审稿：https://github.com/ixxooxo-alt/proxy/compare/91a0a77b120b77dabaadeb3f374486e4a9336653...b2911586bf79ce02a5883cd3cea52d796bb5847b
     第九稿 dist/ 的 25 个非清单产物一个字节没变，manifest.json 变了，另新增 3 份家宽版配置，一共 29 个。
 
 
@@ -189,7 +204,7 @@ FlClash（dist/mihomo/mihomo-jiakuan-profile.yaml，约 1.74 MB）
    - flclash_live/：实验脚本和结果。
      · 这一稿新加或重写的脚本：reqtrace.py（逐请求对账：每个请求带序号，把客户端结果、源站事件、内核日志对上，判“符合 / 切换期间失败 / 证据不完整 / 不符”）、startup.py（重写：三种点法、分开记“没选上 / 选上了首个请求仍没到”、整个窗口都发请求）、migrate.py（新：从简易版原配置换链接，C09）、jkbuild.py（从 startup.py 挪出来的实验配置生成）、race2_sum.py（新：从逐请求记录重算 race2 汇总）。
      · 改过的：live.py（D、E、J2 加严；加 H2；K3、M 计时起点写准；C 先等手动层测成能用；收尾加逐请求对账）、race2.py（挂之前的请求也对账；失败按请求数；退出码分 0 / 1 / 2；台湾起步多放一个蜂窝节点）、core_checks.py（read、x2 分开；在隔离的网络命名空间里跑，先证明连不了外网）、logcheck.py（成功出口白名单 allowed_exits）、flcore.py（selected_map：像 App 那样随 config.setup 交选择表）。
-     · 这一稿的结果：〔结果文件〕。旧结果照留。
+     · 这一稿的结果：startup_r3_runs.json（启动实验，检查间隔 5 秒，6 组）、startup_300_r3_runs.json（发布值 300 秒，两个内核各 10 回）、migrate_r3_runs.json（C09）、core_checks_run3.json（read、x2）、race2_r3_runs.json、race2_flclash_r3_runs.json、report_run10.json、report_flclash_run5.json（live.py 第四次正式跑）；另有几份原始记录摘录：reqtrace_port_reuse_r3.json、live_run10_first_C.json、live_run10_second_H2.json、live_run10_third_I_E.json（review-3 第 3.0 节）。旧结果照留。
 4. source/home.yaml、generator/home.py（家宽版的模型、校验、组的排列、写平、FlClash / Stash 的变换）。
 5. docs/03-DNS决策表.md、docs/06-已知限制与待决事项.md 里讲 DNS、IPv6、各端口子的部分：家宽版照用简易版的 DNS 设计，这些限制同样适用。
 6. 简易版三份配置（dist/loon/loon-simple.conf、dist/stash/stash-simple.yaml、dist/mihomo/mihomo-simple-profile.yaml）可以拿来对照：家宽版除了策略组、占位节点和 Copilot 的规则，应该和它们一样。
@@ -259,7 +274,7 @@ K. 记录本身：有没有把没验证的写成事实；你上一次指出维�
 官方程序的检查（可选；要先下载官方 mihomo v1.19.31，handoff/setup_env.sh 登记了 Linux x86_64 的版本和 SHA-256，别的系统照版本号自己取、核对）：
   <mihomo> -t -f dist/mihomo/mihomo-jiakuan-profile.yaml -d <新的空目录>    # 应是 test is successful
   实验脚本（只监听 127.0.0.1，节点是本机的假节点，不碰真实网络；要设环境变量 MIHOMO_BIN 指向官方 mihomo，GEODATA_DIR 指向 GEO 数据目录；用法写在各脚本开头）：
-  python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>          # 〔live 项数〕 项，应全部 PASS，退出码 0（约 4 分钟）
+  python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>          # 42 项，应全部 PASS，退出码 0（约 4 分钟）
   python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02   # 约 6 分钟；退出码 0 = 没看到不该有的、证据完整，1 = 看到不该有的，2 = 只有证据不完整（blackhole、reset 几组会因为日志里失败拨号没有地址而是 2，第九节）；最后两个参数可换成 blackhole tw 等，见脚本开头
   python3 -I handoff/notes/r23_design/flclash_live/startup.py <新的空目录> <起始端口> 12 --mode api   # 结果看 startup.json；退出码 1 只表示逐请求对账有“不符”（约 6 分钟）；--mode 还可以是 ready；replay 只用于 FlClashCore
   起始端口请用 32768 以下的（例如 21000）：Linux 的临时端口在 32768–60999，实验会关掉再打开假节点的端口，落在这一段里可能被别的连接占掉，实验就半途出错。
@@ -277,7 +292,26 @@ K. 记录本身：有没有把没验证的写成事实；你上一次指出维�
 
 全部在一台 Linux 云端机器上（x86_64），2026-12-15。
 
-〔第九节〕
+做了的：
+〔快速检查〕
+- 官方 mihomo v1.19.31 和 FlClashCore 上的实验（结果都在 handoff/notes/r23_design/flclash_live/，汇总在 review-3 第 3 节；每份结果开头的“说明”写了命令、时间、同时还跑着什么）：
+  · race2.py 7 组 × 8 回（race2_r3_runs.json、race2_flclash_r3_runs.json）：两个内核都是 56 回全有效；跳出本地区 0、跳到本地区别的档 0、直连 0；挂了以后的请求官方内核 2,934 个、失败 32 个（502 23、超时 9），FlClashCore 2,920 个、失败 33 个（502 22、超时 11）；逐请求对账不符 0，挂之前的请求全部符合，日志里对不上任何请求的连接行 0。“接了不回”“接了马上断”4 组日志不写失败拨号的地址，记“证据不完整”，退出码 2，没有放宽。
+  · live.py 第四次正式跑（report_run10.json、report_flclash_run5.json）：两个内核 42 项全过。前三次没过，原因和改法见 review-3 第 3.0 节（上面第⑥条）。H2 这一轮 8 次正式跑每次都先到 日本 01 4.7–5.1 秒；官方内核 4 次里 2 次多 1 个 502。
+  · startup.py，检查间隔 5 秒，6 组 × 12 回（startup_r3_runs.json）：官方内核 api / ready，FlClashCore api / ready / replay，FlClashCore api 改点 台湾 家宽 01。选择全是 204。任一条路首个请求没到手选的：6、7、4、5、6、3 回（每组 12 回）。没到的时候都是这一层严筛选排第一的节点；短的 0.55–0.58 秒，卡到下一个节拍的 4.97–5.56 秒。之后再偏离 0、出区 0、直连 0、对账不符 0。5,818 个请求里，发出时“台湾·手动”或“台湾·故障转移”（家宽那条路看“台湾家宽·手动”）最后一次测完是“不通”的 322 个全没到，另有 2 个 502；都不是“不通”的 5,494 个全到了。点 台湾 家宽 01 那组被跳过时到的是 台湾 01（普通档）。官方内核 2 个启动那一刻的 502，内核日志里没有这两个请求的行。
+  · startup.py，发布值 300 秒，两个内核各 10 回（startup_300_r3_runs.json）：〔300 秒〕
+  · migrate.py，FlClashCore，五种情况（migrate_r3_runs.json）：家宽条目自己正常；简易版原条目旧节点还在时，轮换“台湾”被固定在旧节点，点 台湾·手动 不起作用，旧节点挂了才放开；旧节点名字没了时，台湾全挂不轮到日本（约 27 秒 10 个请求全 502）；旧节点一开始就不通时正常；旧的是家宽节点时固定在它上面，台湾全挂才放开。对账不符 0。migrate.py 第 5 种情况旁边原先注释“家宽版轮换‘台湾’里没有家宽节点”写错了，在 b2911586 改了注释（步骤没动）、用新版重跑，这一份是新版的结果。
+  · core_checks.py，FlClashCore（core_checks_run3.json）：先证明新的网络命名空间里连不出去；read 读得懂，81 个组、2114 条规则对得上，没有回退到默认配置；x2 坏配置被拒、换成内置默认配置，补端口以后那个请求没命中规则、走了 DIRECT（只是内核层）。
+- 作废、没放进仓库的批次：第一次正式跑整批（对账脚本的端口重用问题）；startup.py 第一批（含第一批 300 秒那组，脚本读组拿到 404 退出）；migrate.py 改注释以前那一次（出口和正式那次相同）。
+- 这一轮用到的官方资料（源码，有的是以前几轮读过的）：mihomo v1.19.31（adapter/outboundgroup 的 fallback.go、groupbase.go、parser.go，adapter/provider 的 healthcheck.go、provider.go，hub/hub.go，hub/executor/executor.go，tunnel/tunnel.go，listener/http/proxy.go）；FlClash v0.9.5（lib/providers/actions/setup.dart、profiles.dart，core/proxy.go、core/config.go、core/protocol.go）。
+
+没做的：
+- 全部测试、全套变异检查（家宽版还没加变异类）、版本对比、官方程序的全面核对、打包验包：放到最后一起跑；
+- docs/11、送审说明、真机步骤（docs/09 格式）还没写；我的原话还没抄进 docs/00；
+- Loon、Stash 没有能在电脑上运行的官方内核：这两端的结论来自按官方文档写的模拟器（tests/emulate.py）和读文档，文档没写清的地方是推断；
+- FlClash 用官方内核和 FlClashCore 实跑过，没跑 FlClash App 本身（App 启动内核前还会改端口、DNS、TUN；什么时候放回上次的选择、换链接时会不会清选择表，都没验证）；Stash、Loon 都没上机；
+- 实验都只看出口是哪个节点，不看 DNS；
+- macOS、Windows、手机、设备上的流量观测；
+- Quantumult X、sing-box 的家宽版。
 
 
 ==================== 十、输出要求 ====================

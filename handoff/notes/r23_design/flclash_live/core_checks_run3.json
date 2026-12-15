@@ -1,0 +1,79 @@
+{
+ "说明": "core_checks.py（第 3 轮 §6.2 以后：read、x2 分开跑，开跑前先证明新的网络命名空间里连不出去）在 FlClash 0.9.5 自带内核（FlClashCore）上的正式结果，2026-12-15 15:01–15:02（UTC），Linux x86_64，只在 127.0.0.1。脚本 sha256 2980d5d413264dd859cfd3360951d9b9735ce590420ad803a0fcbf16211d8f73。命令（在仓库根目录，root）：FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read <新的空目录>；… core_checks.py x2 <新的空目录> 23500。两项退出码都是 0。read：公开的家宽版 FlClash 配置（sha256 见下）读得懂，81 个组、2114 条规则对得上，没有回退到默认配置，日志里往外连失败的行 0 条；x2：坏配置被拒（config_rejected），内核换成内置的默认配置、规则表是空的，补上端口以后那个请求没命中规则、走了 DIRECT（审核第 1 轮 X2）。只是内核层：App 收到 config_rejected 以后怎么做没验证。",
+ "read": {
+  "内核": {
+   "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+   "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+   "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+  },
+  "隔离（新的网络命名空间）": {
+   "网卡": [
+    "lo"
+   ],
+   "TCP 1.1.1.1:443": "失败：ENETUNREACH",
+   "UDP 223.5.5.5:53": "失败：ENETUNREACH",
+   "本机 127.0.0.1": "通"
+  },
+  "1 读不读得懂": {
+   "配置": "dist/mihomo/mihomo-jiakuan-profile.yaml",
+   "sha256": "a2caafc9bce5ccd2c1a85277356a59583d808faa2f8c9cbf28e3a1c6eb244039",
+   "config.setup": "读懂了（没有回错误）",
+   "用时秒": 0.7,
+   "组数（含内置的 GLOBAL）/ 文件里的组数 + 1": [
+    81,
+    81
+   ],
+   "关键的组、占位节点缺了的": [],
+   "内核规则表条数 / 文件里 rules 条数": [
+    2114,
+    2114
+   ],
+   "回退到默认配置的日志": [],
+   "日志里往外连失败的行（unreachable）": 0,
+   "ok": true
+  }
+ },
+ "x2": {
+  "内核": {
+   "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+   "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+   "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+  },
+  "隔离（新的网络命名空间）": {
+   "网卡": [
+    "lo"
+   ],
+   "TCP 1.1.1.1:443": "失败：ENETUNREACH",
+   "UDP 223.5.5.5:53": "失败：ENETUNREACH",
+   "本机 127.0.0.1": "通"
+  },
+  "2 读不懂时会不会直连（X2）": {
+   "config.setup": {
+    "code": "config_rejected",
+    "message": "proxy group[0]: G: '不存在的节点' not found",
+    "details": null
+   },
+   "回退到默认配置的日志": [
+    "time=\"2026-12-15T15:02:05.328608888Z\" level=error msg=\"config apply failed, falling back to the built-in default - no proxies will be available: proxy group[0]: G: '不存在的节点' not found\""
+   ],
+   "跑着的配置里的策略": [
+    "COMPATIBLE",
+    "DIRECT",
+    "GLOBAL",
+    "PASS",
+    "PASS-RULE",
+    "REJECT",
+    "REJECT-DROP"
+   ],
+   "内核规则表": [],
+   "补端口之前经配置里的端口请求": "连不上：ConnectionRefusedError",
+   "源站收到（补端口之前）": 0,
+   "补端口以后经代理请求": "HTTP/1.0 200 OK",
+   "源站收到（共）": 1,
+   "直连的日志": [
+    "time=\"2026-12-15T15:02:06.351775757Z\" level=info msg=\"[TCP] 127.0.0.1:43034 --> 127.0.0.1:40015 doesn't match any rule using DIRECT\""
+   ],
+   "ok": true
+  }
+ }
+}
