@@ -42,7 +42,7 @@ def core_bin():
 
 
 class FlClashCore(mh.Mihomo):
-    def __init__(self, home, cfg, api_port):
+    def __init__(self, home, cfg, api_port, selected_map=None):
         if os.path.abspath(cfg) != os.path.join(os.path.abspath(home), "config.yaml"):
             raise ValueError("FlClashCore 只读 <home>/config.yaml")
         self.home, self.api = home, api_port
@@ -63,7 +63,10 @@ class FlClashCore(mh.Mihomo):
         # 所以另起一个线程一直读：有 id 的是回复，没有的是事件，只计数
         threading.Thread(target=self._pump, daemon=True).start()
         self.call("core.init", {"home-dir": os.path.abspath(home), "version": 0})
-        self.call("config.setup", {"selected-map": {}, "options": {}})
+        # selected-map：App 启动时把上次的选择随配置一起交给内核（FlClash v0.9.5 lib/providers/actions/setup.dart 构造选择表，
+        # core/config.go 先应用配置、再按组名 ForceSet，再开监听）。默认空表；startup.py、migrate.py 传上次的选择
+        # （家宽版审核第 3 轮 C02、C09：贴近 App 恢复选择的路径，以前实验只用 API 在控制口一通就点）
+        self.setup_result = self.call("config.setup", {"selected-map": selected_map or {}, "options": {}})
         self.call("listener.start")
         if not mh.wait_port(api_port, 30):
             raise RuntimeError("FlClashCore 的控制口没起来，看 mihomo.log")
@@ -120,10 +123,13 @@ class FlClashCore(mh.Mihomo):
         super().stop()
 
 
-def make(home, cfg, api_port):
-    """CORE=flclash 时用 FlClashCore，否则用 MIHOMO_BIN 指的 mihomo"""
+def make(home, cfg, api_port, selected_map=None):
+    """CORE=flclash 时用 FlClashCore，否则用 MIHOMO_BIN 指的 mihomo。selected_map 只有 FlClashCore 收（原版内核没有这条路，
+    它恢复选择靠 store-selected 的缓存文件，实验里关着）"""
     if os.environ.get("CORE", "mihomo") == "flclash":
-        return FlClashCore(home, cfg, api_port)
+        return FlClashCore(home, cfg, api_port, selected_map)
+    if selected_map:
+        raise ValueError("原版内核不收 selected-map")
     return mh.Mihomo(home, cfg, api_port)
 
 

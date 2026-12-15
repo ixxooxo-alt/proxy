@@ -9,14 +9,24 @@
      经它请求本机的“源站”，看源站收没收到。App 收到 config_rejected 以后会不会这样补、VPN 还开不开着，这里不验证
      （App 那边 lib/providers/actions/setup.dart 收到 config_rejected 会把内核的报错当消息抛出来）。
 驱动方式见 flcore.py 的说明（按 FlClash v0.9.5 core/ 源码写）。
-用法（在仓库根目录）：FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py <新的空目录> <端口>
-结果打印成 JSON；两项都符合预期退出码 0。
+用法（在仓库根目录，要 root 和 unshare）：
+  FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read <新的空目录>
+  FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py x2 <新的空目录> <端口>
+结果打印成 JSON；符合预期退出码 0，不符合 1，隔离没做成 2（这时不跑内核）。
+2026-12-15 家宽版审核第 3 轮 §6.2 以后：
+  - 两项分开跑（以前一条命令两项一起跑，“只读一遍公开稿”也会起本机的源站）：read 只做 1，x2 只做 2；
+  - 两项都先在新的网络命名空间里跑（unshare -n，只开 lo），开跑前证明连不出去：网卡只有 lo，经 TCP 连 1.1.1.1:443、
+    经 UDP 发到 223.5.5.5:53 都失败，失败的原因记下来。公开稿原样带着地理数据自动更新、规则数据下载地址和
+    REPLACE-ME.invalid 的订阅，以前只绑 127.0.0.1 只管监听、管不住它往外连；现在这些在命名空间里都出不去。
+    这条证明只说“这次运行连不出去”，不说内核不会尝试往外连（日志里下载失败的行照实数一下）。
 2026-12-14 家宽版审核第 2 轮 B05 以后，“符合预期”逐条核对（以前 1 只看没回错误，2 只看错误码和源站前后收到几次）：
   1：没回错误、没有“回退到默认配置”的日志；组数 = 文件里的组数 + 内置的 GLOBAL；几个关键的组和全部占位节点都在；
      内核规则表（rule.list）的条数 = 文件里 rules 的条数；
   2：回 config_rejected、有“回退到默认配置”的日志；跑着的策略正好是内置的那 7 个；内核规则表是空的；
      补端口之前请求连不上、源站没收到；补端口以后请求回 200、源站正好收到 1 个；日志里有这个请求“没命中规则、用 DIRECT”。
   这只是内核层的检查：App 收到 config_rejected 以后怎么做（报错、要不要补端口、VPN 开不开）不在这里。"""
+import errno
+import fcntl
 import hashlib
 import http.server
 import json
@@ -120,7 +130,8 @@ def accept(home):
            "组数（含内置的 GLOBAL）/ 文件里的组数 + 1": [n_groups, want_groups],
            "关键的组、占位节点缺了的": missing,
            "内核规则表条数 / 文件里 rules 条数": [len(rules) if isinstance(rules, list) else rules, want_rules],
-           "回退到默认配置的日志": fallback}
+           "回退到默认配置的日志": fallback,
+           "日志里往外连失败的行（unreachable）": len(core.log_lines("unreachable"))}
     res["ok"] = (not r.get("error") and not fallback and n_groups == want_groups and not missing
                  and isinstance(rules, list) and len(rules) == want_rules)
     return res
@@ -192,14 +203,71 @@ def rejected(home, port):
     return res
 
 
+def lo_up():
+    """把新命名空间里的 lo 打开（这里没有 ip 命令，用 ioctl：SIOCGIFFLAGS 取标志、SIOCSIFFLAGS 加上 IFF_UP）"""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        flags = struct.unpack("16sh", fcntl.ioctl(s, 0x8913, struct.pack("16sh", b"lo", 0)))[1]
+        fcntl.ioctl(s, 0x8914, struct.pack("16sh", b"lo", flags | 1))
+    finally:
+        s.close()
+
+
+def isolation_proof():
+    """证明这次运行连不出去。返回（是否隔离好了, 记录）"""
+    rec = {"网卡": sorted(n for _, n in socket.if_nameindex())}     # 本命名空间的（/sys/class/net 没跟着换，读到的是外面的）
+    try:
+        socket.create_connection(("1.1.1.1", 443), 3).close()
+        rec["TCP 1.1.1.1:443"] = "连上了"
+    except OSError as e:
+        rec["TCP 1.1.1.1:443"] = f"失败：{errno.errorcode.get(e.errno, e.errno)}"
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        u.sendto(b"x", ("223.5.5.5", 53))
+        rec["UDP 223.5.5.5:53"] = "发出去了"
+    except OSError as e:
+        rec["UDP 223.5.5.5:53"] = f"失败：{errno.errorcode.get(e.errno, e.errno)}"
+    finally:
+        u.close()
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    try:
+        socket.create_connection(srv.getsockname(), 3).close()
+        rec["本机 127.0.0.1"] = "通"
+    except OSError as e:
+        rec["本机 127.0.0.1"] = f"不通：{type(e).__name__}"
+    finally:
+        srv.close()
+    ok = (rec["网卡"] == ["lo"] and rec["TCP 1.1.1.1:443"].startswith("失败") and rec["UDP 223.5.5.5:53"].startswith("失败")
+          and rec["本机 127.0.0.1"] == "通")
+    return ok, rec
+
+
 def main():
-    out, port = os.path.abspath(sys.argv[1]), int(sys.argv[2])
+    if len(sys.argv) < 3 or sys.argv[1] not in ("read", "x2") or (sys.argv[1] == "x2") != (len(sys.argv) == 4):
+        raise SystemExit("用法：core_checks.py read <新的空目录> | core_checks.py x2 <新的空目录> <端口>")
+    if os.environ.get("CORE_CHECKS_NETNS") != "1":
+        # 换到新的网络命名空间里重新跑自己（只有 lo，连不出去）
+        env = dict(os.environ, CORE_CHECKS_NETNS="1")
+        r = subprocess.run(["unshare", "-n", sys.executable, "-I", os.path.abspath(__file__), *sys.argv[1:]], env=env)
+        sys.exit(r.returncode)
+    lo_up()
+    isolated, proof = isolation_proof()
+    mode, out = sys.argv[1], os.path.abspath(sys.argv[2])
     os.makedirs(out, exist_ok=True)
     os.environ["CORE"] = "flclash"          # 这里只用 FlClashCore；describe() 按这个写内核
-    report = {"内核": flcore.describe(), "1 读不读得懂": accept(os.path.join(out, "accept")),
-              "2 读不懂时会不会直连（X2）": rejected(os.path.join(out, "rejected"), port)}
+    report = {"内核": flcore.describe(), "隔离（新的网络命名空间）": proof}
+    if not isolated:
+        report["结论"] = "隔离没做成，没有跑内核"
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+        sys.exit(2)
+    if mode == "read":
+        res = report["1 读不读得懂"] = accept(os.path.join(out, "accept"))
+    else:
+        res = report["2 读不懂时会不会直连（X2）"] = rejected(os.path.join(out, "rejected"), int(sys.argv[3]))
     print(json.dumps(report, ensure_ascii=False, indent=1))
-    sys.exit(0 if report["1 读不读得懂"]["ok"] and report["2 读不懂时会不会直连（X2）"]["ok"] else 1)
+    sys.exit(0 if res["ok"] else 1)
 
 
 if __name__ == "__main__":

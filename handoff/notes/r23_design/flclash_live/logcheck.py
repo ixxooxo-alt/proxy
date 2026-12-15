@@ -6,7 +6,9 @@
   - 正对照（规则交给直连的名字）单独数，不算进“没有直连”。
   - 内核自己发起的连接（日志来源写 “mihomo”，例如去国内 DNS 替身查名字：直连的名字要在国内解析，按设计直连）单列，
     只认去 DNS 替身端口的；去别处的照样算进成功出口 / 可疑（2026-12-14 第一次加正对照时发现，live_mh9）。
-只看得到写进日志的那些：日志丢了、或错误文字里没有地址的，这里也看不出来；结论只说“看得到的日志里”。"""
+只看得到写进日志的那些：日志丢了、或错误文字里没有地址的，这里也看不出来；结论只说“看得到的日志里”。
+家宽版审核第 3 轮 C03（2026-12-15）：成功连接的最后出口以前除了直连都放行；现在调用方给出登记的出口名单（实验台的节点和占位），
+不在名单里的成功出口也算可疑。逐个请求的对账另见 reqtrace.py（这里仍是按整份日志数）。"""
 import re
 
 USING = re.compile(r" using ([^\[\"]+)(?:\[(.+)\])?\"")
@@ -14,7 +16,7 @@ DIAL = re.compile(r"\] dial .*? error: (.*)$")
 ADDR = re.compile(r"(\d+\.\d+\.\d+\.\d+):(\d+) ")
 
 
-def read(path, base, node_numbers, control_hosts=(), dns_ports=()):
+def read(path, base, node_numbers, control_hosts=(), dns_ports=(), allowed_exits=None):
     """返回 {连接行, 成功的最后出口, 拨号失败的最后一跳, 正对照记上的直连, 直连, 可疑}。
     直连：成功连接的最后出口是 DIRECT / 国内直连（不算正对照）；可疑：拨号失败的最后一跳不是节点、占位（含直连、别的地址、未知）。"""
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -55,5 +57,9 @@ def read(path, base, node_numbers, control_hosts=(), dns_ports=()):
         dials["读不出来的行"] = dials.get("读不出来的行", 0) + 1
     direct = {k: v for k, v in used.items() if k in ("DIRECT", "国内直连")}
     odd = {k: v for k, v in dials.items() if not k.startswith(("节点 ", "占位 "))}
+    if allowed_exits is not None:
+        for k, v in used.items():
+            if k not in allowed_exits and k not in direct:
+                odd["成功但最后出口不在登记的名单里：" + k] = v
     return {"连接行": len(lines), "成功的最后出口": used, "拨号失败的最后一跳": dials, "正对照记上的直连": ctl,
             "内核自己去 DNS 替身": own, "直连": direct, "可疑": odd}

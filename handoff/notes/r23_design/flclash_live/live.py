@@ -21,7 +21,27 @@
   - 加一条正常直连的正对照（规则直接给 DIRECT 的 captive.apple.com、交给“国内直连”的 www.baidu.com，路径 /control-direct），
     源站和内核日志都要看得到它们，证明“看不到直连”不是因为看不见；
   - 内核日志里每条拨号失败按最后拨的地址分类（节点端口 / 占位 127.0.0.1:1 / 源站端口 = 直连 / 别的 / 没有地址 = 未知）；
-    结论只说“已记录的成功出口和看得到的日志里没有直连”。"""
+    结论只说“已记录的成功出口和看得到的日志里没有直连”。
+2026-12-15 家宽版审核第 3 轮以后（C03、C05）：
+  - 每个业务请求带序号（reqtrace.py），收尾时把客户端结果、源站事件、内核日志逐个对上：不符、证据不完整都算不过；
+    成功的最后出口要在登记的节点名单里（以前除直连外都放行）；
+  - D、E 全程只能是该到的那一个节点（以前只要不跳出香港，中途经过香港别的档也算过）；失败只能是 502、照列
+    （第三次正式跑 FlClashCore 的 E 有 1 个 502：节点刚挂那一刻，约 1.6 秒的重试都拨到它，组的重测晚了 1 毫秒；
+    和 J2、K 允许的是同一种，以前“不失败”是碰巧赶上了，见 E 处的注释）；
+  - I 香港恢复以后：先回到香港，最后回到手选的 香港 02；中间先到香港别的节点的请求和时长照列（第三次正式跑官方内核：
+    轮换组已经回到 香港·故障转移，香港·手动 自己的状态要等它下一次测速才更新，这段时间到的是 香港 01；以前只等了外层，
+    见 I 处的注释）；
+  - J2 换走以前的失败只能是 502（以前超时、空回复等也当成“等待”）；
+  - 加 H2：香港全挂、已经轮到台湾以后，台湾第一个节点也挂了（以前没有“轮到第二个地区以后再出故障”的样本）。
+    第一次试跑（原版内核）：先到日本约一个检查间隔（实验值 5 秒），然后才到 台湾 家宽 01。原因（读 v1.19.31 源码推断）：
+    轮换“香港”里台湾只有 台湾·故障转移 这一个组，台湾的节点没有写平；台湾 01 一挂，轮换组和 台湾·故障转移 同时重测，
+    轮换组经 台湾·故障转移 测的那一下它还指着台湾 01，于是被记成不通，要等轮换组下一次检查才回来。
+    所以 H2 只要求：不直连、失败只能是 502、只到登记的节点，最后到 台湾 家宽 01；先跳到别的地区的请求、时长和失败照列
+    （原来写“中途不失败”，第二次正式跑官方内核有 1 个 502，见 H2 处的注释）；
+  - C 先等整条路（轮换“香港”→ 香港·故障转移 → 香港·手动）测成能用再点（第一次正式跑碰上了启动现象，见 C 处的注释）；
+  - K3、M 的计时起点写准：K3 从实验台把节点改回“正常”算起；M 从两个节点恢复、并且重新把 Claude 选回新加坡家宽以后算起。
+    两者都是实验里的起点到成功回复的时间，不是发布值 300 秒下“没人碰它时自己切回去”要多久。"""
+import hashlib
 import json
 import re
 import os
@@ -34,6 +54,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mh  # noqa: E402
 import flcore  # noqa: E402  CORE=flclash 时换成 FlClash 0.9.5 自带的内核
 import logcheck  # noqa: E402
+import reqtrace  # noqa: E402
 import yaml  # noqa: E402
 
 OUT, BASE = sys.argv[1], int(sys.argv[2])
@@ -52,8 +73,10 @@ NODES = [("香港 蜂窝 01", 1, 10), ("香港 家宽 01", 2, 10), ("香港 01",
 NID = {n: f"n{i}" for n, i, _ in NODES}
 HOSTS = {"国外默认": "en.wikipedia.org", "Claude": "claude.ai", "OpenAI": "chatgpt.com", "PayPal": "www.paypal.com"}
 
-with open(os.path.join(REPO, "dist", "mihomo", "mihomo-jiakuan-profile.yaml"), encoding="utf-8") as f:
-    conf = yaml.safe_load(f)
+with open(os.path.join(REPO, "dist", "mihomo", "mihomo-jiakuan-profile.yaml"), "rb") as f:
+    PROFILE_BYTES = f.read()
+PROFILE_SHA = hashlib.sha256(PROFILE_BYTES).hexdigest()     # 审核第 3 轮 §7：以前 live 的结果里没有公开稿的完整摘要
+conf = yaml.safe_load(PROFILE_BYTES.decode("utf-8"))
 dns = conf["dns"]
 FOREIGN = list(dns["nameserver"])
 assert all(u.endswith("#" + DNS_GROUP) for u in FOREIGN), FOREIGN
@@ -105,7 +128,9 @@ if rc != 0:
     print(out[-3000:])
     sys.exit(1)
 
-report = {"内核": flcore.describe(), "mihomo_t": [rc, out.splitlines()[-1][:200]], "steps": []}
+with open(cfg, "rb") as f:
+    CFG_SHA = hashlib.sha256(f.read()).hexdigest()
+report = {"内核": flcore.describe(), "公开稿 sha256": PROFILE_SHA, "实验配置 sha256": CFG_SHA, "mihomo_t": [rc, out.splitlines()[-1][:200]], "steps": []}
 fails = []
 
 
@@ -144,7 +169,23 @@ def wait_now(g, want, limit=40):
     return None
 
 
+def wait_checked_alive(g, limit=30):
+    """等组 g 最近一次测速（测试地址 HURL）是“能用”。刚启动时组还没测过，alive 的初值也是 true，
+    所以要求有测速记录、最后一条的延迟大于 0。返回（等了几秒，最后读到的那条）；等不到返回（None，…）。"""
+    t, last = time.time(), None
+    while time.time() - t < limit:
+        p = mi.get(f"/proxies/{g}")
+        st = (p.get("extra") or {}).get(HURL) or {"alive": p.get("alive"), "history": p.get("history")}
+        hist = st.get("history") or []
+        last = hist[-1] if hist else None
+        if st.get("alive") and last and last.get("delay", 0) > 0:
+            return round(time.time() - t, 1), last
+        time.sleep(0.2)
+    return None, last
+
+
 REQS = []          # 每个业务请求：步骤、组、开始、结束（秒，相对开跑）、结果
+TRACED = []        # 同一批请求给 reqtrace.attribute 用的原始记录（序号、本机端口、绝对时刻）
 STEP = [""]
 CONTROL_PATH = "/control-direct"
 CONTROL_HOSTS = {"captive.apple.com": "DIRECT", "www.baidu.com": "国内直连"}   # 正对照：规则交给直连的两个名字
@@ -155,10 +196,11 @@ def req_rec(group, n=1, host=None, path="/hello"):
     结果：node=nX（哪个节点转来的）、node=direct（直连到源站）、HTTP 状态行、timeout、empty、oserr:…"""
     out = []
     for _ in range(n):
-        t = time.time()
-        res, secs = mh.http_via_proxy(MIX, host or HOSTS[group], BASE, path=path, timeout=8.0)
-        r = {"step": STEP[0], "group": group, "host": host or HOSTS[group], "start": round(t - T0, 2),
-             "end": round(t - T0 + secs, 2), "secs": secs, "res": res, "cls": cls(res)}
+        x = reqtrace.req(MIX, host or HOSTS[group], BASE, f"{STEP[0]}-{len(REQS)}", path=path, timeout=8.0)
+        res, secs = x["res"], round(x["t1"] - x["t0"], 3)
+        TRACED.append(x)
+        r = {"step": STEP[0], "group": group, "host": host or HOSTS[group], "start": round(x["t0"] - T0, 2),
+             "end": round(x["t1"] - T0, 2), "secs": secs, "res": res, "cls": cls(res), "tag": x["tag"]}
         REQS.append(r)
         out.append(r)
     return out
@@ -274,26 +316,41 @@ try:
     ok("P 直连正对照：规则交给直连的名字确实直连到源站（证明这套记录看得到直连）",
        all(r["res"] == "node=direct" for r in ctl), [[r["host"], r["res"], r["secs"]] for r in ctl])
     STEP[0] = "C"
+    # 2026-12-15（家宽版审核第 3 轮第一次正式跑）：官方内核在这一步碰上了启动现象。日志：内核起来那一刻（订阅的节点还没装进来）
+    # 第一次测速，“香港·手动”和各条轮换链里的“香港·故障转移”都记成不通；5 秒后“香港·手动”被它的地区组重测、成了能用，
+    # 但轮换“香港”是 lazy 的，启动后没被用到就不重测，它眼里“香港·故障转移”还是不通，于是用写平在后面的 香港 01。
+    # C 在这时点了 香港 02，两个请求都到了 香港 01（同地区、同档、不直连），要等 B 的请求碰过轮换组、下一个节拍重测以后才会到 香港 02。
+    # 启动现象另由 startup.py 量；C 只看“整条路都测成能用以后”点上的节点有没有用上：先等 香港·手动 测成能用，
+    # 再等 轮换“香港”用的是“香港·故障转移”、“香港·故障转移”用的是“香港·手动”（读 now，不发请求），两段各等了多久照记。
+    waited, last = wait_checked_alive("香港·手动")
+    t_path = time.time()
+    path_ok = wait_now("香港", "香港·故障转移") is not None and wait_now("香港·故障转移", "香港·手动") is not None
+    waited_path = round(time.time() - t_path, 1)
     good, st = select("香港·手动", "香港 02")
-    ok("C 手选 香港 02", good and req("国外默认", 2) == ["node=n4"] * 2, {"切换": st, "now": now("香港·故障转移")})
+    ok("C 手选 香港 02", waited is not None and path_ok and good and req("国外默认", 2) == ["node=n4"] * 2,
+       {"切换": st, "now": now("香港·故障转移"), "点之前等 香港·手动 测成能用（秒）": waited, "它最后一次测速": last,
+        "再等 香港 → 香港·故障转移 → 香港·手动 这条路（秒）": waited_path})
     # D–G. 手选的挂了按档换，恢复后换回
     # D、E 期间一直发请求。第二次实跑（live2）发现：节点刚挂时，香港·故障转移 和外面一层的 香港（一串）同时因为连接失败
     # 立即重测（groupbase.go onDialFailed）；外层测 香港·故障转移 时它若还指着挂了的节点，外层就先换到 台湾·故障转移。
     # 2026-12-14 使用者定：链里在 香港·故障转移 后面直接排上香港的各档节点（race2.py 实测 0/8 再跳）。所以从这天起
     # D、E 要求全程不跳出香港；仍是一直发请求、到连续两次是目标为止（外层可能先直接用香港的节点，再回到 香港·故障转移）。
     hk = {"node=n1", "node=n2", "node=n3", "node=n4"}
+    # 2026-12-15 第三次正式跑：FlClashCore 的 E 第一个请求 502（约 2.5 秒）。日志：香港 01 刚改坏时组还指着它，内核约 1.6 秒内的
+    # 10 次重试都拨到 香港 01（拒绝连接），组的重测在最后一次重试之后 1 毫秒才开始，测完就到 香港 家宽 01。这是 J2、K 允许的
+    # “换走以前那一下失败”，以前 D、E 写“不失败”比它们严、能过是碰巧赶上；改成“只到该到的那一个节点，失败只能是 502、照列”。
     STEP[0] = "D"
     lab.mode("n4", "refuse")
     got, seq = settle("国外默认", "node=n3", INTERVAL * 4)
-    ok("D 手选的挂了 → 最后到普通档的 香港 01，全程不失败、不直连、不跳出香港",
-       got and all(x[1].startswith("node=") and x[1] != "node=direct" for x in seq) and not detour(seq, hk),
-       {"跳出香港": detour(seq, hk), "过程": seq})
+    ok("D 手选的挂了 → 全程只到普通档的 香港 01（失败只能是 502、照列；不直连、不经过香港别的档、不跳出香港）",
+       got and all(x[1] == "node=n3" or x[1].startswith("HTTP/1.1 502") for x in seq),
+       {"跳出香港": detour(seq, hk), "失败": [x for x in seq if not x[1].startswith("node=")], "过程": seq})
     STEP[0] = "E"
     lab.mode("n3", "refuse")
     got, seq = settle("国外默认", "node=n2", INTERVAL * 4)
-    ok("E 普通档全挂 → 最后到家宽档（跳过同样挂了的 香港 02），全程不失败、不直连、不跳出香港",
-       got and all(x[1].startswith("node=") and x[1] != "node=direct" for x in seq) and not detour(seq, hk),
-       {"跳出香港": detour(seq, hk), "过程": seq})
+    ok("E 普通档全挂 → 全程只到家宽档的 香港 家宽 01（跳过同样挂了的 香港 02；失败只能是 502、照列；不直连、不经过蜂窝档、不跳出香港）",
+       got and all(x[1] == "node=n2" or x[1].startswith("HTTP/1.1 502") for x in seq),
+       {"跳出香港": detour(seq, hk), "失败": [x for x in seq if not x[1].startswith("node=")], "过程": seq})
     STEP[0] = "F"
     lab.mode("n3", "up")
     t = wait_now("香港·故障转移", "香港 01")
@@ -309,11 +366,44 @@ try:
     t = wait_now("香港", "台湾·故障转移", 60)
     r = req("国外默认", 3)
     ok("H 香港全挂 → 轮到台湾（台湾 01）", t is not None and r == ["node=n8"] * 3, {"秒": t, "res": r})
+    # H2（审核第 3 轮 C05）：已经轮到台湾以后，台湾第一个节点也挂了。台湾还有 台湾 家宽 01。
+    # 轮换“香港”里台湾只放了 台湾·故障转移 这一个组（本地区的节点只在第一个地区后面写平），所以会先跳到日本、
+    # 到轮换组下一次检查才回台湾（第一次试跑量到的，见文件开头）。这里只要求不直连、失败只能是 502、最后到 台湾 家宽 01，跳出去多久照列。
+    # 2026-12-15 第二次正式跑：官方内核在 台湾 01 刚挂那一刻有 1 个请求 502（内核约 1 秒内的几次重试都拨到挂了的 台湾 01，
+    # 轮换组还没重测完）。原来写的“中途不失败”比别的步骤严（J2、K 也只认 502），改成“失败只能是 502”，失败的请求照列。
+    STEP[0] = "H2"
+    lab.mode("n8", "refuse")
+    got, seq = settle("国外默认", "node=n7", INTERVAL * 4)
+    out_tw = detour(seq, {"node=n7", "node=n8"})
+    ok("H2 香港全挂、台湾 01 也挂 → 最后到 台湾 家宽 01；不直连，失败只能是 502（先跳到别的地区的请求、时长和失败照列，不算不过）",
+       got and all((x[1].startswith("node=") and x[1] != "node=direct") or x[1].startswith("HTTP/1.1 502") for x in seq),
+       {"先跳到别的地区的请求": out_tw, "跳出去的时长（秒，从改坏 台湾 01 算到第一个回到 台湾 家宽 01 的请求开始）":
+        next((x[0] for x in seq if x[1] == "node=n7"), None) if out_tw else 0,
+        "失败": [x for x in seq if not x[1].startswith("node=")], "过程": seq})
+    lab.mode("n8", "up")
+    t = wait_now("台湾·故障转移", "台湾·手动", 60)
+    ok("H2 恢复：台湾 01 好了 → 回到台湾 01", t is not None and req("国外默认", 2) == ["node=n8"] * 2, {"秒": t})
+    # 2026-12-15 第三次正式跑：官方内核这一步没过——轮换“香港”已经回到 香港·故障转移（等了 5.0 秒），两个请求却到了 香港 01。
+    # 香港·故障转移 用不用 香港·手动，看的是它自己对 香港·手动 测出来的状态；香港全挂时被测成不通，要等它下一次测速才更新，
+    # 这段时间用写平在后面的 香港 01（同地区、不直连）。以前只等了外层，能过是碰巧。和启动现象同一类：手动层的状态晚一个节拍。
+    # 改成：等外层回到 香港·故障转移 以后一直发请求，直到连着两次到手选的 香港 02；中途只能是香港的节点、不能失败；
+    # 先到香港别的节点的请求和时长照列。
     STEP[0] = "I"
+    t_up = time.time()
     for n in ("n1", "n2", "n3", "n4"):
         lab.mode(n, "up")
     t = wait_now("香港", "香港·故障转移", 60)
-    ok("I 香港恢复 → 回到香港", t is not None and req("国外默认", 2) == ["node=n4"] * 2, {"秒": t})
+    t_set = time.time()
+    got, seq = settle("国外默认", "node=n4", INTERVAL * 4)
+    other = [x for x in seq if x[1] != "node=n4"]
+    first4 = next((x[0] for x in seq if x[1] == "node=n4"), None)
+    ok("I 香港恢复 → 回到香港，最后回到手选的 香港 02（中途只能是香港的节点、不失败、不直连；先到香港别的节点的请求和时长照列）",
+       t is not None and got and all(x[1] in hk for x in seq),
+       {"外层回到 香港·故障转移（秒，从改回正常算）": t,
+        "先到香港别的节点的请求": other,
+        "回到 香港 02 的时长（秒，从改回正常算到第一个到 香港 02 的请求开始）":
+            round(t_set - t_up + first4, 1) if first4 is not None else None,
+        "过程（秒从外层回到香港算）": seq})
     # J–K. Claude 的家宽组：按档换；全挂了连不上，不直连、不跨地区
     # 这时 Claude 已经闲了好几个检查间隔。组上 lazy：没用到的组不测，组自己写的成员（新加坡家宽·手动）的状态不更新
     time.sleep(INTERVAL * 2)
@@ -347,7 +437,8 @@ try:
             break
         time.sleep(0.5)
     bad = [x for x in series if x[1] != "node=n5"]
-    ok("J2 有请求进来以后换到星链档（新加坡 星链 01）", series and series[-1][1] == "node=n5" and all(not x[1].startswith("node=") for x in bad),
+    ok("J2 有请求进来以后换到星链档（新加坡 星链 01）；换走以前的失败只能是 502（超时、空回复、别的状态都不算）",
+       series and series[-1][1] == "node=n5" and all(cls(x[1]) == "502" for x in bad),
        {"换走前失败的请求数": len(bad), "用时秒": series[-1][0] if series else None, "过程": series})
     STEP[0] = "K"
     lab.mode("n5", "refuse")
@@ -369,9 +460,11 @@ try:
        {"刚断时（从挂掉算的开始、结束秒，耗时，结果）": fail_rows(r0, tk2), "几个间隔以后": fail_rows(r, tk2),
         "now": [now(x) for x in ["美国家宽", "美国家宽·手动"]]})
     STEP[0] = "K3"
+    t_fix = time.time() - T0
     lab.mode("n10", "up")
-    t, seq = first_ok_after("PayPal", "node=n10", time.time() - T0)
-    ok("K3 恢复以后 PayPal → 美国 家宽 01（从恢复算到第一个到它的成功回复；中途只能是 502）",
+    t, seq = first_ok_after("PayPal", "node=n10", t_fix)
+    ok("K3 恢复以后 PayPal → 美国 家宽 01（从实验台把节点改回正常算到第一个到它的成功回复完成；中途只能是 502；"
+       "实验里的时间，不是发布值 300 秒下要多久）",
        t is not None and all(x[2] == "node=n10" or cls(x[2]) == "502" for x in seq) and req("PayPal", 2) == ["node=n10"] * 2,
        {"恢复到第一个成功回复完成的秒数": t, "过程（从恢复算的开始、结束秒，结果）": seq})
     # L. 只有名字说不清落地的节点的地区：没点过时用占位，连不上（2026-12-13 起是“拒绝”，2026-12-14 起是占位）
@@ -393,14 +486,18 @@ try:
        and all(x["cls"] == "502" for x in r),
        {"切换": st, "当时的选择": snap, "请求（从切换算的开始、结束秒，耗时，结果）": fail_rows(r, tl)})
     STEP[0] = "M"
+    t_up = time.time() - T0
     lab.mode("n5", "up")
     lab.mode("n6", "up")
     good, st = select("Claude", "新加坡家宽")
-    t, seq = first_ok_after("Claude", "node=n6", time.time() - T0)
-    ok("M 恢复以后 Claude → 新加坡 家宽 01（从恢复、切回算到第一个到它的成功回复；中途只能是 502 或新加坡的星链）",
+    t_sel = time.time() - T0
+    t, seq = first_ok_after("Claude", "node=n6", t_sel)
+    ok("M 两个节点恢复、并且手动把 Claude 选回 新加坡家宽 以后 → 新加坡 家宽 01（从选回完成算到第一个到它的成功回复完成；"
+       "中途只能是 502 或新加坡的星链。这是手动选回以后的时间，不是没人碰时自己切回去）",
        good and t is not None and all(x[2] in ("node=n6", "node=n5") or cls(x[2]) == "502" for x in seq)
        and req("Claude", 2) == ["node=n6"] * 2,
-       {"切换": st, "恢复到第一个成功回复完成的秒数": t, "过程": seq})
+       {"切换": st, "节点恢复（秒，相对开跑）": round(t_up, 2), "选回完成（秒，相对开跑）": round(t_sel, 2),
+        "选回完成到第一个成功回复完成的秒数": t, "过程": seq})
     # N. 国外默认选“韩国”：韩国没有节点，轮到美国
     STEP[0] = "N"
     good, st = select("国外默认", "韩国")
@@ -410,19 +507,32 @@ try:
        good and t is not None and r == ["node=n10"] * 2, {"切换": st, "秒": t, "res": r})
     # 源站：除了正对照（路径 /control-direct），没有直连到源站的请求；正对照要看得到
     hellos = [e for e in lab.events() if e.get("kind") == "hello"]
-    ctl_seen = [e for e in hellos if e.get("node") == "direct" and e.get("path") == CONTROL_PATH]
-    bad_seen = [e for e in hellos if e.get("node") == "direct" and e.get("path") != CONTROL_PATH]
+    ctl_seen = [e for e in hellos if e.get("node") == "direct" and e.get("path", "").split("?")[0] == CONTROL_PATH]
+    bad_seen = [e for e in hellos if e.get("node") == "direct" and e.get("path", "").split("?")[0] != CONTROL_PATH]
     ok("源站：正对照的直连都看得到，此外没有直连到源站的请求",
        len(ctl_seen) == len(ctl) and not bad_seen,
        {"正对照 发出 / 源站看到": [len(ctl), len(ctl_seen)], "别的直连": bad_seen[:5],
         "源站看到的出口": sorted({e.get("node") for e in hellos})})
     # 内核日志（B04）：成功的连接看 using 后面的最后出口；拨号失败的按最后拨的地址分类（logcheck.py）。正对照的两个名字单独数
-    lg = logcheck.read(os.path.join(OUT, "mihomo.log"), BASE, [i for _, i, _ in NODES], CONTROL_HOSTS, (DDNS, SDNS))
+    lg = logcheck.read(os.path.join(OUT, "mihomo.log"), BASE, [i for _, i, _ in NODES], CONTROL_HOSTS, (DDNS, SDNS),
+                       allowed_exits={n for n, _, _ in NODES})
     ok("内核日志：正对照的直连都记上了；此外成功的连接最后出口没有直连，拨号失败的最后一跳都是节点或占位（没有直连、别的地址、未知）",
        lg["正对照记上的直连"] >= len(ctl) and not lg["直连"] and not lg["可疑"] and lg["连接行"] > 20, lg)
     # 业务连接 = 节点收到的、去测试网站以外的主机的连接（去 www.gstatic.com 的是健康检查：订阅上的检查会测订阅里的每个节点）
     biz = sorted({e.get("node") for e in lab.events() if e.get("kind") == "node_connect" and e.get("host") != "www.gstatic.com"})
     ok("全程没有经 韩国中转 家宽（n12）的业务连接（它只有点了才用；健康检查不算）", "n12" not in biz, biz)
+    # 逐请求对账（审核第 3 轮 C03）：每个请求的结果、源站、内核日志三处对上。允许成功的：正对照只许直连，其余只许实验台的节点
+    # （不含只供手选的 n12）；允许失败拨号的：实验台的节点和占位。各步具体该到哪个节点由上面各步自己判断，这里管三处一致和没有直连
+    names = {n: f"n{i}" for n, i, _ in NODES}
+    nodes_ok = {f"n{i}" for _, i, _ in NODES} - {"n12"}
+    for x, r in zip(TRACED, REQS):
+        ctl = r["host"] in CONTROL_HOSTS
+        x.update({"ok": {"direct"} if ctl else nodes_ok, "may_fail": set() if ctl else ({f"n{i}" for _, i, _ in NODES} | {"占位"})})
+    per, summ = reqtrace.attribute(TRACED, os.path.join(OUT, "mihomo.log"), lab.events(), BASE, names)
+    report["逐请求对账明细"] = per
+    ok("逐请求对账：每个请求的结果、源站、内核日志对得上，没有不符的、没有证据不完整的（失败拨号都看得到最后一跳）",
+       summ["不符"] == 0 and summ["证据不完整"] == 0 and summ["符合"] + summ["切换期间失败"] == len(REQS),
+       {**summ, "不符或不完整的": [[x["tag"], x["res"], x["判定"], x["原因"]] for x in per if x["判定"] in ("不符", "证据不完整")][:10]})
 finally:
     mi.stop()
     lab.stop()

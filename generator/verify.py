@@ -1075,7 +1075,8 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
         if (h.get("enable"), h.get("interval"), h.get("lazy"), h.get("url"), str(h.get("expected-status")), h.get("timeout")) != \
                 (True, hs["interval_s"], True, HOME_TEST["url_https"], HOME_TEST["status"], HOME_TEST["timeout_ms"]):
             problems.append(f"家宽版订阅 {name} 的健康检查应为每 {hs['interval_s']} 秒一次（lazy）、测 {HOME_TEST['url_https']}、"
-                            f"状态码 {HOME_TEST['status']}、超时 {HOME_TEST['timeout_ms']} 毫秒（组上写的地址和它相同，不另起任务，这就是自动组实际按的检查）；实际 {h}")
+                            f"状态码 {HOME_TEST['status']}、超时 {HOME_TEST['timeout_ms']} 毫秒（组上写的地址和它相同时，订阅里的节点只按这一份测；"
+                            f"组里写明的成员另由组自己的检查测）；实际 {h}")
     holders = [p.get("name") for p in c.get("proxies") or []]
     if holders != hs["placeholders"]:
         problems.append(f"家宽版 proxies 应该正好是占位节点 {hs['placeholders']}，实际 {holders}")

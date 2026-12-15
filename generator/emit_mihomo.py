@@ -406,8 +406,10 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         if simple:
             raise ValueError("mihomo 家宽版不分简易版")
         groups = home_mod.for_mihomo(m, build_groups(m, MODES, "home"))
-        # 订阅上的检查间隔就是这些组实际的检查间隔：组上写的不另起测速任务（v1.19.31 adapter/provider/healthcheck.go 的
-        # registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写间隔时用组的）。
+        # 订阅上的检查间隔就是订阅里的节点实际的检查间隔：组上写的测试地址和订阅的相同，不会为订阅再注册一份（v1.19.31
+        # adapter/provider/healthcheck.go 的 registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写
+        # 间隔时用组的）。组里写明的成员（手动层、地区组这些组）另由组自己的检查测，间隔相同（parser.go：写明的成员单独建一个
+        # 兼容来源，带组的检查；家宽版审核第 3 轮 C08，以前这里只说“不另起测速任务”）。
         # 官方内核实测见 handoff/notes/simple_mihomo（gi-prov300-group30、gi-prov30-group300）
         interval_s = m.home["health_check_interval_s"]
     else:
@@ -589,8 +591,9 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：手选的节点刚挂时不必等地区组换好"
                    "（两个内核的实验里没观察到先跳到下一个地区）。")
         out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连（手动层有占位，不会是空的）。")
-        out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy），这就是各自动组实际的检查间隔：组上写的测试地址和订阅的相同，"
-                   "不另起测速任务（v1.19.31 adapter/provider/healthcheck.go）。")
+        out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy）：组上写的测试地址和订阅的相同，订阅里的节点不会为每个组"
+                   "再注册一份检查，按订阅上的这一份测（v1.19.31 adapter/provider/healthcheck.go）；组里写明的成员（手动层、地区组这些组）"
+                   "另由组自己的检查测，间隔相同（adapter/outboundgroup/parser.go）。")
         out.append(f"# 直接用订阅的组在组上也写了 exclude-type: {MIHOMO_GROUP_EXCLUDE_TYPES}（同简易版）：订阅里不是代理节点的条目不进这些组。")
         out.append(f"# “{dns_group}”同简易版：六个地区的严筛选取并集，只给境外 DNS 和规则数据的下载用。")
     elif simple:

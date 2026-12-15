@@ -24,7 +24,16 @@ race.py 量过我们现在的写法 8 次里 2 次先跳到台湾（3.6–5.5 �
   - 每回记“最后失败开始”“最后失败结束”“首次正确完成”（以前的“失败到”取的是最后一个失败请求的开始时刻，名字容易误读）；
   - 记公开稿和实验配置的 sha256（以前只记配置大小）；
   - 开局先发直连正对照（规则交给直连的名字，路径 /control-direct），最后读内核日志按最后出口分类（logcheck.py），
-    成功连接的最后出口有直连、或拨号失败的最后一跳不是节点 / 占位，退出码非 0。"""
+    成功连接的最后出口有直连、或拨号失败的最后一跳不是节点 / 占位，退出码非 0。
+2026-12-15 家宽版审核第 3 轮以后（C03–C05）：
+  - 每个请求都带序号（reqtrace.py；挂之前的正对照、测速量时的业务请求、开局确认也带），按序号、本机端口把客户端结果、
+    源站事件、内核日志逐个对上，每个请求判 符合 / 切换期间失败 / 证据不完整 / 不符（以前只按整份日志数，失败行没对到
+    请求上；“源站见到的直连 0”其实只是看了返回）；日志里对不上任何请求的连接行也记下来，有就算证据不完整；
+  - 成功的最后出口要在登记的节点名单里（logcheck.py allowed_exits），以前除直连外都放行；
+  - 失败种类按请求数记（以前存的是“这一回出现过哪几种”，汇总时变成了回数）；502、超时以外的失败（空回复、连接异常等）算不过；
+  - 台湾起步多放一个更贵档的 台湾 蜂窝 01：以前台湾只有两个节点，“跳到本地区别的档 0 次”在这个夹具里不可能不是 0；
+  - 退出码分开：1 = 看到了不该有的（跳出本地区、别的档、直连、最后不对、不符、不该有的失败种类、正对照或日志可疑）；
+    2 = 没看到不该有的，但有请求证据不完整（多半是拨号失败没写地址）；0 = 都没有。汇总见 race2_sum.py。"""
 import json
 import os
 import sys
@@ -37,6 +46,7 @@ import mh  # noqa: E402
 import flcore  # noqa: E402  CORE=flclash 时换成 FlClash 0.9.5 自带的内核
 import hashlib  # noqa: E402
 import logcheck  # noqa: E402
+import reqtrace  # noqa: E402
 import yaml  # noqa: E402
 
 OUT, BASE, TRIALS, VARIANT, MODE, PIN = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5], sys.argv[6]
@@ -50,12 +60,13 @@ HURL = "http://www.gstatic.com/generate_204"
 NODES = [("香港 蜂窝 01", 1, 10), ("香港 家宽 01", 2, 10), ("香港 01", 3, 10), ("香港 02", 4, 10),
          ("新加坡 星链 01", 5, 10), ("新加坡 家宽 01", 6, 10),
          ("台湾 家宽 01", 7, 10), ("台湾 01", 8, 10),
-         ("日本 01", 9, 10), ("美国 家宽 01", 10, 10), ("英国 01", 11, 10)]
+         ("日本 01", 9, 10), ("美国 家宽 01", 10, 10), ("英国 01", 11, 10),
+         ("台湾 蜂窝 01", 12, 10)]       # 2026-12-15（C05）：台湾多一个更贵的档，看“跳到本地区别的档”
 NAME = {f"n{i}": n for n, i, _ in NODES}
 # 每种起点：访问的主机、开局出口、挂哪个、应到哪个、本地区的节点
 SCEN = {"02": ("en.wikipedia.org", "node=n4", "n4", "node=n3", {"node=n1", "node=n2", "node=n3", "node=n4"}),
         "01": ("en.wikipedia.org", "node=n3", "n3", "node=n4", {"node=n1", "node=n2", "node=n3", "node=n4"}),
-        "tw": ("chatgpt.com", "node=n8", "n8", "node=n7", {"node=n7", "node=n8"})}
+        "tw": ("chatgpt.com", "node=n8", "n8", "node=n7", {"node=n7", "node=n8", "node=n12"})}
 HOST, FIRST, KILL, WANT, LOCAL = SCEN[PIN]
 CONTROL_PATH = "/control-direct"
 CONTROL_HOSTS = ("captive.apple.com", "www.baidu.com")
@@ -134,6 +145,16 @@ with open(cfg, "rb") as f:
 report = {"内核": flcore.describe(), "variant": VARIANT, "mode": MODE, "pin": PIN, "interval_s": INTERVAL, "config_bytes": os.path.getsize(cfg),
           "公开稿 sha256": PROFILE_SHA, "实验配置 sha256": CFG_SHA, "访问": HOST, "挂": KILL, "应到": WANT,
           "members": {}, "trials": [], "probes": {}}
+TRACED = []      # 挂了以后的请求（判定用）
+PRE = []         # 挂之前的请求（正对照、测速量时的业务请求、开局确认）：也带序号对账，日志里每条连接行都要对得上一个请求
+ALL_NODES = {f"n{i}" for _, i, _ in NODES}
+
+
+def pre(host, tag, ok, path="/hello"):
+    x = reqtrace.req(MIX, host, BASE, tag, path=path, timeout=5)
+    x.update({"ok": ok, "may_fail": set() if ok == {"direct"} else ALL_NODES | {"占位"}})
+    PRE.append(x)
+    return x["res"]
 
 
 def probes_between(t0, t1):
@@ -150,15 +171,15 @@ try:
     report["members"] = {g: mi.group(g).get("all") for g in ("香港", "台湾·无港", "美国")}
     print("成员：", json.dumps(report["members"], ensure_ascii=False))
     # 直连正对照（B04）：规则交给直连的名字要直连到源站，内核日志里也要看得到
-    report["正对照"] = [[h, mh.http_via_proxy(MIX, h, BASE, path=CONTROL_PATH, timeout=5)[0]] for h in CONTROL_HOSTS]
+    report["正对照"] = [[h, pre(h, f"ctl-{i}", {"direct"}, path=CONTROL_PATH)] for i, h in enumerate(CONTROL_HOSTS)]
     # 测速量：先空闲 6 个间隔（lazy：没人用的组不测），再一直用 国外默认 和 Claude 6 个间隔
     t0 = time.time()
     time.sleep(INTERVAL * 6)
     t1 = time.time()
     report["probes"]["空闲（每轮）"] = {k: round(v / 6, 2) for k, v in sorted(probes_between(t0, t1).items())}
     while time.time() - t1 < INTERVAL * 6:
-        mh.http_via_proxy(MIX, "en.wikipedia.org", BASE, timeout=5)
-        mh.http_via_proxy(MIX, "claude.ai", BASE, timeout=5)
+        pre("en.wikipedia.org", f"use-{len(PRE)}", ALL_NODES)
+        pre("claude.ai", f"use-{len(PRE)}", ALL_NODES)
         time.sleep(0.5)
     t2 = time.time()
     report["probes"]["在用 国外默认+Claude（每轮）"] = {k: round(v / 6, 2) for k, v in sorted(probes_between(t1, t2).items())}
@@ -171,12 +192,12 @@ try:
         t = time.time()
         ok = False
         while time.time() - t < 40:
-            if mh.http_via_proxy(MIX, HOST, BASE, timeout=5)[0] == first:
+            if pre(HOST, f"start-{k}-{len(PRE)}", ALL_NODES) == first:
                 ok = True
                 break
             time.sleep(0.5)
         time.sleep(1 + (k * 0.7) % INTERVAL)        # 挂的时刻相对检查的时刻错开
-        again = mh.http_via_proxy(MIX, HOST, BASE, timeout=5)[0]
+        again = pre(HOST, f"again-{k}", ALL_NODES)
         if not ok or again != first:                 # 开局出口不对：这一回无效，不挂、不计
             res = {"trial": k, "无效": f"开局出口应是 {first}，等到了：{ok}，挂之前再确认：{again}"}
             report["trials"].append(res)
@@ -186,9 +207,11 @@ try:
         lab.mode(KILL, MODE)
         seq, t0 = [], time.time()
         while time.time() - t0 < INTERVAL * 4:
-            s0 = time.time()
-            r = mh.http_via_proxy(MIX, HOST, BASE, timeout=5)[0]
-            seq.append([round(s0 - t0, 1), r, round(time.time() - t0, 1)])
+            x = reqtrace.req(MIX, HOST, BASE, f"{PIN}-{MODE}-{k}-{len(seq)}", timeout=5)
+            x.update({"trial": k, "ok": {WANT[5:]}, "may_fail": {KILL}})
+            TRACED.append(x)
+            r = x["res"]
+            seq.append([round(x["t0"] - t0, 1), r, round(x["t1"] - t0, 1), x["tag"]])
             time.sleep(0.3)
         lab.mode(KILL, "up")
         away = [x for x in seq if x[1].startswith("node=") and x[1] not in LOCAL]
@@ -202,7 +225,8 @@ try:
                "最后失败结束": max(x[2] for x in fails) if fails else None,
                "首次正确完成": good[0][2] if good else None,
                "直连次数": sum(1 for x in seq if x[1] == "node=direct"), "最后": seq[-1][1], "请求数": len(seq),
-               "失败种类": sorted({x[1] for x in fails}), "逐请求（开始秒、结果、结束秒）": seq}
+               "失败种类（按请求数）": {f: sum(1 for x in fails if x[1] == f) for f in sorted({x[1] for x in fails})},
+               "逐请求（开始秒、结果、结束秒、序号）": seq}
         report["trials"].append(res)
         print(json.dumps(res, ensure_ascii=False), flush=True)
         time.sleep(INTERVAL * 2)
@@ -211,7 +235,21 @@ finally:
     lab.stop()
     try:
         report["内核日志"] = logcheck.read(os.path.join(OUT, "mihomo.log"), BASE, [i for _, i, _ in NODES], CONTROL_HOSTS,
-                                       (DDNS, SDNS))
+                                       (DDNS, SDNS), allowed_exits=set(NAME.values()))
+        per, summ_all = reqtrace.attribute(PRE + TRACED, os.path.join(OUT, "mihomo.log"), lab.events(), BASE,
+                                           {n: f"n{i}" for n, i, _ in NODES})
+        post = {x["tag"] for x in TRACED}
+        summ = {v: sum(1 for x in per if x["tag"] in post and x["判定"] == v) for v in ("符合", "切换期间失败", "证据不完整", "不符")}
+        summ["失败拨号（按请求对上的行）"] = {}
+        for x in per:
+            if x["tag"] in post:
+                for h in x["失败拨号"]:
+                    summ["失败拨号（按请求对上的行）"][h] = summ["失败拨号（按请求对上的行）"].get(h, 0) + 1
+        report["逐请求对账（挂了以后的请求）"] = summ
+        report["逐请求对账（挂之前的请求）"] = {v: sum(1 for x in per if x["tag"] not in post and x["判定"] == v)
+                                       for v in ("符合", "切换期间失败", "证据不完整", "不符")}
+        report["日志里没对上任何请求的连接行"] = summ_all["日志里没对上这些请求的连接行"]
+        report["逐请求对账明细"] = [x for x in per if x["tag"] in post or x["判定"] != "符合"]
     except OSError as e:
         report["内核日志"] = {"读不了": type(e).__name__}
     with open(os.path.join(OUT, "race2.json"), "w", encoding="utf-8") as f:
@@ -220,11 +258,27 @@ bad = [x for x in report["trials"] if "无效" in x]
 tr = [x for x in report["trials"] if "无效" not in x]
 lg = report["内核日志"]
 ctl_ok = all(r == "node=direct" for _, r in report.get("正对照", [])) and lg.get("正对照记上的直连", 0) >= len(CONTROL_HOSTS)
-log_ok = ctl_ok and not lg.get("直连") and not lg.get("可疑")
+EXPECTED_FAIL = ("HTTP/1.1 502 Bad Gateway", "timeout")
+odd_fail = sorted({f for x in tr for f in x["失败种类（按请求数）"] if f not in EXPECTED_FAIL})
+# 日志可疑里“未知（没有地址）”单独看：它进“证据不完整”（退出码 2），别的可疑算不过（退出码 1）
+unknown_only = set(lg.get("可疑", {})) <= {"未知（没有地址）"}
+log_ok = ctl_ok and not lg.get("直连") and unknown_only
+summ = report.get("逐请求对账（挂了以后的请求）", {})
 print(f"[{VARIANT}/{MODE}/PIN={PIN}] 有效 {len(tr)} 回（无效 {len(bad)}）；观察到跳出本地区：{sum(1 for x in tr if x['跳出本地区次数'])}/{len(tr)}；"
       f"跳到本地区别的档：{sum(1 for x in tr if x['本地区别的档次数'])}/{len(tr)}；"
       f"有失败请求：{sum(1 for x in tr if x['失败次数'])}/{len(tr)}（共 {sum(x['失败次数'] for x in tr)} 个）；"
       f"直连：{sum(x['直连次数'] for x in tr)}；最后都到 {WANT}：{all(x['最后'] == WANT for x in tr)}；"
-      f"正对照和内核日志：{'没问题' if log_ok else json.dumps(lg, ensure_ascii=False)[:300]}")
-sys.exit(1 if bad or not tr or not log_ok
-         or any(x["跳出本地区次数"] or x["本地区别的档次数"] or x["直连次数"] or x["最后"] != WANT for x in tr) else 0)
+      f"正对照和内核日志：{'没问题' if log_ok else json.dumps(lg, ensure_ascii=False)[:300]}；"
+      f"502 和超时以外的失败：{odd_fail or '无'}；逐请求：{json.dumps(summ, ensure_ascii=False)}")
+pre_summ = report.get("逐请求对账（挂之前的请求）", {})
+violation = (bad or not tr or not log_ok or odd_fail or summ.get("不符", 1) or pre_summ.get("不符", 1)
+             or any(x["跳出本地区次数"] or x["本地区别的档次数"] or x["直连次数"] or x["最后"] != WANT for x in tr))
+# 日志里有对不上任何请求的连接行（不是这里发的）：说不清是什么，也算证据不完整
+incomplete = (summ.get("证据不完整", 0) or pre_summ.get("证据不完整", 0) or lg.get("可疑")
+              or report.get("日志里没对上任何请求的连接行", 1))
+report["判定"] = {"退出码": 1 if violation else 2 if incomplete else 0,
+                "说明": "1 = 看到了不该有的；2 = 没看到不该有的，但有请求证据不完整；0 = 都没有",
+                "502 和超时以外的失败": odd_fail}
+with open(os.path.join(OUT, "race2.json"), "w", encoding="utf-8") as f:
+    json.dump(report, f, ensure_ascii=False, indent=1)
+sys.exit(report["判定"]["退出码"])

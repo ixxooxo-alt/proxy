@@ -206,8 +206,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区；",
               "# 每个故障转移组最后再放一个本地区（轮换放第一个地区）的占位节点。官方以前的示例配置（LoonExampleConfig 的 example.conf）",
               "# 在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
-              "# 也只是少了“先用你固定的”，剩下的筛选照样按顺序换，不跨到别处；筛选都是空的时还剩占位（连不上），不是空组。",
-              "# 实际是哪一种要在设备上看（docs/09）。",
+              "# 也只是少了“先用你固定的”：地区组、家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处（轮换组本来就按顺序轮到下一个地区）；",
+              "# 筛选都是空的时还剩占位（连不上），不是空组。实际是哪一种、筛选能不能被接受、多条筛选的结果怎么排，都要在设备上看（docs/09）。",
               "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
     elif simple:
         L += ["# 简易版只有选择组（select）：地区组里直接是节点，点哪个用哪个，挂了不会自动换。",
@@ -222,8 +222,16 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         if g.comment:
             L.append(f"# {g.name}：{g.comment}")
         if g.name == DOMESTIC_GROUP:
-            L.append("# Loon 上国内的规则直接写 DIRECT、不指向这个组（2026-12-12 第 24 项 ②：切换配置的那一刻组可能还没加载，"
-                     "Loon 会改用第一个节点）；这个组只留给 Apple AI、Apple Push 当“直连”选项，请求记录里国内连接显示 DIRECT")
+            why = ("# Loon 上国内的规则直接写 DIRECT、不指向这个组（2026-12-12 第 24 项 ②：切换配置的那一刻组可能还没加载，"
+                   "Loon 会改用第一个节点）；")
+            if home:
+                # 家宽版审核第 3 轮 C08：以前照抄简易版写“只留给 Apple AI、Apple Push”，家宽版里它是很多业务组的一项
+                users = [x.name for x in groups if x.name != DOMESTIC_GROUP and DOMESTIC_GROUP in flat[x.name]]
+                firsts = [x.name for x in groups if x.name != DOMESTIC_GROUP and flat[x.name][:1] == [DOMESTIC_GROUP]]
+                L.append(why + f"这个组是 {len(users)} 个业务组里的一项（你手动选了才用），其中 {'、'.join(firsts)} "
+                         "第一次导入时默认选它；请求记录里国内连接显示 DIRECT")
+            else:
+                L.append(why + "这个组只留给 Apple AI、Apple Push 当“直连”选项，请求记录里国内连接显示 DIRECT")
         # 成员组在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一，“手动优先”另带同地区节点）
         if home:
             members = [x if isinstance(x, str) else _filter_name(x) for x in flat[g.name]]

@@ -40,6 +40,14 @@ DEFAULT_FIRST = {"Apple AI": "国内直连", "Bilibili 港澳台": "国内直连
                  "Apple Push": "国内直连", "Hulu US": "美国", "Hulu Japan": "日本", "Abema": "日本", "DMM": "日本",
                  "日本影音": "日本", "远程控制": "日本", "Bahamut": "台湾"}
 INTERVAL = 300                                                         # “改成 5 分钟试一下吧”（12-13 先定的是“8 分钟测一次吧”）
+# 42 个业务组的名字和先后，手写（家宽版审核第 3 轮 §3.4：以前其余 21 个组名取自模型，测试名单也从同一个模型筛，
+# 只核总数 42；现在逐个对名字，增、删、换、写错一个都会报出来）
+BUSINESS = ["国外默认", "OpenAI", "Claude", "Grok", "Google AI", "Apple AI", "其他 AI",
+            "YouTube", "Netflix", "Disney+", "Max", "Prime Video", "Hulu US", "Hulu Japan", "Abema", "DMM", "日本影音",
+            "Spotify", "TikTok", "Twitch", "Bilibili 港澳台", "Bahamut", "其他流媒体",
+            "Telegram", "X", "Meta 社交", "WhatsApp", "LINE", "Discord", "Reddit", "LinkedIn",
+            "Apple", "Apple Music/TV", "Apple Push", "Google", "Microsoft", "GitHub", "开发下载", "远程控制",
+            "PayPal", "广告拦截", "国内直连"]
 
 
 def my_tier(name):
@@ -114,6 +122,7 @@ class Groups(unittest.TestCase):
         self.assertEqual([g.name for g in self.gs if not g.hidden], biz + manual)
         self.assertEqual([g.name for g in self.gs if g.hidden], hidden)
         self.assertEqual(len(biz), 42)
+        self.assertEqual(biz, BUSINESS)
 
     def test_business_members(self):
         for name, want in EXPECT_MEMBERS.items():
@@ -122,9 +131,9 @@ class Groups(unittest.TestCase):
         for name, first in DEFAULT_FIRST.items():
             self.assertEqual(self.by[name].members, [first] + [x for x in STANDARD if x != first], name)
         special = set(EXPECT_MEMBERS) | set(DEFAULT_FIRST)
-        for g in self.m.groups:
-            if g.name not in special and g.name != "Copilot":
-                self.assertEqual(self.by[g.name].members, STANDARD, g.name)
+        for name in BUSINESS:                       # 第 3 轮 §3.4：按手写的名单走，不按模型里的组
+            if name not in special:
+                self.assertEqual(self.by[name].members, STANDARD, name)
 
     def test_region_pools(self):
         """地区组：先用手动层固定的节点；挂了按 普通 → 家宽 → 蜂窝 → 星链 从上往下取第一个能用的；不跨地区。"""
@@ -937,7 +946,7 @@ class NodeNameTool(unittest.TestCase):
         for line in ["  美国 家宽 01（类型 direct）", "  香港 01（类型 DIRECT）", "  日本 01（类型 reject）",
                      "  日本 02（类型 （没写类型））"]:
             self.assertIn(line + "\n", out)
-        self.assertIn("按名字和类型推算", out)
+        self.assertIn("按名字和 FlClash 的类型排除推算", out)
         self.assertNotIn("美国 家宽 01", out.split("== 家宽版")[1])
 
     def test_plain_names_say_guess(self):
@@ -972,6 +981,64 @@ class NodeNameTool(unittest.TestCase):
             self.assertIn("读不了输入：", err, text)
         rc, out, err = self._run_clash(f"proxies:\n  - {{name: 香港 01, type: ss, password: {marker}\n  - [\n")
         self.assertRegex(err, r"不是合格的 YAML（第 \d+ 行第 \d+ 列附近）")
+
+    def test_all_excluded_still_lists_reasons(self):
+        """家宽版审核第 3 轮 C06：订阅里的条目全被按类型排除时，以前只说“没有读到任何节点名”；现在把排除的原因列出来，退出码仍是 2。"""
+        rc, out, err = self._run_clash("proxies:\n  - {name: 美国 家宽 01, type: direct}\n  - {name: 香港 01, type: Reject}\n")
+        self.assertEqual(rc, 2)
+        self.assertIn("== 订阅里按类型排除的条目 2 个", out)
+        self.assertIn("  香港 01（类型 Reject）\n", out)
+        self.assertIn("没有读到任何能进组的节点名", err)
+
+    def test_non_text_names_are_skipped(self):
+        """第 3 轮 C06：没加引号的纯数字名 YAML 读成整数，mihomo 订阅解析略过名称不是文字的条目（provider.go）；
+        以前工具用 str() 转成文字算作候选。现在略过、单独计数；加了引号的照常算。"""
+        rc, out, _ = self._run_clash("proxies:\n  - {name: 123, type: ss}\n  - {name: \"456\", type: ss}\n"
+                                     "  - {name: 香港 01, type: ss}\n")
+        self.assertEqual(rc, 0)
+        self.assertIn("== 订阅里名称不是文字的条目 1 个", out)
+        self.assertIn("  香港·手动：香港 01\n", out)
+        self.assertIn("  其他地区·手动：456\n", out)          # 加了引号的纯数字名是文字，照常算
+        self.assertNotIn("123", out.split("== 家宽版")[1])
+
+    def _main_with(self, patch_name, exc, extra=()):
+        import contextlib
+        import io
+        import os
+        import sys
+        import tempfile
+        from unittest import mock
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import check_node_names
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "names.txt")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write("香港 01\n")
+            out, err = io.StringIO(), io.StringIO()
+            target = check_node_names if patch_name == "load" else check_node_names.regions
+            ctx = mock.patch.object(target, patch_name, side_effect=exc) if patch_name else contextlib.nullcontext()
+            with ctx, contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = check_node_names.main([p, "--public", "--home", *[x.replace("<d>", d) for x in extra]])
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_later_stages_do_not_echo_exceptions(self):
+        """第 3 轮 C07：以前只有读输入那一步只报位置；读统一源（SourceError 原样打印、别的 YAML 异常直接抛出）、生成报告、
+        写报告文件出错时仍可能把异常原文打出来（统一源的报错可能带上 local.yaml 里的内容）。用虚构的标记文字。"""
+        import yaml
+        from generator.model import SourceError
+        marker = "abc123secretMARK"
+        cases = [("load", SourceError(f"local.yaml 里 {marker} 重复"), "读不了统一源：统一源检查没通过"),
+                 ("load", yaml.YAMLError(f"bad {marker}"), "读不了统一源："),
+                 ("load", ValueError(marker), "读不了统一源：ValueError"),
+                 ("render_report", RuntimeError(marker), "生成报告时出错：RuntimeError")]
+        for name, exc, want in cases:
+            rc, out, err = self._main_with(name, exc)
+            self.assertEqual(rc, 2, name)
+            self.assertNotIn(marker, out + err, name)
+            self.assertIn(want, err, name)
+        rc, out, err = self._main_with(None, None, ["--out", "<d>"])     # 报告文件的路径是个目录：写不了
+        self.assertEqual(rc, 2)
+        self.assertIn("写报告文件时出错：IsADirectoryError", err)
 
 if __name__ == "__main__":
     unittest.main()

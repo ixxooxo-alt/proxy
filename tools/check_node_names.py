@@ -3,7 +3,7 @@
 
 用法：
   python3 tools/check_node_names.py 节点名.txt            每行一个节点名
-  python3 tools/check_node_names.py --clash 订阅.yaml     Clash / mihomo 格式的订阅文件：只读取节点名称
+  python3 tools/check_node_names.py --clash 订阅.yaml     Clash / mihomo 格式的订阅文件：读入整个文件，报告只用节点名称和类型
   python3 tools/check_node_names.py -                      从标准输入读，每行一个节点名
 选项：
   --all         列出每一个节点（默认只列需要你看一眼的：没认出的、说不清落地只进手动组的、按中转规则判断的、
@@ -13,10 +13,12 @@
   --home        另外列出家宽版（2026-12-13）里每个地区各档有几个节点，和分到家宽、蜂窝、星链档的节点
                 （档按名字里的词分：家宽 / 家寬、蜂窝 / 蜂窩、星链 / 星鏈；有几档的词按更贵的那档算）
 
-只处理节点名称和类型（--clash 时按类型排除订阅里不是代理节点的条目，和 FlClash 配置写的 exclude-type 一样），
-不读取也不输出服务器地址、密码等其他字段；输入读不了时只报位置和错误类型，不显示输入原文；不联网。订阅链接不要贴进来，贴节点名就够了。
+--clash 时会读入并解析整个订阅文件，报告里只用节点的名称和类型（按类型排除订阅里不是代理节点的条目，和 FlClash 配置写的
+exclude-type 一样；名称不是文字的条目也略过，单独计数），不输出服务器地址、密码等其他字段。
+出错时（输入、统一源、生成报告、写报告文件，哪一步都一样）只报哪一步、错误类型和行列，不显示输入原文或异常原文；不联网。
+报告里会列出节点名，只在自己电脑上看。订阅链接不要贴进来，贴节点名就够了。
 名称只是初筛：这里判断的是“名字写的是哪里”，不证明节点实际从哪里出去。
-退出码：0 正常（有没认出的节点也是 0，这是报告不是校验）；2 输入读不了或统一源有错；3 两种判断方式结果不一致（请反馈）。
+退出码：0 正常（有没认出的节点也是 0，这是报告不是校验）；2 输入读不了、没有能进组的节点、统一源有错或写不了报告文件；3 两种判断方式结果不一致（请反馈）。
 """
 import argparse
 import os
@@ -31,13 +33,15 @@ from generator.util import safe_stdout  # noqa: E402
 
 
 def read_names(a) -> tuple:
-    """返回 (节点名, 按类型排除的条目, 有没有类型信息)。
+    """返回 (节点名, 按类型排除的条目, 有没有类型信息, 名称不是文字的条目数)。
     --clash：先按类型排除订阅里不是代理节点的条目，再按名字去重（家宽版审核第 2 轮 B01：以前只留名字，类型是 direct、
     名字像“美国 家宽 01”的条目被报成默认节点；FlClash 的配置在订阅上、组上都写了 exclude-type，这种条目进不了组）。
     排除的是 MIHOMO_EXCLUDE_TYPES 里的四种（不分大小写）和没写类型的（开了 exclude-type 的 mihomo 直接略过它们），
     和 mihomo 一样先排除、再去重（同名的直连条目在前时，后面那个真节点仍会进组）。
-    纯名字输入没有类型信息，报告只能按名字推测。"""
-    excluded = []
+    纯名字输入没有类型信息，报告只能按名字推测。
+    家宽版审核第 3 轮 C06：名称不是文字的条目（YAML 里没加引号的纯数字名会读成整数）以前被 str() 转成文字算作候选，
+    两个内核只认文字的名称，现在略过、单独计数，不列名字。"""
+    excluded, nontext = [], 0
     if a.clash:
         with open(a.clash, encoding="utf-8") as f:
             proxies = nodeconv.load_clash_proxies(f.read())
@@ -46,11 +50,14 @@ def read_names(a) -> tuple:
         for p in proxies:
             if not isinstance(p, dict) or p.get("name") is None:
                 continue
+            if not isinstance(p["name"], str):
+                nontext += 1
+                continue
             t = p.get("type")
             if not isinstance(t, str) or t.lower() in drop:
-                excluded.append((str(p["name"]), t if isinstance(t, str) else "（没写类型）"))
+                excluded.append((p["name"], t if isinstance(t, str) else "（没写类型）"))
                 continue
-            names.append(str(p["name"]))
+            names.append(p["name"])
     else:
         if a.file == "-":
             text = sys.stdin.read()
@@ -63,13 +70,17 @@ def read_names(a) -> tuple:
         if n and n not in seen:
             seen.add(n)
             out.append(n)
-    return out, excluded, bool(a.clash)
+    return out, excluded, bool(a.clash), nontext
 
 
-def excluded_report(excluded: list) -> list:
+def excluded_report(excluded: list, nontext: int = 0) -> list:
+    out = []
+    if nontext:
+        out.append(f"== 订阅里名称不是文字的条目 {nontext} 个：略过，不算进下面的统计（YAML 里没加引号的纯数字名会读成数字；"
+                   "两个 mihomo 内核只认文字的名称）==")
     if not excluded:
-        return []
-    out = [f"== 订阅里按类型排除的条目 {len(excluded)} 个（不算进下面的统计）==",
+        return out
+    out += [f"== 订阅里按类型排除的条目 {len(excluded)} 个（不算进下面的统计）==",
            f"  FlClash：配置在订阅上、组上都写了 exclude-type: {MIHOMO_EXCLUDE_TYPES}，没写类型的也略过；"
            "Stash：组上写了 exclude-type: Direct（文档标 5.1 起、测试版），dns、reject、rematch 和没写类型的 Stash 怎么处理没核对；"
            "Loon：没核对。"]
@@ -104,6 +115,7 @@ def home_report(model, names: list, typed: bool = True) -> list:
                 count[(r, t)] += 1
                 if t != homemod.NORMAL:
                     special.append((r, t, name))
+    shown = regions.shown_name
     out = ["", f"== 家宽版：各地区自动换的那部分，每档几个节点（顺序 {' → '.join(n.tier_name[t] for t in tids)}）=="]
     for r in order:
         out.append(f"  {n.region_name[r]}：" + "，".join(f"{n.tier_name[t]} {count[(r, t)]}" for t in tids))
@@ -111,7 +123,7 @@ def home_report(model, names: list, typed: bool = True) -> list:
     if not special:
         out.append("  （没有）")
     for r, t, name in special:
-        out.append(f"  {n.region_name[r]} · {n.tier_name[t]}：{name}")
+        out.append(f"  {n.region_name[r]} · {n.tier_name[t]}：{shown(name)}")
     out += manual_defaults(manual, names, typed)
     out.append("说明：只看名字（--clash 输入时先按类型排除了上面列的条目）。手动层（X·手动）还收名字说不清落地的节点，"
                "排在占位后面，只有你点了才用。")
@@ -127,10 +139,12 @@ def manual_defaults(manual, names: list, typed: bool = True) -> list:
     占位排在订阅节点前面（按文档的组装顺序），没点过时是占位，订阅节点不按档重排、按订阅里的先后。
     typed=False（纯名字输入）时没有类型信息，订阅里直连类型的条目也会算成候选。"""
     import re
-    how = "按名字和类型推算" if typed else "只按名字推测（没有类型信息：订阅里直连类型的条目 FlClash 会排除，这里仍算进来）"
+    how = ("按名字和 FlClash 的类型排除推算" if typed
+           else "只按名字推测（没有类型信息：订阅里直连类型的条目 FlClash 会排除，这里仍算进来）")
     out = [f"== 家宽版：每个手动层排第一的候选（{how}）==",
-           "  FlClash 没点过时用排第一的；Loon 按文档推断也是，没在 App 上看过；"
-           "Stash 的手动层占位排在订阅节点前面，没点过时是占位，订阅节点按订阅里的先后、不分档"]
+           "  下面这一列按 FlClash 的写法算：FlClash 没点过时用排第一的（两个内核实测）；"
+           "Loon 按文档推断也用排第一的，按名字筛、不按类型排除，没在 App 上看过；"
+           "Stash 的手动层按文档的组装顺序占位排在订阅节点前面，推断没点过时是占位（没在 App 上看过），订阅节点按订阅里的先后、不分档"]
     for g in manual:
         strict = []
         for f in g.tiered:
@@ -139,17 +153,31 @@ def manual_defaults(manual, names: list, typed: bool = True) -> list:
         for f in g.after_placeholder:
             unsure += [x for x in names if re.search(f.final_regex(), x) and x not in strict and x not in unsure]
         first = (strict + [g.placeholder])[0]
-        line = f"  {g.name}：{first}" + ("（占位，连不上）" if first == g.placeholder else "")
+        line = f"  {g.name}：{regions.shown_name(first)}" + ("（占位，连不上）" if first == g.placeholder else "")
         if unsure:
-            line += f"；排在占位后面、只有你点了才用的 {len(unsure)} 个：{'、'.join(unsure[:5])}{' 等' if len(unsure) > 5 else ''}"
+            line += (f"；排在占位后面、只有你点了才用的 {len(unsure)} 个：{'、'.join(regions.shown_name(x) for x in unsure[:5])}"
+                     f"{' 等' if len(unsure) > 5 else ''}")
         out.append(line)
     return out
+
+
+def _source_reason(e: BaseException) -> str:
+    """读统一源出错时显示什么（家宽版审核第 3 轮 C07）：只给错误类型和行列。统一源的报错文字可能带上 source/local.yaml
+    里自己补的词、映射，这里不显示；要看详情，运行 python3 build.py --check。"""
+    import yaml
+    if isinstance(e, yaml.MarkedYAMLError):
+        m = e.problem_mark or e.context_mark
+        where = f"（{os.path.basename(m.name)} 第 {m.line + 1} 行第 {m.column + 1} 列附近）" if m else ""
+        return "source/ 里有 YAML 写错了" + where
+    if isinstance(e, SourceError):
+        return "统一源检查没通过（SourceError；为了不显示 source/local.yaml 里的内容，这里不显示详情）"
+    return nodeconv.safe_reason(e)
 
 
 def main(argv=None, root: str = ROOT) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file", nargs="?", help="每行一个节点名的文本文件；- 表示标准输入")
-    ap.add_argument("--clash", help="Clash / mihomo 格式的订阅文件（只读取节点名称）")
+    ap.add_argument("--clash", help="Clash / mihomo 格式的订阅文件（读入整个文件，报告只用名称和类型）")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--public", action="store_true")
     ap.add_argument("--out")
@@ -158,31 +186,44 @@ def main(argv=None, root: str = ROOT) -> int:
     safe_stdout()
     if bool(a.file) == bool(a.clash):
         ap.error("请给出一个节点名文件（或 -），或者用 --clash 指定订阅文件，二选一")
+    # 家宽版审核第 2 轮 X3、第 3 轮 C07：每一步出错都只显示哪一步、错误类型和行列，不显示输入原文或异常原文
+    # （YAML 报错会带出那一行的密码；统一源的报错可能带上 local.yaml 里的内容）
     try:
-        names, excluded, typed = read_names(a)
-    except Exception as e:   # noqa: BLE001  家宽版审核第 2 轮 X3：只显示位置、类型，不显示订阅原文（YAML 报错会带出那一行的密码）
+        names, excluded, typed, nontext = read_names(a)
+    except Exception as e:   # noqa: BLE001
         print(f"读不了输入：{nodeconv.safe_reason(e)}", file=sys.stderr)
         return 2
     if not names:
-        print("没有读到任何节点名。", file=sys.stderr)
+        # 第 3 轮 C06：全被排除时也把排除的原因列出来（以前只说没读到）
+        sys.stdout.write("".join(x + "\n" for x in excluded_report(excluded, nontext)))
+        print("没有读到任何能进组的节点名" + ("（上面列的条目都按类型或名称略过了）" if excluded or nontext else "") + "。",
+              file=sys.stderr)
         return 2
     try:
         model = load(root, include_local=not a.public)
-    except SourceError as e:
-        print(e, file=sys.stderr)
+    except Exception as e:   # noqa: BLE001
+        print(f"读不了统一源：{_source_reason(e)}", file=sys.stderr)
         return 2
-    has_local = (not a.public) and os.path.exists(os.path.join(root, "source", "local.yaml"))
-    lines, stats = regions.render_report(model.region_spec, names, show_all=a.all)
-    lines = excluded_report(excluded) + lines
-    if a.home:
-        lines += home_report(model, names, typed)
-    head = (f"统一源 {model.project['project']['source_version']}，"
-            + ("含 source/local.yaml 的补充（对应 dist/private/ 里的配置）" if has_local else "公开版词表（对应 dist/ 里的配置）"))
-    text = "\n".join([head] + lines) + "\n"
+    try:
+        has_local = (not a.public) and os.path.exists(os.path.join(root, "source", "local.yaml"))
+        lines, stats = regions.render_report(model.region_spec, names, show_all=a.all)
+        lines = excluded_report(excluded, nontext) + lines
+        if a.home:
+            lines += home_report(model, names, typed)
+        head = (f"统一源 {model.project['project']['source_version']}，"
+                + ("含 source/local.yaml 的补充（对应 dist/private/ 里的配置）" if has_local else "公开版词表（对应 dist/ 里的配置）"))
+        text = "\n".join([head] + lines) + "\n"
+    except Exception as e:   # noqa: BLE001
+        print(f"生成报告时出错：{_source_reason(e)}", file=sys.stderr)
+        return 2
     sys.stdout.write(text)
     if a.out:
-        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        try:
+            with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+        except Exception as e:   # noqa: BLE001
+            print(f"写报告文件时出错：{nodeconv.safe_reason(e)}", file=sys.stderr)
+            return 2
     return 3 if stats["inconsistent"] else 0
 
 
