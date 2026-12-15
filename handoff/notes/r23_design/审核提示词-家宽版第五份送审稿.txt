@@ -1,0 +1,535 @@
+【家宽版第五份送审稿（Loon、Stash、FlClash、Quantumult X 四端）的审核提示词，2026-12-15】
+
+请对 GitHub 公开仓库 ixxooxo-alt/proxy 的“家宽版第五份送审稿”做一次完整审核。你之前可能没有接触过这个项目，也没看过我们以前的对话，所以下面把需要知道的都写全了。仓库里的文件是依据；这份提示词和仓库对不上时，以仓库为准，并请指出哪里对不上。
+请用简体中文和我交流、写报告。这一次只审项目（规则、生成器、配置、工具、文档），不做 iPhone / 安卓上的真机测试。真机复验排在所有审核之后，由我统一做。
+这次没有压缩包，请直接从 GitHub 取。
+
+先说清这一次要你做什么：
+- 家宽版是一个**全新的版本**，和已有的简易版并存（简易版留着当退路）。规则和 DNS 照简易版，**只有策略组是新写的**。它要做五个 App。这一稿写好了四个：Loon、Stash、FlClash，**加上新写的 Quantumult X**。sing-box 还没写，这次不审。
+- 第四份送审稿（提交 8e17cc2）GPT 审过，结论“需要改”（D01–D09，另有 §3–§8）。维护方逐条核实，记录在 handoff/notes/r23_design/review-4/：
+  · 《GPT审核报告-家宽版第四份送审稿.md》：上一次的报告原文；
+  · 《核实与处理.md》：每一条核实了什么、怎么处理的（第 2 节）、留到重跑实验时一起改的脚本（第 3 节）、上一次指出维护方说错的（第 4 节）、我这次定的事（第 5 节）。
+  第一到三轮的记录在 review-1/、review-2/、review-3/。
+  这一次请**先逐条核对 D01–D09 是不是处理好了**：改了的，改法有没有带来新问题；留到以后的，留得对不对。然后照常把整个家宽版审一遍，不只看改动。
+- **这一稿改了什么**（第三节、第九节）：
+  ① 新写了 Quantumult X 家宽版（dist/quantumultx/quantumultx-jiakuan.conf）。这是它第一次送审，请当作全新的配置完整地审。
+  ② FlClash 家宽稿只改了注释（D01、D07、D08），按 YAML 解析和第四稿相同。
+  ③ 节点名工具 tools/check_node_names.py：订阅里每个条目都有去处，不再悄悄略过（D09）。
+  ④ “用 FlClash 0.9.5 自带内核读一遍家宽版配置”放进了出版前的检查（我定的，第二节第 6 条）。
+  ⑤ 各稿的 Loon、Stash 家宽配置只改了版本号那一行。
+- **这一稿没有重跑实验，实验脚本一个字没改**（最后一次改脚本仍是 b2911586）。D02–D06 指出的实验脚本问题（统计口径、对账缺口、判据比名字窄），维护方认为属实，但留到“改脚本 + 重跑”时一起做，要改什么写在 review-4 第 3 节。理由是：H2 怎么处理决定要不要改 FlClash 的结构，改了结构就要重跑 live、race2，一起改、一起跑可以避免同一批实验跑两遍。请判断这样留是否妥当。
+- **请顺便查实的两件事**：
+  ① **Quantumult X 那两句旧教程**（第五节 1）：“当筛选结果为空时，走直连”“不可再混搭节点或其余策略组”。它们出自 Quantumult X 官方频道早期的教程（1.0.10 build 291），维护方这里打不开原文，没能核对。这一稿的 Quantumult X 配置正好是“写明的占位节点 + 一条筛选”混写，而且很多组的筛选会是空的。所以如果这两句在现在的版本上仍然成立，可能会悄悄直连。请用现在的官方资料查实。
+  ② **H2 在发布值下要多久回来**（第五节 2、第七节 1）：我选了“只写说明”，条件是“跳一下以后马上按顺序回来”。实验值 5 秒时约 5 秒回来，这是实测的；发布值 300 秒下没量过，维护方按源码推断“最长约 5 分钟”。请核对这个推断。
+- 这一稿**还没有正式文档**：家宽版自己的说明（docs/11）、送审说明、真机步骤都还没写。设计、我的原话、做了什么和实测结果，都在 handoff/notes/r23_design/ 这个文件夹里（第四节）。docs/00–docs/10 讲的是简易版（第九份送审稿），这一稿没有为家宽版改它们。
+- 维护方这一稿只跑了快速检查（第九节），没跑全部测试，也没有为家宽版加变异检查。全量检查照我 12-13 定的顺序放到最后：你审完、说不需要改了，两边再一起跑。
+- 以读为主：读代码、配置、文档，核对依据。第八节里几秒到几分钟的检查你可以跑，这是可选的；跑了请把命令和结果写进报告。
+- 请在报告最开头明确写一句：“需要改”或“不需要改”（第十节）。
+
+
+==================== 〇、背景 ====================
+
+1. 项目是什么
+   项目从一份自有的规则源（source/），用生成器（generator/、build.py）生成五种客户端的分流配置（dist/）：
+   - Loon、Quantumult X、Stash（iPhone / iPad / Mac）
+   - mihomo（FlClash 用的内核；Clash Verge Rev、Clash Meta for Android 也是它）
+   - sing-box（安卓的 SFA）
+   已有的版本：
+   - 完整版（12-12 起冻结）；
+   - 简易版（文件名带 -simple，每个地区一个组、纯手选）；
+   - Loon / Quantumult X / Stash 的严格版（-strict）。
+   家宽版文件名带 -jiakuan。订阅地址是占位符（REPLACE-ME.invalid）。
+   带订阅的私密配置只在我自己的电脑上生成，写到 dist/private/，不进仓库。
+
+2. 这次审哪些
+   - 请审：
+     · 四份家宽版配置：
+       dist/loon/loon-jiakuan.conf
+       dist/stash/stash-jiakuan.yaml
+       dist/mihomo/mihomo-jiakuan-profile.yaml（FlClash 用；家宽版只出 profile 一份，不出 core）
+       dist/quantumultx/quantumultx-jiakuan.conf（**新**）
+     · 家宽版的规则源 source/home.yaml，和 source/icons.yaml 里登记的图标。
+     · 生成器：
+       generator/home.py；
+       为家宽版改的 generator/emit_loon.py、emit_stash.py、emit_mihomo.py、**emit_qx.py（新改）**、groups.py、model.py；
+       写盘前检查 generator/verify.py 里的家宽版部分（check_home_loon、check_home_stash、check_home_mihomo、**check_home_qx（新）**、_home_route_problems、_mihomo_effective、check_home_vs_simple、业务契约表 HOME_FIXED_MEMBERS / HOME_DEFAULT_FIRST、**HOME_FIXED_RULES_QX、QX_HOME_KINDS、QX_HOME_PARAMS（新）**等）；
+       给简易版 Loon 补的“没有订阅”检查（check_simple）；
+       generator/nodes.py 的 safe_reason。
+     · 工具和测试：
+       tools/check_node_names.py 的 --home、--clash（这一稿改了，D09）；
+       tests/test_home.py（这一稿加了 QuantumultX 一类 9 项，第九节）；
+       tests/helpers.py、tests/test_build_pipeline.py、tests/test_strict.py 里为家宽版改的几行。
+     · 实验脚本和结果：handoff/notes/r23_design/flclash_live/（这一稿没改、没重跑）。
+     · 出版检查：handoff/setup_env.sh 新加的 FlClash 安装包一段、handoff/release/README.md 第 8 步新加的一项。
+     · 设计和记录：handoff/notes/r23_design/ 里的《总框架.md》《进度.md》《使用者原话-2026-12-13.md》，和 review-1/ 到 review-4/ 下的记录。
+   - 不审：
+     · 简易版、严格版、完整版本身（它们是这一稿的起点，另有自己的审核）；
+     · sing-box 的家宽版（还没写）。
+     例外：共用的代码改了，请看有没有影响到已有产物（第五节 I）。已有部分要是有泄露、悄悄直连、国外域名交给国内 DNS 这类问题，请照样写出来，我单独决定。
+
+3. 我是谁、最在意什么
+   我不是技术人员。我最在意两件事：
+   ① 国内网站不能变慢；
+   ② 出口在国外的连接，域名不交给国内 DNS。
+   两者冲突时请把取舍讲清楚，不要替我选。
+   还有一条我定的原则：规则选中的出口转发不了某个连接时，宁可不通，也不要悄悄换到别的出口或直连。
+   家宽版里再加一条：**自动换节点永远不会换成直连**。
+   国内直连是业务组列表里的一项。Apple AI、Bilibili 港澳台、Apple、Apple Music/TV、Apple Push 这五个，首次默认就是它（我定的）；其余要我手动选了才用。
+
+4. 极端场景（2026-12-12 我定的，请照做）
+   请先判断“正常使用会不会碰到”。只有在很少见的输入、很特别的设置下才会出现的，算极端场景。
+   - 请单独列一节，每条写清现实中大概多常见（例如“正常机场订阅不会这样写”“要用户自己改过某个设置”）、碰到时的后果。
+   - 我不会为极端场景把代码弄得很臃肿，默认不改。
+   - 但罕见又后果严重、还不容易察觉的（订阅或凭据泄露、悄悄直连、国外域名交给国内 DNS），请标出来，我单独决定。
+   我只用一个机场订阅（第一轮的 F13“多订阅同名节点只留一份”因此算极端场景，只标出、没加代码）。
+   注意：Quantumult X 的“某一档一个节点都没有”**不是**极端场景：很多机场在一些地区没有家宽、蜂窝、星链节点，那几个档的筛选就是空的。
+   第四轮 GPT 认为 H2 是正常故障路径，不是极端场景；维护方同意，改了归类（review-4 D01）。
+
+5. 一直有效的约定（我最初定的，原话在 docs/00-需求原文.md 开头）
+   - 不得擅自修改用户正在使用的网络配置、安装或信任证书、删除用户数据、执行破坏性 Git 操作、推送远程仓库、发布配置或部署服务。
+   - 订阅链接、Token、密钥、密码和证书私钥不得进入公开产物、普通日志、交接摘要或 Git 提交。
+   - 事实、推断、未验证事项分别记录。不得把配置生成成功、静态检查通过或测试中途没有报错，等同于完整验收通过。
+   - 生成产物不得混入真实凭据。证书与私钥按设备和客户端安全配置，不预装、不共享、不写入公共产物。
+   - 分支 main 是已经发布的版本（客户端里填的地址指向它），只有我说可以才更新。
+
+6. 谁在维护
+   仓库由另一个 AI（Claude）维护。你的报告我会转给它，它会逐条核实：属实的改，不采纳的写明理由，你指出它说错的会如实记下。所以请每条都给出能让人复查的依据。
+
+7. 审核的流程
+   一直审下去，审到查不出问题为止；之后两边一起跑全套检查；sing-box 写好后再交一次；最后我统一做一次真机复验，我说可以才发布到 main。
+   这是第五次审家宽版。前四份都审过，结论都是“需要改”：
+   - 第一份送审稿 e0bf5a8
+   - 第二份 fe521f5
+   - 第三份 9e94e71
+   - 第四份 8e17cc2
+
+
+==================== 一、审哪一版 ====================
+
+- 分支：claude/r23-residential-groups 的最新提交。它从第九份送审稿（分支 claude/r22-draft3-fixes 的 91a0a77）分出来，前四份送审稿都在同一分支上。
+- 代码、配置、记录最后一次改在提交 ae758f05f92a75629a8df04b49fccb6f9d724241。之后的提交只加这份提示词，不改代码、配置、脚本和其余记录。
+- 核对代码状态：在仓库根目录运行 bash handoff/release/code_state.sh，它直接输出一个哈希，应是：
+  e1c3a4f72c663b107867455c4d9fd29a3f16dac2473fe367667d43be36bda92b
+  这个哈希覆盖 build.py、generator/、source/、tests/、tools/、.gitignore 的全部内容，不含 dist/ 和 handoff/。dist/ 和规则源是否一致，用 python3 build.py --check 核对。
+  macOS 上没有 sha256sum 命令的话，可以在一份副本里把脚本里的 sha256sum 换成 shasum -a 256 再算，结果相同；请写明你是怎么算的。
+- 实验脚本：code_state 不含 handoff/，所以实验脚本另列 sha256（sha256sum 输出）。这一稿和第四稿相同，最后一次改在 b2911586：
+  2980d5d413264dd859cfd3360951d9b9735ce590420ad803a0fcbf16211d8f73  handoff/notes/r23_design/flclash_live/core_checks.py
+  40564f5637c3f535314d004506da5dcc401690e837fa6b453983148d67469e5f  handoff/notes/r23_design/flclash_live/flcore.py
+  fbfbdc2aedbccc77a7ecfc00779b4301f467256ea595162befaad06eb9434764  handoff/notes/r23_design/flclash_live/jkbuild.py
+  999a89b409f9a3c6eddb495b447f19ec435785f2082bda15a1b846b8565ef684  handoff/notes/r23_design/flclash_live/lazy.py
+  5c28a14cb80ac55cfea038feaddcfca6de68c6c35e277694b4a0e24842542298  handoff/notes/r23_design/flclash_live/live.py
+  4a2b548553bfb9add179c4f097093653121949c55979283e393d1b37b529df6c  handoff/notes/r23_design/flclash_live/logcheck.py
+  ced3f743bada335cb226a149845402a50ea78b721f71e94a2a7d46c624d41723  handoff/notes/r23_design/flclash_live/migrate.py
+  a8bb29cbbc9d729cf29bbd9802d4885476fcf39310a91a58ae5c8df50303c91c  handoff/notes/r23_design/flclash_live/notest.py
+  479feb22c4b27d9492d83ba58e667e877f030f649994c3a7eea9970b1f397ea4  handoff/notes/r23_design/flclash_live/race.py
+  31b757eb6621e55c0f01d23912ef5504166318da812b8f7b4522711efc527594  handoff/notes/r23_design/flclash_live/race2.py
+  b4fb8fcd0929e5dc790c6fcdd305048d112f5f60f95c5b17d108313d8aa8bb77  handoff/notes/r23_design/flclash_live/race2_sum.py
+  605694ae5f987d5f28763c314e4b35d0c59b69ae8ce9926568be05fef7e5d33d  handoff/notes/r23_design/flclash_live/reqtrace.py
+  00ab2666f85ab324763c54560c5edcfad192297bee335fa9b2c6c3fce306cb0c  handoff/notes/r23_design/flclash_live/startup.py
+  141b9f5b4cce62153e5392d7371fddfe242505887054d84a9fb68e828769b445  handoff/notes/simple_mihomo/scripts/mh.py
+  231f3ce03a39752aa1d055e08ff0b29abe158d10e3deacd30f6cbe69bc4a4cc8  handoff/notes/simple_mihomo/scripts/lab.py
+- 版本（dist/manifest.json）：
+  · 家宽版 home_version 是 2026.12.15-2（第四份是 2026.12.15-1）；
+  · 统一源、简易版仍是 2026.12.13-3；
+  · 生成器版本号仍是 1.24.0（说好正式出版时再定，送审期间按提交和哈希区分）。
+- 四份家宽版配置的 sha256 和大小：
+  loon-jiakuan.conf             df7c0aa7062e10eb7c1fd8f3140a8c0ce0d018826e871ef4c95858a5812a7b99  762,726 字节
+  stash-jiakuan.yaml            a78a2e44017ae5916efffc337eead1931233a737ff1edaac676c8da865d865f5  658,008 字节
+  mihomo-jiakuan-profile.yaml   049b8aeca440fe0ef157d6fa93aa01dd87b158e68a6ff85270088576d5dda3ed  1,738,434 字节
+  quantumultx-jiakuan.conf      6378ac3df80ad701e832afb7e317d56c6cbb401ee284847bfe8138cd5801760e  641,715 字节
+- 改动：
+  · 相对第四份送审稿：https://github.com/ixxooxo-alt/proxy/compare/8e17cc24b75dad00022258b49f86ed8e19808adb...ae758f05f92a75629a8df04b49fccb6f9d724241
+    中间有三个提交：
+    - 835b86d：Quantumult X 家宽版；
+    - f9eaf1d：第四轮的处理；
+    - ae758f0：我的决定、版本号、出版检查。
+    dist/ 里，Loon、Stash 的家宽配置只改了版本号那一行；FlClash 的只改了注释（按 YAML 解析和第四稿相同）；Quantumult X 是新文件；另有 manifest.json。
+  · 相对第九份送审稿：https://github.com/ixxooxo-alt/proxy/compare/91a0a77b120b77dabaadeb3f374486e4a9336653...ae758f05f92a75629a8df04b49fccb6f9d724241
+    第九稿 dist/ 的 25 个非清单产物一个字节没变，manifest.json 变了。另新增 4 份家宽版配置，一共 30 个。
+
+
+==================== 二、家宽版是什么（我的要求） ====================
+
+我的原话在 handoff/notes/r23_design/使用者原话-2026-12-13.md（照录，只去掉了节点编号；还没抄进 docs/00，等正式出版时抄）。汇总在《总框架.md》，以它为准（审核以后改过的地方，表里有标注）。要点：
+
+1. 节点分类
+   - 地区照旧：香港、台湾、日本、新加坡、韩国、美国；其余进“其他地区”（source/regions.yaml 的词表，不动）。
+   - 新加“档”：
+     · 名字里有“家宽”的是家宽档，有“蜂窝”的是蜂窝档，有“星链”的是星链档（繁体也认）；
+     · 都没有的是普通档；
+     · 一个名字里有两个词，按贵的算（星链 > 蜂窝 > 家宽）；
+     · 别的叫法（住宅、Starlink、只写 5G）不认。
+   - 排序：普通 → 家宽 → 蜂窝 → 星链；同一档里按订阅顺序。
+   - 名字说不清落地的节点（按宽的地区词算这个地区、按严的不算，例如“美国中转 家宽”）：按我 2026-10-04 定的，只进手动组，不给自动换、故障转移用。
+
+2. 每个地区三层（12 套：7 个地区 + 5 个地区的家宽）
+   - “X·手动”（看得到）：我在这里点一个节点，就是固定它；没点过时用排第一的。
+   - “X·故障转移”（地区组）：
+     · 先用我固定的；
+     · 它挂了，从排第一的开始找第一个能用的（不是从它的下一个找）；
+     · 它恢复了，换回它；
+     · 不跨地区。
+   - “X家宽”（家宽组，只有新加坡、台湾、日本、美国、韩国五个）：同上，但只在本地区的家宽、蜂窝、星链三档里找；全挂了就连不上，不跨地区，不直连。
+
+3. 跨地区轮换
+   - 统一顺序：香港 → 台湾 → 日本 → 新加坡 → 韩国 → 美国 → 其他地区，到最后回到开头。
+   - 业务组里选“台湾”，就是从台湾开始：台湾整个挂了到日本，依次往下；每到一个地区，先用我在那个地区固定的节点。
+   - 一共两套：
+     · 主套 7 条：组名就是地区名“香港”“台湾”……，和简易版同名，能藏的端藏起来；
+     · 不轮香港的一套 6 条：“台湾·无港”……，只给 OpenAI。
+
+4. 业务组（42 个；列表第一个是首次默认；直连一律显示“国内直连”）
+   - 国外默认：香港、台湾、日本、新加坡、韩国、美国、其他地区（主套）。
+   - Claude：新加坡家宽、台湾家宽、日本家宽、美国家宽、韩国家宽、其他地区·故障转移、国外默认。
+     · 没有直连，没有香港；
+     · 选家宽组时只在那个地区里换，全挂了连不上；
+     · “其他地区”只在其他地区里换；
+     · 国外默认要我手动选，它会轮到香港。
+   - OpenAI：台湾·无港 … 其他地区·无港、国外默认（不轮香港；没有直连）。
+   - Google AI、Grok、其他 AI：国外默认、香港 … 其他地区，没有直连。GitHub Copilot、微软 Copilot 的规则并进其他 AI，家宽版没有 Copilot 组。
+   - PayPal：只有“美国家宽”。
+   - Apple AI：默认国内直连，其余照标准列表。
+   - 其余业务组用标准列表：“国外默认、香港、台湾、日本、新加坡、韩国、美国、其他地区、国内直连”。
+     有自己默认的，把默认挪到第一个：
+     · Hulu US：美国；
+     · Hulu Japan、Abema、DMM、日本影音、远程控制：日本；
+     · Bahamut：台湾；
+     · Apple、Apple Music/TV、Apple Push、Bilibili 港澳台：国内直连。
+   - 广告拦截、国内直连不变。
+   - 规则：业务意图是“其余全部走国外默认”，这就是保底，不另加组。写到配置里：
+     · Loon：FINAL,国外默认；
+     · Stash：MATCH,国外默认；
+     · Quantumult X：final,国外默认；
+     · FlClash：最后两条是 MATCH,国外默认、MATCH,REJECT。后一条是简易版就有的 UDP 兜底（“国外默认”转发不了某个 UDP 包时拒绝，不直连），不要删。
+   - 全部写在 source/home.yaml。
+
+5. 测速
+   - 所有自动换的组 5 分钟一次（12-13 先定 8 分钟，12-14 改成“5 分钟试一下吧”）。Quantumult X 的 available 设不了间隔，见第三节。
+   - 测试地址照简易版（Google 的 generate_204）。
+   - “能用”只说明测试地址打得开，不代表没被风控。
+   - 5 分钟不是“最多等多久”的上限。
+
+6. 我定下的
+   - 占位节点要放：防止组里一个节点都没有时被当成直连。
+   - 链里排本地区节点（12-14）：FlClash 的链在第一个地区后面直接排上这个地区的各档节点；Stash 的链照 Loon 写平。
+   - lazy 保持现在的写法（12-14，“lazy 保持现在的不测”：一段时间没用到的组不做定时测速）。
+   - 回国节点暂时不管（12-14，“回国节点暂时可以忽略，因为我的机场没有那个回国节点”）。
+   - 第二轮审核以后（12-14，“可以，都按你说的来加宽版不出，严格版”）：
+     · X2：写进说明，真机步骤加“导入后看配置名和组对不对”，不改代码；
+     · X3：节点名工具出错时只报行列和错误种类；
+     · 家宽版不出严格版。
+   - 第四轮审核以后（12-15；原话照录在《使用者原话-2026-12-13.md》最后一节，维护方的理解和做法在 review-4 第 5 节）：
+     · H2：选“只写说明”，不改结构。条件是“要确保选短暂的跳一下以后，后面又马上会按顺序去排”。这个条件在发布值下能不能做到，请见第五节 2、第七节 1；
+     · 刚启动时手选被暂时跳过：只写说明，配置不改；
+     · core_checks read 放进出版前检查；
+     · C09（从简易版换过来）：只改说明，不改组名；
+     · Quantumult X 那两句旧教程：请你这次审核时顺便查实。
+
+7. 和简易版相同、没改的
+   规则（哪个域名归哪个组、先后）、DNS 设计、IPv6、UDP 的处理、节点服务器域名用的 DNS（223.5.5.5、119.29.29.29）、订阅的写法、地区词表都和简易版相同。
+   唯一的规则改动是 Copilot 的规则改交给“其他 AI”。
+
+
+==================== 三、四份配置怎么写的（各稿改的标【第二稿】…【第五稿】；详细见《进度.md》和 review-1/ 到 review-4/ 的《核实与处理.md》） ====================
+
+手动层：四端的目标都是“没点过时不会用上名字说不清落地的节点”，但写法和依据不一样。
+  - Loon（声明的顺序）和 FlClash（内核按筛选重排以后的顺序）的排法是：
+    ① 名字只指向这个地区的节点，按档排（严筛选）；
+    ② 这个地区的占位节点；
+    ③ 名字说不清落地的（宽有严无；家宽手动层只收名字带家宽、蜂窝、星链的）。
+    没点过时用排第一的：有严筛选的节点就是它，没有就是占位（连不上），不会是 ③。FlClash 是两个内核实测；Loon 是按文档推断（筛选被接受、按写的顺序排，都没在 App 上确认）。
+  - Stash：一条宽筛选，不分档。配置里的占位排在订阅节点前面（按官方文档的组装顺序），所以没点过时选的是占位（推断，没在 App 上验证）。
+  - Quantumult X【第五稿，新】：先写明占位，再写一条宽筛选，不分档。没点过时是哪个，没有文档依据（推断是占位，见下面）。
+
+Loon（dist/loon/loon-jiakuan.conf，约 763 KB；家宽版不出严格版）
+- X·手动：选择组，成员 = 4 条严筛选（F-XX-NORMAL / HOME / CELL / SAT）+ X·无可用节点 + F-XX-UNSURE【第二稿】。
+  X家宽·手动 = 后 3 条严筛选 + 占位 + F-XX-UNSURE-HOME。“其他地区”宽严相同，没有 ③。
+- X·故障转移、X家宽、跨地区轮换（X、X·无港）：都是 fallback 组，interval = 300，成员全部写平（generator/home.py 的 flat_members）：
+  先 X·手动，再这个地区的严筛选，一个地区接一个地区；每个 fallback 组最后直接放一个占位【第二稿】。
+- 筛选 39 条，正则里不用等号（分档用 (?!(?!…)) 代替 (?=…)）。
+- 占位节点：每个地区一个“X·无可用节点”（HTTP,127.0.0.1,1，连不上）；每条筛选都在正则里排除占位的名字。
+- 79 个组都看得到（Loon 不能藏组）。
+- 【第五稿】只改了版本号那一行。
+
+Stash（dist/stash/stash-jiakuan.yaml，约 658 KB；只出一份，不分严格版）
+- X·手动（7 个）、X家宽·手动（5 个）：选择组，一条宽筛选，筛选同时选中本地区的占位节点；占位排在订阅节点前面（见上）。
+  不分档，因为 Stash 的 filter 写几条时节点怎么排，文档没写。
+- 每个地区每档一个藏起来的 fallback 小组“X·Y档”（28 个，没配图标），一条严筛选 + 占位。
+- X·故障转移 = [X·手动, X·普通档, X·家宽档, X·蜂窝档, X·星链档]；
+  X家宽 = [X家宽·手动, X·家宽档, X·蜂窝档, X·星链档]。
+  跨地区轮换照 Loon 写平：每个地区写 [X·手动, 各档小组]。
+- 按名字筛节点的组都写 include-all: true + filter + exclude-type: Direct（Beta iOS/tvOS/macOS 5.1+，旧版本没验证）。
+  占位直接写在 40 个按名字筛选的组里（12 个手动层 + 28 个档组），别的组经过它们间接带着。
+- fallback 组 interval: 300、lazy: true；选择组照简易版 interval: 3600。看得到 54 个组，藏起来 53 个。
+- 【第五稿】只改了版本号那一行。
+
+FlClash（dist/mihomo/mihomo-jiakuan-profile.yaml，约 1.74 MB）
+- 顶层 proxies 有 7 个占位节点“X·无可用节点”（http，127.0.0.1:1）。没有组用 include-all / include-all-proxies / use 把它们整个拉进来。
+- X·手动、X家宽·手动：选择组，proxies 只写本地区的占位；include-all-providers + 几条筛选用反引号连成一条：
+  严的各档 → “^X·无可用节点$”（只选中占位自己）→ 说不清落地的。
+  mihomo 来源和筛选都多于一个时，按筛选先后把全部成员（含写明的占位）整体重排（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），所以顺序是 ①②③。
+  生成时（home.for_mihomo）和写盘前（verify._mihomo_effective）都按这个重排算一遍再核对。
+- X·故障转移 = [X·手动] + 4 条严筛选；X家宽 = [X家宽·手动] + 3 条严筛选。
+- 跨地区轮换：成员是各地区的 X·故障转移，另加和“链里第一个地区组”相同的筛选（YAML 锚点 &tier-xx / 别名 *tier-xx）。
+  重排后是“第一个地区组、这个地区各档节点、其余地区组”。只有第一个地区的节点写平了；第二个地区起只有它的 X·故障转移（这就是 H2 的来由）。
+- 按名字筛节点的组都写 include-all-providers: true + filter、empty-fallback: REJECT、exclude-type: direct|dns|reject|rematch。
+- 测速：订阅上的健康检查 300 秒；组上也写 interval: 300、lazy: true、max-failed-times: 3。
+  订阅里的节点不为每个组重复登记检查，按订阅上的那一份测；组里写明的成员（手动层、地区组这些组）另起一个兼容来源，由组自己的检查测，间隔相同（adapter/outboundgroup/parser.go）。
+- 文件头：
+  · 从简易版换过来时，在 FlClash 里新建一个配置导入（第三轮 C09）。
+  · 【第五稿，D08.1、D07】迁移那一行改准：
+    - 旧节点“是这个组直接排着的”（台湾自己的、名字只指向台湾的节点都是）时，点手动层不起作用；
+    - 改了名、删了，或名字说不清落地时，台湾整个挂了也可能不轮到下一个地区；
+    - 业务组里记着的旧选择，没有同名一项时回到排第一的（按源码推断）。
+  · 【第五稿，D01、D08.2；我定的】加了一行“例外”：
+    - 刚启动或恢复以后，手选的可能被暂时跳过；
+    - 已经轮到第二个地区以后，那里正在用的节点挂了，可能先跳到再下一个地区，要等轮换组下一次检查才回来（实验值 5 秒时约 5 秒；发布值下没量，按源码推断最长约 5 分钟）。
+  · 13 条链的说明写清“只在第一个地区这样排；第二个地区起没有这样排”。
+- 藏起来的“境外DNS”和简易版一样。看得到 54 个组，藏起来 26 个。
+
+Quantumult X（dist/quantumultx/quantumultx-jiakuan.conf，约 627 KB；【第五稿，新】；只出一份，不分严格版）
+依据：官方 sample.conf（github.com/crossutility/Quantumult-X 的 sample.conf，开头写着 v1.9.0 build 973；维护方 2026-12-15 取的那一份 sha256 a997b44f545cfb6f15a20ab93176bff5792f28c17215c6f72f3c188b6975da71）。设计和依据在《总框架.md》第五节 4，写法和跑了什么在《进度.md》“第 5 步”。
+- 照 Stash 每档一个组：sample.conf 写明 server-tag-regex 一行只能写一个、只对 static / available / round-robin 起作用，所以没法在一个组里按档排。
+- X·手动（7 个）、X家宽·手动（5 个）：static，先写明本地区的占位“X·无可用节点”，再写一条宽筛选（不收占位的名字）。
+- “X·Y档”（28 个）：available，先写明占位，再写一条严筛选。没配图标。
+- X·故障转移 = available［X·手动, X·普通档, X·家宽档, X·蜂窝档, X·星链档, 占位］；
+  X家宽 = available［X家宽·手动, X·家宽档, X·蜂窝档, X·星链档, 占位］；
+  跨地区轮换（X、X·无港）照 Loon、Stash 写平：每个地区写［X·手动, 四个档组］，最后放第一个地区的占位。
+  最后那个占位的用意：万一组里的组不起作用，组里还剩它，连接失败而不是直连。
+- 占位节点在 [server_local]：7 行 http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=X·无可用节点（sample.conf 的 http 节点写法）。每条筛选都不收名字以“·无可用节点”结尾的。
+- 写明占位 + 筛选（混写），没照 Stash 把占位的名字放进筛选。理由：Quantumult X 的筛选挑不挑本地节点，文档没写；混写在简易版的“国外默认”里已经用了，少一个新的未知。**但这正是第五节 1 那两句旧教程说的情况**。
+- 不写测试间隔：sample.conf 说 available 用排在前面、第一个能用的；被用到、而且当前结果不可用时，才把成员一起测一遍；没有连接用它时不测。所以（推断）手选的节点挂了又恢复以后，要等正在用的那个也不可用、或者手动测一次，才会换回。这和第二节第 2 条“它恢复了换回它”不一致，文件头写明了。
+- Quantumult X 没有藏组的写法：107 个组都看得到。图标：28 个档组不配，其余用登记的图。
+- [policy] 以外（DNS、规则、fallback_udp_policy=reject 等）和简易版 quantumultx-simple.conf 相同，只有 Copilot 的规则改交给“其他 AI”。
+- Quantumult X 没有能在这里运行的内核：路由对比用的是按文档写的模拟器（tests/emulate.py）。这个项目的任何一份 Quantumult X 配置都没在 App 上导入过（完整版也没有）。
+
+写盘前检查：
+- 前四稿以来的（这一稿没改）：
+  · 四端都查有订阅；FlClash、Stash 按组的角色给每组能写的键列白名单；
+  · 用写死的名单查：Claude、OpenAI、Google AI、Grok、其他 AI、PayPal 和国外默认一路往下都碰不到直连；Claude、PayPal、OpenAI、国外默认的完整成员顺序；PayPal 只能到美国；Claude、OpenAI 查香港时只跳过它们自己写的“国外默认”这一条边；
+  · 和同端的简易版逐段比：规则只准 Copilot 改交给其他 AI；Loon 除组、筛选、占位以外各段相同；YAML 除组、占位、订阅的检查间隔以外各键相同（含 dns）；另写死 claude.ai、anthropic.com、paypal.com 的去向、Loon 的 UDP 兜底 REJECT、测速地址 / 超时 / 状态码；
+  · 每条筛选过项目的正则写法检查（regions.check_composed）；
+  · 业务契约表（Grok、Google AI、其他 AI、广告拦截、国内直连的成员，12 个组的第一个，业务组名单）。
+- 【第五稿，新】Quantumult X（verify.check_home_qx，和另外三端共用“能碰到什么”那一段）：
+  · 组名、顺序、类型（只许 static、available）、写明的成员和规则源一致；
+  · 参数只许 server-tag-regex、img-url，不重复；写明的成员要在参数前面；
+  · 每条筛选按规则源对得上档，不挑中任何占位；
+  · 占位节点的写法逐字核对；available 组里都有占位，没有筛选的组最后一个是占位；
+  · 自动换的组碰不到直连、拒绝、国内直连；Claude、OpenAI 碰不到香港；PayPal 只碰得到美国；
+  · 和简易版：[policy]、[server_local]、规则以外逐行相同；规则只有 Copilot 改了；UDP 兜底是 reject；Claude、PayPal 的固定规则都在。
+
+
+==================== 四、请先读（都在仓库里） ====================
+
+1. CLAUDE.md（仓库的约定）。
+2. handoff/notes/r23_design/review-4/：上一次的报告和《核实与处理.md》（第 5 节是我这次定的事）。review-1/ 到 review-3/ 是前三轮的，需要时对照。
+3. handoff/notes/r23_design/ 里的：
+   - 《总框架.md》：我的全部要求（第四节分组，第五节各 App 的写法，第五节 4 是 Quantumult X，第八节组名和图标）；
+   - 《使用者原话-2026-12-13.md》：我的原话和每次答复对应的选项（最后三节是这一稿期间的）；
+   - 《进度.md》：每一步做了什么、跑了什么（事实）、要在真机上看什么（没验证）。“第 5 步：Quantumult X”有 8 条真机要看的事；“审核第 4 轮”是上一轮的处理；
+   - flclash_live/：实验脚本和结果（这一稿没改没重跑；第四稿审过的那些结果照留）。
+4. source/home.yaml、generator/home.py（家宽版的模型、校验、组的排列、写平、FlClash / Stash / Quantumult X 的变换）、generator/emit_qx.py（home=True 那条路）。
+5. docs/03-DNS决策表.md、docs/06-已知限制与待决事项.md 里讲 DNS、IPv6、各端口子的部分：家宽版照用简易版的 DNS 设计，这些限制同样适用。
+6. 简易版四份配置可以拿来对照：dist/loon/loon-simple.conf、dist/stash/stash-simple.yaml、dist/mihomo/mihomo-simple-profile.yaml、dist/quantumultx/quantumultx-simple.conf。家宽版除了策略组、占位节点和 Copilot 的规则，应该和它们一样。
+7. Quantumult X 的官方资料：上面那份 sample.conf；官方频道 t.me/s/QuanXNews（维护方这里打不开）。
+
+
+==================== 五、请重点审 ====================
+
+0. 上一次的问题（D01–D09，§3–§8）：对照 review-4/《核实与处理.md》逐条看。改好了没有；改法有没有新问题；维护方写的“查了什么（事实）”能不能复查；留到重跑时做的（D02–D06，第 3 节）留得对不对、清单有没有漏。特别是：
+   - D01：FlClash 文件头“例外”一行和 13 条链的说明，是不是把 H2 说清楚了、没说过头；归类改成正常路径以后，说明里有没有还按极端场景写的地方。
+   - D07、D08：迁移那一行现在的说法对不对（“这个组直接排着的”“业务组里的旧选择没有同名一项时回到排第一的”）。
+   - D09：tools/check_node_names.py 还有没有会把原文带出来的出口，或者会悄悄丢掉的条目。
+
+1. Quantumult X（新，请完整审；第三节最后一段）：
+   - **请查实那两句旧教程**：“当筛选结果为空时，走直连”“不可再混搭节点或其余策略组”。
+     · 出处：GPT 2026-12-14 独立写的家宽版（我转给维护方的，不在仓库里），它的说明里有两处：
+       “[早期教程](https://t.me/s/QuanXNews?after=115)（1.0.10 build 291）写过‘当筛选结果为空时，走直连’”；
+       “1.0.10 build 291 教程：‘当筛选结果为空时，走直连’‘不可再混搭节点或其余策略组’＝历史筛选模式有直连风险且混用受限；未核到 1.9.1 同等承诺。”
+     · 请查：现在的官方资料（sample.conf、官方频道后来的说明、官方文档）怎么说；有没有更新的说明推翻或保留它。
+     · 请判断：要是仍然成立，这份配置在哪些组、什么情况下会直连？例如某一档筛选为空时，“X·Y档”是只剩写明的占位、整个组变直连，还是写明的成员被忽略？
+     · 查不到的，直接说查不到，写清你查了哪些地方。
+   - 混写（写明的占位 + server-tag-regex）有没有官方依据；组里放组（available 的成员是别的 static / available 组）有没有官方依据。
+   - static 手动层没点过时选的是哪个；available 刚用、还没测时会不会先连占位。
+   - available 的“恢复不换回”：维护方对 sample.conf 那句话的理解对不对；对我的要求（第二节第 2 条“它恢复了换回它”）意味着什么。
+   - 107 个组、40 条 12–16 KB 的正则、627 KB 的文件：有没有已知的导入限制。
+   - check_home_qx 和 QuantumultX 那 9 项测试：能不能被骗过，有没有漏查的要求。
+
+2. H2 在发布值下的回来时间（我的条件“跳一下以后马上按顺序回来”）：
+   - 实测（实验值 5 秒）：两个内核各正式跑 4 次，每次先到 日本 01 4.7–5.1 秒再回台湾。
+   - 维护方的推断（读 v1.19.31 和 FlClash 派生核源码）：回来要等轮换组下一次定时检查（或其他含“台湾·故障转移”、正在被用的组的下一次检查）重新测“台湾·故障转移”；发布值 300 秒、lazy 下（链一直被用着），按挂的时刻离下一次检查多远，可能几秒，最长约 5 分钟。
+   - 请核对这个推断：会不会更久（例如轮换组那次检查时“台湾·故障转移”自己还没换好）；有没有别的事件会让它更早回来。
+   - 请判断在现在的结构下，我的条件做不做得到。
+
+3. 出版检查（core_checks read）：
+   - handoff/setup_env.sh 新加的 FlClash 安装包一段：下载地址、两个校验值、没有 dpkg-deb 时怎么办。
+   - handoff/release/README.md 第 8 步新加的一项：命令、判据、做不了时的写法、“只说明内核读得懂、不说明 App 正常”。
+
+A–K（和上一稿相同；上一次已经答过的不用重复，有新依据或新问题再写；请把 Quantumult X 也算进去）：
+A. 是不是照我的要求做的（第二节）；总框架和进度.md 里写的和配置对不上的，请指出。
+B. 会不会悄悄直连：组里一个节点都没有、全部测试失败、占位被选中、订阅里有 direct 类条目、没有订阅时，各会怎样。
+C. “先用我固定的、挂了按档换、恢复换回”在四个 App 上能不能成立（含启动现象、从简易版换过来、H2、Quantumult X 的 available）。
+D. 测速：300 秒、lazy、max-failed-times、Stash 选择组 3600、Quantumult X 没有间隔。
+E. Claude 的 DNS、IPv6、UDP：只看有没有新的问题，或说过的有没有要更正的。Quantumult X 这部分照简易版。
+F. 写盘前检查还能不能被骗过。
+G. 测试 tests/test_home.py：期望是不是独立写的；有没有漏测的要求。
+H. 实验：留到重跑时改的清单够不够；《进度.md》、review-4 的事实、推断有没有说过头。
+I. 共用代码的改动有没有影响已有产物（25 个非清单产物一个字节没变；带订阅、带 source/local.yaml 的私密产物和别的输入下的行为）。这一稿改了 emit_qx.py（简易版、严格版、完整版的 Quantumult X 也用它）。
+J. 能不能导入：四份配置的写法在对应 App 上有没有官方依据；文件大小（Loon 约 763 KB、FlClash 约 1.74 MB、Quantumult X 约 627 KB）。
+K. 记录本身：有没有把没验证的写成事实；你上一次指出维护方说错的，是不是都如实记下了（review-4 第 4 节）。
+
+
+==================== 六、请一起想办法的问题 ====================
+
+1. H2：我要的是“跳一下以后马上按顺序回来”。如果你也认为发布值下做不到，请想有没有比“每个地区都展开”（方案 A，FlClash 配置 1.7 MB → 6.4 MB，维护方量过的加载代价在 review-4 D01）更轻的办法：
+   - 不改回 8 分钟、不关 lazy、不取消占位、不改已定分组；
+   - 只给轮换组换个写法或参数行不行，代价和风险是什么；
+   - 没有的直接说没有。
+2. Quantumult X 的空档：如果“筛选为空走直连”仍成立，在 Quantumult X 上怎样写才能保证空的档不直连，同时不违背第二节（例如生成时按订阅把空的档去掉？——家宽版公开配置不知道订阅里有什么，私密配置是在我电脑上生成的）。请给官方依据。
+3. Quantumult X 的“恢复换回”：有没有不违背第二节、又能让手选的节点恢复以后换回来的写法（例如别的策略类型）；没有的直接说没有。
+
+
+==================== 七、等我决定的事（请只给事实和依据，不要替我选） ====================
+
+1. H2：我选了“只写说明”，条件是“跳一下以后马上按顺序回来”。请给事实：发布值下回来要多久，现在的结构能不能满足这个条件。要改结构（方案 A 或你想到的办法），由我再定。
+2. 其余我都已经定了，不用再给选项：
+   - lazy、5 分钟、回国节点；
+   - X2（写进说明、不改代码）、X3（只报行列和错误种类）；
+   - 家宽版不出严格版；
+   - 启动现象只写说明；
+   - core_checks read 放进出版前检查；
+   - C09 只改说明、不改组名。
+   你认为有问题的，写清后果。
+
+我已经定下的事请不要改回去。这包括以前各稿的决定（docs/06 各“你定下的事项”），和家宽版第二节第 1–6 条：5 分钟测速、放占位节点、链里排本地区节点、lazy 保持、Claude 没有直连和香港、PayPal 只有美国家宽、OpenAI 不轮香港、Copilot 并进其他 AI、说不清落地的节点只供手选。你认为有问题的，写清后果，由我决定。
+
+
+==================== 八、能运行的检查（都可选） ====================
+
+需要 Python 3.10+ 和 PyYAML（pip install pyyaml）。
+- 请在一份新克隆的仓库里运行，不要用我平时在用的目录。
+- 要下载或安装东西（Python 包、官方 mihomo 程序、git）之前先问我。
+- 不要改我正在用的代理 App、系统代理、TUN、DNS 设置。
+
+命令都在仓库根目录运行：
+  python3 build.py --check
+    应输出“产物与统一源一致（含 manifest.json）。”（几秒钟）
+  bash handoff/release/code_state.sh
+    应是第一节的值
+  cd tests && python3 -m unittest test_home test_strict && cd ..
+    家宽版的测试和公开产物的测试，99 项，约 3–4 分钟。要在 tests/ 里运行：在仓库根目录用 python3 -m unittest tests.test_home 会找不到 helpers。
+  python3 handoff/notes/r23_design/review-1/repro_r1.py
+    第一轮的内存对照逐个重做；最后两行应是“没报出来的： []”“原件有报错的： []”（约 1 分钟）
+  全部测试：python3 -m unittest discover -s tests，约十分钟。
+    维护方这一稿没跑全部，只跑了 test_home、test_strict（这一稿）和 test_simple、test_build_pipeline、test_icons、test_structure、test_local_and_private、test_source、test_regions、test_routing（写 Quantumult X 那一步）。
+    第九份送审稿留下 3 项已知失败（那一稿按我的要求没跑测试），不是家宽版引起的：
+    · test_simple 的 Registered.test_every_full_output_has_a_simple_one；
+    · test_build_pipeline 的 Decisions1212Build.test_mihomo_providers_exclude_non_proxy_types；
+    · test_build_pipeline 的 Verifier.test_detects_loon_values_and_deprecated_parameters。
+    别的失败请报。
+  python3 tools/check_node_names.py --help
+    看 --home 的用法；可以拿你虚构的节点名试分档（--clash 时可以带 type 试排除）
+
+官方程序的检查（可选）：
+- 先要下载官方 mihomo v1.19.31。handoff/setup_env.sh 登记了 Linux x86_64 的版本和 SHA-256；别的系统照版本号自己取、核对。
+- <mihomo> -t -f dist/mihomo/mihomo-jiakuan-profile.yaml -d <新的空目录>
+  应是 test is successful。
+- 实验脚本：只监听 127.0.0.1，节点是本机的假节点，不碰真实网络。要设环境变量 MIHOMO_BIN 指向官方 mihomo、GEODATA_DIR 指向 GEO 数据目录；用法写在各脚本开头。
+  python3 -I handoff/notes/r23_design/flclash_live/live.py <新的空目录> <起始端口>
+    42 项，应全部 PASS，退出码 0（约 4 分钟）
+  python3 -I handoff/notes/r23_design/flclash_live/race2.py <新的空目录> <起始端口> 8 dist refuse 02
+    约 6 分钟。退出码 0 = 没看到不该有的、证据完整；1 = 看到不该有的；2 = 只有证据不完整。
+  python3 -I handoff/notes/r23_design/flclash_live/startup.py <新的空目录> <起始端口> 12 --mode api
+    结果看 startup.json（约 6 分钟）
+  起始端口请用 32768 以下的（例如 21000）：Linux 的临时端口在 32768–60999，落在这一段里可能被别的连接占掉，实验就半途出错。
+- FlClash 0.9.5 自带的内核（可选，只有 Linux x86_64；这一稿起 handoff/setup_env.sh 会下载、核对，写进 FLCLASH_CORE_BIN）：
+  · 安装包：https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb
+    SHA-256 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8
+  · 用 dpkg-deb -x 解到仓库以外的新目录，取 opt/FlClash/FlClashCore
+    SHA-256 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5
+  · FLCLASH_CORE_BIN=<FlClashCore> python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read <新的空目录>
+    出版前检查新加的就是这一项。要 root 能用 unshare -n；先证明隔离、再读配置；退出码 0。
+  · 上面 live.py、race2.py、startup.py 前面加 CORE=flclash FLCLASH_CORE_BIN=<FlClashCore>，就换成 FlClashCore 跑。
+- Quantumult X 没有能在电脑上运行的官方程序。
+- 全套变异检查这次不要跑。
+
+
+==================== 九、维护方这边做了什么、没做什么 ====================
+
+全部在一台 Linux 云端机器上（x86_64），2026-12-15。
+
+做了的：
+- 写 Quantumult X（835b86d；《进度.md》第 5 步）：
+  · python3 build.py 通过（含写盘前检查）。Loon、Stash、FlClash 的家宽版和其余产物一个字节没变，只有 manifest.json 多了这份的摘要。
+  · test_home、test_strict 97 项通过（新加 Quantumult X 9 项，期望都是人工写的：占位逐字、每个筛选组的类型和正则、节点名样本落到哪一档、组里放组的成员、107 个组的顺序、和简易版的路由对比（模拟器，超过 1000 个主机）、和简易版逐行相同、文件头的说法、写盘前检查能报 15 种改坏）。
+  · test_icons、test_structure、test_local_and_private、test_source、test_regions、test_routing 138 项通过。
+  · test_simple、test_build_pipeline 80 项，只有第九稿遗留的那 3 项失败。
+- 第四轮的处理（f9eaf1d；review-4）：
+  · 从已存的逐请求记录重算了 GPT 的数，都一致（review-4 第 2 节 D02、D03）。
+  · 方案 A 的加载代价（草稿脚本，没进仓库）：官方内核 v1.19.31，Linux x86_64，只开 lo 的网络命名空间，140 个假节点，各 3 次。
+    - 现稿：1,735,202 字节，就绪 0.61–0.66 秒，内存 98–100 MB；
+    - 方案 A：6,373,120 字节，就绪 1.36–1.44 秒，内存 140–141 MB。
+    没量手机、订阅更新、FlClash 自带内核、断线行为。
+  · test_home、test_strict 99 项通过。
+- 这一稿（ae758f0）：
+  · python3 build.py：四份家宽版配置变了（Loon、Stash、Quantumult X 只有版本号那一行；FlClash 是版本号和两处注释，按 YAML 解析和改以前相同），另有 manifest.json；其余产物一个字节没变。build.py --check 一致。
+  · test_home、test_strict 99 项通过（195 秒；文件头那项多查了“按源码推断最长约 5 分钟”这句）。
+  · bash handoff/setup_env.sh（这台机器上已有的跳过）：新加的一段下载了 FlClash 安装包，两个校验值都对，env.sh 里写了 FLCLASH_CORE_BIN，退出码 0。
+  · 按 handoff/release/README.md 第 8 步新加的那一项跑了一遍（读的是这一稿的 FlClash 家宽配置）：
+    - 隔离：网卡只有 lo，TCP 1.1.1.1:443、UDP 223.5.5.5:53 都是 ENETUNREACH；
+    - 读懂了，没有回退到默认配置；
+    - 组数 81 / 81（含内置的 GLOBAL），规则 2114 / 2114；
+    - 用时 0.6 秒，退出码 0。
+- 这一轮用到的官方资料：
+  · Quantumult X sample.conf（见第三节）；
+  · mihomo v1.19.31 和 FlClash v0.9.5 派生核的 adapter/outboundgroup/fallback.go、groupbase.go、selector.go（D01、D07）。
+
+没做的：
+- 实验没有重跑，脚本没改（D02–D06 留到重跑时，review-4 第 3 节）。H2 在发布值 300 秒下的回来时间没量。
+- 全部测试、全套变异检查（家宽版还没加变异类）、版本对比、官方程序的全面核对、打包验包：放到最后一起跑。
+- docs/11、送审说明、真机步骤（docs/09 格式）还没写；我的原话还没抄进 docs/00。
+- Loon、Stash、Quantumult X 没有能在电脑上运行的官方内核：这三端的结论来自按官方文档写的模拟器（tests/emulate.py）和读文档，文档没写清的地方是推断。
+- Quantumult X 那两句旧教程没能核对原文（t.me 在这台机器上打不开）。
+- FlClash 用官方内核和 FlClashCore 实跑过，没跑 FlClash App 本身。App 启动内核前还会改端口、DNS、TUN；什么时候放回上次的选择、换链接时会不会清选择表，都没验证。Stash、Loon、Quantumult X 都没上机。
+- 实验都只看出口是哪个节点，不看 DNS。
+- macOS、Windows、手机、设备上的流量观测都没做。
+- sing-box 的家宽版还没写。
+
+
+==================== 十、输出要求 ====================
+
+- 第一行写“需要改”或“不需要改”。
+  · 不需要改：你没有要维护方改代码、配置、测试的问题。只剩建议、文档措辞、极端场景、等我决定的事，也算不需要改，但请把它们列出来。
+  · 你跑了第八节的检查、有新的失败（不算第八节列出的那 3 项），算需要改。
+  · Quantumult X 那两句旧教程要是查实仍然成立、这份配置会因此直连，算需要改。
+- 接着写总的结论：
+  · 上一次的问题处理好了没有；
+  · 四份家宽版配置有没有确定的导入失败、分流错误、悄悄直连、DNS 泄漏；
+  · 跟我的要求（第二节）有没有不符；
+  · 那两句旧教程查实的结果；
+  · 能不能进入下一步（写 sing-box，最后一起跑全套检查），还是要先改；建议先改什么。
+- 先列“上一次的问题逐条复核”：第四轮的 D01–D09 各一行（改好了 / 没改好 / 有新问题 / 留到以后的理由站得住）；前三轮的只写有变化的。再列这一次的新问题。
+- 每个新问题一个编号，写明：
+  · 严重程度：导入失败 / 分流错误 / 安全或泄漏 / 不符合要求 / 测试或检查写错 / 文档不符 / 建议；
+  · 文件和具体位置：函数名，或者固定提交上的行号；
+  · 为什么错；
+  · 依据：官方文档链接、源码位置，或你运行的命令和输出；
+  · 建议怎么改。
+- 确定的、推测的、没验证的分开写；拿不出依据的不要当成错误报。
+- 极端场景单独一节（第〇节第 4 条）：每条写清现实中大概多常见、碰到时的后果；罕见又后果严重、不易察觉的（泄露、悄悄直连、国外域名交给国内 DNS）标出来。
+- 第六节的问题单独一节回答，每条写清：你的建议、依据、代价和风险；没有好办法的直接说没有。
+- 第七节的待决事项只给事实和依据。
+- 写清验证边界：在什么系统上、实际运行了什么（命令和结果）、看了哪些文件和网页、哪些没做、为什么。
+- 报告写成一个 Markdown 文件交给我。
+  · 能开 PR 的话：base 选 claude/r23-residential-groups（不要选 main），不要合并，不要直接推送到任何已有分支，一个问题一个提交；不要改 dist/、docs/evidence/、docs/00-需求原文.md。
+  · 不方便开 PR 就只写报告。
+- 仓库是公开的：报告、截图和 PR 里不要放订阅链接、节点服务器地址和端口、任何凭据，也不要放你本机的目录路径、用户名、邮箱。
+
+
+==================== 十一、不能做的事 ====================
+
+- 不推送到 main，不删除分支，不改写已有提交的历史（不 rebase、不 force push）。
+- 不修改我正在使用的网络配置：代理 App 里的配置、系统代理、VPN / TUN、DNS、hosts；不安装、不信任证书。
+- 不读、不复制我私密配置（dist/private/）、source/local.yaml 里的内容；如果你在我的电脑上看到这些文件，不要打开。
+- 下载的第三方程序、数据、源码放在仓库以外；不在那些目录里运行你自己的脚本。
+- 不要替我做第七节里的决定，也不要改回我已经定下的做法。
