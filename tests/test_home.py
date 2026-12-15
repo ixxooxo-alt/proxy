@@ -615,13 +615,14 @@ class Mihomo(unittest.TestCase):
         self.check(name, want)
 
     def test_header_migration_and_exceptions(self):
-        """审核第 4 轮 D08、D01（2026-12-15）：文件头的迁移说明不能再说“家宽、蜂窝、星链节点不在轮换里”（第一个地区的各档节点
+        """审核第 4 轮 D08、D01，第 5 轮 E03（2026-12-15）：文件头的迁移说明不能再说“家宽、蜂窝、星链节点不在轮换里”（第一个地区的各档节点
         都直接排在轮换里，migrate.py 第 5 种情况）；要写出实验里看到的例外：启动、恢复时手选的暂时被跳过，第二个地区起可能先跳到下一个地区。"""
         head = self.text.split("\nproxy-groups:")[0]
         self.assertNotIn("或是家宽、蜂窝、星链节点", head)
         for phrase in ("新建一个配置导入", "可能被带过来", "这个组直接排着的", "名字说不清落地的", "例外", "刚启动时",
-                       "已经轮到第二个地区以后", "可能先跳到再下一个地区", "只在第一个地区这样排", "按源码推断最长约 5 分钟"):
+                       "已经轮到第二个地区以后", "可能先跳到再下一个地区", "只在第一个地区这样排", "没有保证的上限"):
             self.assertIn(phrase, head, phrase)
+        self.assertNotIn("最长约 5 分钟", head)   # 审核第 5 轮 E03：发布值 5 分钟时没有这个上限
         chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "·故障转移”后面" in x]
         self.assertEqual(len(chain_notes), 13)
         for line in chain_notes:
@@ -939,15 +940,22 @@ class QuantumultX(unittest.TestCase):
 
     def test_header_says_what_is_unverified(self):
         """文件头写明：available 设不了间隔、用到时才测（官方 sample.conf），所以恢复了不一定马上换回；组里放组、
-        写明的成员和筛选混写都没在 App 上看过；组都看得到。"""
+        写明的成员和筛选混写都没在 App 上看过；组都看得到。
+        审核第 5 轮 E01、E02（2026-12-15）：旧教程写过“当筛选结果为空时，走直连”，没验证以前不要日常使用；
+        手动测速只写了刷新状态，会不会换回来没写；组里的组变成直连时占位挡不住；写明 App 现在的版本。"""
         head = self.text.split("[general]")[0]
-        for phrase in ("设不了检查间隔", "才会换回来", "组里放组", "写明的成员和筛选混写", "没有藏组的写法", "请在里面点一个真节点"):
+        for phrase in ("设不了检查间隔", "组里放组", "写明的成员和筛选混写", "没有藏组的写法", "请在里面点一个真节点",
+                       "当筛选结果为空时，走直连", "请不要日常使用", "会不会因此换回来没写", "这个占位挡不住", "1.9.1"):
             self.assertIn(phrase, head, phrase)
+        self.assertNotIn("才会换回来", head)       # 第 5 轮 E02：sample.conf 只说手动测会刷新状态
+        self.assertNotIn("，不直连", self.text)     # 第 5 轮 E01：Quantumult X 上“不直连”没验证，不能写成确定的
+        self.assertNotIn("而不是直连", self.text)
         self.assertNotIn("测一次。", head)         # 别的端写“自动换的组每 5 分钟测一次”，这里不能这样写
         self.assertNotIn("它恢复了换回来", head)   # 别的端写“恢复了换回来”，这里按 sample.conf 推断不会马上换回
 
     def test_verify_catches_breakage(self):
-        """写盘前检查（generator/verify.py 的 check_home_qx 等）：只在内存里改，每种改法都要报。"""
+        """写盘前检查（generator/verify.py 的 check_home_qx 等）：只在内存里改，每种改法都要报，
+        而且要报出这种改法对应的那一条（审核第 5 轮 E04.3：以前只看报没报，别的检查碰巧报了也算过）。"""
         from helpers import simple_spec
         from generator import verify
         spec = simple_spec()
@@ -961,28 +969,58 @@ class QuantumultX(unittest.TestCase):
             return [x for x in verify.check_outputs(f, None, spec) if x.startswith(QX)]
         self.assertEqual(probs(t), [])
         bad = {
-            "PayPal 加 direct": t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
-            "轮换里加 direct": t.replace("available=台湾·无港, 台湾·手动,", "available=台湾·无港, direct, 台湾·手动,"),
-            "Claude 加香港": t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
-            "档组去掉占位": t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
-            "地区组去掉最后的占位": t.replace("香港·星链档, 香港·无可用节点, img-url", "香港·星链档, img-url"),
-            "占位写在筛选后面": t.replace(f"static=香港·手动, 香港·无可用节点, server-tag-regex={rx_manual},",
+            "PayPal 加 direct": (t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
+                "PayPal 碰得到直连"),
+            "轮换里加 direct": (t.replace("available=台湾·无港, 台湾·手动,", "available=台湾·无港, direct, 台湾·手动,"),
+                "自动换的组 台湾·无港 碰得到 ['DIRECT']"),
+            "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
+                "Claude（不算业务组里直接写的国外默认）碰得到hk的节点"),
+            "档组去掉占位": (t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
+                "香港·星链档 里没有占位节点"),
+            "地区组去掉最后的占位": (t.replace("香港·星链档, 香港·无可用节点, img-url", "香港·星链档, img-url"),
+                "香港·故障转移 里没有占位节点"),
+            "占位写在筛选后面": (t.replace(f"static=香港·手动, 香港·无可用节点, server-tag-regex={rx_manual},",
                                   f"static=香港·手动, server-tag-regex={rx_manual}, 香港·无可用节点,"),
-            "档组用了宽筛选": t.replace(f"available=香港·普通档, 香港·无可用节点, server-tag-regex={rx_normal}",
+                "香港·手动：写明的成员要写在参数前面"),
+            "档组用了宽筛选": (t.replace(f"available=香港·普通档, 香港·无可用节点, server-tag-regex={rx_normal}",
                                  f"available=香港·普通档, 香港·无可用节点, server-tag-regex={rx_manual}"),
-            "available 加间隔": t.replace("available=日本家宽, 日本家宽·手动,", "available=日本家宽, check-interval=300, 日本家宽·手动,"),
-            "占位转发 UDP": t.replace("udp-relay=false, tag=日本·无可用节点", "udp-relay=true, tag=日本·无可用节点"),
-            "占位连别的端口": t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=香港",
+                "香港·普通档 直接用了名字说不清落地的节点"),
+            "available 加间隔": (t.replace("available=日本家宽, 日本家宽·手动,", "available=日本家宽, check-interval=300, 日本家宽·手动,"),
+                "日本家宽 写了不该有的参数 ['check-interval']"),
+            "占位转发 UDP": (t.replace("udp-relay=false, tag=日本·无可用节点", "udp-relay=true, tag=日本·无可用节点"),
+                "占位节点 日本·无可用节点 应连本机 1 号端口"),
+            "占位连别的端口": (t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=香港",
                                  "http=127.0.0.1:8080, fast-open=false, udp-relay=false, tag=香港"),
-            "UDP 兜底改直连": t.replace("fallback_udp_policy=reject", "fallback_udp_policy=direct"),
-            "claude.ai 改交国外默认": t.replace("host-suffix, claude.ai, Claude", "host-suffix, claude.ai, 国外默认"),
-            "DNS 改了": t.replace("server=223.5.5.5\n", "server=8.8.8.8\n"),
-            "订阅删掉": re.sub(r"\[server_remote\]\n[^\n]+\n", "[server_remote]\n", t),
-            "国外默认改成 url-latency-benchmark": t.replace("static=国外默认,", "url-latency-benchmark=国外默认,"),
+                "占位节点 香港·无可用节点 应连本机 1 号端口"),
+            "UDP 兜底改直连": (t.replace("fallback_udp_policy=reject", "fallback_udp_policy=direct"),
+                "fallback_udp_policy 应为 reject"),
+            "claude.ai 改交国外默认": (t.replace("host-suffix, claude.ai, Claude", "host-suffix, claude.ai, 国外默认"),
+                "缺少这几条规则（或改交给了别的组）：['host-suffix,claude.ai,Claude']"),
+            "DNS 改了": (t.replace("server=223.5.5.5\n", "server=8.8.8.8\n"),
+                "[dns] 和简易版不同"),
+            "订阅删掉": (re.sub(r"\[server_remote\]\n[^\n]+\n", "[server_remote]\n", t),
+                "家宽版没有订阅（[server_remote] 是空的）"),
+            "国外默认改成 url-latency-benchmark": (t.replace("static=国外默认,", "url-latency-benchmark=国外默认,"),
+                "国外默认 是 url-latency-benchmark：只该有 static、available"),
         }
-        for label, text in bad.items():
+        # 审核第 5 轮 E04.1：同一个占位写两行（前一行写坏）、[server_local] 多一行，以前按 tag 存字典查不出来
+        first = [x for x in t.split("\n") if x.startswith("http=127.0.0.1:1,")][0]
+        bad["同一个占位写两行，前一行是坏的"] = (
+            t.replace(first + "\n", first.replace("http=127.0.0.1:1,", "http=192.0.2.1:443,") + "\n" + first + "\n", 1),
+            "[server_local] 里 香港·无可用节点 写了不止一行")
+        bad["[server_local] 多一行"] = (
+            t.replace(first + "\n", first + "\nhttp=127.0.0.1:1, fast-open=false, udp-relay=false, tag=多余\n", 1),
+            "[server_local] 应该正好 7 行")
+        # 审核第 5 轮 E04.2：订阅行关掉、重名（只查写法）
+        sub = [x for x in t.split("\n") if x.endswith(", tag=订阅1, update-interval=86400, opt-parser=true, enabled=true")][0]
+        bad["订阅关掉"] = (t.replace(sub, sub.replace("enabled=true", "enabled=false")), "家宽版订阅 订阅1 没写 enabled=true")
+        bad["订阅不让 App 转换"] = (t.replace(sub, sub.replace("opt-parser=true", "opt-parser=false")),
+                             "家宽版订阅 订阅1 没写 opt-parser=true")
+        bad["订阅重名"] = (t.replace(sub, sub + "\n" + sub), "[server_remote] 的订阅重名")
+        for label, (text, expect) in bad.items():
             self.assertNotEqual(text, t, label)
-            self.assertTrue(probs(text), label)
+            got = probs(text)
+            self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got}")
 
 
 class VerifyRound2(unittest.TestCase):

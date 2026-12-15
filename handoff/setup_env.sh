@@ -167,9 +167,14 @@ say "  mihomo v1.19.31、sing-box 1.14.1、sing-box 1.12.0、sing-box 1.14.3（�
 # “用 FlClash 自带内核读一遍家宽版配置”这一步用（handoff/release/README.md 第 8 步；使用者 2026-12-15 定的）。
 # 两个校验值是 2026-12-14 下载、解开时记下的（安装包的和发布页对过）；flcore.py 用到内核时还会再核对一次。
 FLCLASH_CORE=""
-download "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb" \
-  "$V/bin/FlClash-0.9.5-linux-amd64.deb" 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8
-if command -v dpkg-deb >/dev/null 2>&1; then
+# 家宽版审核第 5 轮 E06：先看有没有 dpkg-deb，没有就不下载；下载失败或校验值不对只让这一项做不了、其余照常
+# （download 在校验值不对时删掉下载的文件、不用它）。做不了的这一项要在记录里写明，不能当作通过。
+if ! command -v dpkg-deb >/dev/null 2>&1; then
+  say "  ！没有 dpkg-deb，解不开 FlClash 的安装包。出版前“FlClash 自带内核读一遍家宽版配置”那一步做不了，要在记录里写明。"
+elif ! download "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb" \
+       "$V/bin/FlClash-0.9.5-linux-amd64.deb" 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8; then
+  say "  ！FlClash 0.9.5 的安装包没取到或校验值不对（上面写了是哪一种），没有用它。出版前那一步做不了，要在记录里写明。"
+else
   if [ ! -f "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" ]; then
     rm -rf "$V/bin/flclash-0.9.5.part"
     mkdir -p "$V/bin/flclash-0.9.5.part"
@@ -177,11 +182,12 @@ if command -v dpkg-deb >/dev/null 2>&1; then
     rm -rf "$V/bin/flclash-0.9.5"
     mv "$V/bin/flclash-0.9.5.part" "$V/bin/flclash-0.9.5"
   fi
-  check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5
-  FLCLASH_CORE="$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore"
-  say "  FlClash 0.9.5 自带的内核 FlClashCore：校验值对"
-else
-  say "  ！没有 dpkg-deb，解不开 FlClash 的安装包。出版前“FlClash 自带内核读一遍家宽版配置”那一步做不了，要在记录里写明。"
+  if check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5; then
+    FLCLASH_CORE="$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore"
+    say "  FlClash 0.9.5 自带的内核 FlClashCore：校验值对"
+  else
+    say "  ！解出来的 FlClashCore 校验值不对，没有用它。出版前那一步做不了，要在记录里写明。"
+  fi
 fi
 
 say "== 3. 上游规则快照、上游源码、图标仓库（按登记的提交）=="

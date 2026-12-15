@@ -1251,13 +1251,34 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
     problems: List[str] = []
     if not s.get("server_remote"):
         problems.append("家宽版没有订阅（[server_remote] 是空的）：所有按名字筛节点的组都只剩占位节点")
+    # 审核第 5 轮 E04.2：订阅行要有 tag、不重名、开着、交给 App 转换格式（只查写法；订阅能不能取到、取到几个节点这里查不了）
+    sub_tags: List[str] = []
+    for line in s.get("server_remote", []):
+        m = re.search(r",\s*tag\s*=\s*([^,]+)", line)
+        if not m:
+            problems.append("家宽版 [server_remote] 有一行没有 tag")
+            continue
+        sub_tags.append(m.group(1).strip())
+        for want in ("enabled=true", "opt-parser=true"):
+            if not re.search(r",\s*" + re.escape(want).replace("=", r"\s*=\s*") + r"\s*(?:,|$)", line):
+                problems.append(f"家宽版订阅 {sub_tags[-1]} 没写 {want}")
+    if len(set(sub_tags)) != len(sub_tags):
+        problems.append(f"家宽版 [server_remote] 的订阅重名：{sub_tags}")
     local: Dict[str, str] = {}
     for line in s.get("server_local", []):
         m = re.search(r"(?:^|,)\s*tag\s*=\s*([^,]+)$", line)
         if not m:
             problems.append(f"家宽版 [server_local] 有一行没有 tag：{line[:80]}")
             continue
-        local[m.group(1).strip()] = line
+        tag = m.group(1).strip()
+        # 审核第 5 轮 E04.1：以前按 tag 存进字典，同名的两行只剩后一行，前面那行写成什么都查不到
+        if tag in local:
+            problems.append(f"家宽版 [server_local] 里 {tag} 写了不止一行")
+            continue
+        local[tag] = line
+    if len(s.get("server_local", [])) != len(hs["placeholders"]):
+        problems.append(f"家宽版 [server_local] 应该正好 {len(hs['placeholders'])} 行（每个占位节点一行），"
+                        f"实际 {len(s.get('server_local', []))} 行")
     if list(local) != hs["placeholders"]:
         problems.append(f"家宽版 [server_local] 应该正好是占位节点 {hs['placeholders']}，实际 {list(local)}")
     host, port = hs["placeholder_server"].split(",")

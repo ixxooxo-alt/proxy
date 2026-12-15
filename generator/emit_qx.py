@@ -180,7 +180,9 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 占位节点（2026-12-13 使用者定的“Loon、Quantumult X 每个组最后放一个连不上的占位节点”）：写法照官方 sample.conf 的 http 节点，
         # 没有账号密码；连本机 1 号端口，没有程序在听，测试和连接都马上失败。不转发 UDP（udp-relay=false）：规则选到它的 UDP
         # 按 [general] 的 fallback_udp_policy=reject 拒绝
-        L.append("# 占位节点：连不上（本机 1 号端口）。某个地区（某一档）一个节点都没有时，那个组里只剩它，连接失败而不是直连。")
+        # 审核第 5 轮 E01：筛选为空时 Quantumult X 留不留写明的占位，官方没写（早期教程说走直连），不写成确定的
+        L.append("# 占位节点：连不上（本机 1 号端口）。打算让某个地区（某一档）一个节点都没有时组里只剩它、连接失败；"
+                 "Quantumult X 是不是这样处理、会不会走直连，没验证（见文件头的警告）。")
         for ph in home_mod.placeholders(groups):
             L.append(f"http={home_mod.PLACEHOLDER_SERVER}:{home_mod.PLACEHOLDER_PORT}, fast-open=false, udp-relay=false, tag={ph}")
     L += ["", "[filter_local]"]

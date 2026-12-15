@@ -199,7 +199,10 @@ def _source_reason(e: BaseException) -> str:
 
 
 def main(argv=None, root: str = ROOT) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # 审核第 5 轮 E07：参数写错时 argparse 会把参数原样显示出来，提醒别把链接、密码写进参数
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 epilog="只给本机的文件名（或 - 表示标准输入）；不要把订阅链接、密码写在参数里："
+                                        "参数写错时，报错会把参数原样显示出来。")
     ap.add_argument("file", nargs="?", help="每行一个节点名的文本文件；- 表示标准输入")
     ap.add_argument("--clash", help="Clash / mihomo 格式的订阅文件（读入整个文件，报告只用名称和类型）")
     ap.add_argument("--all", action="store_true")
@@ -221,6 +224,7 @@ def main(argv=None, root: str = ROOT) -> int:
         # 第 3 轮 C06：全被排除时也把排除的原因列出来（以前只说没读到）
         try:
             sys.stdout.write("".join(x + "\n" for x in excluded_report(excluded, skipped)))
+            sys.stdout.flush()   # 审核第 5 轮 E07：写不出去的错在这里报，不留到退出时
         except Exception as e:   # noqa: BLE001
             print(f"输出报告时出错：{nodeconv.safe_reason(e)}", file=sys.stderr)
         print("没有读到任何能进组的节点名" + ("（上面列的条目都按类型或名称略过了）" if excluded or skipped else "") + "。",
@@ -245,6 +249,7 @@ def main(argv=None, root: str = ROOT) -> int:
         return 2
     try:
         sys.stdout.write(text)
+        sys.stdout.flush()       # 审核第 5 轮 E07：缓冲里的内容写不出去也在这里报，不留到退出时
     except Exception as e:   # noqa: BLE001  审核第 4 轮 D09：输出失败也只报错误种类
         print(f"输出报告时出错：{nodeconv.safe_reason(e)}", file=sys.stderr)
         return 2

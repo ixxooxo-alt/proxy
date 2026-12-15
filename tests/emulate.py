@@ -510,6 +510,7 @@ def parse_qx(text: str) -> dict:
 
 
 def qx_route(conf: dict, c: Conn, fx: Fixtures, trace: Optional[dict] = None) -> str:
+    """只算规则命中哪个策略名（审核第 5 轮 E04.3）：不看组的成员、组选哪个节点、测速、缓存，也不是 App 的行为。"""
     def norm(t):
         return QX_NORM.get(t, t)
     out = _loon_like_route(conf["local"], conf["remote"], conf["final"], c, fx, LOON_DOMAIN, LOON_IP, norm,

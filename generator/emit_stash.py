@@ -462,7 +462,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     if home:
         out += home_mod.header(m, "stash-simple.yaml", "stash")
         # 审核第 1 轮 F08（2026-12-14）：上面“目标”那一行是节点 DNS 的版本下限，不是家宽版全部写法的下限
-        out.append("# 家宽版另外用到：exclude-type（排除订阅里直连类型的条目；官方“策略组”页标 Beta、iOS/tvOS/macOS 5.1 起）、"
+        # 审核第 5 轮 E05：写明第 2 行的版本下限对家宽版不够
+        out.append("# 第 2 行的版本下限是查节点域名那一项的，对家宽版不够：家宽版另外用到 exclude-type（排除订阅里直连类型的条目；"
+                   "官方“策略组”页标 Beta、iOS/tvOS/macOS 5.1 起）、"
                    "hidden（藏起来的组；页面没写从哪一版起）。")
         out.append("# 更早的版本遇到它们是略过、报错还是不认，没有核对；不能拿旧版导入简易版成功来证明这份也排掉了直连类型的条目（docs/09）。")
     if strict:
