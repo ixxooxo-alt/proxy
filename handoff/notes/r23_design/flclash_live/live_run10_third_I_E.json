@@ -1,0 +1,423 @@
+{
+ "说明": "家宽版审核第 3 轮第三次正式跑 live.py（2026-12-15，和别的实验同时跑）没过的两项的原始记录摘录，live.py 当时的版本 I 只等外层、D/E 要求不失败。① 官方内核 v1.19.31 的 I（香港恢复 → 回到香港）：轮换“香港”5.0 秒后回到 香港·故障转移，紧接着的两个请求到了 香港 01（n3），不是手选的 香港 02（n4）。香港·故障转移 用不用 香港·手动，看它自己对 香港·手动 测出来的状态；香港全挂时测成不通，要等它下一次测速才更新（同地区、不直连）。和启动现象同一类：手动层的状态晚一个节拍。② FlClashCore 的 E（普通档全挂 → 香港 家宽 01）：第一个请求约 2.5 秒后 502。香港 01 刚改坏时组还指着它，内核约 1.6 秒内的 10 次重试都拨到 香港 01（拒绝连接），组的重测在最后一次重试之后约 1 毫秒才开始，测完就到 香港 家宽 01。这是 J2、K 允许的“换走以前那一下失败”。处理：I 改成等外层回到香港以后一直发请求，直到连着两次到 香港 02，中途只能是香港的节点、不失败，先到别的节点的请求和时长照列；D、E 改成“只到该到的那一个节点，失败只能是 502、照列”；两个内核重跑（report_run10.json、report_flclash_run5.json）。日志摘录只取请求前后、和香港几个组 / 节点的测速有关的行和这些请求的本机端口的行。时刻是 Unix 秒。",
+ "官方内核的 I": {
+  "内核": {
+   "内核": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
+  },
+  "公开稿 sha256": "a2caafc9bce5ccd2c1a85277356a59583d808faa2f8c9cbf28e3a1c6eb244039",
+  "实验配置 sha256": "9bb587e9fff24dde2e9dd1ac6e936c47704df365e309c25f783c58cdba2d462c",
+  "判定（当时的判据）": {
+   "step": "I 香港恢复 → 回到香港",
+   "ok": false,
+   "detail": {
+    "秒": 5.0
+   }
+  },
+  "请求": [
+   {
+    "step": "I",
+    "group": "国外默认",
+    "host": "en.wikipedia.org",
+    "start": 35.24,
+    "end": 35.26,
+    "secs": 0.024,
+    "res": "node=n3",
+    "cls": "节点",
+    "tag": "I-39"
+   },
+   {
+    "step": "I",
+    "group": "国外默认",
+    "host": "en.wikipedia.org",
+    "start": 35.26,
+    "end": 35.29,
+    "secs": 0.024,
+    "res": "node=n3",
+    "cls": "节点",
+    "tag": "I-40"
+   }
+  ],
+  "逐请求对账": [
+   {
+    "tag": "I-39",
+    "t0": 1797345197.8136108,
+    "t1": 1797345197.8379629,
+    "sport": 50298,
+    "res": "node=n3",
+    "host": "en.wikipedia.org",
+    "允许成功": [
+     "n1",
+     "n10",
+     "n11",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9"
+    ],
+    "允许失败拨号": [
+     "n1",
+     "n10",
+     "n11",
+     "n12",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9",
+     "占位"
+    ],
+    "源站": [
+     "n3"
+    ],
+    "日志成功出口": [
+     "n3"
+    ],
+    "失败拨号": [],
+    "判定": "符合",
+    "原因": []
+   },
+   {
+    "tag": "I-40",
+    "t0": 1797345197.8379965,
+    "t1": 1797345197.8623786,
+    "sport": 50308,
+    "res": "node=n3",
+    "host": "en.wikipedia.org",
+    "允许成功": [
+     "n1",
+     "n10",
+     "n11",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9"
+    ],
+    "允许失败拨号": [
+     "n1",
+     "n10",
+     "n11",
+     "n12",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9",
+     "占位"
+    ],
+    "源站": [
+     "n3"
+    ],
+    "日志成功出口": [
+     "n3"
+    ],
+    "失败拨号": [],
+    "判定": "符合",
+    "原因": []
+   }
+  ],
+  "内核日志摘录": [
+   "time=\"2026-12-15T14:33:07.524632418Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {19b165a0-0b91-4ece-8ec7-82cb7644d984}\"",
+   "time=\"2026-12-15T14:33:07.524647860Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {19b165a0-0b91-4ece-8ec7-82cb7644d984}\"",
+   "time=\"2026-12-15T14:33:07.524751769Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {19b165a0-0b91-4ece-8ec7-82cb7644d984}\"",
+   "time=\"2026-12-15T14:33:07.524844371Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {19b165a0-0b91-4ece-8ec7-82cb7644d984}\"",
+   "time=\"2026-12-15T14:33:07.524573437Z\" level=debug msg=\"Health Checking, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, id: {402a7154-84e6-4242-9234-1ea52468ce98}\"",
+   "time=\"2026-12-15T14:33:07.525315739Z\" level=debug msg=\"Health Checked, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {402a7154-84e6-4242-9234-1ea52468ce98}\"",
+   "time=\"2026-12-15T14:33:07.524099334Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {69c962d6-3554-4f53-95ae-2da8948136a4}\"",
+   "time=\"2026-12-15T14:33:07.525647205Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {69c962d6-3554-4f53-95ae-2da8948136a4}\"",
+   "time=\"2026-12-15T14:33:12.523627795Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {85d24e66-1ced-4460-80c6-ce54a64bfc41}\"",
+   "time=\"2026-12-15T14:33:12.523925346Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {85d24e66-1ced-4460-80c6-ce54a64bfc41}\"",
+   "time=\"2026-12-15T14:33:12.524280316Z\" level=debug msg=\"Health Checking, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, id: {05fa9f69-7a1e-44cc-8eb4-52c116b31af1}\"",
+   "time=\"2026-12-15T14:33:12.523922273Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {9ba09097-ba9c-4857-b82e-4ddf9315d93b}\"",
+   "time=\"2026-12-15T14:33:12.524542887Z\" level=debug msg=\"Health Checked, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {05fa9f69-7a1e-44cc-8eb4-52c116b31af1}\"",
+   "time=\"2026-12-15T14:33:12.523923223Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {9ba09097-ba9c-4857-b82e-4ddf9315d93b}\"",
+   "time=\"2026-12-15T14:33:12.524572840Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {9ba09097-ba9c-4857-b82e-4ddf9315d93b}\"",
+   "time=\"2026-12-15T14:33:12.524663746Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {9ba09097-ba9c-4857-b82e-4ddf9315d93b}\"",
+   "time=\"2026-12-15T14:33:17.524307963Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {1072ae67-3433-45f7-be2b-f2c5f0da7c1f}\"",
+   "time=\"2026-12-15T14:33:17.524698155Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {7b3ee00b-d9d5-4bf9-8e40-a941bb3e9aed}\"",
+   "time=\"2026-12-15T14:33:17.524751640Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {7b3ee00b-d9d5-4bf9-8e40-a941bb3e9aed}\"",
+   "time=\"2026-12-15T14:33:17.568327146Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {7b3ee00b-d9d5-4bf9-8e40-a941bb3e9aed}\"",
+   "time=\"2026-12-15T14:33:17.568389471Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {7b3ee00b-d9d5-4bf9-8e40-a941bb3e9aed}\"",
+   "time=\"2026-12-15T14:33:17.568426041Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {1072ae67-3433-45f7-be2b-f2c5f0da7c1f}\"",
+   "time=\"2026-12-15T14:33:17.813842651Z\" level=debug msg=\"Auth success from 127.0.0.1:50298 -> \"",
+   "time=\"2026-12-15T14:33:17.826612167Z\" level=info msg=\"[TCP] 127.0.0.1:50298 --> en.wikipedia.org:25500 match GeoSite(geolocation-!cn) using 国外默认[香港 01]\"",
+   "time=\"2026-12-15T14:33:17.838318171Z\" level=debug msg=\"Auth success from 127.0.0.1:50308 -> \"",
+   "time=\"2026-12-15T14:33:17.850886721Z\" level=info msg=\"[TCP] 127.0.0.1:50308 --> en.wikipedia.org:25500 match GeoSite(geolocation-!cn) using 国外默认[香港 01]\""
+  ]
+ },
+ "FlClashCore 的 E": {
+  "内核": {
+   "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+   "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+   "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+  },
+  "公开稿 sha256": "a2caafc9bce5ccd2c1a85277356a59583d808faa2f8c9cbf28e3a1c6eb244039",
+  "实验配置 sha256": "c4db94a248dab6efc3dc6039c8975a9a96f002412d32009fd98e3481c79e3d3b",
+  "判定（当时的判据）": {
+   "step": "E 普通档全挂 → 全程都到家宽档的 香港 家宽 01（跳过同样挂了的 香港 02；不失败、不直连、不经过蜂窝档、不跳出香港）",
+   "ok": false,
+   "detail": {
+    "跳出香港": [],
+    "过程": [
+     [
+      0.0,
+      "HTTP/1.1 502 Bad Gateway"
+     ],
+     [
+      2.8,
+      "node=n2"
+     ],
+     [
+      3.1,
+      "node=n2"
+     ]
+    ]
+   }
+  },
+  "请求": [
+   {
+    "step": "E",
+    "group": "国外默认",
+    "host": "en.wikipedia.org",
+    "start": 6.66,
+    "end": 9.16,
+    "secs": 2.492,
+    "res": "HTTP/1.1 502 Bad Gateway",
+    "cls": "502",
+    "tag": "E-16"
+   },
+   {
+    "step": "E",
+    "group": "国外默认",
+    "host": "en.wikipedia.org",
+    "start": 9.46,
+    "end": 9.48,
+    "secs": 0.025,
+    "res": "node=n2",
+    "cls": "节点",
+    "tag": "E-17"
+   },
+   {
+    "step": "E",
+    "group": "国外默认",
+    "host": "en.wikipedia.org",
+    "start": 9.78,
+    "end": 9.81,
+    "secs": 0.025,
+    "res": "node=n2",
+    "cls": "节点",
+    "tag": "E-18"
+   }
+  ],
+  "逐请求对账": [
+   {
+    "tag": "E-16",
+    "t0": 1797345169.4508321,
+    "t1": 1797345171.9423587,
+    "sport": 33790,
+    "res": "HTTP/1.1 502 Bad Gateway",
+    "host": "en.wikipedia.org",
+    "允许成功": [
+     "n1",
+     "n10",
+     "n11",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9"
+    ],
+    "允许失败拨号": [
+     "n1",
+     "n10",
+     "n11",
+     "n12",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9",
+     "占位"
+    ],
+    "源站": [],
+    "日志成功出口": [],
+    "失败拨号": [
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3",
+     "n3"
+    ],
+    "判定": "切换期间失败",
+    "原因": []
+   },
+   {
+    "tag": "E-17",
+    "t0": 1797345172.2426295,
+    "t1": 1797345172.2677631,
+    "sport": 57704,
+    "res": "node=n2",
+    "host": "en.wikipedia.org",
+    "允许成功": [
+     "n1",
+     "n10",
+     "n11",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9"
+    ],
+    "允许失败拨号": [
+     "n1",
+     "n10",
+     "n11",
+     "n12",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9",
+     "占位"
+    ],
+    "源站": [
+     "n2"
+    ],
+    "日志成功出口": [
+     "n2"
+    ],
+    "失败拨号": [],
+    "判定": "符合",
+    "原因": []
+   },
+   {
+    "tag": "E-18",
+    "t0": 1797345172.568044,
+    "t1": 1797345172.593194,
+    "sport": 57710,
+    "res": "node=n2",
+    "host": "en.wikipedia.org",
+    "允许成功": [
+     "n1",
+     "n10",
+     "n11",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9"
+    ],
+    "允许失败拨号": [
+     "n1",
+     "n10",
+     "n11",
+     "n12",
+     "n2",
+     "n3",
+     "n4",
+     "n5",
+     "n6",
+     "n7",
+     "n8",
+     "n9",
+     "占位"
+    ],
+    "源站": [
+     "n2"
+    ],
+    "日志成功出口": [
+     "n2"
+    ],
+    "失败拨号": [],
+    "判定": "符合",
+    "原因": []
+   }
+  ],
+  "内核日志摘录": [
+   "time=\"2026-12-15T14:32:47.738435367Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:47.738512381Z\" level=debug msg=\"Health Checking, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, id: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:47.737819484Z\" level=debug msg=\"Health Checking, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, id: {6bb4e989-8406-4bdf-a1d2-602ae90a0d6f}\"",
+   "time=\"2026-12-15T14:32:47.738535612Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:47.779270536Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:47.779256452Z\" level=debug msg=\"Health Checked, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:47.779300458Z\" level=debug msg=\"Health Checked, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {6bb4e989-8406-4bdf-a1d2-602ae90a0d6f}\"",
+   "time=\"2026-12-15T14:32:47.779309619Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {4e17f694-df09-4dd0-b7f2-37b8653eeffb}\"",
+   "time=\"2026-12-15T14:32:49.090372281Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {180f047f-bc49-47aa-be9e-887b9fc2ef75}\"",
+   "time=\"2026-12-15T14:32:49.090929544Z\" level=debug msg=\"Health Checking, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, id: {1c6de63f-6449-407a-8c43-9bcfba110a66}\"",
+   "time=\"2026-12-15T14:32:49.090302767Z\" level=debug msg=\"Health Checking, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, id: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.091108352Z\" level=debug msg=\"Health Checked, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {1c6de63f-6449-407a-8c43-9bcfba110a66}\"",
+   "time=\"2026-12-15T14:32:49.090265146Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.091220372Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {180f047f-bc49-47aa-be9e-887b9fc2ef75}\"",
+   "time=\"2026-12-15T14:32:49.090312270Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.091496791Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.128708451Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.128820698Z\" level=debug msg=\"Health Checked, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {3ec4f841-9a41-430c-81a1-98f69ac9f3d3}\"",
+   "time=\"2026-12-15T14:32:49.451137250Z\" level=debug msg=\"Auth success from 127.0.0.1:33790 -> \"",
+   "time=\"2026-12-15T14:32:49.451990138Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.462816056Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.476534349Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.509301131Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.589060171Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.656087843Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.715788076Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:49.838140579Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:50.054282463Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:51.056007487Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:33790 --> en.wikipedia.org:25700 error: 127.0.0.1:25713 connect error: dial tcp 127.0.0.1:25713: connect: connection refused\"",
+   "time=\"2026-12-15T14:32:51.056401298Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:51.056402761Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:51.056986605Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:51.057346018Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:51.056399323Z\" level=debug msg=\"Health Checking, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, id: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:51.056494420Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {7bc01f91-6c88-4afd-b5c9-f75a7d5fb738}\"",
+   "time=\"2026-12-15T14:32:51.096602505Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {7bc01f91-6c88-4afd-b5c9-f75a7d5fb738}\"",
+   "time=\"2026-12-15T14:32:51.096634923Z\" level=debug msg=\"Health Checked, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {0f8d59a0-670a-4370-b87a-067b01a94883}\"",
+   "time=\"2026-12-15T14:32:52.243182533Z\" level=debug msg=\"Auth success from 127.0.0.1:57704 -> \"",
+   "time=\"2026-12-15T14:32:52.256175599Z\" level=info msg=\"[TCP] 127.0.0.1:57704 --> en.wikipedia.org:25700 match GeoSite(geolocation-!cn) using 国外默认[香港 家宽 01]\"",
+   "time=\"2026-12-15T14:32:52.568595152Z\" level=debug msg=\"Auth success from 127.0.0.1:57710 -> \"",
+   "time=\"2026-12-15T14:32:52.581893634Z\" level=info msg=\"[TCP] 127.0.0.1:57710 --> en.wikipedia.org:25700 match GeoSite(geolocation-!cn) using 国外默认[香港 家宽 01]\"",
+   "time=\"2026-12-15T14:32:52.738356211Z\" level=debug msg=\"Health Checking, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, id: {e6369778-aae7-4fe5-85df-688f4df94c53}\"",
+   "time=\"2026-12-15T14:32:52.737986643Z\" level=debug msg=\"Health Checking, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, id: {a3ea5f61-8d2c-44d8-9760-aacb79a895bb}\"",
+   "time=\"2026-12-15T14:32:52.738159354Z\" level=debug msg=\"Health Checking, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, id: {e29c303c-e345-4e94-aefb-380d8ee6881b}\"",
+   "time=\"2026-12-15T14:32:52.738162084Z\" level=debug msg=\"Health Checking, proxy: 香港 01, url: http://www.gstatic.com/generate_204, id: {e29c303c-e345-4e94-aefb-380d8ee6881b}\"",
+   "time=\"2026-12-15T14:32:52.738164835Z\" level=debug msg=\"Health Checking, proxy: 香港 02, url: http://www.gstatic.com/generate_204, id: {e29c303c-e345-4e94-aefb-380d8ee6881b}\"",
+   "time=\"2026-12-15T14:32:52.739122719Z\" level=debug msg=\"Health Checked, proxy: 香港 02, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {e29c303c-e345-4e94-aefb-380d8ee6881b}\"",
+   "time=\"2026-12-15T14:32:52.738603949Z\" level=debug msg=\"Health Checked, proxy: 香港·手动, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {e6369778-aae7-4fe5-85df-688f4df94c53}\"",
+   "time=\"2026-12-15T14:32:52.784048267Z\" level=debug msg=\"Health Checked, proxy: 香港·故障转移, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {a3ea5f61-8d2c-44d8-9760-aacb79a895bb}\"",
+   "time=\"2026-12-15T14:32:52.783999825Z\" level=debug msg=\"Health Checked, proxy: 香港 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {e29c303c-e345-4e94-aefb-380d8ee6881b}\"",
+   "time=\"2026-12-15T14:32:52.784497307Z\" level=debug msg=\"Health Checked, proxy: 香港 家宽 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {e29c303c-e345-4e94-aefb-380d8ee6881b}\""
+  ]
+ }
+}

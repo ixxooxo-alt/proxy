@@ -1,0 +1,1012 @@
+{
+ "说明": "家宽版审核第 3 轮第二次正式跑 live.py（官方内核 v1.19.31，2026-12-15，批次第 1 波，和 race2 7 组同时跑）时 H2 没过的原始记录摘录。当时 H2 的判据是“中途不失败”；台湾 01 刚改坏那一刻的第一个请求（H2-25）花了约 1.4 秒、得到 502：内核约 1 秒内的几次重试都拨到了刚挂的 台湾 01（轮换“香港”这时还没重测完，仍指着“台湾·故障转移”、它又仍指着 台湾 01）。之后约 3.3 秒到日本 01（n9），再到 台湾 家宽 01（n7）。这个 502 和 J2、K 步允许的失败是同一种（换走以前那一下失败、不直连），原来 H2 的判据比它们严；改成“不直连、失败只能是 502、失败照列”，两个内核都重跑。摘的是 H2 的判定、H2 的 15 个请求、这几个请求的逐请求对账，和内核日志里 H2-25 开始前 6 秒到 H2-27 结束之间、和 台湾 01、台湾·故障转移、轮换“香港”、日本 01、这几个请求的本机端口有关的行（跳过了 lazy 跳过检查的行）。时刻是 Unix 秒；“秒”从脚本开跑算。",
+ "内核": {
+  "内核": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
+ },
+ "公开稿 sha256": "a2caafc9bce5ccd2c1a85277356a59583d808faa2f8c9cbf28e3a1c6eb244039",
+ "实验配置 sha256": "5a3799d72ab6e9f1d96f3eddbd6a4b1b1cba5ae6d57ae6e4403679c3252c950c",
+ "H2 判定（当时的判据）": {
+  "step": "H2 香港全挂、台湾 01 也挂 → 最后到 台湾 家宽 01；中途不失败、不直连（先跳到别的地区的请求和时长照列，不算不过）",
+  "ok": false,
+  "detail": {
+   "先跳到别的地区的请求": [
+    [
+     1.7,
+     "node=n9"
+    ],
+    [
+     2.1,
+     "node=n9"
+    ],
+    [
+     2.4,
+     "node=n9"
+    ],
+    [
+     2.7,
+     "node=n9"
+    ],
+    [
+     3.0,
+     "node=n9"
+    ],
+    [
+     3.4,
+     "node=n9"
+    ],
+    [
+     3.7,
+     "node=n9"
+    ],
+    [
+     4.0,
+     "node=n9"
+    ],
+    [
+     4.3,
+     "node=n9"
+    ],
+    [
+     4.7,
+     "node=n9"
+    ]
+   ],
+   "跳出去的时长（秒，从改坏 台湾 01 算到第一个回到 台湾 家宽 01 的请求开始）": 5.0,
+   "失败": [
+    [
+     0.0,
+     "HTTP/1.1 502 Bad Gateway"
+    ]
+   ],
+   "过程": [
+    [
+     0.0,
+     "HTTP/1.1 502 Bad Gateway"
+    ],
+    [
+     1.7,
+     "node=n9"
+    ],
+    [
+     2.1,
+     "node=n9"
+    ],
+    [
+     2.4,
+     "node=n9"
+    ],
+    [
+     2.7,
+     "node=n9"
+    ],
+    [
+     3.0,
+     "node=n9"
+    ],
+    [
+     3.4,
+     "node=n9"
+    ],
+    [
+     3.7,
+     "node=n9"
+    ],
+    [
+     4.0,
+     "node=n9"
+    ],
+    [
+     4.3,
+     "node=n9"
+    ],
+    [
+     4.7,
+     "node=n9"
+    ],
+    [
+     5.0,
+     "node=n7"
+    ],
+    [
+     5.3,
+     "node=n7"
+    ]
+   ]
+  }
+ },
+ "H2 的请求": [
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 19.98,
+   "end": 21.43,
+   "secs": 1.448,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "cls": "502",
+   "tag": "H2-25"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 21.73,
+   "end": 21.75,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-26"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 22.06,
+   "end": 22.08,
+   "secs": 0.024,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-27"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 22.38,
+   "end": 22.4,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-28"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 22.71,
+   "end": 22.73,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-29"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 23.03,
+   "end": 23.06,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-30"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 23.36,
+   "end": 23.38,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-31"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 23.68,
+   "end": 23.71,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-32"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 24.01,
+   "end": 24.03,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-33"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 24.33,
+   "end": 24.36,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-34"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 24.66,
+   "end": 24.68,
+   "secs": 0.025,
+   "res": "node=n9",
+   "cls": "节点",
+   "tag": "H2-35"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 24.98,
+   "end": 25.01,
+   "secs": 0.025,
+   "res": "node=n7",
+   "cls": "节点",
+   "tag": "H2-36"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 25.31,
+   "end": 25.33,
+   "secs": 0.025,
+   "res": "node=n7",
+   "cls": "节点",
+   "tag": "H2-37"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 30.35,
+   "end": 30.39,
+   "secs": 0.033,
+   "res": "node=n8",
+   "cls": "节点",
+   "tag": "H2-38"
+  },
+  {
+   "step": "H2",
+   "group": "国外默认",
+   "host": "en.wikipedia.org",
+   "start": 30.39,
+   "end": 30.41,
+   "secs": 0.024,
+   "res": "node=n8",
+   "cls": "节点",
+   "tag": "H2-39"
+  }
+ ],
+ "逐请求对账": [
+  {
+   "tag": "H2-25",
+   "t0": 1797344477.4614527,
+   "t1": 1797344478.909824,
+   "sport": 60364,
+   "res": "HTTP/1.1 502 Bad Gateway",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [],
+   "日志成功出口": [],
+   "失败拨号": [
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8",
+    "n8"
+   ],
+   "判定": "切换期间失败",
+   "原因": []
+  },
+  {
+   "tag": "H2-26",
+   "t0": 1797344479.2101452,
+   "t1": 1797344479.2348647,
+   "sport": 60372,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-27",
+   "t0": 1797344479.535181,
+   "t1": 1797344479.5595827,
+   "sport": 60376,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-28",
+   "t0": 1797344479.8599575,
+   "t1": 1797344479.8849378,
+   "sport": 60390,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-29",
+   "t0": 1797344480.1851847,
+   "t1": 1797344480.2103467,
+   "sport": 60396,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-30",
+   "t0": 1797344480.5107107,
+   "t1": 1797344480.535228,
+   "sport": 60406,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-31",
+   "t0": 1797344480.835576,
+   "t1": 1797344480.8605094,
+   "sport": 60414,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-32",
+   "t0": 1797344481.1608357,
+   "t1": 1797344481.1858804,
+   "sport": 42568,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-33",
+   "t0": 1797344481.4862223,
+   "t1": 1797344481.5107405,
+   "sport": 42580,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-34",
+   "t0": 1797344481.8110256,
+   "t1": 1797344481.836018,
+   "sport": 42588,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-35",
+   "t0": 1797344482.1362927,
+   "t1": 1797344482.1612427,
+   "sport": 42604,
+   "res": "node=n9",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n9"
+   ],
+   "日志成功出口": [
+    "n9"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-36",
+   "t0": 1797344482.46144,
+   "t1": 1797344482.4859872,
+   "sport": 42606,
+   "res": "node=n7",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n7"
+   ],
+   "日志成功出口": [
+    "n7"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-37",
+   "t0": 1797344482.7862616,
+   "t1": 1797344482.811384,
+   "sport": 42618,
+   "res": "node=n7",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n7"
+   ],
+   "日志成功出口": [
+    "n7"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-38",
+   "t0": 1797344487.8326533,
+   "t1": 1797344487.865976,
+   "sport": 42624,
+   "res": "node=n8",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n8"
+   ],
+   "日志成功出口": [
+    "n8"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  },
+  {
+   "tag": "H2-39",
+   "t0": 1797344487.8660138,
+   "t1": 1797344487.8902555,
+   "sport": 42628,
+   "res": "node=n8",
+   "host": "en.wikipedia.org",
+   "允许成功": [
+    "n1",
+    "n10",
+    "n11",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9"
+   ],
+   "允许失败拨号": [
+    "n1",
+    "n10",
+    "n11",
+    "n12",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "占位"
+   ],
+   "源站": [
+    "n8"
+   ],
+   "日志成功出口": [
+    "n8"
+   ],
+   "失败拨号": [],
+   "判定": "符合",
+   "原因": []
+  }
+ ],
+ "内核日志摘录": [
+  "time=\"2026-12-15T14:21:12.335798246Z\" level=debug msg=\"Health Checking, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, id: {d38816fe-319f-4215-9284-1de231aca2b3}\"",
+  "time=\"2026-12-15T14:21:12.336613177Z\" level=debug msg=\"Health Checking, proxy: 日本 01, url: http://www.gstatic.com/generate_204, id: {64e7665f-5c2c-42fe-a08f-c54d556f079a}\"",
+  "time=\"2026-12-15T14:21:12.336551119Z\" level=debug msg=\"Health Checking, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, id: {64e7665f-5c2c-42fe-a08f-c54d556f079a}\"",
+  "time=\"2026-12-15T14:21:12.375324551Z\" level=debug msg=\"Health Checked, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, alive: true, delay: 12 ms uid: {d38816fe-319f-4215-9284-1de231aca2b3}\"",
+  "time=\"2026-12-15T14:21:12.375522801Z\" level=debug msg=\"Health Checked, proxy: 日本 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {64e7665f-5c2c-42fe-a08f-c54d556f079a}\"",
+  "time=\"2026-12-15T14:21:12.375670483Z\" level=debug msg=\"Health Checked, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {64e7665f-5c2c-42fe-a08f-c54d556f079a}\"",
+  "time=\"2026-12-15T14:21:17.336801132Z\" level=debug msg=\"Health Checking, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, id: {3319fb34-ec23-490d-a98f-14fb173bab4c}\"",
+  "time=\"2026-12-15T14:21:17.337512809Z\" level=debug msg=\"Health Checking, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, id: {e16d09bd-0ba0-42a9-ba61-ed35229cb029}\"",
+  "time=\"2026-12-15T14:21:17.337553302Z\" level=debug msg=\"Health Checking, proxy: 日本 01, url: http://www.gstatic.com/generate_204, id: {e16d09bd-0ba0-42a9-ba61-ed35229cb029}\"",
+  "time=\"2026-12-15T14:21:17.380852571Z\" level=debug msg=\"Health Checked, proxy: 日本 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 14 ms uid: {e16d09bd-0ba0-42a9-ba61-ed35229cb029}\"",
+  "time=\"2026-12-15T14:21:17.380892836Z\" level=debug msg=\"Health Checked, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 13 ms uid: {e16d09bd-0ba0-42a9-ba61-ed35229cb029}\"",
+  "time=\"2026-12-15T14:21:17.380890591Z\" level=debug msg=\"Health Checked, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, alive: true, delay: 13 ms uid: {3319fb34-ec23-490d-a98f-14fb173bab4c}\"",
+  "time=\"2026-12-15T14:21:17.399133427Z\" level=info msg=\"[TCP] 127.0.0.1:60342 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[台湾 01]\"",
+  "time=\"2026-12-15T14:21:17.423889262Z\" level=info msg=\"[TCP] 127.0.0.1:60344 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[台湾 01]\"",
+  "time=\"2026-12-15T14:21:17.448842021Z\" level=info msg=\"[TCP] 127.0.0.1:60352 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[台湾 01]\"",
+  "time=\"2026-12-15T14:21:17.461737572Z\" level=debug msg=\"Auth success from 127.0.0.1:60364 -> \"",
+  "time=\"2026-12-15T14:21:17.462537516Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.473362681Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.493175905Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.518115285Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.566197812Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.593059570Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.612807715Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.677558285Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:17.728283399Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:18.729845838Z\" level=warning msg=\"[TCP] dial 国外默认 (match GeoSite/geolocation-!cn) 127.0.0.1:60364 --> en.wikipedia.org:26000 error: 127.0.0.1:26018 connect error: dial tcp 127.0.0.1:26018: connect: connection refused\"",
+  "time=\"2026-12-15T14:21:18.730125393Z\" level=debug msg=\"Health Checking, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, id: {ddb5d309-93f9-4568-ba60-88376e3ef509}\"",
+  "time=\"2026-12-15T14:21:18.731001030Z\" level=debug msg=\"Health Checking, proxy: 日本 01, url: http://www.gstatic.com/generate_204, id: {c67b979d-1d9c-4736-9c9f-58a51cbdc605}\"",
+  "time=\"2026-12-15T14:21:18.731226022Z\" level=debug msg=\"Health Checked, proxy: 台湾·故障转移, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {ddb5d309-93f9-4568-ba60-88376e3ef509}\"",
+  "time=\"2026-12-15T14:21:18.731091462Z\" level=debug msg=\"Health Checking, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, id: {c67b979d-1d9c-4736-9c9f-58a51cbdc605}\"",
+  "time=\"2026-12-15T14:21:18.732158909Z\" level=debug msg=\"Health Checked, proxy: 台湾 01, url: http://www.gstatic.com/generate_204, alive: false, delay: 65535 ms uid: {c67b979d-1d9c-4736-9c9f-58a51cbdc605}\"",
+  "time=\"2026-12-15T14:21:18.768896703Z\" level=debug msg=\"Health Checked, proxy: 日本 01, url: http://www.gstatic.com/generate_204, alive: true, delay: 11 ms uid: {c67b979d-1d9c-4736-9c9f-58a51cbdc605}\"",
+  "time=\"2026-12-15T14:21:19.210831091Z\" level=debug msg=\"Auth success from 127.0.0.1:60372 -> \"",
+  "time=\"2026-12-15T14:21:19.223401216Z\" level=info msg=\"[TCP] 127.0.0.1:60372 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[日本 01]\"",
+  "time=\"2026-12-15T14:21:19.535817674Z\" level=debug msg=\"Auth success from 127.0.0.1:60376 -> \"",
+  "time=\"2026-12-15T14:21:19.548433801Z\" level=info msg=\"[TCP] 127.0.0.1:60376 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[日本 01]\"",
+  "time=\"2026-12-15T14:21:19.860535234Z\" level=debug msg=\"Auth success from 127.0.0.1:60390 -> \"",
+  "time=\"2026-12-15T14:21:19.873310246Z\" level=info msg=\"[TCP] 127.0.0.1:60390 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[日本 01]\"",
+  "time=\"2026-12-15T14:21:20.185825691Z\" level=debug msg=\"Auth success from 127.0.0.1:60396 -> \"",
+  "time=\"2026-12-15T14:21:20.198922885Z\" level=info msg=\"[TCP] 127.0.0.1:60396 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[日本 01]\"",
+  "time=\"2026-12-15T14:21:20.511317481Z\" level=debug msg=\"Auth success from 127.0.0.1:60406 -> \"",
+  "time=\"2026-12-15T14:21:20.523911167Z\" level=info msg=\"[TCP] 127.0.0.1:60406 --> en.wikipedia.org:26000 match GeoSite(geolocation-!cn) using 国外默认[日本 01]\""
+ ]
+}
