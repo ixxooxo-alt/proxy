@@ -620,7 +620,7 @@ class Mihomo(unittest.TestCase):
         head = self.text.split("\nproxy-groups:")[0]
         self.assertNotIn("或是家宽、蜂窝、星链节点", head)
         for phrase in ("新建一个配置导入", "可能被带过来", "这个组直接排着的", "名字说不清落地的", "例外", "刚启动时",
-                       "已经轮到第二个地区以后", "可能先跳到再下一个地区", "只在第一个地区这样排"):
+                       "已经轮到第二个地区以后", "可能先跳到再下一个地区", "只在第一个地区这样排", "按源码推断最长约 5 分钟"):
             self.assertIn(phrase, head, phrase)
         chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "·故障转移”后面" in x]
         self.assertEqual(len(chain_notes), 13)

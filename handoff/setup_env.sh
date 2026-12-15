@@ -163,6 +163,26 @@ check_file "$V/bin/sing-box-1.14.1-linux-amd64/sing-box" 9334a1c1fe97234911afaed
 check_file "$V/bin/sing-box-1.12.0-linux-amd64/sing-box" 84b23a2304a6c4efa41dc027a78b7226a94ef6c63566b56a5a2721bdfe473446
 check_file "$V/bin/sing-box-1.14.3-linux-amd64/sing-box" 768d31fa7f68debc067bb4626539498a1e8751d36a7b99e1a54bee6a23815f93
 say "  mihomo v1.19.31、sing-box 1.14.1、sing-box 1.12.0、sing-box 1.14.3（只给一次性核对用）：校验值都对"
+# FlClash 0.9.5 的 Linux 安装包（2026-12-15 加）：不安装，只解开、取里面自带的内核 FlClashCore，给出版前
+# “用 FlClash 自带内核读一遍家宽版配置”这一步用（handoff/release/README.md 第 8 步；使用者 2026-12-15 定的）。
+# 两个校验值是 2026-12-14 下载、解开时记下的（安装包的和发布页对过）；flcore.py 用到内核时还会再核对一次。
+FLCLASH_CORE=""
+download "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb" \
+  "$V/bin/FlClash-0.9.5-linux-amd64.deb" 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8
+if command -v dpkg-deb >/dev/null 2>&1; then
+  if [ ! -f "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" ]; then
+    rm -rf "$V/bin/flclash-0.9.5.part"
+    mkdir -p "$V/bin/flclash-0.9.5.part"
+    dpkg-deb -x "$V/bin/FlClash-0.9.5-linux-amd64.deb" "$V/bin/flclash-0.9.5.part"
+    rm -rf "$V/bin/flclash-0.9.5"
+    mv "$V/bin/flclash-0.9.5.part" "$V/bin/flclash-0.9.5"
+  fi
+  check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5
+  FLCLASH_CORE="$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore"
+  say "  FlClash 0.9.5 自带的内核 FlClashCore：校验值对"
+else
+  say "  ！没有 dpkg-deb，解不开 FlClash 的安装包。出版前“FlClash 自带内核读一遍家宽版配置”那一步做不了，要在记录里写明。"
+fi
 
 say "== 3. 上游规则快照、上游源码、图标仓库（按登记的提交）=="
 # 规则证据用的两个快照：提交号登记在 source/evidence.yaml，改这里之前先改那里
@@ -224,10 +244,14 @@ export GEODATA_ORIGIN="$GEODATA_ORIGIN"
 export SRS_ORIGIN="$SRS_ORIGIN"
 export BM7_ORIGIN="blackmatrix7/ios_rule_script 固定快照 51d2e1d（2026-09-21）"
 EOF
+if [ -n "$FLCLASH_CORE" ]; then
+  echo "export FLCLASH_CORE_BIN=\"$FLCLASH_CORE\"" >> "$V/env.sh"
+fi
 {
   echo "# $TODAY 取到的文件（handoff/setup_env.sh 生成）"
   (cd "$V" && sha256sum bin/mihomo-linux-amd64-v1.19.31 bin/sing-box-1.14.1-linux-amd64/sing-box bin/sing-box-1.12.0-linux-amd64/sing-box \
      bin/sing-box-1.14.3-linux-amd64/sing-box geodata/* srs/*)
+  if [ -n "$FLCLASH_CORE" ]; then (cd "$V" && sha256sum bin/FlClash-0.9.5-linux-amd64.deb bin/flclash-0.9.5/opt/FlClash/FlClashCore); fi
   for d in domain-list-community bm7 mihomo sing-box icon; do echo "$(git -C "$V/src/$d" rev-parse HEAD)  src/$d"; done
 } > "$V/SOURCES.txt"
 
