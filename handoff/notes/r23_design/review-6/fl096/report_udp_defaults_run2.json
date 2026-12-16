@@ -1,0 +1,237 @@
+{
+ "内核": {
+  "0.9.6": "15288884d553803db751a2fbcad40c3c8b815b145f32002c3a4bb86b76a613f6",
+  "mihomo v1.19.31": "08787faafea19c1ab0f83fa5a1b22363b7d03ea78da18091a4c883aecaaa5979"
+ },
+ "结果": [
+  {
+   "内核": "concord",
+   "订阅上的 override": null,
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "b355bfe54d3212da8c7c3fd86455d5bbf5bc0f128628963a5a5083ec96ff260d",
+   "节点（名字: udp）": {
+    "SS 没写 udp": false,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": false,
+    "VLESS 没写 udp": false,
+    "Trojan 没写 udp": false,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": []
+  },
+  {
+   "内核": "concord",
+   "订阅上的 override": null,
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "ad9ef387b49b3b50c07c1639ca8d3c10976c109050e203504842607c55194b6e",
+   "节点（名字: udp）": {
+    "SS 没写 udp": false,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": false,
+    "VLESS 没写 udp": false,
+    "Trojan 没写 udp": false,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false,
+    "Snell 没写版本": false,
+    "Snell v2": false
+   },
+   "节点个数": 9,
+   "日志里的警告和错误（去重，最多 8 条）": []
+  },
+  {
+   "内核": "concord",
+   "订阅上的 override": {
+    "override-expr": [
+     "(select((.type == \"ss\" or .type == \"vmess\" or .type == \"vless\" or .type == \"trojan\") and (has(\"udp\") | not)) | .udp) = true"
+    ]
+   },
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "310adc7be6a7c468880b95fee7801845679a86fd193b7d01fb97e00f105e47ba",
+   "节点（名字: udp）": {},
+   "节点个数": 0,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "[WARNING] [Config] proxy-providers.订阅1: override.override-expr is not supported by this core; the provider has no proxies",
+    "[WARNING] proxy-providers.订阅1: override.override-expr is not supported by this core; the provider has no proxies"
+   ]
+  },
+  {
+   "内核": "concord",
+   "订阅上的 override": {
+    "override-expr": [
+     "(select((.type == \"ss\" or .type == \"vmess\" or .type == \"vless\" or .type == \"trojan\") and (has(\"udp\") | not)) | .udp) = true"
+    ]
+   },
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "2082fa3be6450b5d99f54bcc3a6c12a0802ddcf045358d4a8afd0f038e71628b",
+   "节点（名字: udp）": {},
+   "节点个数": 0,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "[WARNING] [Config] proxy-providers.订阅1: override.override-expr is not supported by this core; the provider has no proxies",
+    "[WARNING] proxy-providers.订阅1: override.override-expr is not supported by this core; the provider has no proxies"
+   ]
+  },
+  {
+   "内核": "concord",
+   "订阅上的 override": {
+    "udp": true
+   },
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "c0a7d9a64819a2b8e7bc47f86d82bf370205dbf32cd710b9715f1724f20bdb76",
+   "节点（名字: udp）": {
+    "SS 没写 udp": true,
+    "SS 写了 udp false": true,
+    "VMess 没写 udp": true,
+    "VLESS 没写 udp": true,
+    "Trojan 没写 udp": true,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": []
+  },
+  {
+   "内核": "concord",
+   "订阅上的 override": {
+    "udp": true
+   },
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "f89721f41c771d618f1915d375f7ed34fcc5542336eb188ad48e511c4a467cb2",
+   "节点（名字: udp）": {
+    "SS 没写 udp": true,
+    "SS 写了 udp false": true,
+    "VMess 没写 udp": true,
+    "VLESS 没写 udp": true,
+    "Trojan 没写 udp": true,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": []
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": null,
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "fb76c66e7676775831099faed767ac8e7a9b5a9b25ef4a7e23aa832466d59f4a",
+   "节点（名字: udp）": {
+    "SS 没写 udp": false,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": false,
+    "VLESS 没写 udp": false,
+    "Trojan 没写 udp": false,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:30.153870202Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": null,
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "32dcaca742e03e2de6e3c8ea689897b02234199185c7c742ac373d937882a267",
+   "节点（名字: udp）": {
+    "SS 没写 udp": false,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": false,
+    "VLESS 没写 udp": false,
+    "Trojan 没写 udp": false,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false,
+    "Snell 没写版本": false,
+    "Snell v2": false
+   },
+   "节点个数": 9,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:31.891070024Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": {
+    "override-expr": [
+     "(select((.type == \"ss\" or .type == \"vmess\" or .type == \"vless\" or .type == \"trojan\") and (has(\"udp\") | not)) | .udp) = true"
+    ]
+   },
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "34a4f0c68de0acabf20a9a78ec4228c83d6fad17f9fca9569d8ecb336149e671",
+   "节点（名字: udp）": {
+    "SS 没写 udp": true,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": true,
+    "VLESS 没写 udp": true,
+    "Trojan 没写 udp": true,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:33.628183377Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": {
+    "override-expr": [
+     "(select((.type == \"ss\" or .type == \"vmess\" or .type == \"vless\" or .type == \"trojan\") and (has(\"udp\") | not)) | .udp) = true"
+    ]
+   },
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "414c21015836354cdf2611600cf332ac96b2b74b18110c109ceb513fa37b93c5",
+   "节点（名字: udp）": {
+    "SS 没写 udp": true,
+    "SS 写了 udp false": false,
+    "VMess 没写 udp": true,
+    "VLESS 没写 udp": true,
+    "Trojan 没写 udp": true,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false,
+    "Snell 没写版本": false,
+    "Snell v2": false
+   },
+   "节点个数": 9,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:35.337208245Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": {
+    "udp": true
+   },
+   "带 Snell v1/v2": false,
+   "实验配置 sha256": "14a1c6f5878495edd2a9378b498379727785c1ad033f9dee2b66ae40a2622142",
+   "节点（名字: udp）": {
+    "SS 没写 udp": true,
+    "SS 写了 udp false": true,
+    "VMess 没写 udp": true,
+    "VLESS 没写 udp": true,
+    "Trojan 没写 udp": true,
+    "SOCKS5 写了 udp true": true,
+    "HTTP": false
+   },
+   "节点个数": 7,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:37.046561458Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  },
+  {
+   "内核": "mihomo",
+   "订阅上的 override": {
+    "udp": true
+   },
+   "带 Snell v1/v2": true,
+   "实验配置 sha256": "fd036e01d9f951aca0c118d2d18eea7967df6cc69887d6dc9e9e5e70c92e0675",
+   "节点（名字: udp）": {},
+   "节点个数": 0,
+   "日志里的警告和错误（去重，最多 8 条）": [
+    "time=\"2026-12-16T04:08:37.073714574Z\" level=error msg=\"initial proxy provider 订阅1 error: proxy 7 error: snell version 1 not support UDP\"",
+    "time=\"2026-12-16T04:08:38.755705220Z\" level=warning msg=\"Mihomo shutting down\""
+   ]
+  }
+ ]
+}

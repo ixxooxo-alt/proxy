@@ -380,6 +380,7 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - 审核提示词只请对方审这三个客户端的简易版和共用部分；`docs/09` 只留这三个客户端的步骤；
    - Loon、Stash 的严格版（`-simple-strict`）留不留，问过使用者再定。
    - **FlClash 的内核要换了**（2026-12-12 查的，`docs/00` 最后一节）：正式版 v0.9.5 是 mihomo v1.19.34；v0.9.6 预发布版（12-09 起）换成 Concord（concord-net/concord，Rust）。v0.9.6 转正以后，要在 Concord 上核对 `mihomo-simple-profile.yaml`：`concord -t`、订阅上的 `override-expr` 和 `exclude-type`、逐条的 UDP 拒绝、UDP 转发不了时的行为。在那之前，叫使用者把更新渠道留在正式版。
+     **2026-12-16 已在 0.9.6（正式版）的内核上核对**（`handoff/notes/r23_design/review-6/核实与处理.md` 第 6 节）：订阅上的 `override-expr` 不支持，整个订阅被当成空的，三份 mihomo 配置在 0.9.6 上都没有节点（国外全部打不开，不直连）；去掉它以后分组、分流、UDP 拒绝都和官方 mihomo 一样。怎么改等使用者定（同一节 6.5）。
 
 ## 27. r22 第七份送审稿：GPT 审核第六份送审稿（2026-12-12，同一个云端会话；按第 26 节的范围处理，全套变异检查“代码定下来再跑”）
 
