@@ -1,0 +1,133 @@
+全套自动测试（2026-12-16，提交 a2190fb；Python 3.13.18，PyYAML 6.0.3；命令：python3 -B -m unittest discover -s tests；本机路径换成了 <repo>、<tmp>）
+Wed Dec 16 09:47:09 UTC 2026
+..F.............已生成 30 个公开产物到 out（订阅为占位符）
+私密产物已写入 out/private（含local.yaml，请勿分享）
+产物与统一源一致（含 manifest.json）。
+.已生成 30 个公开产物到 out（订阅为占位符）
+产物与统一源一致（含 manifest.json）。
+以下产物与统一源不一致，需要重新生成：
+  manifest.json
+以下产物与统一源不一致，需要重新生成：
+  loon/loon.conf（缺失）
+  manifest.json
+..已生成 30 个公开产物到 out（订阅为占位符）
+生成私密产物失败：FileNotFoundError（ENOENT）
+未改动任何产物（公开产物也没有更新）。
+.已生成 30 个公开产物到 out（订阅为占位符）
+统一源校验失败：
+  - 例外 example-unknown.org 的目标 不存在的组 不是已有的业务组
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - 组 国外默认 引用了自己（会形成循环）
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - local_ads {'suffix': 'https://ads.example.com/x', 'ev': 'maintainer'} 必须且只能有一个合法的 suffix / domain
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - adblock.yaml local_ads {'sufix': 'ads.example.com', 'ev': 'maintainer'}：未知字段 ['sufix']
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - project.yaml health_check：缺少 stash_select_interval_s（Stash 完整版选择组上的 interval）
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - project.yaml health_check.stash_select_interval_s 应是负数（完整版的选择组不定时测延迟）：0
+统一源有错误，未改动任何产物。
+统一源校验失败：
+  - project.yaml health_check.stash_select_interval_s 应是负数（完整版的选择组不定时测延迟）：600
+统一源有错误，未改动任何产物。
+groups.yaml：YAML 重复键 'groups'（第 97 行）
+统一源有错误，未改动任何产物。
+............................F...没有从记录文件里解析出任何连接（有 1 行像连接记录却读不出来）。请确认是 /logs、/connections 的输出，或从“日志”页面复制的文本。
+...报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+..报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+..报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+...报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+..报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.......报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.报告已写入 <tmp>（已设成只让自己能读）。开头“可以发给别人的摘要”一节可以外发；后面的细节有网站、节点名、进程，只在本机看，不要整份转发。
+.................................................................................................................已生成 30 个公开产物到 <tmp>（订阅为占位符）
+.......已生成 30 个公开产物到 ../../..<tmp>（订阅为占位符）
+私密产物已写入 ../../..<tmp>（含订阅，请勿分享）
+...........................................................................................................................................................................................................................................F..............................................................................................................................
+======================================================================
+FAIL: test_mihomo_providers_exclude_non_proxy_types (test_build_pipeline.Decisions1212Build.test_mihomo_providers_exclude_non_proxy_types)
+待决第 30 项 ②：mihomo 的订阅上写 exclude-type: "direct|dns|reject|rematch"。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_build_pipeline.py", line 1165, in test_mihomo_providers_exclude_non_proxy_types
+    self.assertEqual(text.count(line), len(c["proxy-providers"]), n)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 11 != 1 : mihomo-simple-core.yaml
+
+======================================================================
+FAIL: test_detects_loon_values_and_deprecated_parameters (test_build_pipeline.Verifier.test_detects_loon_values_and_deprecated_parameters)
+第二份复核 C1、C7：Loon 的 ip-mode 以前写成官方取值里没有的 ipv4-only，dns-reject-mode 写成 LoopbackIP，
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_build_pipeline.py", line 675, in test_detects_loon_values_and_deprecated_parameters
+    self.assertEqual(probs(["ip-mode = v4-only", "dns-reject-mode = LOOPBACKIP", "udp-fallback-mode = REJECT"]), "")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '[Rule] 里应该正好有一条 GEOIP,CN，交给 DIRECT：没有' != ''
+- [Rule] 里应该正好有一条 GEOIP,CN，交给 DIRECT：没有
+
+
+======================================================================
+FAIL: test_every_full_output_has_a_simple_one (test_simple.Registered.test_every_full_output_has_a_simple_one)
+十份完整版配置各有一份简易版，文件名在客户端名后面加 -simple；build.py 和测试登记的是同一批。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_simple.py", line 113, in test_every_full_output_has_a_simple_one
+    self.assertEqual(simple_rel, sorted(SIMPLE_FILES.values()))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['loo[328 chars]ash-simple-subscription.stoverride', 'stash/stash-simple.yaml'] != ['loo[328 chars]ash-simple.yaml']
+
+First differing element 9:
+'stash/stash-simple-subscription.stoverride'
+'stash/stash-simple.yaml'
+
+First list contains 1 additional elements.
+First extra element 10:
+'stash/stash-simple.yaml'
+
+  ['loon/loon-simple-strict.conf',
+   'loon/loon-simple.conf',
+   'mihomo/mihomo-simple-core.yaml',
+   'mihomo/mihomo-simple-profile.yaml',
+   'quantumultx/quantumultx-simple-strict.conf',
+   'quantumultx/quantumultx-simple.conf',
+   'sing-box/sing-box-simple-1.12.json',
+   'sing-box/sing-box-simple-1.14.json',
+   'stash/stash-simple-strict.yaml',
+-  'stash/stash-simple-subscription.stoverride',
+   'stash/stash-simple.yaml']
+
+----------------------------------------------------------------------
+Ran 560 tests in 1376.784s
+
+FAILED (failures=3)
+rc=1
+Wed Dec 16 10:10:06 UTC 2026
