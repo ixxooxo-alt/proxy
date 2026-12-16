@@ -1,0 +1,10 @@
+# 2026-12-16：FlClash 0.9.6 的 FlClashCore（sha256 15288884d553…）检查模式读 main（a6671c1，r21b）的四份 mihomo 配置
+# 做法：git show origin/main:dist/mihomo/<文件> 存到仓库以外，unshare -n 里运行 FlClashCore -t -c <文件> [--android]；列：文件 读法 退出码 sha256 前 12 位 输出
+mihomo-core.yaml 桌面 rc=0 f8e69c5b8bfc {"warnings":[]}
+mihomo-core.yaml --android rc=0 f8e69c5b8bfc {"warnings":[]}
+mihomo-profile.yaml 桌面 rc=0 9b79e7cd8cf7 {"warnings":[]}
+mihomo-profile.yaml --android rc=0 9b79e7cd8cf7 {"warnings":[]}
+mihomo-simple-core.yaml 桌面 rc=0 7fadc8246392 {"warnings":[]}
+mihomo-simple-core.yaml --android rc=0 7fadc8246392 {"warnings":[]}
+mihomo-simple-profile.yaml 桌面 rc=0 d410d9d308e3 {"warnings":[]}
+mihomo-simple-profile.yaml --android rc=0 d410d9d308e3 {"warnings":[]}

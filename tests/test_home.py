@@ -643,6 +643,10 @@ class Mihomo(unittest.TestCase):
             v["health-check"] = dict(v["health-check"], interval=INTERVAL)
         self.assertEqual(self.conf["proxy-providers"], want)
         self.assertEqual(self.conf["proxy-providers"]["订阅1"]["health-check"]["lazy"], True)
+        # 2026-12-16 使用者选的“乙”：订阅上不写 override（override-expr 让 FlClash v0.9.6 整个订阅没有节点）
+        self.assertTrue(all("override" not in v for v in self.conf["proxy-providers"].values()))
+        self.assertNotIn("override-expr", self.text)
+        self.assertNotIn("    override:", self.text)
 
     def test_manual_layers(self):
         """没点过时用重排后的第一个：有名字只指向这个地区的节点就是它，没有就是占位（连不上），

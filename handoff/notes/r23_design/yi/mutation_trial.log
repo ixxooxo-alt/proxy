@@ -1,0 +1,13 @@
+要试跑 8 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 1 test in 43.203s / OK
+[发现] M303 mihomo 的订阅又写回 override-expr（FlClash v0.9.6 整个订阅没有节点）：Ran 1 test in 8.625s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M331 mihomo 的订阅又写回无条件的 override.udp（有 Snell v1 / v2 节点时整份订阅读不进来）：Ran 1 test in 8.490s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M333 写盘前检查又只拦订阅上的 override-expr（无条件的 udp、别的键都放过）：Ran 1 test in 10.851s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M334 写盘前检查又放过只写了无条件 udp 的订阅 override（有 Snell v1 / v2 节点时整份订阅读不进来）：Ran 1 test in 10.818s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M478 写盘前检查又不查 mihomo 订阅上的 override：Ran 1 test in 10.850s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M479 写盘前检查又放过空的订阅 override（override: {}）：Ran 1 test in 11.422s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M305 写盘前检查又不核对 mihomo 的 UDP 写法：Ran 1 test in 8.647s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+[发现] M332 写盘前检查又不查规则后面的 UDP 守卫（只查订阅和最后两条）：Ran 1 test in 9.843s / FAILED (failures=1)；失败项 ['test_mihomo_udp_never_falls_through_to_direct.test_mihomo_udp_never_falls_through_to_direct']（只跑了 test_mihomo_udp_never_falls_through_to_direct）；失败项里有预设的信息
+合计 8/8 被发现
+没算发现、只有报错的（待核）0 类
+exit 0

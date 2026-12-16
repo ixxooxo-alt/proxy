@@ -1124,9 +1124,12 @@ cases = [
      "test_no_gnu_or_bash4_only_features"),
     # ---- 2026-12-07：第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）。验包脚本整体的好包、坏包仍由 selftest_package.py 管
     # M303–M305 是 2026-12-07 为“订阅上 override.udp + 最后 MATCH,REJECT”加的；2026-12-08 使用者选了逐条守卫 + override-expr 白名单，
-    # 跟着新写法改写（编号不变），新写法另加 M328–M337
-    ("M303 mihomo 的订阅又不写 override-expr（没写 udp 的 SS、VMess 等节点被当成不能转发 UDP，UDP 全被守卫拒绝）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},\n', '', 1))],
+    # 跟着新写法改写（编号不变），新写法另加 M328–M337。2026-12-16 使用者选了“乙”（订阅上不写 override：FlClash v0.9.6
+    # 读到 override-expr 时整个订阅没有节点），M303、M331、M333、M334 再跟着改写（编号不变），另加 M478、M479
+    ("M303 mihomo 的订阅又写回 override-expr（FlClash v0.9.6 整个订阅没有节点）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '            # 不写 override（2026-12-16 使用者选的“乙”；原因见文件前面 BUILTIN_TARGETS 下面那段说明）\n',
+        '            "override": {"override-expr": [\'(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
+        'and (has("udp") | not)) | .udp) = true\']},\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M304 mihomo 的规则最后又不兜 MATCH,REJECT（UDP 都不能转发时内核用 DIRECT）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '    lines.append("  - " + _scalar("MATCH,REJECT"))\n', '', 1))],
@@ -1214,17 +1217,18 @@ cases = [
         '    return f"AND,((NETWORK,UDP),({cond})),REJECT"\n', '    return f"OR,((NETWORK,UDP),({cond})),REJECT"\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M331 mihomo 的订阅又写回无条件的 override.udp（有 Snell v1 / v2 节点时整份订阅读不进来）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},\n', '            "override": {"udp": True, "override-expr": [UDP_OVERRIDE_EXPR]},\n', 1))],
+        '            # 不写 override（2026-12-16 使用者选的“乙”；原因见文件前面 BUILTIN_TARGETS 下面那段说明）\n', '            "override": {"udp": True},\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M332 写盘前检查又不查规则后面的 UDP 守卫（只查订阅和最后两条）", [("generator/verify.py", lambda s: s.replace(
         '    while i < len(rules):\n', '    while False and i < len(rules):\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
-    ("M333 写盘前检查又放过 override-expr 旁边的无条件 udp", [("generator/verify.py", lambda s: s.replace(
-        '        if not isinstance(ov, dict) or ov != {"override-expr": [MIHOMO_UDP_EXPR]}:\n',
-        '        if not isinstance(ov, dict) or ov.get("override-expr") != [MIHOMO_UDP_EXPR]:\n', 1))],
+    ("M333 写盘前检查又只拦订阅上的 override-expr（无条件的 udp、别的键都放过）", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(pv, dict) or "override" in pv:\n',
+        '        if not isinstance(pv, dict) or "override-expr" in (pv.get("override") or {}):\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
-    ("M334 白名单又加上 Snell（Snell v1 / v2 写了 udp 就读不进来）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        'or .type == "trojan") \'\n', 'or .type == "trojan" or .type == "snell") \'\n', 1))],
+    ("M334 写盘前检查又放过只写了无条件 udp 的订阅 override（有 Snell v1 / v2 节点时整份订阅读不进来）", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(pv, dict) or "override" in pv:\n',
+        '        if not isinstance(pv, dict) or set(pv.get("override") or {}) - {"udp"}:\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M335 交给 DIRECT 的规则后面也加 UDP 守卫（直连能转发 UDP，守卫多余；写盘前检查当成孤立的守卫）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '    return parts[0] != "MATCH" and parts[-1] not in BUILTIN_TARGETS\n', '    return parts[0] != "MATCH" and parts[-1] != "REJECT"\n', 1).replace(
@@ -1717,6 +1721,13 @@ cases = [
         '            listed = [x for x in (g.get("proxies") or []) if str(x).upper() in ("DIRECT", "REJECT")]\n',
         '            listed = [x for x in (g.get("proxies") or []) if str(x).upper() == "DIRECT"]\n', 1))],
      "test_mihomo_simple_groups_exclude_type"),
+    # ---- 2026-12-16：使用者选了“乙”，mihomo 的订阅上不写 override（M303、M331、M333、M334 也跟着改写了）
+    ("M478 写盘前检查又不查 mihomo 订阅上的 override", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(pv, dict) or "override" in pv:\n', '        if not isinstance(pv, dict):\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
+    ("M479 写盘前检查又放过空的订阅 override（override: {}）", [("generator/verify.py", lambda s: s.replace(
+        '        if not isinstance(pv, dict) or "override" in pv:\n', '        if not isinstance(pv, dict) or pv.get("override"):\n', 1))],
+     "test_mihomo_udp_never_falls_through_to_direct"),
 ]
 
 

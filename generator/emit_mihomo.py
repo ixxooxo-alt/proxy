@@ -157,12 +157,13 @@ def rule_line(r: Rule) -> str:
 
 # 内置出口：本身就能接 UDP（DIRECT、REJECT 的 SupportUDP 是 true，v1.19.31 adapter/outbound/direct.go、reject.go），后面不用跟拒绝规则
 BUILTIN_TARGETS = ("DIRECT", "REJECT", "REJECT-DROP")
-# 订阅上只给“常见协议、而且没写 udp 这个键”的节点补 udp: true（使用者 2026-12-08 选的 ②，docs/00）。
-# 写了 udp: false 的、Snell（v1/v2 写了 udp 会构造失败，整份订阅读不进来）、HTTP / SSH（写死不能）、别的类型都不动。
-# override 里的 udp 先于 override-expr 执行（v1.19.31 adapter/provider/override.go 的 Apply），所以不能再写无条件的 udp。
-# override-expr 从 v1.19.29 起有（官方仓库 6d96163e 最早被 v1.19.29 包含，docs/08 第 29 轮）
-UDP_OVERRIDE_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
-                     'and (has("udp") | not)) | .udp) = true')
+# 订阅上不写 override（使用者 2026-12-16 选的“乙”，docs/00）。节点能不能转发 UDP 照订阅里写的算：
+# SS、VMess、VLESS、Trojan 没写 udp 这个键时 mihomo 当成不能（各协议 udp 默认 false），选中它们时境外的 UDP
+# 被规则后面的拒绝规则拦下，不换出口、不直连（udp_guard）。
+# 2026-12-08 到 12-16 这里写的是 override-expr，只给这四种、没写 udp 的补 udp: true（使用者 12-08 选的 ②）。去掉的原因：
+# FlClash v0.9.6 换成 Concord 内核，读到 override-expr 时整个订阅不放节点进来，只留一条警告（provider_emptied），
+# 订阅里一个节点都没有（2026-12-16 实测，handoff/notes/r23_design/review-6/fl096/）。
+# 更早写的无条件 override: {udp: true} 也不能回去：官方 mihomo 遇到 Snell v1 / v2 节点时整份订阅读不进来（docs/08 第 29 轮）。
 # 订阅里不是代理节点的四种类型，读订阅时按类型排除（使用者 2026-12-12 选的待决第 30 项 ②，docs/00）。
 # mihomo 的订阅里能写 direct、dns、reject、rematch（v1.19.31 adapter/parser.go 的 ParseProxy）；地区组只按名字筛，
 # 名字像“香港 01”的 direct 条目会进香港组，选到它就是直连。exclude-type 在解析每一条之前按 type 比较、不分大小写
@@ -177,7 +178,7 @@ MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"
 # 按 strings.Split(ExcludeType, "|") 拆开，和每个成员的 p.Type().String()（Direct、Dns、Reject、Rematch，constant/adapters.go）
 # 用 strings.EqualFold 比，不去空格；对组装后的全部成员生效，组自己写明的 proxies 也算（parser.go 把它们包成一个订阅放在最前）；
 # 筛空了返回 empty-fallback（这些组都写了 REJECT）。所以写了 DIRECT、REJECT 的组不能写它（会把这两个选项也排掉）。
-# 它救不了写坏的 rematch 条目让整个订阅读不进来（那在读订阅时，组这一层在后面），也救不了“自定义配置”丢掉的 override-expr。
+# 它救不了写坏的 rematch 条目让整个订阅读不进来（那在读订阅时，组这一层在后面）。
 # 完整版冻结，不写。官方内核上用虚构订阅的核对按使用者 12-13 的要求放到最后一起跑（docs/08 第 36 轮）。
 MIHOMO_GROUP_EXCLUDE_TYPES = MIHOMO_EXCLUDE_TYPES
 
@@ -564,11 +565,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
                 "timeout": hc["timeout_ms"],
                 "lazy": True,
             },
-            # 订阅里没写 udp 的 SS、VMess、VLESS、Trojan 节点 mihomo 算“不能转发 UDP”（各协议 udp 默认 false），选中它们时
-            # 境外的 UDP（QUIC、语音、游戏）会被规则后面的拒绝规则拦下。这里只给这四种、而且没写 udp 这个键的补上 udp: true（UDP_OVERRIDE_EXPR）。
-            # 2026-12-08 以前写的是无条件的 override: {udp: true}：有 Snell v1 / v2 节点时整份订阅读不进来（官方内核实测，docs/08 第 29 轮）。
-            # 节点服务器真不转发 UDP 时，这些包发不出去，程序一般退回 TCP；不会换出口
-            "override": {"override-expr": [UDP_OVERRIDE_EXPR]},
+            # 不写 override（2026-12-16 使用者选的“乙”；原因见文件前面 BUILTIN_TARGETS 下面那段说明）
         }
 
     out: List[str] = []

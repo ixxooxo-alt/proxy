@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.13-3；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
+# 统一源版本 2026.12.16-1；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
 # 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
 
@@ -860,8 +860,6 @@ proxy-providers:
       interval: 300
       timeout: 5000
       lazy: true
-    override:
-      override-expr: [(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") and (has("udp") | not)) | .udp) = true]
 
 # 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。
 # 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；

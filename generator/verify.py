@@ -73,9 +73,8 @@ def _cycles(graph: Dict[str, List[str]]) -> List[str]:
 
 
 # mihomo 的 UDP（第 28 轮审核第一部分第 1 条；使用者 2026-12-08 选的写法，docs/00、docs/08 第 29 轮）。
-# 这里照 docs/08 第 29 轮的文字另写一遍，不引用生成器里的同名常量，生成器写错时这里能发现
-MIHOMO_UDP_EXPR = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
-                   'and (has("udp") | not)) | .udp) = true')
+# 订阅上不写 override：使用者 2026-12-16 选的“乙”（docs/00）。FlClash v0.9.6 读到 override-expr 时整个订阅一个节点都不放进来，
+# 无条件的 override.udp 在官方 mihomo 上遇到 Snell v1 / v2 节点时整份订阅读不进来
 _MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
 MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"   # 和 generator/emit_mihomo.py 的同名常量一致（这里另写一份，免得两边一起改错）
 # 使用者 2026-12-13（docs/00）：Claude 组不能有 DIRECT、香港。这里写死，不从规则源取（规则源改错了也拦得住）
@@ -85,17 +84,16 @@ HK_NAME = "香港"
 
 def _check_mihomo_udp(c: dict) -> List[str]:
     """v1.19.31 tunnel/tunnel.go 的 match()：UDP 命中规则、出口选中的节点不能转发 UDP 时跳过这条往下找，最后返回 DIRECT。
-    1. 订阅：只能用 override-expr 给没写 udp 的 SS / VMess / VLESS / Trojan 补 udp: true；不能有无条件的 override.udp
-       （它先于 override-expr 执行；有 Snell v1 / v2 节点时整份订阅读不进来，写了 false 的也被改掉）。
+    1. 订阅：不能有 override（哪一种都不行，空的也不行）：override-expr 让 FlClash v0.9.6 的订阅为空，
+       无条件的 udp 让有 Snell v1 / v2 节点的订阅在官方 mihomo 上读不进来；别的键也不该在这里改节点。
     2. 规则：交给代理组的每一条后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT；拒绝规则不能单独出现、不能条件对不上
        （写成 OR、换了条件、少了 no-resolve 都算对不上）。
     3. 最后是 MATCH,国外默认 再接 MATCH,REJECT（“国外默认”转发不了时拒绝，不直连）。"""
     problems: List[str] = []
     for name, pv in (c.get("proxy-providers") or {}).items():
-        ov = (pv or {}).get("override") if isinstance(pv, dict) else None
-        if not isinstance(ov, dict) or ov != {"override-expr": [MIHOMO_UDP_EXPR]}:
-            problems.append(f"订阅 {name} 的 override 应该只有那一条 override-expr（只给没写 udp 的 SS、VMess、VLESS、Trojan 补 udp: true），"
-                            "不能有无条件的 udp：有 Snell v1 / v2 节点时整份订阅读不进来")
+        if not isinstance(pv, dict) or "override" in pv:
+            problems.append(f"订阅 {name} 不能写 override（使用者 2026-12-16 选的“乙”）：override-expr 让 FlClash v0.9.6 "
+                            "整个订阅没有节点，无条件的 udp 在有 Snell v1 / v2 节点时整份订阅读不进来")
         # 待决第 30 项 ②（使用者 2026-12-12）：订阅里 direct、dns、reject、rematch 这几种不是代理节点的条目按类型排除，
         # 不然名字像地区的 direct 条目会进地区组（选到它就是直连），写坏的 rematch 条目会让整个订阅读不进来
         # mihomo 按 | 拆开、逐个不分大小写比，不去空格（v1.19.31 adapter/provider/provider.go 的 NewProxiesParser）：

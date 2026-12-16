@@ -322,7 +322,7 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
 ## 23. r22 第四份送审稿定稿：使用者 12-08 的决定（2026-12-08，同一个云端会话；先改、轻量自测，全套变异检查等使用者通知）
 
 1. **来源**：第 29 轮（GPT 对问题包的回答）、第 30 轮（GPT 6.2 Astra 的重写版，只读不运行，对比查出 10 处）；使用者看过以后定的：“拒绝规则按二来 第二个没写支持 UDP 的，就按你的第二个常见协议补上BUN 就归 claude 吧 十处小修改，你就做吧”（`docs/00` 最后几节）。12-07 那一版（2026.12.07-1、生成器 1.16.0）没交出去，第四份送审稿直接是 2026.12.08-1、生成器 1.17.0。
-2. **mihomo 的 UDP**（`generator/emit_mihomo.py` 的 `udp_guard`、`needs_udp_guard`、`UDP_OVERRIDE_EXPR`；`generator/verify.py` 的 `_check_mihomo_udp`）：每条交给代理组的规则后面紧跟一条条件相同的 `AND,((NETWORK,UDP),(…)),REJECT`；订阅上只写 `override-expr` 白名单。依据 `docs/02`“mihomo 的 UDP 拒绝规则”，代价 `docs/06` 2026-12-08 一节。模拟器、`tools/dns_route_consistency.py`、`check_connections.py`、`compare_versions.py`、`verify_with_upstream_source.py` 都跟着改了；12-07 的 `override.udp` 写法已经不在代码里。
+2. **mihomo 的 UDP**（`generator/emit_mihomo.py` 的 `udp_guard`、`needs_udp_guard`、`UDP_OVERRIDE_EXPR`（2026-12-16 使用者选乙以后删了）；`generator/verify.py` 的 `_check_mihomo_udp`）：每条交给代理组的规则后面紧跟一条条件相同的 `AND,((NETWORK,UDP),(…)),REJECT`；订阅上只写 `override-expr` 白名单。依据 `docs/02`“mihomo 的 UDP 拒绝规则”，代价 `docs/06` 2026-12-08 一节。模拟器、`tools/dns_route_consistency.py`、`check_connections.py`、`compare_versions.py`、`verify_with_upstream_source.py` 都跟着改了；12-07 的 `override.udp` 写法已经不在代码里。
 3. **变异 352 类**：M328–M337（UDP 写法）、M338–M352（十处小修改）；M303–M305 跟着新写法改写。`handoff/notes/r22_draft4/mutation_trial.py targeted` 自动包括 M328 起的全部类。第一次试跑 M316 没被发现（测试分不出是转换器还是写盘前检查拦的），测试补了一句以后被发现（`docs/08` 第 30 轮）。
 4. **一次性核对**：`udp_design/udp_dist_probe.py`（生成出来的两份 core 配置原样在官方 mihomo 上核对 UDP，32 项；已加进 `run_quick.sh`）、`udp_design/udp_guard_probe.py`、`udp_layout_probe.py`、`provider_probe.py`（第 29、30 轮核实用的）；`private_vs_draft3.py` 改成按 12-08 的写法逐条核对（每条拒绝要和上一条条件相同、每条走代理的规则都要有拒绝、Bun 在 Claude 组）。`udp_fallthrough_probe.py` 还按 12-07 的四种组合跑，“原样”那几遍不应有直连、不应有被跳过的组——12-08 的写法下仍成立（白名单给没写 `udp` 的 SS 节点补了 `udp: true`）。
 5. **官方内核结果快照**（`tests/data/real_sets.json`）在 Bun 改组、加拒绝以后重录过（`cbe57ef`），版本号改成 2026.12.08-1 以后又重录了一次；12-11 写进 mihomo 配置的那句说明改了（指向 `docs/06` 的一节写错了），配置的摘要变了，又重录了一次（路由结果不变），日志 `handoff/notes/r22_draft4/logs/real-routes-snapshot.log`。
@@ -380,7 +380,7 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - 审核提示词只请对方审这三个客户端的简易版和共用部分；`docs/09` 只留这三个客户端的步骤；
    - Loon、Stash 的严格版（`-simple-strict`）留不留，问过使用者再定。
    - **FlClash 的内核要换了**（2026-12-12 查的，`docs/00` 最后一节）：正式版 v0.9.5 是 mihomo v1.19.34；v0.9.6 预发布版（12-09 起）换成 Concord（concord-net/concord，Rust）。v0.9.6 转正以后，要在 Concord 上核对 `mihomo-simple-profile.yaml`：`concord -t`、订阅上的 `override-expr` 和 `exclude-type`、逐条的 UDP 拒绝、UDP 转发不了时的行为。在那之前，叫使用者把更新渠道留在正式版。
-     **2026-12-16 已在 0.9.6（正式版）的内核上核对**（`handoff/notes/r23_design/review-6/核实与处理.md` 第 6 节）：订阅上的 `override-expr` 不支持，整个订阅被当成空的，三份 mihomo 配置在 0.9.6 上都没有节点（国外全部打不开，不直连）；去掉它以后分组、分流、UDP 拒绝都和官方 mihomo 一样。怎么改等使用者定（同一节 6.5）。
+     **2026-12-16 已在 0.9.6（正式版）的内核上核对**（`handoff/notes/r23_design/review-6/核实与处理.md` 第 6 节）：订阅上的 `override-expr` 不支持，整个订阅被当成空的，12-08 以后送审稿的三份 mihomo 配置在 0.9.6 上都没有节点（国外全部打不开，不直连；`main` 上的 r21b 没有这一行，0.9.6 读它没有警告）；去掉它以后分组、分流、UDP 拒绝都和官方 mihomo 一样。使用者选了乙（订阅上不写 override），同一天改了（生成器 1.25.0），复验见同一节 6.7。
 
 ## 27. r22 第七份送审稿：GPT 审核第六份送审稿（2026-12-12，同一个云端会话；按第 26 节的范围处理，全套变异检查“代码定下来再跑”）
 

@@ -88,7 +88,7 @@ def check_mihomo(src: str, c: Checker):
     cfg, _ = parse_structs([os.path.join(src, "config", "config.go")], "yaml")
     grp, ga = parse_structs(glob.glob(os.path.join(src, "adapter", "outboundgroup", "*.go")), "group")
     prov, pa = parse_structs([os.path.join(src, "adapter", "provider", "parser.go"),
-                              os.path.join(src, "adapter", "provider", "override.go")], "provider")   # override：2026-12-08 起写 override-expr
+                              os.path.join(src, "adapter", "provider", "override.go")], "provider")   # override：12-08 到 12-16 写过 override-expr，12-16 起不写
     top = fields(cfg, {}, "RawConfig")
     with open(os.path.join(src, "rules", "parser.go"), encoding="utf-8") as f:
         rules_src = f.read()

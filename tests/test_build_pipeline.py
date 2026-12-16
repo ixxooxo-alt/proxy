@@ -932,9 +932,11 @@ class Review28SimpleDraft3(unittest.TestCase):
         """第 28 轮审核第一部分第 1 条：mihomo 上选中的节点不支持 UDP 时，UDP 跳过这条规则往下找（v1.19.31 tunnel.go 的 match），
         换到别的组的出口，一条都没有就直连。2026-12-08 使用者选的写法（docs/00、docs/08 第 29 轮）：
           - 交给代理组的每条规则后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT；最后 MATCH,国外默认 再接 MATCH,REJECT；
-          - 订阅只用 override-expr 给没写 udp 的 SS / VMess / VLESS / Trojan 补 udp: true，不用无条件的 override.udp
-            （有 Snell v1 / v2 节点时整份订阅读不进来）。
-        写盘前检查拦住：少一条守卫、守卫的条件和前一条不同、AND 换成 OR、又写回无条件的 override.udp（GPT 回答问题包时提的四种反例）。
+          - 订阅上不写 override（2026-12-16 使用者选的“乙”）：override-expr 让 FlClash v0.9.6 整个订阅没有节点
+            （handoff/notes/r23_design/review-6/fl096/），无条件的 override.udp 在有 Snell v1 / v2 节点时整份订阅读不进来。
+            2026-12-08 到 12-16 写的是 override-expr（只给没写 udp 的 SS / VMess / VLESS / Trojan 补 udp: true）。
+        写盘前检查拦住：少一条守卫、守卫的条件和前一条不同、AND 换成 OR（GPT 回答问题包时提的反例），
+        订阅上又写了 override（无条件的 udp、override-expr、空的、别的键都算）。
         官方 mihomo 的实测：handoff/notes/r22_draft4/udp_design/udp_dist_probe.py（日志 handoff/notes/r22_draft4/logs/udp-dist-probe.log）。"""
         expr = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
                 'and (has("udp") | not)) | .udp) = true')
@@ -945,7 +947,10 @@ class Review28SimpleDraft3(unittest.TestCase):
             c = yaml.safe_load(text)
             rules = c["rules"]
             self.assertEqual(rules[-2:], ["MATCH,国外默认", "MATCH,REJECT"], n)
-            self.assertTrue(all(p["override"] == {"override-expr": [expr]} for p in c["proxy-providers"].values()), n)
+            self.assertTrue(c["proxy-providers"], n)
+            self.assertTrue(all("override" not in p for p in c["proxy-providers"].values()), n)
+            self.assertNotIn("override:", text, n)
+            self.assertNotIn("override-expr", text, n)
             # 这里自己按字面重算一遍：交给代理组的规则后面紧跟守卫，别的地方没有守卫
             plain = [r for r in rules if not r.startswith("AND,")]
             want = []
@@ -976,10 +981,16 @@ class Review28SimpleDraft3(unittest.TestCase):
             self.assertTrue(verify.check_mihomo(text.replace(g, g.replace("claude.ai)", "claude.com)"))), n)
             # 反例 3：AND 换成 OR（TCP 也会被拒绝）
             self.assertTrue(verify.check_mihomo(text.replace(g, g.replace("AND,", "OR,"))), n)
-            # 反例 4：又写回无条件的 override.udp
-            ov = "    override:\n"
-            self.assertIn(ov, text, n)
-            self.assertIn("override-expr", " ".join(verify.check_mihomo(text.replace(ov, ov + "      udp: true\n"))), n)
+            # 反例 4：订阅上又写了 override（无条件的 udp、12-08 到 12-16 的 override-expr、空的、别的键）
+            et = "    path: ./proxy_providers/sub1.yaml\n"
+            self.assertEqual(text.count(et), 1, n)
+            for ov in ("    override:\n      udp: true\n",
+                       "    override:\n      override-expr: ['" + expr + "']\n",
+                       "    override: {}\n",
+                       "    override:\n      skip-cert-verify: true\n"):
+                bad = text.replace(et, et + ov)
+                self.assertIn("override", yaml.safe_load(bad)["proxy-providers"]["订阅1"], (n, ov))
+                self.assertIn("不能写 override", " ".join(verify.check_mihomo(bad)), (n, ov))
         # 带订阅的私密产物：每个订阅都带上
         t = TempRoot()
         self.addCleanup(t.close)
@@ -988,7 +999,7 @@ class Review28SimpleDraft3(unittest.TestCase):
         with open(os.path.join(t.out, "private", "mihomo-simple-profile.yaml"), encoding="utf-8") as f:
             c = yaml.safe_load(f)
         self.assertEqual(len(c["proxy-providers"]), 2)
-        self.assertTrue(all(p["override"] == {"override-expr": [expr]} for p in c["proxy-providers"].values()))
+        self.assertTrue(all("override" not in p for p in c["proxy-providers"].values()))
         self.assertEqual(c["rules"][-1], "MATCH,REJECT")
         self.assertIn("AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT", c["rules"])
 

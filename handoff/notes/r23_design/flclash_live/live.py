@@ -112,7 +112,10 @@ hc = dict(pv["health-check"])
 assert hc["interval"] == 300 and hc["lazy"] is True, hc   # 2026-12-14 前是 480
 hc.update({"url": HURL, "interval": INTERVAL})
 conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
-                                    "exclude-type": pv["exclude-type"], "override": pv["override"]}}
+                                    "exclude-type": pv["exclude-type"]}}
+# 2026-12-16 起发布的配置订阅上不写 override（使用者选的“乙”）；以前的发布值有，照原样带上
+if "override" in pv:
+    conf["proxy-providers"]["订阅1"]["override"] = pv["override"]
 for g in conf["proxy-groups"]:
     if "url" in g:
         assert g["interval"] == 300, g["name"]
