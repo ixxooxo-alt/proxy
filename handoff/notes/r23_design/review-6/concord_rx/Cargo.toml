@@ -1,0 +1,9 @@
+[package]
+name = "rxcheck"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+regex = "=1.13.1"
+fancy-regex = "=0.20.0"
+serde_json = "1"
