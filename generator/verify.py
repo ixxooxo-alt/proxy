@@ -826,12 +826,16 @@ def home_spec(model) -> dict:
     for f in (f for g in mg for f in g.tiered):
         mfilters.setdefault(f.final_regex(), f.label)
     dns = next(g for g in mg if g.nodes is not None)
+    # 审核第 5 轮 A′（2026-12-16）：不轮香港的轮换另有一条排除筛选（香港的严筛选），成员里记成“排除 标签”
     mihomo = {
         "filters": mfilters,
         "groups": [(g.name, g.kind, list(g.members) + [mfilters[f.final_regex()] for f in g.tiered]
-                    + (["境外DNS筛选"] if g.nodes is not None else []), g.hidden) for g in mg],
+                    + (["境外DNS筛选"] if g.nodes is not None else [])
+                    + ([f"排除 {g.exclude.label}"] if g.exclude is not None else []), g.hidden) for g in mg],
         "dns_group": dns.name, "dns_filter": "`".join(dns.nodes.any_of),
         "max_failed_times": hm.hc["max_failed_times"],
+        "excludes": {g.exclude.final_regex(): (g.exclude.label, h["no_hk_region"]) for g in mg if g.exclude is not None},
+        "pool_region": {g.name: g.region for g in mg if g.role == "home_pool"},
     }
     # Quantumult X（2026-12-15）：照 Stash 每档一个小组（home.for_qx）；按名字筛节点的组 = [写明的占位节点, 那条筛选的标签]，
     # 没有筛选的 available 最后多一个占位
@@ -1045,13 +1049,14 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
 
 
 MIHOMO_HOME_KEYS = {"name", "type", "proxies", "hidden", "icon"}
-MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "empty-fallback", "exclude-type"}
+MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "exclude-filter", "empty-fallback", "exclude-type"}
 MIHOMO_HOME_TEST_KEYS = {"url", "expected-status", "interval", "timeout", "lazy", "max-failed-times"}
 
 
 def _mihomo_effective(own: List[str], parts: List[str], labels: List[str]) -> List[str]:
     """mihomo v1.19.31 GetProxies：来源（组自己写的成员算一个来源）和筛选都多于一个时，按筛选的先后把全部成员整体重排，
-    哪条都不匹配的按原来的先后排到最后。这里把组自己写的成员放到它最先匹配的那条筛选的位置（同一条里排在订阅节点前面）。"""
+    哪条都不匹配的按原来的先后排到最后。这里把组自己写的成员放到它最先匹配的那条筛选的位置（同一条里排在订阅节点前面）。
+    排除筛选（exclude-filter）在重排之后，由调用的地方去掉。"""
     if not own or len(parts) < 2:
         return own + labels
     rx = []
@@ -1097,6 +1102,7 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
             problems.append(f"家宽版占位节点 {p.get('name')} 应只连本机 1 号端口（http,{hs['placeholder_server']}），实际 {p}")
     got = []
     eff: Dict[str, List[str]] = {}
+    lab_of: Dict[str, List[str]] = {}        # 组名 → 它的筛选的标签（地区组在轮换前面，轮换按它核对）
     for g in c.get("proxy-groups") or []:
         name = g.get("name")
         mem = list(g.get("proxies") or [])
@@ -1133,17 +1139,39 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
                     problems.append(f"家宽版 {name} 的筛选里有不是家宽版的正则（第 {labels.index(None) + 1} 条）")
                 labels = [x or "?" for x in labels]
                 mem += labels
+                lab_of[name] = labels
                 eff[name] = _mihomo_effective(own, parts, labels)
+                if "exclude-filter" in g:
+                    # 审核第 5 轮 A′（2026-12-16）：排除筛选只能是规则源算出的那条（香港的严筛选）；mihomo 在重排之后排除
+                    #（v1.19.31 GetProxies）：去掉那个地区的各档（各地区的严筛选互不重叠）和被它选中的写明的成员
+                    ex = mh["excludes"].get(g["exclude-filter"])
+                    problems += _composed_problems(f"{name}（排除筛选）", g["exclude-filter"])
+                    if ex is None:
+                        problems.append(f"家宽版 {name} 的排除筛选不是规则源算出的那条")
+                    else:
+                        mem.append(f"排除 {ex[0]}")
+                        hit = [x for x in own if re.search(g["exclude-filter"], x)]
+                        if hit:
+                            problems.append(f"家宽版 {name} 的排除筛选会去掉写明的成员 {hit}")
+                        eff[name] = [x for x in eff[name] if x not in hit
+                                     and not (x in labels and _label_region(x, hs, set(labels)) == ex[1])]
                 if own:
                     e = eff[name]
-                    if name in hs["manual_region"] or name in hs["manual_home"]:
+                    if all(x in mh["pool_region"] for x in own):
+                        # 轮换（审核第 5 轮 A′，2026-12-16）：重排、排除以后应是 地区组 → 这个地区组自己的各档（和它的筛选一样）
+                        # → 下一个地区组 → ……，没有写明的地区（不轮香港时的香港）的节点一个都不剩
+                        want = [y for x in own for y in [x] + lab_of.get(x, ["（地区组没有筛选）"])]
+                        if e != want:
+                            problems.append(f"家宽版 {name}：按筛选重排、排除以后应是每个地区组后面跟着这个地区的各档节点 {want}，"
+                                            f"实际 {e}")
+                    elif name in hs["manual_region"] or name in hs["manual_home"]:
                         ph = next((x for x in labels if x.startswith("ph-")), None)
                         if ph is None or e.index(own[0]) + 1 != e.index(ph):
                             problems.append(f"家宽版 {name} 写明的占位节点 {own[0]} 应该最先被只选中它名字的那条筛选选中"
                                             "（排在名字只指向这个地区的节点后面）：mihomo 按筛选整体重排后不在该在的位置")
                     elif e[0] != own[0]:
                         problems.append(f"家宽版 {name} 写明的成员 {own[0]} 不被第一条筛选选中：mihomo 按筛选整体重排时它会排到后面")
-                    if len(own) > 1 and e[-(len(own) - 1):] != own[1:]:
+                    if len(own) > 1 and not all(x in mh["pool_region"] for x in own) and e[-(len(own) - 1):] != own[1:]:
                         problems.append(f"家宽版 {name} 写明的成员 {own[1:]} 会被筛选选中：mihomo 按筛选整体重排时会被挪到前面"
                                         "（轮换里其余的地区组要排在最后）")
         got.append((name, g.get("type"), mem, g.get("hidden") is True))

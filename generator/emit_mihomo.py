@@ -208,6 +208,7 @@ def needs_udp_guard(line: str) -> bool:
 
 
 FILTER_MARK = "NODEFILTERPLACEHOLDER"      # 先占位，写出 YAML 后再换成正则或锚点引用（见 _filter_lines）
+EXCLUDE_MARK = "NODEEXCLUDEPLACEHOLDER"    # 同上，排除筛选（家宽版不轮香港的轮换）
 
 
 def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
@@ -221,11 +222,16 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
             raise ValueError(f"mihomo：组 {g.name} 不能同时有 nodes 和 tiered")
         d["include-all-providers"] = True
         d["filter"] = FILTER_MARK
+        if g.exclude is not None:
+            # 审核第 5 轮 A′（2026-12-16）：不轮香港的轮换，筛选沿用同起点的轮换，再排除名字只指向香港的节点（home.for_mihomo）
+            d["exclude-filter"] = EXCLUDE_MARK
         d["empty-fallback"] = "REJECT"
         bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]
         if bad:
             raise ValueError(f"mihomo 家宽版：组 {g.name} 写明了 {bad}，又要按类型排除（会把它们也排掉）")
         d["exclude-type"] = MIHOMO_GROUP_EXCLUDE_TYPES
+    elif g.exclude is not None:
+        raise ValueError(f"mihomo：组 {g.name} 只有分档筛选的组才能写排除筛选")
     if g.nodes is not None:
         d["include-all-providers"] = True
         d["filter"] = FILTER_MARK
@@ -273,15 +279,24 @@ class _Filters:
                 count[rx] = count.get(rx, 0) + 1
         labels = shared_filter_labels(groups, region_ids)
         self.name = {rx: "flt-" + labels[rx] for rx, n in count.items() if n > 1}
-        # 家宽版（2026-12-14）：跨地区轮换和它第一个地区的池子用同一串分档筛选，也只写一次（锚点名取第一条筛选的标签，如 tier-hk-normal）
+        # 家宽版：几个组用同一串分档筛选时也只写一次。2026-12-14 起是跨地区轮换和它第一个地区的池子（锚点名取第一条筛选的标签，
+        # 如 tier-hk-normal）；2026-12-16 起（审核第 5 轮 A′）是不轮香港的轮换和同起点的轮换（锚点名 chain-地区，如 chain-tw）。
+        # 排除筛选（不轮香港的 6 条共用一条）同样只写一次（锚点名取它的标签，如 no-hk）
         tcount: dict = {}
         tname: dict = {}
+        xcount: dict = {}
         for g in groups:
             if g.tiered:
                 rx = _tiered_text(g)
                 tcount[rx] = tcount.get(rx, 0) + 1
-                tname.setdefault(rx, "tier-" + g.tiered[0].label)
+                tname.setdefault(rx, ("chain-" + g.region) if g.role in ("home_chain", "home_chain_no_hk")
+                                 else "tier-" + g.tiered[0].label)
+            if g.exclude is not None:
+                rx = g.exclude.final_regex()
+                check_regex_line_safe(rx)
+                xcount.setdefault(rx, [g.exclude.label, 0])[1] += 1
         self.tier_name = {rx: tname[rx] for rx, n in tcount.items() if n > 1}
+        self.tier_name.update({rx: lab for rx, (lab, n) in xcount.items() if n > 1})
         if len(set(self.tier_name.values())) != len(self.tier_name):
             raise ValueError(f"mihomo 家宽版：分档筛选的锚点名重复 {sorted(self.tier_name.values())}")
         if set(self.tier_name.values()) & set(self.name.values()):
@@ -289,14 +304,19 @@ class _Filters:
         self.defined: set = set()
 
     def tiered_line(self, g: GroupSpec) -> str:
-        rx = _tiered_text(g)
+        return self._anchored("filter", _tiered_text(g))
+
+    def exclude_line(self, g: GroupSpec) -> str:
+        return self._anchored("exclude-filter", g.exclude.final_regex())
+
+    def _anchored(self, key: str, rx: str) -> str:
         anchor = self.tier_name.get(rx)
         if anchor is None:
-            return "filter: " + _scalar(rx)
+            return f"{key}: " + _scalar(rx)
         if anchor in self.defined:
-            return f"filter: *{anchor}"
+            return f"{key}: *{anchor}"
         self.defined.add(anchor)
-        return f"filter: &{anchor} " + _scalar(rx)
+        return f"{key}: &{anchor} " + _scalar(rx)
 
     def line(self, nf) -> str:
         if nf.any_of:
@@ -587,10 +607,12 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# X·手动、X家宽·手动：先是名字只指向这个地区的节点（严的，按档排），再是占位节点（组自己写的成员，筛选里另有一条")
         out.append("# 只选中它的名字，mihomo 按筛选的先后整体重排后它就排在这里），最后是名字说不清落地的（宽有严无，你点了才用）。")
         out.append("# 藏起来的地区组、家宽组只用严的，写明的成员（手动层）排在最前。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
-        out.append("# 跨地区轮换（香港、台湾……、X·无港）：第一个地区组后面直接排上这个地区的各档节点（筛选和那个地区组相同，")
-        out.append("# 用 &tier-xx / *tier-xx 引用，只写一次），其余地区组排在后面：第一个地区里手选的节点刚挂时不必等地区组换好"
-                   "（两个内核的实验里没观察到先跳到下一个地区）。只在第一个地区这样排：已经轮到第二个地区以后，那个地区正在用的节点挂了，"
-                   "实验里先跳到了再下一个地区约 5 秒（实验值 5 秒；发布值没量，没有保证的上限），见文件头“例外”（审核第 4 轮 D01、第 5 轮 E03）。")
+        out.append("# 跨地区轮换（香港、台湾……、X·无港）：每个地区组后面直接排上这个地区的各档节点（名字只指向这个地区的），"
+                   "一个地区接一个地区；筛选是链里各地区的各档筛选按先后连成一条（每条轮换的用 &chain-xx 写一次）。")
+        out.append("# 这样某个地区里正在用的节点刚挂、地区组还没换好时，先用同地区排着的节点，不先跳到下一个地区"
+                   "（审核第 5 轮 A′，2026-12-16 起；以前只有第一个地区这样排，第二个地区起可能先跳到再下一个地区）。见文件头“例外”。")
+        out.append("# X·无港：筛选和同起点的轮换相同（*chain-xx），写明的成员里没有香港组，再用 exclude-filter（香港的严筛选，&no-hk）"
+                   "去掉名字只指向香港的节点；mihomo 先按筛选排、再排除，其余的先后不变（v1.19.31 adapter/outboundgroup/groupbase.go）。")
         out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连（手动层有占位，不会是空的）。")
         out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy）：组上写的测试地址和订阅的相同，订阅里的节点不会为每个组"
                    "再注册一份检查，按订阅上的这一份测（v1.19.31 adapter/provider/healthcheck.go）；组里写明的成员（手动层、地区组这些组）"
@@ -620,6 +642,9 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         if g.tiered:
             i = block.index(f"  filter: {FILTER_MARK}")
             block[i] = "  " + filters.tiered_line(g)
+        if g.exclude is not None:
+            i = block.index(f"  exclude-filter: {EXCLUDE_MARK}")
+            block[i] = "  " + filters.exclude_line(g)
         if g.nodes is not None:
             i = block.index(f"  filter: {FILTER_MARK}")
             block[i] = "  " + filters.line(g.nodes)

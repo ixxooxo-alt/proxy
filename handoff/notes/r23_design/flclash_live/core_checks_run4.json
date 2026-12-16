@@ -1,0 +1,33 @@
+{
+ "内核": {
+  "内核": "FlClashCore（FlClash 0.9.5 Linux 官方 deb 里的）",
+  "sha256": "000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5",
+  "deb_sha256": "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8"
+ },
+ "隔离（新的网络命名空间）": {
+  "网卡": [
+   "lo"
+  ],
+  "TCP 1.1.1.1:443": "失败：ENETUNREACH",
+  "UDP 223.5.5.5:53": "失败：ENETUNREACH",
+  "本机 127.0.0.1": "通"
+ },
+ "1 读不读得懂": {
+  "配置": "dist/mihomo/mihomo-jiakuan-profile.yaml",
+  "sha256": "cd411034c1bfb7d2863ec53b9bf4b8e26879265c10cef1430c6b0bd07f2241ba",
+  "config.setup": "读懂了（没有回错误）",
+  "用时秒": 1.2,
+  "组数（含内置的 GLOBAL）/ 文件里的组数 + 1": [
+   81,
+   81
+  ],
+  "关键的组、占位节点缺了的": [],
+  "内核规则表条数 / 文件里 rules 条数": [
+   2114,
+   2114
+  ],
+  "回退到默认配置的日志": [],
+  "日志里往外连失败的行（unreachable）": 0,
+  "ok": true
+ }
+}
