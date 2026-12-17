@@ -12,6 +12,9 @@
 “交给某组（拨号失败是预期的）”和“match … using 某组[节点]”是两种不同的记录：前者是交给了这个组、节点连不上，
 后者是规则命中、连上了（这里的节点都连不上，所以只在 UDP 由内核自己处理时出现）。期望写的是哪一种就只认哪一种。
 r22_draft4/logs/udp-dist-probe.log 是改判据以前跑的；改了以后重跑的日志在 r22_draft5/logs/udp-dist-probe.log。
+2026-12-17 按使用者 12-16 选的“乙”改期望（docs/00 2026-12-16 一节）：订阅上不再写 override，没写 udp 的 SS（日本 02）、
+VMess（日本 07）、Trojan（日本 08）不再被补上 udp，内核算它们不能转发 UDP，所以这几格的 UDP 改为期望被守卫或 MATCH,REJECT 拒绝。
+下面第 1、3 条里“白名单补上”是 12-08 到 12-16 的写法，留作记录。改期望以前在乙上跑的日志：r23_design/yi/udp_dist_probe-yi.log。
 
 核对的事：
   1. 订阅里有 HTTP、SSH、Snell（不写版本、写 2）、SS（不写 udp / 写 false）、VMess、Trojan、SOCKS5 时，整份订阅读得进来，
@@ -147,10 +150,10 @@ def main():
               ("www.google.com", "UDP"): "交给 Google",
               ("203.0.113.10", "UDP"): "交给 国外默认",
               ("www.baidu.com", "UDP"): "using 国内直连[DIRECT]"}),
-            ("日本→日本 02（SS 没写 udp，白名单补上）；国外默认→日本",
+            ("日本→日本 02（SS 没写 udp；乙以后不再补，算不能转发 UDP）；国外默认→日本",
              R("日本", "日本 02") + [("国外默认", "日本")],
-             {("claude.ai", "UDP"): "match DomainSuffix(claude.ai) using Claude[日本 02]",
-              ("203.0.113.10", "UDP"): "match Match using 国外默认[日本 02]"}),
+             {("claude.ai", "UDP"): GUARD_CLAUDE,
+              ("203.0.113.10", "UDP"): "match Match using REJECT"}),
             ("日本→日本 06（SS 写了 udp: false）；国外默认→日本",
              R("日本", "日本 06") + [("国外默认", "日本")],
              {("claude.ai", "UDP"): GUARD_CLAUDE, ("claude.ai", "TCP"): "交给 Claude",
@@ -158,9 +161,9 @@ def main():
             ("日本→日本 04（Snell 没写版本）",
              R("日本", "日本 04"),
              {("claude.ai", "UDP"): GUARD_CLAUDE, ("claude.ai", "TCP"): "交给 Claude"}),
-            ("日本→日本 07（VMess 没写 udp，白名单补上；VMess 的 UDP 要先连服务器，拨号失败是预期的）",
+            ("日本→日本 07（VMess 没写 udp；乙以后不再补，算不能转发 UDP）",
              R("日本", "日本 07"),
-             {("claude.ai", "UDP"): "交给 Claude"}),
+             {("claude.ai", "UDP"): GUARD_CLAUDE}),
         ]
         for title, switch, expect in scenarios:
             print(f"\n== {label}｜{title}", flush=True)
@@ -170,8 +173,9 @@ def main():
                 for k, v in res["members"].items():
                     print(f"    {k}：{v}")
                 print(f"  订阅的错误：{res['errors'] or '无'}")
-                want = {"日本 01": False, "日本 02": True, "日本 03": False, "日本 04": False, "日本 05": False,
-                        "日本 06": False, "日本 07": True, "日本 08": True, "美国 01": True}
+                # 乙（2026-12-16）以后不再补 udp：只有订阅里写了 udp: true 的 SOCKS5（美国 01）算能转发
+                want = {"日本 01": False, "日本 02": False, "日本 03": False, "日本 04": False, "日本 05": False,
+                        "日本 06": False, "日本 07": False, "日本 08": False, "美国 01": True}
                 got = {k: v[1] for k, v in res["members"].items()}
                 if got != want or res["errors"]:
                     bad.append(f"{label}：订阅读进来的节点不符合预期 {got}")

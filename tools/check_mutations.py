@@ -552,7 +552,7 @@ cases = [
     ("M130 Stash 的占位节点连得上（端口改成 Stash 自己的代理端口）", [("generator/emit_stash.py", lambda s: s.replace(
         "PLACEHOLDER_PORT = 1\n", "PLACEHOLDER_PORT = 7890\n", 1))], "test_one_placeholder_per_region_that_cannot_connect"),
     ("M131 Stash 没有占位节点（某个地区一个节点都没有时组是空的，Stash 当作直连）", [("generator/emit_stash.py", lambda s: s.replace(
-        "             for name in placeholders(m).values()]\n", "             for name in []]\n", 1))], "占位节点"),
+        "             for name in ph_names]\n", "             for name in []]\n", 1))], "占位节点"),   # 2026-12-17 按家宽版以后的写法改（ph_names）
     ("M132 Stash 严格版的国内域名清单排到 GEOSITE,geolocation-!cn 前面（境外集合里的域名也被它接走）", [("generator/emit_stash.py", lambda s: s.replace(
         '    add("GEOSITE,geolocation-!cn,国外默认")\n    if strict:\n        for x in m.strict["domestic_lists"]["stash"]:\n'
         '            add(f"RULE-SET,{x[\'tag\']},国内直连")\n',
@@ -720,12 +720,17 @@ cases = [
         "        if g.members:\n            if hit:\n", "        if g.members:\n            if False:\n", 1))],
      "test_generated_outputs_pass_the_structure_check"),
     ("M185 Quantumult X 把 server-tag-regex 写在写明的成员前面", [("generator/emit_qx.py", lambda s: s.replace(
-        '        parts = [_pol(x) for x in g.members]\n        if g.nodes is not None:\n            parts.append(f"server-tag-regex={_regex(g.nodes)}")\n',
-        '        parts = ([f"server-tag-regex={_regex(g.nodes)}"] if g.nodes is not None else []) + [_pol(x) for x in g.members]\n', 1))],
+        # 2026-12-17 按家宽版以后的写法改：中间多了家宽版那两行，照留
+        '        parts = [_pol(x) for x in g.members]\n        if home and g.tiered:\n'
+        '            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]\n'
+        '        if g.nodes is not None:\n            parts.append(f"server-tag-regex={_regex(g.nodes)}")\n',
+        '        parts = ([f"server-tag-regex={_regex(g.nodes)}"] if g.nodes is not None else []) + [_pol(x) for x in g.members]\n'
+        '        if home and g.tiered:\n            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]\n', 1))],
      "test_simple.Verifier.test_generated_outputs_pass"),      # 写完整编号：test_strict 里有同名的方法（R22-F16）
     ("M186 Loon 的国外默认漏了 F-ALL（有写明的成员时不再接筛选）", [("generator/emit_loon.py", lambda s: s.replace(
-        "        if g.nodes is not None:\n            members.append(_filter_name(g.nodes))\n",
-        "        if g.nodes is not None and not g.members:\n            members.append(_filter_name(g.nodes))\n", 1))],
+        # 2026-12-17 按家宽版以后的写法改：这几行挪进了“不是家宽版”那一支，多缩进一层
+        "            if g.nodes is not None:\n                members.append(_filter_name(g.nodes))\n",
+        "            if g.nodes is not None and not g.members:\n                members.append(_filter_name(g.nodes))\n", 1))],
      "test_foreign_default"),
     ("M187 写盘前检查又悄悄跳过新文件名（以前按完整文件名认）", [("generator/verify.py", lambda s: s.replace(
         "    m = CONFIG_NAME.match(base)\n    if not m:\n        return None\n",
@@ -1675,7 +1680,7 @@ cases = [
         'MIHOMO_GROUP_EXCLUDE_TYPES = MIHOMO_EXCLUDE_TYPES\n', 'MIHOMO_GROUP_EXCLUDE_TYPES = "direct"\n', 1))],
      "test_mihomo_simple_groups_exclude_type"),
     ("M467 生成 mihomo 策略组时又不分简易版和完整版（简易版组上没写 exclude-type）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '        d = _group_dict(m, g, simple)\n', '        d = _group_dict(m, g)\n', 1))],
+        '        d = _group_dict(m, g, simple or home)\n', '        d = _group_dict(m, g)\n', 1))],   # 2026-12-17 按家宽版以后的写法改（simple or home）
      "test_mihomo_simple_groups_exclude_type"),
     ("M468 冻结的 mihomo 完整版也在组上写 exclude-type", [("generator/emit_mihomo.py", lambda s: s.replace(
         '        if simple:\n            bad = [x for x in (g.members or []) if x.upper() in ("DIRECT", "REJECT")]\n',

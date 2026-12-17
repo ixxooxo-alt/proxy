@@ -1,0 +1,11 @@
+要试跑 6 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 5 tests in 48.533s / OK
+[未发现] M131 Stash 没有占位节点（某个地区一个节点都没有时组是空的，Stash 当作直连）：Ran 1 test in 8.341s / FAILED (failures=1)；失败项 ['test_one_placeholder_per_region_that_cannot_connect.test_one_placeholder_per_region_that_cannot_connect']（只跑了 test_one_placeholder_per_region_that_cannot_connect）；失败项里没有预设的信息（占位节点）；不算发现：预设的测试没有失败
+[发现] M185 Quantumult X 把 server-tag-regex 写在写明的成员前面：Ran 1 test in 12.782s / FAILED (failures=1)；失败项 ['test_generated_outputs_pass.test_generated_outputs_pass']（只跑了 test_generated_outputs_pass）；失败项里有预设的信息
+[发现] M186 Loon 的国外默认漏了 F-ALL（有写明的成员时不再接筛选）：Ran 1 test in 7.023s / FAILED (failures=1)；失败项 ['test_foreign_default.test_foreign_default']（只跑了 test_foreign_default）；失败项里有预设的信息
+[发现] M467 生成 mihomo 策略组时又不分简易版和完整版（简易版组上没写 exclude-type）：Ran 1 test in 7.014s / FAILED (failures=1)；失败项 ['test_mihomo_simple_groups_exclude_type.test_mihomo_simple_groups_exclude_type']（只跑了 test_mihomo_simple_groups_exclude_type）；失败项里有预设的信息
+[发现] M412 mihomo 的订阅又不写 exclude-type（名字像地区的 direct 条目进地区组，选到它就直连）：Ran 1 test in 7.260s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+[发现] M413 exclude-type 又漏掉 rematch（写坏的 rematch 条目让整个订阅读不进来）：Ran 1 test in 6.768s / FAILED (failures=1)；失败项 ['test_mihomo_providers_exclude_non_proxy_types.test_mihomo_providers_exclude_non_proxy_types']（只跑了 test_mihomo_providers_exclude_non_proxy_types）；失败项里有预设的信息
+合计 5/6 被发现
+没算发现、只有报错的（待核）0 类
+退出码 1

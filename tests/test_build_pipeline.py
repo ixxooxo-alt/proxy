@@ -666,7 +666,8 @@ class Verifier(unittest.TestCase):
         """第二份复核 C1、C7：Loon 的 ip-mode 以前写成官方取值里没有的 ipv4-only，dns-reject-mode 写成 LoopbackIP，
         还写着已弃用的 switch-node-after-failure-times（官方“通用配置”页，2026-11-18 读取）。"""
         def probs(general):
-            return "\n".join(verify.check_loon("[General]\n" + "\n".join(general) + "\n[Rule]\nFINAL,DIRECT\n"))
+            # 规则写成合格的最小样子（2026-12-13 起写盘前检查也查“正好有一条 GEOIP,CN 交给 DIRECT”，第 36 轮 D8-03），只看 [General] 的问题
+            return "\n".join(verify.check_loon("[General]\n" + "\n".join(general) + "\n[Rule]\nGEOIP,CN,DIRECT\nFINAL,DIRECT\n"))
         self.assertIn("ip-mode = ipv4-only 不是 Loon 认的取值", probs(["ip-mode = ipv4-only"]))
         self.assertIn("dns-reject-mode = LoopbackIP 不是 Loon 认的取值", probs(["dns-reject-mode = LoopbackIP"]))
         for key in ("switch-node-after-failure-times = 3", "ipv6 = false", "force-http-engine-hosts = a.example.com",
@@ -1162,7 +1163,9 @@ class Decisions1212Build(unittest.TestCase):
                 self.assertEqual(pv.get("exclude-type"), "direct|dns|reject|rematch", (n, name))
             self.assertEqual(verify.check_mihomo(text), [], n)
             line = '    exclude-type: direct|dns|reject|rematch\n'
-            self.assertEqual(text.count(line), len(c["proxy-providers"]), n)
+            # 只数订阅那一段：2026-12-13 起简易版的组上也写同一行（待决第 31 项 ②，组上的由别的测试管）
+            block = re.split(r"\n(?=\S)", text.split("\nproxy-providers:\n", 1)[1], maxsplit=1)[0] + "\n"
+            self.assertEqual(block.count(line), len(c["proxy-providers"]), n)
             # 反例：去掉、少一种、换成别的
             # 带空格的：mihomo 按 | 拆开以后不去空格，“ dns”和 dns 对不上，排除不掉
             for bad in ("", '    exclude-type: direct|dns|reject\n', '    exclude-type: direct\n', '    exclude-type: http\n',
