@@ -1,0 +1,17 @@
+--- 三、开跑前先查
+Linux x86_64
+Python 3.13.18
+git version 2.43.0
+GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+PyYAML 6.0.3
+curl       /usr/bin/curl
+sha256sum  /usr/bin/sha256sum
+tar        /usr/local/bin/tar
+gzip       /usr/bin/gzip
+dpkg-deb   /usr/bin/dpkg-deb
+unshare    /usr/bin/unshare
+用户号 0（0 是 root）
+/dev/vda        252G   16G   53G  24% /
+206 https://release-assets.githubusercontent.com
+ab405bad5beeeac8b003bb01f60f134f6df54471	refs/tags/v1.19.31
+unshare -n 可以用

@@ -1,0 +1,11 @@
+MIHOMO_BIN           <下载目录>/bin/mihomo-linux-amd64-v1.19.31
+SINGBOX_BIN          <下载目录>/bin/sing-box-1.14.1-linux-amd64/sing-box
+GEODATA_DIR          <下载目录>/geodata
+SRS_DIR              <下载目录>/srs
+BM7_SRC              <下载目录>/src/bm7
+DLC_SRC              <下载目录>/src/domain-list-community
+MIHOMO_SRC           <下载目录>/src/mihomo
+SINGBOX_SRC          <下载目录>/src/sing-box
+ICON_REPO            <下载目录>/src/icon
+FLCLASH_CORE_BIN     <下载目录>/bin/flclash-0.9.5/opt/FlClash/FlClashCore
+FLCLASH096_CORE_BIN  <下载目录>/bin/flclash-0.9.6/opt/FlClash/FlClashCore

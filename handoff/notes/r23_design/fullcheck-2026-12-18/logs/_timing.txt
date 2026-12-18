@@ -1,0 +1,50 @@
+=== build-check 开始 05:32:14
+=== build-check 退出码 0 用时 6 秒
+=== tests 开始 05:32:20
+=== tests 退出码 0 用时 1252 秒
+=== check-edits 开始 05:53:12
+=== check-edits 退出码 0 用时 28 秒
+=== icu 开始 05:53:40
+=== icu 退出码 0 用时 8 秒
+=== setup_env 开始 05:53:48
+=== setup_env 退出码 0 用时 3 秒
+=== run_checks 开始 05:53:51
+=== run_checks 退出码 0 用时 2034 秒
+=== udp-dist-probe 开始 06:27:45
+=== udp-dist-probe 退出码 0 用时 81 秒
+=== live-mihomo 开始 06:29:06
+=== live-mihomo 退出码 0 用时 176 秒
+=== loadcost 开始 06:32:02
+=== loadcost 退出码 0 用时 21 秒
+=== a-core-read 开始 06:32:23
+=== a-core-read 退出码 0 用时 2 秒
+=== b-recheck 开始 06:32:25
+=== b-recheck 退出码 0 用时 276 秒
+=== c-live-concord 开始 06:37:01
+=== c-live-concord 退出码 0 用时 159 秒
+=== d-minexp-concord-groups 开始 06:39:40
+=== d-minexp-concord-groups 退出码 0 用时 109 秒
+=== d-minexp-concord-warm-refuse 开始 06:41:29
+=== d-minexp-concord-warm-refuse 退出码 0 用时 108 秒
+=== d-minexp-concord-warm-blackhole 开始 06:43:17
+=== d-minexp-concord-warm-blackhole 退出码 0 用时 142 秒
+=== d-minexp-concord-cold-refuse 开始 06:45:39
+=== d-minexp-concord-cold-refuse 退出码 0 用时 88 秒
+=== d-minexp-mihomo-groups 开始 06:47:07
+=== d-minexp-mihomo-groups 退出码 0 用时 210 秒
+=== d-minexp-mihomo-warm-refuse 开始 06:50:37
+=== d-minexp-mihomo-warm-refuse 退出码 0 用时 80 秒
+=== d-minexp-mihomo-warm-blackhole 开始 06:51:57
+=== d-minexp-mihomo-warm-blackhole 退出码 0 用时 116 秒
+=== d-minexp-mihomo-cold-refuse 开始 06:53:53
+=== d-minexp-mihomo-cold-refuse 退出码 0 用时 65 秒
+minexp_sum 退出码 0
+=== e-memcost 开始 06:54:58
+=== e-memcost 退出码 0 用时 573 秒
+=== f-live-flclash 开始 07:04:31
+=== f-live-flclash 退出码 0 用时 177 秒
+=== d300-both 开始 07:07:28
+concord300 退出码 0
+mihomo300 退出码 0
+=== d300-both 退出码 0 用时 3359 秒
+=== 全部结束 08:03:27

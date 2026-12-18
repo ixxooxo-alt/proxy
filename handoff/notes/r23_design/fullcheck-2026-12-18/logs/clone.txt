@@ -1,0 +1,6 @@
+--- 四
+要检出的提交：006a6cbf510404fd8de7f5bd243a0b23ca7b20fa
+Cloning into '<副本>'...
+006a6cbf510404fd8de7f5bd243a0b23ca7b20fa
+5a98c61c5f124b78afa218553f9f378fb4539f61fb8e15d6c8ee9bf2cb0c0328
+status 结束

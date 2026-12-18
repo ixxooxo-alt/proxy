@@ -1,0 +1,30 @@
+== 1. 这台机器 ==
+  Python 3.13.18；git 2.43.0
+  PyYAML 6.0.3
+  ICU 库：libicui18n.so.74
+  r12 的日志是在 Python 3.11.17 / PyYAML 6.0.1 上跑出来的；这台机器不一样时结果应当相同，但文档里的运行环境要按实际的写。
+== 2. 官方发布程序（GitHub Releases；SHA-256 与发布页一致）==
+  已有 mihomo-linux-amd64-v1.19.31.gz
+  已有 sing-box-1.14.1-linux-amd64.tar.gz
+  已有 sing-box-1.12.0-linux-amd64.tar.gz
+  已有 sing-box-1.14.3-linux-amd64.tar.gz
+  mihomo v1.19.31、sing-box 1.14.1、sing-box 1.12.0、sing-box 1.14.3（只给一次性核对用）：校验值都对
+  已有 FlClash-0.9.5-linux-amd64.deb
+  FlClash 0.9.5 自带的内核 FlClashCore：校验值对
+  已有 FlClash-0.9.6-linux-amd64.deb
+  FlClash 0.9.6 自带的内核 FlClashCore（concord）：校验值对
+== 3. 上游规则快照、上游源码、图标仓库（按登记的提交）==
+  已有 domain-list-community @ c1c2cf0
+  已有 bm7 @ 51d2e1d
+  已有 mihomo @ ab405ba
+  已有 sing-box @ 1ac1a33
+  已有 icon @ f250126
+== 4. mihomo 的地理数据（MetaCubeX/meta-rules-dat 的发布文件）==
+  取回 https://github.com/MetaCubeX/meta-rules-dat @ f7c0420 里的 5 个文件
+== 5. sing-box 的规则集（SagerNet/sing-geosite、sing-geoip 的 rule-set 分支）==
+  取回 https://github.com/SagerNet/sing-geosite @ be94d52 里的 3 个文件
+  取回 https://github.com/SagerNet/sing-geoip @ 7fe82a8 里的 1 个文件
+== 6. 写出 <下载目录>/env.sh ==
+
+全部按登记的版本取到，校验值都对：和 r12 的检查用的是同一套程序和数据。
+下一步（新开一个终端，在仓库根目录）：source "<下载目录>/env.sh" && bash tools/run_checks.sh

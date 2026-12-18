@@ -1,0 +1,134 @@
+满足 检查模式 jiakuan-profile 桌面：退出 0，提示只有 rule_unreachable
+满足 检查模式 jiakuan-profile --android：退出 0，提示只有 rule_unreachable
+满足 检查模式 simple-profile 桌面：退出 0，提示只有 rule_unreachable
+满足 检查模式 simple-profile --android：退出 0，提示只有 rule_unreachable
+满足 检查模式 profile 桌面：退出 0，提示只有 rule_unreachable
+满足 检查模式 profile --android：退出 0，提示只有 rule_unreachable
+满足 检查模式 simple-core 桌面：退出 0，提示只有 rule_unreachable
+满足 检查模式 simple-core --android：退出 0，提示只有 rule_unreachable
+满足 检查模式 core 桌面：退出 0，提示只有 rule_unreachable
+满足 检查模式 core --android：退出 0，提示只有 rule_unreachable
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：订阅里正好是 7 个节点
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：读到 81 个组
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：en.wikipedia.org → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：claude.ai → 新加坡 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：chatgpt.com → 台湾 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：zz-unmatched.example → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：直连对照 captive.apple.com 直连
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：直连对照 www.baidu.com 直连
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：UDP claude.ai → 新加坡 家宽 01
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：UDP en.wikipedia.org → 香港 01
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：UDP zz-unmatched.example → 香港 01
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：UDP 对照 www.baidu.com 直连收到
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：订阅里正好是 7 个节点
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：读到 81 个组
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：en.wikipedia.org → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：claude.ai → 新加坡 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：chatgpt.com → 台湾 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：zz-unmatched.example → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：直连对照 captive.apple.com 直连
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：直连对照 www.baidu.com 直连
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP claude.ai 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP en.wikipedia.org 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP zz-unmatched.example 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP 对照 www.baidu.com 直连收到
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / concord / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：订阅里正好是 7 个节点
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：读到 81 个组
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：en.wikipedia.org → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：claude.ai → 新加坡 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：chatgpt.com → 台湾 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：zz-unmatched.example → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：直连对照 captive.apple.com 直连
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：直连对照 www.baidu.com 直连
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP claude.ai → 新加坡 家宽 01
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP en.wikipedia.org → 香港 01
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP zz-unmatched.example → 香港 01
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP 对照 www.baidu.com 直连收到
+已知限制（待使用者定） jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：订阅里正好是 7 个节点
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：读到 81 个组
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：en.wikipedia.org → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：claude.ai → 新加坡 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：chatgpt.com → 台湾 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：zz-unmatched.example → 香港 01（请求当时日志里的最后出口也是它）
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：直连对照 captive.apple.com 直连
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：直连对照 www.baidu.com 直连
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP claude.ai 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP en.wikipedia.org 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP zz-unmatched.example 被拒绝（REJECT）、哪里都没到
+满足 jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP 对照 www.baidu.com 直连收到
+已知限制（待使用者定） jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+已知限制（待使用者定） jiakuan-profile / mihomo / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：订阅里正好是 7 个节点
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：读到 53 个组
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：en.wikipedia.org → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：claude.ai → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：chatgpt.com → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：zz-unmatched.example → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：直连对照 captive.apple.com 直连
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：直连对照 www.baidu.com 直连
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：UDP claude.ai → 日本 01
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：UDP en.wikipedia.org → 日本 01
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：UDP zz-unmatched.example → 日本 01
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：UDP 对照 www.baidu.com 直连收到
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / concord / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：订阅里正好是 7 个节点
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：读到 53 个组
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：en.wikipedia.org → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：claude.ai → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：chatgpt.com → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：zz-unmatched.example → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：直连对照 captive.apple.com 直连
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：直连对照 www.baidu.com 直连
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP claude.ai 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP en.wikipedia.org 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP zz-unmatched.example 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：UDP 对照 www.baidu.com 直连收到
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / concord / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：订阅里正好是 7 个节点
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：读到 53 个组
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：en.wikipedia.org → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：claude.ai → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：chatgpt.com → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：zz-unmatched.example → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：直连对照 captive.apple.com 直连
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：直连对照 www.baidu.com 直连
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP claude.ai → 日本 01
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP en.wikipedia.org → 日本 01
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP zz-unmatched.example → 日本 01
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：UDP 对照 www.baidu.com 直连收到
+已知限制（待使用者定） simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / mihomo / 原样（不写override） / 节点能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：订阅里正好是 7 个节点
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：读到 53 个组
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：en.wikipedia.org → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：claude.ai → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：chatgpt.com → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：www.paypal.com → 美国 家宽 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：zz-unmatched.example → 日本 01（请求当时日志里的最后出口也是它）
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：直连对照 captive.apple.com 直连
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：直连对照 www.baidu.com 直连
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP claude.ai 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP en.wikipedia.org 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP zz-unmatched.example 被拒绝（REJECT）、哪里都没到
+满足 simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：UDP 对照 www.baidu.com 直连收到
+已知限制（待使用者定） simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['www.baidu.com', 'claude.ai', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+已知限制（待使用者定） simple-profile / mihomo / 原样（不写override） / 节点不能转发UDP：同一个 UDP 会话，顺序 ['claude.ai', 'www.baidu.com', 'en.wikipedia.org']：境外的目的地没有一个直连收到（国内的去哪里照列）
+满足 组对照 jiakuan-profile：两边都读到组、组名相同、成员和先后相同（当前选中不同的照列）
+满足 组对照 simple-profile：两边都读到组、组名相同、成员和先后相同（当前选中不同的照列）
+写好了 <工作目录>/recheck-20261218-053211/report.json
+没有违反；另有 6 项已知限制（待使用者定）
