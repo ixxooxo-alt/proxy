@@ -1,4 +1,4 @@
-（使用者：这是草稿，先给你看。维护方把要改的改完、定稿以后，会把 ⟦ ⟧ 里的内容填好、再交给你，那时再把分隔线以下整段发给 GPT。GPT 要有能运行命令的环境，例如能用终端的模式；只能聊天的话，它应该直接说“跑不了”。）
+（使用者：2026-12-18 定稿后填好。把分隔线以下整段发给 GPT。GPT 要有能运行命令的环境，例如能用终端的模式；只能聊天的话，它应该直接说“跑不了”。）
 
 ------------------------------------------------------------
 
@@ -10,15 +10,25 @@
 
 仓库：https://github.com/ixxooxo-alt/proxy
 分支：claude/r23-residential-groups
-提交：⟦定稿提交，40 位⟧（请检出这个提交，不要用分支上更新的提交）
+提交：7955527231dcc9ce5527bc459006db164b4f8a79
+（请检出这个提交，不要用分支上更新的提交。代码在它前面的 c0decfb 定稿；7955527 只改了文档，把下面说的《检查环境与跑法》填成定稿版。）
 
+先在 Bash 里单独设一行：
+
+  C=7955527231dcc9ce5527bc459006db164b4f8a79
+
+再把下面这段粘进去（和说明第四节那段一样）：
+
+  echo "要检出的提交：${C:-（还没设 C，先设）}"
   W="$HOME/proxy-work"; STAMP=$(date -u +%Y%m%d-%H%M%S); L="$W/logs-$STAMP"; mkdir -p "$L"
   git clone --branch claude/r23-residential-groups https://github.com/ixxooxo-alt/proxy.git "$W/proxy-check-$STAMP"
   cd "$W/proxy-check-$STAMP"
-  git checkout ⟦定稿提交⟧
-  git status --short        # 应该没有输出
-  bash handoff/release/code_state.sh
-  # 应输出 ⟦code_state 哈希⟧；不一样就停下，报告给我
+  git checkout -q "$C"
+  git rev-parse HEAD                    # 应和 C 一样
+  bash handoff/release/code_state.sh    # 应输出 03f8c1022257ef080a59b5d62d236ea871af3c56968670ab7e07d573b3b214f2
+  git status --short                    # 应该没有输出
+
+提交号或代码状态哈希不一样，就停下，报告给我。
 
 这是专门用来跑检查的一份副本（run_checks.sh 会改写里面的 docs/evidence），不要在你平时用的仓库里跑。
 后面的命令都在这份副本的根目录、同一个终端里接着运行（要用到 W、STAMP、L 三个变量；换了终端就重新设）。
@@ -55,7 +65,6 @@
   14. e：0.9.6 读配置占多少内存（memcost096.py）
   15. f：可选，0.9.5 自带内核的断线切换（CORE=flclash live.py）
   安装包和内核的 SHA-256 必须和说明里写的一致（搭环境脚本会核对），不一致就停下来，报告给我，不要运行。
-⟦定稿时核对：这里的编号和说明里的节号对得上⟧
 
 三、预期（以说明第六节“这一版的已知结果”为准）
 定稿版里 12-16 的已知失败都修了，按设计应当：
