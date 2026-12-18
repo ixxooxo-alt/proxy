@@ -12,53 +12,64 @@
 分支：claude/r23-residential-groups
 提交：⟦定稿提交，40 位⟧（请检出这个提交，不要用分支上更新的提交）
 
-  git clone --branch claude/r23-residential-groups https://github.com/ixxooxo-alt/proxy.git
-  cd proxy
+  W="$HOME/proxy-work"; STAMP=$(date -u +%Y%m%d-%H%M%S); L="$W/logs-$STAMP"; mkdir -p "$L"
+  git clone --branch claude/r23-residential-groups https://github.com/ixxooxo-alt/proxy.git "$W/proxy-check-$STAMP"
+  cd "$W/proxy-check-$STAMP"
   git checkout ⟦定稿提交⟧
   git status --short        # 应该没有输出
   bash handoff/release/code_state.sh
   # 应输出 ⟦code_state 哈希⟧；不一样就停下，报告给我
 
-环境、命令、每一项的预期，都在仓库里的 handoff/notes/r23_design/检查环境与跑法.md（定稿版）。请先读它，再照着做。下面是这次要跑的清单和要交回的东西。
+这是专门用来跑检查的一份副本（run_checks.sh 会改写里面的 docs/evidence），不要在你平时用的仓库里跑。
+后面的命令都在这份副本的根目录、同一个终端里接着运行（要用到 W、STAMP、L 三个变量；换了终端就重新设）。
 
-一、看你的环境能做到哪一档（说明的第二节）
+环境、命令、每一项的预期，都在仓库里的 handoff/notes/r23_design/检查环境与跑法.md（定稿版）。请先读它，再照着做；命令可以整段复制粘贴，里面没有要你手改的占位。下面是这次要跑的清单和要交回的东西。
+
+一、看你的环境能做到哪一档（说明的第二、三节）
+- 先把说明第三节“开跑前先查”那一段原样跑一遍，输出附在报告里。
 - 第 1 档：Linux x86_64，Python 3.10 以上，PyYAML，git，bash。不用联网。
-- 第 2 档：再加能连 github.com（发布文件会跳到 release-assets.githubusercontent.com）、约 1.2 GB 硬盘。
-- 第 3 档：再加 root，并且 unshare -n true 能成功。
+- 第 2 档：再加能下载（说明第三节那两条试连命令都要成功：github.com 的发布文件会跳到 release-assets.githubusercontent.com 或 objects.githubusercontent.com，还要能 git fetch），curl、sha256sum、tar、gzip，建议 1.5 GB 以上硬盘。
+- 第 3 档：再加 root、dpkg-deb，并且 unshare -n true 实际成功。
 - 第 4 档（变异检查）：这次不用跑，维护方跑。
-到哪一档就跑到哪一档。做不到的写“没做”和原因（没有网络、下载被拒、没有 root 等）。
-要下载东西（Python 包、搭环境脚本下载的官方程序和数据、FlClash 安装包）之前，先问我。
+到哪一档就跑到哪一档。做不到的写“没做”和原因（没有网络、下载被拒、没有 root、某个变量没设等）。
+要下载、安装东西（PyYAML、ICU、搭环境脚本下载的官方程序和数据、FlClash 安装包）之前，先问我。
 
-二、要跑的（工作目录放在仓库以外，下面用 W=~/proxy-work/full）
-第 1 档：
+二、要跑的（命令以说明第五节为准，这里只列编号）
+第 1 档（说明第五节“第 1 档”）：
   1. python3 build.py --check
-  2. 全部自动测试：python3 -B -m unittest discover -s tests -v > "$W/tests.log" 2>&1
-  3. python3 -B tools/check_mutations.py --check-edits > "$W/check-edits.log" 2>&1
-  4. （有 ICU 库时）python3 tools/check_icu.py --public --verbose
-第 2 档：
-  5. bash handoff/setup_env.sh，再 source 它写出的 env.sh
-  6. bash tools/run_checks.sh > "$W/run_checks.out" 2>&1
-     它会改写仓库里的 docs/evidence/*.log：先复制到 "$W/evidence/"，再 git checkout -- docs/evidence
-  7. UDP 去向实验（说明第四节第 2 档第 1 项）
-  8. 家宽版断线切换，官方 mihomo（说明第四节第 2 档第 2 项）
-第 3 档：
-  9. FlClash 0.9.5 自带内核：core_checks read，和 live.py 换成这个内核跑（说明第四节第 3 档 a）
-  10. FlClash 0.9.6 自带内核：读配置、recheck.py、live.py、最小实验（说明第四节第 3 档 b）
-      安装包和内核的 SHA-256 必须和说明里写的一致，不一致就停下来，报告给我，不要运行。
-具体命令以《检查环境与跑法.md》为准。⟦定稿时核对：这里的编号和说明里的节号对得上⟧
+  2. 全部自动测试（日志 "$L/tests.log"）
+  3. check_mutations.py --check-edits（日志 "$L/check-edits.log"）
+  4. （有 ICU 库时）check_icu.py
+第 2 档（说明第五节“第 2 档”）：
+  5. 搭环境脚本（PROXY_VENDOR="$W/proxy-vendor"），再 source 它写出的 env.sh，并把那段 for 循环打印的变量表附上
+  6. run_checks.sh，跑完先把 docs/evidence/*.log 复制进 "$L"。
+     缺数据的步骤它会直接不跑、不报错，最后一行“全部检查通过。”只说明跑了的那几步都过了。请逐步写：跑了且通过 / 跑了没过 / 没跑（哪个变量没设）。
+  7. UDP 去向实验
+  8. 家宽版断线切换，官方 mihomo（live.py）
+  9. 读配置的代价（loadcost.py；要 root 和 unshare -n，没有就写“没做”）
+第 3 档（说明第五节“第 3 档”a–f）：
+  10. a：FlClash 0.9.5 自带内核读家宽版（core_checks read）
+  11. b：FlClash 0.9.6 自带内核读配置和请求去向（recheck.py）
+  12. c：0.9.6 内核的家宽版断线切换（CORE=concord live.py）
+  13. d：0.9.6 最小实验，两种内核各四部分（minexp.py），和汇总表（minexp_sum.py）；能跑约一小时的话，再跑一次发布值 300 秒的 warm-refuse（至少 0.9.6 那一次）
+  14. e：0.9.6 读配置占多少内存（memcost096.py）
+  15. f：可选，0.9.5 自带内核的断线切换（CORE=flclash live.py）
+  安装包和内核的 SHA-256 必须和说明里写的一致（搭环境脚本会核对），不一致就停下来，报告给我，不要运行。
+⟦定稿时核对：这里的编号和说明里的节号对得上⟧
 
-三、预期
-定稿版里已知的失败都修了，按设计应当全部通过：
+三、预期（以说明第六节“这一版的已知结果”为准）
+定稿版里 12-16 的已知失败都修了，按设计应当：
 - 自动测试最后一行是 OK；
 - --check-edits 全部套得上；
-- run_checks.sh 最后一行是“全部检查通过。”；
-- 各项实验按说明写的判据全部通过。
+- run_checks.sh 跑了的步骤都通过，最后一行是“全部检查通过。”；
+- 各项实验按说明写的判据通过，退出码 0。recheck.py 里官方 mihomo 的“同一个 UDP 会话发几个目的地”会记成“已知限制（待使用者定）”，不算违反；请照实列出每一格。
+- memcost096.py 只记数、不判，退出码 0 只说明每份都读得进来。
 有任何一项不是这样，都请原样报告。不要为了让检查通过去改代码、测试或期望值。
 
 四、硬性要求
 1. 只报告你实际运行出来的结果。没运行的写“没做”，不要估计，也不要推测结果。
    “没报错”不等于“通过”，“生成成功”也不等于“验收通过”。
-2. 不提交、不推送、不开 PR，不改任何分支。跑完 git status --short 应该没有输出。
+2. 不提交、不推送、不开 PR，不改任何分支。跑完以后，那份专门副本里只有 docs/evidence 下的日志被改写：git status --short | grep -v ' docs/evidence/' 应该没有输出。不要在你平时用的仓库里跑，也不要在那里用 git checkout 还原。
 3. 不要填任何真实的订阅链接、节点、密码、密钥，也不要让它们出现在日志里。仓库里的订阅都是占位，实验用的是本机假节点。
 4. 不改运行机器的网络设置。第 3 档只在 unshare -n 新建的网络命名空间里跑。
 5. 下载的第三方程序和数据都放在仓库以外，只用说明里登记的版本和校验值。用 Python 处理它们时加 -I。不要在那些目录里运行你自己写的脚本。
@@ -68,7 +79,7 @@
 1. 环境：
    - git rev-parse HEAD、code_state 的输出；
    - uname -sm、python3 --version、PyYAML 版本；
-   - 有没有 root，unshare -n true 的退出码，能不能连 github.com；
+   - 说明第三节“开跑前先查”那一段的输出（有没有 root、unshare -n true 能不能成功、两条试连命令的结果）；
    - 搭环境脚本的输出里有没有 DRIFT（地理数据不是登记的那一版）。
 2. 逐条结果，做成表格，第二节每一条一行，五列：
    - 编号和命令；
@@ -77,7 +88,7 @@
    - 输出的最后几行，原样贴；
    - 通过 / 不通过 / 没做。
 3. 自动测试：Ran 多少项、OK 还是 FAILED；有失败或出错的，贴出测试名和断言信息（tests.log 里 FAIL: / ERROR: 那几段）。
-4. run_checks.sh：每一步的结果（终端上每步打印的最后两行），和 "$W/evidence/" 里各个 .log 的最后 30 行。
-5. 实验（第 7–10 条）：每个脚本写出的 report.json 原样附上；live.py 每一项的 PASS / FAIL 列表。
+4. run_checks.sh：每一步跑了没有、结果（终端上每步打印的最后两行），和 "$L" 里各个 .log 的最后 30 行。
+5. 实验（第 7–15 条）：每个脚本写出的 report.json（或打印的 JSON）原样附上；live.py 每一项的 PASS / FAIL 列表；minexp_sum.py 的汇总表。
 6. 没做的项目，和没做的原因。
 7. （可选）你看到的问题，和上面分开写。每条注明是事实（你跑出来的）还是推断（你读代码以为的）。

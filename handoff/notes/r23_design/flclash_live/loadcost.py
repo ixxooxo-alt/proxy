@@ -10,7 +10,14 @@ GPT 说只算了文本大小和排序，手机上的速度、内存不能按比�
 只说明电脑上官方内核的相对代价；手机、FlClash App、订阅更新时的重新筛选都没量。FlClash 自带内核读这份配置见 core_checks.py read。
 用法（在仓库根目录，source ~/proxy-vendor/env.sh 以后，要 root）：
   python3 -I handoff/notes/r23_design/flclash_live/loadcost.py <新的空目录> <旧版提交> [次数]
-打印 JSON；全部跑成、新版读回的先后符合预期，退出码 0。"""
+打印 JSON；全部跑成、新版读回的先后符合预期，退出码 0。
+2026-12-18（家宽版审核第 6 轮 F07 ③）：
+  - “就绪”以前是“读到的组数 ≥ YAML 里的组数”，内核自己加的 GLOBAL 也算进去；现在要 YAML 里的每个组名都读得到、类型对得上；
+  - 以前只有最后一次新版核对轮换先后；现在每一次（新版、旧版）都核对组名，每一次新版都核对 4 条轮换，规则条数和 YAML 一样，
+    并记下控制口报的内核版本；
+  - 以前旧版只记了 "提交": "HEAD"；现在记成具体的提交号，两版文本和内核都记 sha256，也记跑的时候仓库的提交、工作区干不干净；
+  - 内存：/proc 的 VmRSS 单位写的是 kB，实际是 KiB（审核第 6 轮更正），字段名改成“内存KiB”。"""
+import hashlib
 import json
 import os
 import subprocess
@@ -43,7 +50,9 @@ def run_once(cfg_text, home):
     mh.write_yaml(os.path.join(home, "proxy_providers", "sub1.yaml"),
                   {"proxies": [mh.socks_node(n, 40000, i) for i, n in enumerate(fake_nodes())]})
     mh.copy_geodata(home)
-    want = len(yaml.safe_load(cfg_text)["proxy-groups"])
+    y = yaml.safe_load(cfg_text)
+    kind = {"select": "Selector", "fallback": "Fallback", "url-test": "URLTest", "load-balance": "LoadBalance"}
+    want = {g["name"]: kind.get(g["type"], g["type"]) for g in y["proxy-groups"]}
     t0 = time.time()
     p = subprocess.Popen([os.environ["MIHOMO_BIN"], "-d", home, "-f", os.path.join(home, "config.yaml"),
                           "-ext-ctl", f"127.0.0.1:{PORT}"], stdout=open(os.path.join(home, "mihomo.log"), "wb"),
@@ -54,23 +63,29 @@ def run_once(cfg_text, home):
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/proxies", timeout=2) as r:
                     data = json.load(r)["proxies"]
-                if sum(1 for v in data.values() if v.get("type") in ("Selector", "Fallback", "URLTest")) >= want:
+                if all(data.get(n, {}).get("type") == t for n, t in want.items()):
                     ready = time.time() - t0
                     break
             except OSError:
                 pass
             time.sleep(0.02)
-        rss = None
+        rss, extra = None, {}
         if ready is not None:
             time.sleep(2)
             with open(f"/proc/{p.pid}/status") as f:
                 rss = next(int(x.split()[1]) for x in f if x.startswith("VmRSS:"))
             with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/proxies", timeout=5) as r:
                 data = json.load(r)["proxies"]
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/rules", timeout=5) as r:
+                extra["规则条数"] = len(json.load(r)["rules"])
+            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/version", timeout=5) as r:
+                extra["内核报的版本"] = json.load(r)
+            extra["规则条数和 YAML 一样"] = extra["规则条数"] == len(y["rules"])
+            extra["组名和类型都对"] = all(data.get(n, {}).get("type") == t for n, t in want.items())
     finally:
         p.terminate()
         p.wait(10)
-    return ready, rss, data
+    return ready, rss, data, extra
 
 
 def expected_chain(start, no_hk):
@@ -103,26 +118,31 @@ def main():
     with open(os.path.join(REPO, PROFILE), encoding="utf-8") as f:
         new = f.read()
     old = subprocess.run(["git", "-C", REPO, "show", f"{old_rev}:{PROFILE}"], capture_output=True, text=True, check=True).stdout
-    res = {"隔离": proof, "内核": os.environ["MIHOMO_BIN"], "假节点": len(fake_nodes()),
-           "旧版": {"提交": old_rev, "字节": len(old.encode()), "就绪秒": [], "内存KB": []},
-           "新版": {"文件": PROFILE, "字节": len(new.encode()), "就绪秒": [], "内存KB": []}}
+    git = lambda *a: subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True, check=True).stdout.strip()
+    sha = lambda b: hashlib.sha256(b).hexdigest()
+    with open(os.environ["MIHOMO_BIN"], "rb") as f:
+        core_sha = sha(f.read())
+    res = {"隔离": proof, "内核": {"sha256": core_sha}, "假节点": len(fake_nodes()),
+           "仓库": {"HEAD": git("rev-parse", "HEAD"), "工作区有改动": bool(git("status", "--porcelain"))},
+           "旧版": {"提交": git("rev-parse", old_rev), "sha256": sha(old.encode()), "字节": len(old.encode()),
+                  "就绪秒": [], "内存KiB": [], "每次": []},
+           "新版": {"文件": PROFILE, "sha256": sha(new.encode()), "字节": len(new.encode()), "就绪秒": [], "内存KiB": [], "每次": []}}
     ok = True
-    last = None
     for i in range(n):
         for key, text in (("旧版", old), ("新版", new)):
-            ready, rss, data = run_once(text, os.path.join(out, f"{key}-{i + 1}"))
+            ready, rss, data, extra = run_once(text, os.path.join(out, f"{key}-{i + 1}"))
             res[key]["就绪秒"].append(None if ready is None else round(ready, 2))
-            res[key]["内存KB"].append(rss)
-            ok &= ready is not None
-            if key == "新版":
-                last = data
-    checks = {}
-    for name, start, no_hk in (("香港", "香港", False), ("台湾", "台湾", False), ("台湾·无港", "台湾", True),
-                               ("其他地区·无港", "德国", True)):
-        got = (last or {}).get(name, {}).get("all")
-        checks[name] = got == expected_chain(start, no_hk)
-        ok &= checks[name]
-    res["新版读回的轮换先后符合预期"] = checks
+            res[key]["内存KiB"].append(rss)
+            ok &= ready is not None and extra.get("组名和类型都对", False) and extra.get("规则条数和 YAML 一样", False)
+            if key == "新版" and data:
+                extra["读回的轮换先后符合预期"] = {}
+                for name, start, no_hk in (("香港", "香港", False), ("台湾", "台湾", False), ("台湾·无港", "台湾", True),
+                                           ("其他地区·无港", "德国", True)):
+                    extra["读回的轮换先后符合预期"][name] = data.get(name, {}).get("all") == expected_chain(start, no_hk)
+                ok &= all(extra["读回的轮换先后符合预期"].values())
+            elif key == "新版":
+                ok = False
+            res[key]["每次"].append(extra)
     print(json.dumps(res, ensure_ascii=False, indent=1))
     sys.exit(0 if ok else 1)
 

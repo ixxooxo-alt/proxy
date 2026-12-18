@@ -542,6 +542,15 @@ class LocalOnlyInPrivate(unittest.TestCase):
 class Verifier(unittest.TestCase):
     """verify 模块本身能发现引用错误、自引用和重名。"""
 
+    def test_qx_policy_line_without_equals_is_reported(self):
+        """家宽版审核第 6 轮 F06（2026-12-18，和家宽版检查同一类）：[policy] 里没有等号的行以前直接抛异常，现在按行报，后面的行照查。"""
+        try:
+            probs = verify.check_qx("[policy]\n坏掉的一行\nstatic=A, B\n\n[filter_local]\nfinal, A\n")
+        except Exception as e:
+            self.fail(f"检查本身出错 {e!r}，没有按行报")
+        self.assertIn("[policy] 第 1 行不是“类型=组名, …”：坏掉的一行", probs)
+        self.assertIn("策略 A 引用了不存在的 B", probs)
+
     def test_detects_broken_references(self):
         bad_mihomo = yaml.safe_dump({
             "proxy-groups": [{"name": "A", "type": "select", "proxies": ["A", "不存在"]},

@@ -1101,9 +1101,23 @@ class QuantumultX(unittest.TestCase):
         bad["订阅不让 App 转换"] = (t.replace(sub, sub.replace("opt-parser=true", "opt-parser=false")),
                              "家宽版订阅 订阅1 没写 opt-parser=true")
         bad["订阅重名"] = (t.replace(sub, sub + "\n" + sub), "[server_remote] 的订阅重名")
+        # 审核第 6 轮 F06（2026-12-18）：拆字段查；以前同一行里出现过“enabled=true”就算写了
+        bad["订阅 enabled 写两次，后一个是 false"] = (t.replace(sub, sub + ", enabled=false"),
+                                               "家宽版 [server_remote] 第 1 行 有重复的键 ['enabled']")
+        bad["订阅 enabled 的值不是 true"] = (t.replace(sub, sub.replace("enabled=true", "enabled=truex")),
+                                       "家宽版订阅 订阅1 没写 enabled=true（实际 'truex'）")
+        bad["订阅行多一段没有等号"] = (t.replace(sub, sub + ", 多余"), "家宽版 [server_remote] 第 1 行 有一段不是“键=值”")
+        bad["订阅行第一段不是链接"] = (t.replace(sub, "tag=订阅0, " + sub.split(", ", 1)[1]),
+                                "家宽版 [server_remote] 第 1 行 的第一段不是 http(s) 链接")
+        bad["订阅行没有 tag"] = (t.replace(sub, sub.replace(", tag=订阅1", "")), "家宽版 [server_remote] 第 1 行 没有 tag")
+        pol = t.index("[policy]\n") + len("[policy]\n")
+        bad["[policy] 有一行没有等号"] = (t[:pol] + "坏掉的一行\n" + t[pol:], "家宽版 [policy] 第 1 行不是“类型=组名, …”：坏掉的一行")
         for label, (text, expect) in bad.items():
             self.assertNotEqual(text, t, label)
-            got = probs(text)
+            try:
+                got = probs(text)
+            except Exception as e:      # 检查本身抛异常也算没报（审核第 6 轮 F06：以前没有等号的行直接抛异常、整次生成停下）
+                self.fail(f"{label}：检查本身出错 {e!r}，没有按行报")
             self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got}")
 
 
@@ -1217,6 +1231,33 @@ class VerifyRound2(unittest.TestCase):
         sp = verify.simple_spec(m)
         for rel in HOME_FILES_HERE:
             self.assertTrue(any("Hulu US 的成员应是" in x for x in self.probs(f, rel, sp)), rel)
+
+
+    def test_route_guards_loon(self):
+        """2026-12-18 给家宽版加变异类时查到：写盘前检查里这几条以前没有测试碰到（改坏了也没人知道）。只在内存里改 Loon 家宽版，
+        每种改法都要报出对应的那一条。"""
+        t = self.files[LOON]
+        pp = next(x for x in t.split("\n") if x.startswith("PayPal = select,"))
+        sub = next(x for x in t.split("\n") if x.startswith("订阅1 = "))
+        hkf = next(x for x in t.split("\n") if x.startswith("香港·故障转移 = fallback,"))
+        bad = {
+            "PayPal 加日本家宽": (t.replace(pp, pp.replace("select,美国家宽,", "select,美国家宽,日本家宽,")),
+                             "家宽版 PayPal 只能碰到美国的节点"),
+            "说不清落地的排到占位前面": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,F-KR-UNSURE,韩国·无可用节点,"),
+                               "家宽版 韩国·手动：名字说不清落地的节点要排在占位节点后面"),
+            "占位前面混进别的组": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,香港·手动,韩国·无可用节点,F-KR-UNSURE,"),
+                             "家宽版 韩国·手动：占位节点前面只能是名字只指向这个地区的节点"),
+            "订阅删掉": (t.replace(sub + "\n", ""), "家宽版没有订阅（[Remote Proxy] 是空的）"),
+            "故障转移组最后不是占位": (t.replace(hkf, hkf.replace(",香港·无可用节点,url = ", ",url = ")),
+                              "家宽版 香港·故障转移 的最后一个应是占位节点"),
+            "多一个 Copilot 组": (t.replace(pp, pp + "\nCopilot = select,国外默认"), "家宽版不该有 Copilot 组"),
+        }
+        for label, (text, expect) in bad.items():
+            self.assertNotEqual(text, t, label)
+            f = dict(self.files)
+            f[LOON] = text
+            got = self.probs(f, LOON)
+            self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got[:4]}")
 
 
 HOME_FILES_HERE = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml",

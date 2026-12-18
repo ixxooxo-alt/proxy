@@ -667,7 +667,11 @@ def check_qx(text: str, strict: bool = False, own: Optional[dict] = None) -> Lis
     s = _sections(text)
     problems = []
     graph: Dict[str, List[str]] = {}
-    for line in s.get("policy", []):
+    for i, line in enumerate(s.get("policy", []), 1):
+        # 审核第 6 轮 F06（2026-12-18，和家宽版同一类）：没有等号的行以前直接抛异常，现在按行报
+        if "=" not in line:
+            problems.append(f"[policy] 第 {i} 行不是“类型=组名, …”：{line[:80]}")
+            continue
         kind, rest = line.split("=", 1)
         items = [x.strip() for x in rest.split(",")]
         name = items[0]
@@ -1278,16 +1282,29 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
     if not s.get("server_remote"):
         problems.append("家宽版没有订阅（[server_remote] 是空的）：所有按名字筛节点的组都只剩占位节点")
     # 审核第 5 轮 E04.2：订阅行要有 tag、不重名、开着、交给 App 转换格式（只查写法；订阅能不能取到、取到几个节点这里查不了）
+    # 审核第 6 轮 F06（2026-12-18）：以前只看同一行里有没有“enabled=true”这几个字；现在拆成字段：第一段是链接，后面每段都要是
+    # 键=值，同一个键不能写两次（写两次 App 用哪一个没核对），值要正好是 true。报错只写第几行和 tag，不写链接（私密稿里是真的订阅链接）
     sub_tags: List[str] = []
-    for line in s.get("server_remote", []):
-        m = re.search(r",\s*tag\s*=\s*([^,]+)", line)
-        if not m:
-            problems.append("家宽版 [server_remote] 有一行没有 tag")
+    for i, line in enumerate(s.get("server_remote", []), 1):
+        where = f"家宽版 [server_remote] 第 {i} 行"
+        url, *fields = [x.strip() for x in line.split(",")]
+        if not re.fullmatch(r"https?://\S+", url):
+            problems.append(f"{where} 的第一段不是 http(s) 链接（这里不显示链接）")
+        if any("=" not in x for x in fields):
+            problems.append(f"{where} 有一段不是“键=值”")
+        kv = [tuple(y.strip() for y in x.split("=", 1)) for x in fields if "=" in x]
+        keys = [k for k, _ in kv]
+        dup = sorted({k for k in keys if keys.count(k) > 1})
+        if dup:
+            problems.append(f"{where} 有重复的键 {dup}（重复时 App 用哪一个没核对）")
+        d = dict(kv)
+        if not d.get("tag"):
+            problems.append(f"{where} 没有 tag")
             continue
-        sub_tags.append(m.group(1).strip())
-        for want in ("enabled=true", "opt-parser=true"):
-            if not re.search(r",\s*" + re.escape(want).replace("=", r"\s*=\s*") + r"\s*(?:,|$)", line):
-                problems.append(f"家宽版订阅 {sub_tags[-1]} 没写 {want}")
+        sub_tags.append(d["tag"])
+        for k in ("enabled", "opt-parser"):
+            if d.get(k) != "true":
+                problems.append(f"家宽版订阅 {d['tag']} 没写 {k}=true（实际 {d.get(k)!r}）")
     if len(set(sub_tags)) != len(sub_tags):
         problems.append(f"家宽版 [server_remote] 的订阅重名：{sub_tags}")
     local: Dict[str, str] = {}
@@ -1313,7 +1330,11 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
             problems.append(f"家宽版占位节点 {k} 应连本机 1 号端口、不转发 UDP（http={host}:{port}, fast-open=false, "
                             f"udp-relay=false, tag={k}），实际 {v[:120]}")
     got = []
-    for line in s.get("policy", []):
+    for i, line in enumerate(s.get("policy", []), 1):
+        # 审核第 6 轮 F06：行形状坏了（没有等号）时以前直接抛异常，现在按行报
+        if "=" not in line:
+            problems.append(f"家宽版 [policy] 第 {i} 行不是“类型=组名, …”：{line[:80]}")
+            continue
         kind, rest = [x.strip() for x in line.split("=", 1)]
         items = [x.strip() for x in rest.split(",")]
         name = items[0]

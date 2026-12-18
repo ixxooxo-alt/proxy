@@ -127,9 +127,16 @@ def hop(err, base, ports):
     return "别的地址"
 
 
-def attribute(reqs, log_path, events, base, names, slack=15.0):
+BLIND = "失败（日志不写最后一跳）"
+
+
+def attribute(reqs, log_path, events, base, names, slack=15.0, blind_dials=False):
     """reqs：[{tag, t0, t1, sport, res, ok: 允许成功的节点集合, may_fail: 允许失败拨号的节点集合（可含 "占位"）, ...}]
-    names：{节点名: 编号 nX}。每个请求加上 源站、日志成功出口、失败拨号、判定、原因。返回 (各请求, 汇总)。"""
+    names：{节点名: 编号 nX}。每个请求加上 源站、日志成功出口、失败拨号、判定、原因。返回 (各请求, 汇总)。
+    blind_dials（2026-12-18，FlClash 0.9.6 的内核用）：它的拨号失败行不写地址。这种“没写地址”不记“证据不完整”，
+    请求失败、源站没收到、此外没有别的问题时判“失败（日志不写最后一跳）”，单列，不并进“切换期间失败”：
+    只能说没有到源站（实验台里直连一定连得上源站，由直连正对照证明），说不出拨的是哪个节点。
+    请求成功但中途有这种失败行的（重试），照样记“证据不完整”。"""
     seen_tags, dup = set(), set()
     for r in reqs:
         (dup if r["tag"] in seen_tags else seen_tags).add(r["tag"])
@@ -164,22 +171,26 @@ def attribute(reqs, log_path, events, base, names, slack=15.0):
                 short.append(f"请求失败，日志却有成功行 {oks}")
             if not hops:
                 short.append("请求失败，日志没有拨号失败的行")
+        blind = False
         for h in hops:
             if h in ("直连", "别的地址"):
                 bad.append(f"失败拨号到了{h}")
+            elif h == "没写地址" and blind_dials and not res.startswith("node="):
+                blind = True
             elif h == "没写地址":
                 short.append("有拨号失败没写地址")
             elif h not in r["may_fail"]:
                 bad.append(f"失败拨号到了不该失败的 {h}")
         if "direct" in seen and "direct" not in r["ok"]:
             bad.append("源站见到直连")
-        verdict = ("不符" if bad else "证据不完整" if short else "符合" if res.startswith("node=") else "切换期间失败")
+        verdict = ("不符" if bad else "证据不完整" if short else "符合" if res.startswith("node=") else BLIND if blind
+                   else "切换期间失败")
         out.append({**{k: v for k, v in r.items() if k not in ("ok", "may_fail")},
                     "允许成功": sorted(r["ok"]), "允许失败拨号": sorted(r["may_fail"]),
                     "源站": seen, "日志成功出口": oks, "失败拨号": hops, "判定": verdict,
                     "原因": sorted(set(bad + short))})
     stray = sum(1 for sp, rows in log.items() for x in rows if (sp, x[0]) not in used)
-    summary = {k: sum(1 for x in out if x["判定"] == k) for k in ("符合", "切换期间失败", "证据不完整", "不符")}
+    summary = {k: sum(1 for x in out if x["判定"] == k) for k in ("符合", "切换期间失败", BLIND, "证据不完整", "不符")}
     summary["失败拨号（按请求对上的行）"] = {}
     for x in out:
         for h in x["失败拨号"]:

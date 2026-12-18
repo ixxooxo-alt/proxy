@@ -24,10 +24,12 @@
 8. 变异跑完以后：`bash tools/run_checks.sh`（7–10 分钟；重写 `docs/evidence/*.log`）。最后一行必须是“全部检查通过。”。
    **有家宽版以后**（2026-12-15 使用者定的：“推荐放就推荐放咯”）再跑一项：用 FlClash 0.9.5 自带的内核读一遍公开的家宽版 FlClash 配置。手工做，不是自动闸门：
    ```
-   mkdir ~/proxy-work/flcore-read-<日期>          # 新的空目录；已经有了就换个名字，不要用上次的
-   python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read ~/proxy-work/flcore-read-<日期> > docs/evidence/flclash-core-read.log 2>&1
+   D=~/proxy-work/flcore-read-$(date -u +%Y%m%d-%H%M%S)   # 新的空目录，名字带时间，每次不同
+   mkdir -p ~/proxy-work && mkdir "$D"
+   python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read "$D" > docs/evidence/flclash-core-read.log 2>&1
    echo "退出码 $?"                                # 紧接着上一行看，记进验收记录
    ```
+   （2026-12-18 改，审核第 6 轮 F07 ②：以前写的是 `<日期>`，原样粘贴进 Bash 会被当成重定向。）
    - 要先 `source` 过 `env.sh`（`handoff/setup_env.sh` 2026-12-15 起会取 FlClash 的安装包、解出 FlClashCore、核对两个校验值，写进 `FLCLASH_CORE_BIN`；取不到、校验值不对、没有 dpkg-deb 时不写，并说明这一项做不了）；要 root、能用 `unshare -n`；只有 Linux x86_64。几秒钟。脚本会从 `GEODATA_DIR` 复制地理数据。
    - 三种结果分开记，只有第一种算通过（审核第 5 轮 E06）：
      - **通过**：退出码 0，日志是一段 JSON，`"ok": true`；读得懂，没有回退到内置的默认配置，组数、规则条数和文件对得上，跑之前证明了新的网络命名空间里连不出去。
@@ -49,7 +51,12 @@
 ## 三、打包，交付
 
 13. **先提交**（r22 起：交付包只从 Git 提交里取文件，2026-11-18 全项目复核 F05），工作区要干净。
-14. `python3 handoff/release/pack.py ~/proxy-work/proxy-rules-review-<日期>-rNN.zip`（打的是 HEAD；同一个提交打两次逐字节相同），再 `bash handoff/release/verify_package.sh <那个 zip>`：和提交逐个文件相同、没有私密产物和缓存、`build.py --check` 通过、测试通过、扫描没有命中，最后一行是“核对通过”、退出码 0（任何一项不通过退出码 1，解出来的文件留在工作目录下的 `run-*` 里给你看；它不删任何不是这一轮自己建的目录；2026-11-19 起包和提交对不上时不运行包里的任何程序，只做静态扫描）。在设了 `PYTHONUNBUFFERED` 的环境里，用 `env -u PYTHONUNBUFFERED` 跑，和别的机器一样。
+14. 打包、验包（2026-12-18 改成能直接粘贴，审核第 6 轮 F07 ②；`R=` 后面先改成这一版的编号）：
+    ```
+    R=rNN; Z=~/proxy-work/proxy-rules-review-$(date -u +%Y%m%d)-$R.zip
+    python3 handoff/release/pack.py "$Z" && bash handoff/release/verify_package.sh "$Z"
+    ```
+    `pack.py` 打的是 HEAD（同一个提交打两次逐字节相同）。`verify_package.sh` 查的是：和提交逐个文件相同、没有私密产物和缓存、`build.py --check` 通过、测试通过、扫描没有命中，最后一行是“核对通过”、退出码 0（任何一项不通过退出码 1，解出来的文件留在工作目录下的 `run-*` 里给你看；它不删任何不是这一轮自己建的目录；2026-11-19 起包和提交对不上时不运行包里的任何程序，只做静态扫描）。在设了 `PYTHONUNBUFFERED` 的环境里，用 `env -u PYTHONUNBUFFERED` 跑，和别的机器一样。
     打包、验包脚本改过的话，先跑 `python3 -B handoff/release/selftest_package.py`（好包、坏包、删除前的判断，最后一行“自测通过”）。
     包的文件数、字节数、SHA-256 写在给使用者的消息里（审核方的报告通常会写明它审的是哪个包）；不要写进包里的文档——写进去包就变了。r10–r12 都是这样做的。
 15. 推送、交给使用者（`handoff/README.md` 第 5 节）。`main` 等使用者说可以再更新。

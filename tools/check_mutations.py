@@ -1733,6 +1733,111 @@ cases = [
     ("M479 写盘前检查又放过空的订阅 override（override: {}）", [("generator/verify.py", lambda s: s.replace(
         '        if not isinstance(pv, dict) or "override" in pv:\n', '        if not isinstance(pv, dict) or pv.get("override"):\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
+    # ---- 2026-12-18：家宽版到这时还没有变异类（全套检查计划第二节第 3 项）。写盘前检查的家宽版部分、业务契约表、A′ 的链；
+    # 加的时候查到 PayPal 只到美国、说不清落地的排在占位后面、Loon 没有订阅、Loon 故障转移组最后是占位、Copilot 组这几条以前没有测试碰到，
+    # 补了 tests/test_home.py 的 test_route_guards_loon；没有等号的行那两条检查本身抛异常时以前测试是“报错”，改成断言失败
+    ("M480 写盘前检查又不查家宽版不能直连的业务组（Claude、OpenAI、PayPal 等）一路往下碰不碰得到直连", [("generator/verify.py", lambda s: s.replace(
+        '    for name in HOME_NO_DIRECT + (fd,):\n', '    for name in (fd,):\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M481 写盘前检查又不查家宽版自动换的组碰不碰得到直连、拒绝", [("generator/verify.py", lambda s: s.replace(
+        '            hit = reach([name]) & bad_direct\n            if hit:\n                problems.append(f"家宽版自动换的组 {name} 碰得到',
+        '            hit = set()\n            if hit:\n                problems.append(f"家宽版自动换的组 {name} 碰得到', 1))],
+     "test_verify_catches_breakage"),
+    ("M482 写盘前检查又放过 Claude、OpenAI 碰得到香港的节点", [("generator/verify.py", lambda s: s.replace(
+        '        if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:\n', '        if False:\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M483 写盘前检查又放过 PayPal 碰得到美国以外的节点", [("generator/verify.py", lambda s: s.replace(
+        '        if name == hs["paypal"] and regions != {hs["us"]}:\n', '        if False:\n', 1))],
+     "test_route_guards_loon"),
+    ("M484 写盘前检查又不按写死的表查 Claude、PayPal、OpenAI、国外默认、Grok 等组的成员", [("generator/verify.py", lambda s: s.replace(
+        '        if name in graph and graph[name] != want:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），',
+        '        if False:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），', 1))],
+     "test_business_order_is_fixed"),
+    ("M485 写盘前检查又不查其余业务组的成员和第一次导入默认选哪个", [("generator/verify.py", lambda s: s.replace(
+        '        if graph[name] != want:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的"\n',
+        '        if False:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的"\n', 1))],
+     "test_business_order_is_fixed"),
+    ("M486 写盘前检查又放过家宽版里的 Copilot 组（应并进其他 AI）", [("generator/verify.py", lambda s: s.replace(
+        '        if name in graph:\n            problems.append(f"家宽版不该有 {name} 组',
+        '        if False:\n            problems.append(f"家宽版不该有 {name} 组', 1))],
+     "test_route_guards_loon"),
+    ("M487 写盘前检查又放过自动换的组直接用名字说不清落地的节点", [("generator/verify.py", lambda s: s.replace(
+        '        if kinds.get(name) != "select":\n            problems.append(f"家宽版自动换的组 {name} 直接用了',
+        '        if False:\n            problems.append(f"家宽版自动换的组 {name} 直接用了', 1))],
+     "test_verify_catches_breakage"),
+    ("M488 写盘前检查又放过名字说不清落地的节点排在占位前面（没点过时会用上它们）", [("generator/verify.py", lambda s: s.replace(
+        '        if ph is None or ph > unsure[0]:\n', '        if False:\n', 1))],
+     "test_route_guards_loon"),
+    ("M489 写盘前检查又放过手动层占位前面混进别的（不是名字只指向这个地区的节点）", [("generator/verify.py", lambda s: s.replace(
+        '        elif any(x not in labels or x.startswith(("u-", "m-", "ph-")) for x in mem[:ph]):\n', '        elif False:\n', 1))],
+     "test_route_guards_loon"),
+    ("M490 写盘前检查又放过 Loon 家宽版没有订阅", [("generator/verify.py", lambda s: s.replace(
+        '    if not s.get("Remote Proxy"):\n        # 审核第 1 轮 F02', '    if False:\n        # 审核第 1 轮 F02', 1))],
+     "test_route_guards_loon"),
+    ("M491 写盘前检查又放过 Loon 家宽版故障转移组最后不是占位（Loon 忽略组里的手动层时会是空组）", [("generator/verify.py", lambda s: s.replace(
+        '            if not graph[name] or graph[name][-1] not in local:\n', '            if False:\n', 1))],
+     "test_route_guards_loon"),
+    ("M492 写盘前检查又放过 mihomo 不轮香港的链用了别的排除筛选", [("generator/verify.py", lambda s: s.replace(
+        '                        problems.append(f"家宽版 {name} 的排除筛选不是规则源算出的那条")\n', '                        pass\n', 1))],
+     "test_mihomo_chain_a_prime"),
+    ("M493 写盘前检查又放过 mihomo 排除筛选去掉写明的成员", [("generator/verify.py", lambda s: s.replace(
+        '                        if hit:\n                            problems.append(f"家宽版 {name} 的排除筛选会去掉写明的成员',
+        '                        if False:\n                            problems.append(f"家宽版 {name} 的排除筛选会去掉写明的成员', 1))],
+     "test_mihomo_chain_a_prime"),
+    ("M494 写盘前检查又不查 mihomo 轮换“每个地区组后面跟着这个地区的各档节点”（A′）", [("generator/verify.py", lambda s: s.replace(
+        '                        if e != want:\n                            problems.append(f"家宽版 {name}：按筛选重排',
+        '                        if False:\n                            problems.append(f"家宽版 {name}：按筛选重排', 1))],
+     "test_mihomo_chain_a_prime"),
+    ("M495 写盘前检查又按“组自己写的成员排在前面”算 mihomo 的先后（不照 GetProxies 整体按筛选重排）", [("generator/verify.py", lambda s: s.replace(
+        '    if not own or len(parts) < 2:\n        return own + labels\n', '    if True:\n        return own + labels\n', 1))],
+     "test_originals_pass"),
+    ("M496 写盘前检查又放过 Quantumult X 家宽版订阅行里重复的键", [("generator/verify.py", lambda s: s.replace(
+        '        if dup:\n            problems.append(f"{where} 有重复的键', '        if False:\n            problems.append(f"{where} 有重复的键', 1))],
+     "test_verify_catches_breakage"),
+    ("M497 写盘前检查又只看 Quantumult X 家宽版订阅的 enabled、opt-parser 里有没有 true 这几个字", [("generator/verify.py", lambda s: s.replace(
+        '            if d.get(k) != "true":\n', '            if "true" not in str(d.get(k)):\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M498 写盘前检查又不查 Quantumult X 家宽版订阅行的第一段是不是链接", [("generator/verify.py", lambda s: s.replace(
+        '        if not re.fullmatch(r"https?://\\S+", url):\n', '        if False:\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M499 写盘前检查又放过 Quantumult X 家宽版订阅行里没有等号的一段", [("generator/verify.py", lambda s: s.replace(
+        '        if any("=" not in x for x in fields):\n', '        if False:\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M500 写盘前检查又在 Quantumult X 家宽版 [policy] 没有等号的行上直接抛异常（不按行报）", [("generator/verify.py", lambda s: s.replace(
+        '        if "=" not in line:\n            problems.append(f"家宽版 [policy] 第 {i} 行不是',
+        '        if False:\n            problems.append(f"家宽版 [policy] 第 {i} 行不是', 1))],
+     "test_verify_catches_breakage"),
+    ("M501 写盘前检查又在 Quantumult X [policy] 没有等号的行上直接抛异常（完整版、简易版的检查）", [("generator/verify.py", lambda s: s.replace(
+        '        if "=" not in line:\n            problems.append(f"[policy] 第 {i} 行不是',
+        '        if False:\n            problems.append(f"[policy] 第 {i} 行不是', 1))],
+     "test_qx_policy_line_without_equals_is_reported"),
+    ("M502 写盘前检查又放过 Quantumult X 家宽版的 available 组里没有占位节点", [("generator/verify.py", lambda s: s.replace(
+        '        if not any(x in local for x in mem):\n            problems.append(f"家宽版 {name} 里没有占位节点',
+        '        if False:\n            problems.append(f"家宽版 {name} 里没有占位节点', 1))],
+     "test_verify_catches_breakage"),
+    ("M503 写盘前检查又不查 Quantumult X 家宽版的 fallback_udp_policy", [("generator/verify.py", lambda s: s.replace(
+        '        if gen.get("fallback_udp_policy") != "reject":\n', '        if False:\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M504 写盘前检查又不查 Quantumult X 家宽版 claude.ai、anthropic.com、paypal.com 交给谁", [("generator/verify.py", lambda s: s.replace(
+        '        if missing:\n            problems.append(f"家宽版缺少这几条规则（或改交给了别的组）：{missing}")\n        return problems\n',
+        '        if False:\n            problems.append(f"家宽版缺少这几条规则（或改交给了别的组）：{missing}")\n        return problems\n', 1))],
+     "test_verify_catches_breakage"),
+    ("M505 写盘前检查又不查 mihomo 家宽版境外DNS 的 tolerance", [("generator/verify.py", lambda s: s.replace(
+        '            if g.get("type") == "url-test" and g.get("tolerance") != HOME_TEST["tolerance_ms"]:\n', '            if False:\n', 1))],
+     "test_mihomo_dns_group_tolerance"),
+    ("M506 写盘前检查又不查 Stash 占位节点、订阅的 benchmark-url、benchmark-timeout", [("generator/verify.py", lambda s: s.replace(
+        '            if have != want_bm:\n', '            if False:\n', 1))],
+     "test_stash_benchmark"),
+    ("M507 生成器又把 mihomo 轮换里每个地区的各档节点倒着排（星链在前）", [("generator/home.py", lambda s: s.replace(
+        '            out.append(dataclasses.replace(g, tiered=[f for p in src for f in p.tiered], exclude=exclude, comment=(',
+        '            out.append(dataclasses.replace(g, tiered=[f for p in src for f in reversed(p.tiered)], exclude=exclude, comment=(', 1))],
+     "test_chain_order_with_sample_nodes"),
+    ("M508 生成器又让 mihomo 不轮香港的链不排除香港的节点", [("generator/home.py", lambda s: s.replace(
+        '                exclude = NodeFilter(label=f"no-{hk}", regex=strict[hk])\n', '                exclude = None\n', 1))],
+     "test_chain_order_with_sample_nodes"),
+    ("M509 生成器又把 mihomo 手动层的占位排到名字说不清落地的节点后面", [("generator/home.py", lambda s: s.replace(
+        'tiered=list(g.tiered) + [ph] + list(g.after_placeholder),', 'tiered=list(g.tiered) + list(g.after_placeholder) + [ph],', 1))],
+     "test_home.Mihomo.test_manual_layers"),
 ]
 
 

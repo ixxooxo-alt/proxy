@@ -26,6 +26,9 @@ case "$V/" in
   "$REPO"/*) echo "放下载内容的目录不能在仓库里面：$V" >&2; exit 2 ;;
 esac
 mkdir -p "$V/bin" "$V/src" "$V/geodata" "$V/srs" "$V/cache"
+# 家宽版审核第 6 轮 F07 ①（2026-12-18）：先删掉上一次写的 env.sh。这一次中途停下就没有 env.sh，不会 source 到上一次的；
+# 已经 source 过旧 env.sh 的终端里变量还在，所以照最后一行的提示在新开的终端里 source。
+rm -f "$V/env.sh"
 TODAY="$(date -u +%F)"
 DRIFT=()          # 没能按登记的提交取到、改用了最新的那几样
 
@@ -56,6 +59,13 @@ EOF
     return 1
   fi
   mv "$out.part" "$out"
+}
+
+# 家宽版审核第 6 轮 F07 ①：解包、改名失败时说清楚是哪一样，再退出（以前 set -e 直接停下，只看到底层命令的一行报错）
+unpack_failed() {
+  echo "解包或放进目录失败：$1。多半是磁盘满了或没有写权限；$V/bin 里留下的 .part 可以删掉，腾出空间后重跑。" >&2
+  echo "没有这个程序时 tools/run_checks.sh 里用到它的几项做不了，要在记录里写明，不能当作通过。" >&2
+  exit 1
 }
 
 # check_file 文件 期望的SHA-256
@@ -151,13 +161,14 @@ download "https://github.com/SagerNet/sing-box/releases/download/v1.12.0/sing-bo
 download "https://github.com/SagerNet/sing-box/releases/download/v1.14.3/sing-box-1.14.3-linux-amd64.tar.gz" \
   "$V/bin/sing-box-1.14.3-linux-amd64.tar.gz" e2bdf179c15a3652955dc44867e33ca0965c9c9b91b34267dcc5a5d639a5feee
 if [ ! -x "$V/bin/mihomo-linux-amd64-v1.19.31" ]; then
-  gzip -dc "$V/bin/mihomo-linux-amd64-v1.19.31.gz" > "$V/bin/mihomo-linux-amd64-v1.19.31.part"
-  chmod +x "$V/bin/mihomo-linux-amd64-v1.19.31.part"
-  mv "$V/bin/mihomo-linux-amd64-v1.19.31.part" "$V/bin/mihomo-linux-amd64-v1.19.31"
+  { gzip -dc "$V/bin/mihomo-linux-amd64-v1.19.31.gz" > "$V/bin/mihomo-linux-amd64-v1.19.31.part" &&
+    chmod +x "$V/bin/mihomo-linux-amd64-v1.19.31.part" &&
+    mv "$V/bin/mihomo-linux-amd64-v1.19.31.part" "$V/bin/mihomo-linux-amd64-v1.19.31"; } || unpack_failed "mihomo v1.19.31"
 fi
-[ -x "$V/bin/sing-box-1.14.1-linux-amd64/sing-box" ] || tar -xzf "$V/bin/sing-box-1.14.1-linux-amd64.tar.gz" -C "$V/bin"
-[ -x "$V/bin/sing-box-1.12.0-linux-amd64/sing-box" ] || tar -xzf "$V/bin/sing-box-1.12.0-linux-amd64.tar.gz" -C "$V/bin"
-[ -x "$V/bin/sing-box-1.14.3-linux-amd64/sing-box" ] || tar -xzf "$V/bin/sing-box-1.14.3-linux-amd64.tar.gz" -C "$V/bin"
+for sbv in 1.14.1 1.12.0 1.14.3; do
+  [ -x "$V/bin/sing-box-$sbv-linux-amd64/sing-box" ] || tar -xzf "$V/bin/sing-box-$sbv-linux-amd64.tar.gz" -C "$V/bin" \
+    || unpack_failed "sing-box $sbv"
+done
 check_file "$V/bin/mihomo-linux-amd64-v1.19.31" 08787faafea19c1ab0f83fa5a1b22363b7d03ea78da18091a4c883aecaaa5979
 check_file "$V/bin/sing-box-1.14.1-linux-amd64/sing-box" 9334a1c1fe97234911afaedd37226667ebdb3dab2abe383f2c4ae1387706dad9
 check_file "$V/bin/sing-box-1.12.0-linux-amd64/sing-box" 84b23a2304a6c4efa41dc027a78b7226a94ef6c63566b56a5a2721bdfe473446
@@ -175,19 +186,38 @@ elif ! download "https://github.com/concord-net/FlClash/releases/download/v0.9.5
        "$V/bin/FlClash-0.9.5-linux-amd64.deb" 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8; then
   say "  ！FlClash 0.9.5 的安装包没取到或校验值不对（上面写了是哪一种），没有用它。出版前那一步做不了，要在记录里写明。"
 else
-  if [ ! -f "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" ]; then
-    rm -rf "$V/bin/flclash-0.9.5.part"
-    mkdir -p "$V/bin/flclash-0.9.5.part"
-    dpkg-deb -x "$V/bin/FlClash-0.9.5-linux-amd64.deb" "$V/bin/flclash-0.9.5.part"
-    rm -rf "$V/bin/flclash-0.9.5"
-    mv "$V/bin/flclash-0.9.5.part" "$V/bin/flclash-0.9.5"
-  fi
-  if check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5; then
+  # 审核第 6 轮 F07 ①：解不开、放不进去只让这一项做不了，其余照常
+  if [ ! -f "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" ] && ! { rm -rf "$V/bin/flclash-0.9.5.part" &&
+       mkdir -p "$V/bin/flclash-0.9.5.part" && dpkg-deb -x "$V/bin/FlClash-0.9.5-linux-amd64.deb" "$V/bin/flclash-0.9.5.part" &&
+       rm -rf "$V/bin/flclash-0.9.5" && mv "$V/bin/flclash-0.9.5.part" "$V/bin/flclash-0.9.5"; }; then
+    say "  ！FlClash 0.9.5 的安装包解不开或放不进目录（磁盘满了、没有写权限？），没有用它。出版前那一步做不了，要在记录里写明。"
+  elif check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5; then
     FLCLASH_CORE="$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore"
     say "  FlClash 0.9.5 自带的内核 FlClashCore：校验值对"
   else
     say "  ！解出来的 FlClashCore 校验值不对，没有用它。出版前那一步做不了，要在记录里写明。"
   fi
+fi
+
+# FlClash 0.9.6（2026-12-18 加；0.9.6 换成 Rust 写的内核 concord 1a5fa60，家宽版审核第 6 轮 F04、6.6，第 7 轮 G01）：
+# 同样不安装，只解开、取 FlClashCore，给全套检查“FlClash 0.9.6 内核读配置、断线切换”那几项用（flclash_live/flcore.py）。
+# 安装包的校验值：维护方 2026-12-16 下载时算的，和官方发布页“Expanded assets”列的 SHA-256 相同（GPT 第 7 轮读到，G07；
+# 维护方这台机器打不开那一页）。FlClashCore 的校验值官方没有单独列，是维护方算的，和安装包里 manifest.json 的 coreSha256 相同。
+FLCLASH096_CORE=""
+if ! command -v dpkg-deb >/dev/null 2>&1; then
+  say "  ！没有 dpkg-deb，解不开 FlClash 0.9.6 的安装包。全套检查里 0.9.6 内核那几项做不了，要在记录里写明。"
+elif ! download "https://github.com/concord-net/FlClash/releases/download/v0.9.6/FlClash-0.9.6-linux-amd64.deb" \
+       "$V/bin/FlClash-0.9.6-linux-amd64.deb" e5ebe87a9132f01922796ca0c36bebc8f57a669e66c853ec2e5e50afaceed239; then
+  say "  ！FlClash 0.9.6 的安装包没取到或校验值不对（上面写了是哪一种），没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
+elif [ ! -f "$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore" ] && ! { rm -rf "$V/bin/flclash-0.9.6.part" &&
+       mkdir -p "$V/bin/flclash-0.9.6.part" && dpkg-deb -x "$V/bin/FlClash-0.9.6-linux-amd64.deb" "$V/bin/flclash-0.9.6.part" &&
+       rm -rf "$V/bin/flclash-0.9.6" && mv "$V/bin/flclash-0.9.6.part" "$V/bin/flclash-0.9.6"; }; then
+  say "  ！FlClash 0.9.6 的安装包解不开或放不进目录（磁盘满了、没有写权限？），没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
+elif check_file "$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore" 15288884d553803db751a2fbcad40c3c8b815b145f32002c3a4bb86b76a613f6; then
+  FLCLASH096_CORE="$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore"
+  say "  FlClash 0.9.6 自带的内核 FlClashCore（concord）：校验值对"
+else
+  say "  ！解出来的 0.9.6 FlClashCore 校验值不对，没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
 fi
 
 say "== 3. 上游规则快照、上游源码、图标仓库（按登记的提交）=="
@@ -253,11 +283,15 @@ EOF
 if [ -n "$FLCLASH_CORE" ]; then
   echo "export FLCLASH_CORE_BIN=\"$FLCLASH_CORE\"" >> "$V/env.sh"
 fi
+if [ -n "$FLCLASH096_CORE" ]; then
+  echo "export FLCLASH096_CORE_BIN=\"$FLCLASH096_CORE\"" >> "$V/env.sh"
+fi
 {
   echo "# $TODAY 取到的文件（handoff/setup_env.sh 生成）"
   (cd "$V" && sha256sum bin/mihomo-linux-amd64-v1.19.31 bin/sing-box-1.14.1-linux-amd64/sing-box bin/sing-box-1.12.0-linux-amd64/sing-box \
      bin/sing-box-1.14.3-linux-amd64/sing-box geodata/* srs/*)
   if [ -n "$FLCLASH_CORE" ]; then (cd "$V" && sha256sum bin/FlClash-0.9.5-linux-amd64.deb bin/flclash-0.9.5/opt/FlClash/FlClashCore); fi
+  if [ -n "$FLCLASH096_CORE" ]; then (cd "$V" && sha256sum bin/FlClash-0.9.6-linux-amd64.deb bin/flclash-0.9.6/opt/FlClash/FlClashCore); fi
   for d in domain-list-community bm7 mihomo sing-box icon; do echo "$(git -C "$V/src/$d" rev-parse HEAD)  src/$d"; done
 } > "$V/SOURCES.txt"
 
@@ -269,4 +303,4 @@ if [ "${#DRIFT[@]}" -gt 0 ]; then
 else
   say "全部按登记的版本取到，校验值都对：和 r12 的检查用的是同一套程序和数据。"
 fi
-say "下一步（在仓库根目录）：source \"$V/env.sh\" && bash tools/run_checks.sh"
+say "下一步（新开一个终端，在仓库根目录）：source \"$V/env.sh\" && bash tools/run_checks.sh"

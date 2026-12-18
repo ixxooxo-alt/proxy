@@ -1,0 +1,34 @@
+要试跑 30 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 10 tests in 270.878s / OK
+[发现] M480 写盘前检查又不查家宽版不能直连的业务组（Claude、OpenAI、PayPal 等）一路往下碰不碰得到直连：Ran 1 test in 14.725s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M481 写盘前检查又不查家宽版自动换的组碰不碰得到直连、拒绝：Ran 1 test in 19.159s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M482 写盘前检查又放过 Claude、OpenAI 碰得到香港的节点：Ran 1 test in 23.229s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M483 写盘前检查又放过 PayPal 碰得到美国以外的节点：Ran 1 test in 10.225s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M484 写盘前检查又不按写死的表查 Claude、PayPal、OpenAI、国外默认、Grok 等组的成员：Ran 1 test in 13.917s / FAILED (failures=1)；失败项 ['test_business_order_is_fixed.test_business_order_is_fixed']（只跑了 test_business_order_is_fixed）；失败项里有预设的信息
+[发现] M485 写盘前检查又不查其余业务组的成员和第一次导入默认选哪个：Ran 1 test in 34.038s / FAILED (failures=1)；失败项 ['test_business_order_is_fixed.test_business_order_is_fixed']（只跑了 test_business_order_is_fixed）；失败项里有预设的信息
+[发现] M486 写盘前检查又放过家宽版里的 Copilot 组（应并进其他 AI）：Ran 1 test in 31.258s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M487 写盘前检查又放过自动换的组直接用名字说不清落地的节点：Ran 1 test in 39.046s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M488 写盘前检查又放过名字说不清落地的节点排在占位前面（没点过时会用上它们）：Ran 1 test in 14.554s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M489 写盘前检查又放过手动层占位前面混进别的（不是名字只指向这个地区的节点）：Ran 1 test in 18.963s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M490 写盘前检查又放过 Loon 家宽版没有订阅：Ran 1 test in 22.479s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M491 写盘前检查又放过 Loon 家宽版故障转移组最后不是占位（Loon 忽略组里的手动层时会是空组）：Ran 1 test in 26.483s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M492 写盘前检查又放过 mihomo 不轮香港的链用了别的排除筛选：Ran 1 test in 20.803s / FAILED (failures=1)；失败项 ['test_mihomo_chain_a_prime.test_mihomo_chain_a_prime']（只跑了 test_mihomo_chain_a_prime）；失败项里有预设的信息
+[发现] M493 写盘前检查又放过 mihomo 排除筛选去掉写明的成员：Ran 1 test in 43.860s / FAILED (failures=1)；失败项 ['test_mihomo_chain_a_prime.test_mihomo_chain_a_prime']（只跑了 test_mihomo_chain_a_prime）；失败项里有预设的信息
+[发现] M494 写盘前检查又不查 mihomo 轮换“每个地区组后面跟着这个地区的各档节点”（A′）：Ran 1 test in 28.316s / FAILED (failures=1)；失败项 ['test_mihomo_chain_a_prime.test_mihomo_chain_a_prime']（只跑了 test_mihomo_chain_a_prime）；失败项里有预设的信息
+[发现] M495 写盘前检查又按“组自己写的成员排在前面”算 mihomo 的先后（不照 GetProxies 整体按筛选重排）：Ran 1 test in 18.805s / FAILED (failures=1)；失败项 ['test_originals_pass.test_originals_pass']（只跑了 test_originals_pass）；失败项里有预设的信息
+[发现] M496 写盘前检查又放过 Quantumult X 家宽版订阅行里重复的键：Ran 1 test in 99.948s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M497 写盘前检查又只看 Quantumult X 家宽版订阅的 enabled、opt-parser 里有没有 true 这几个字：Ran 1 test in 105.144s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M498 写盘前检查又不查 Quantumult X 家宽版订阅行的第一段是不是链接：Ran 1 test in 111.666s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M499 写盘前检查又放过 Quantumult X 家宽版订阅行里没有等号的一段：Ran 1 test in 105.756s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M500 写盘前检查又在 Quantumult X 家宽版 [policy] 没有等号的行上直接抛异常（不按行报）：Ran 1 test in 118.632s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M501 写盘前检查又在 Quantumult X [policy] 没有等号的行上直接抛异常（完整版、简易版的检查）：Ran 1 test in 0.002s / FAILED (failures=1)；失败项 ['test_qx_policy_line_without_equals_is_reported.test_qx_policy_line_without_equals_is_reported']（只跑了 test_qx_policy_line_without_equals_is_reported）；失败项里有预设的信息
+[发现] M502 写盘前检查又放过 Quantumult X 家宽版的 available 组里没有占位节点：Ran 1 test in 27.306s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M503 写盘前检查又不查 Quantumult X 家宽版的 fallback_udp_policy：Ran 1 test in 55.753s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M504 写盘前检查又不查 Quantumult X 家宽版 claude.ai、anthropic.com、paypal.com 交给谁：Ran 1 test in 60.604s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M505 写盘前检查又不查 mihomo 家宽版境外DNS 的 tolerance：Ran 1 test in 13.556s / FAILED (failures=1)；失败项 ['test_mihomo_dns_group_tolerance.test_mihomo_dns_group_tolerance']（只跑了 test_mihomo_dns_group_tolerance）；失败项里有预设的信息
+[发现] M506 写盘前检查又不查 Stash 占位节点、订阅的 benchmark-url、benchmark-timeout：Ran 1 test in 10.656s / FAILED (failures=1)；失败项 ['test_stash_benchmark.test_stash_benchmark']（只跑了 test_stash_benchmark）；失败项里有预设的信息
+[发现] M507 生成器又把 mihomo 轮换里每个地区的各档节点倒着排（星链在前）：Ran 1 test in 6.477s / FAILED (failures=1)；失败项 ['test_chain_order_with_sample_nodes.test_chain_order_with_sample_nodes']（只跑了 test_chain_order_with_sample_nodes）；失败项里有预设的信息
+[发现] M508 生成器又让 mihomo 不轮香港的链不排除香港的节点：Ran 1 test in 6.577s / FAILED (failures=1)；失败项 ['test_chain_order_with_sample_nodes.test_chain_order_with_sample_nodes']（只跑了 test_chain_order_with_sample_nodes）；失败项里有预设的信息
+[发现] M509 生成器又把 mihomo 手动层的占位排到名字说不清落地的节点后面：Ran 1 test in 6.878s / FAILED (failures=1)；失败项 ['test_manual_layers.test_manual_layers']（只跑了 test_manual_layers）；失败项里有预设的信息
+合计 30/30 被发现
+没算发现、只有报错的（待核）0 类

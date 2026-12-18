@@ -16,15 +16,17 @@ DIAL = re.compile(r"\] dial .*? error: (.*)$")
 ADDR = re.compile(r"(\d+\.\d+\.\d+\.\d+):(\d+) ")
 
 
-def read(path, base, node_numbers, control_hosts=(), dns_ports=(), allowed_exits=None):
+def read(path, base, node_numbers, control_hosts=(), dns_ports=(), allowed_exits=None, blind_dials=False):
     """返回 {连接行, 成功的最后出口, 拨号失败的最后一跳, 正对照记上的直连, 直连, 可疑}。
-    直连：成功连接的最后出口是 DIRECT / 国内直连（不算正对照）；可疑：拨号失败的最后一跳不是节点、占位（含直连、别的地址、未知）。"""
+    直连：成功连接的最后出口是 DIRECT / 国内直连（不算正对照）；可疑：拨号失败的最后一跳不是节点、占位（含直连、别的地址、未知）。
+    blind_dials（2026-12-18，FlClash 0.9.6 的内核用）：它的拨号失败行只写错误、不写地址，没有地址的记成
+    “日志不写最后一跳”，不算可疑——“没有直连”要靠源站和直连正对照另外证明（调用方负责），这里只是看不出来。"""
     with open(path, encoding="utf-8", errors="replace") as f:
         lines = [x for x in f if "[TCP]" in x or "[UDP]" in x]
     ports = {base + 10 + i: f"n{i}" for i in node_numbers}
     used, dials, ctl, own = {}, {}, 0, {}
     for x in lines:
-        m = re.search(r"\] mihomo --> 127\.0\.0\.1:(\d+) ", x)
+        m = re.search(r"\] (?:mihomo|concord) --> 127\.0\.0\.1:(\d+) ", x)
         if m and int(m.group(1)) in dns_ports and USING.search(x):
             k = f"去 DNS 替身 127.0.0.1:{m.group(1)}（{USING.search(x).group(1).strip()}）"
             own[k] = own.get(k, 0) + 1
@@ -42,7 +44,7 @@ def read(path, base, node_numbers, control_hosts=(), dns_ports=(), allowed_exits
         if m:
             a = ADDR.match(m.group(1))
             if not a:
-                k = "未知（没有地址）"
+                k = "日志不写最后一跳" if blind_dials else "未知（没有地址）"
             elif a.group(1) == "127.0.0.1" and a.group(2) == "1":
                 k = "占位 127.0.0.1:1"
             elif a.group(1) == "127.0.0.1" and int(a.group(2)) in ports:
@@ -56,7 +58,7 @@ def read(path, base, node_numbers, control_hosts=(), dns_ports=(), allowed_exits
             continue
         dials["读不出来的行"] = dials.get("读不出来的行", 0) + 1
     direct = {k: v for k, v in used.items() if k in ("DIRECT", "国内直连")}
-    odd = {k: v for k, v in dials.items() if not k.startswith(("节点 ", "占位 "))}
+    odd = {k: v for k, v in dials.items() if not k.startswith(("节点 ", "占位 ", "日志不写最后一跳"))}
     if allowed_exits is not None:
         for k, v in used.items():
             if k not in allowed_exits and k not in direct:
