@@ -94,11 +94,29 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build as builder  # noqa: E402
 import dns_route_consistency as drc  # noqa: E402
 import emulate  # noqa: E402  （tests/emulate.py：自制模拟器，这里拿它和官方内核的结果对比）
+from helpers import as_written  # noqa: E402  （tests/helpers.py：规则源的去向在各端产物里的写法，和自动测试用同一个）
 import real_data as rd  # noqa: E402
 from generator import emit_mihomo, emit_singbox  # noqa: E402
 from generator import strict as strict_mod  # noqa: E402
 from generator.model import DIRECT_LIKE, build_plan, load  # noqa: E402
 from generator.util import safe_stdout, sha256_text  # noqa: E402
+
+
+def emulator_want(client: str, probe: dict) -> str:
+    """只有模拟器的几端（Loon / Quantumult X / Stash 的标准版、严格版）一条探针的期望：按类记，严格版另记一份；
+    再换成这一端产物里的写法——Loon 交给“国内直连”的规则直接写 DIRECT（docs/06 第 24 项 ②，2026-12-12）。
+    2026-12-18 以前这里没有换写法，Loon 两份各 20 条“期望 国内直连，模拟器 DIRECT”误报成不一致；
+    自动测试（tests/test_real_data.py 的 want）一直是换了的。tests/test_real_data.py 核对两边逐条相同。"""
+    fam = client.split("-")[0]
+    return as_written(client, probe["expect"][client if client in rd.STRICT_KEYS else fam])
+
+
+EMU_CLIENTS = (("loon", "loon", emulate.parse_loon, emulate.loon_route),
+               ("loon-strict", "loon", emulate.parse_loon, emulate.loon_route),
+               ("quantumultx", "quantumultx", emulate.parse_qx, emulate.qx_route),
+               ("quantumultx-strict", "quantumultx", emulate.parse_qx, emulate.qx_route),
+               ("stash", "stash", emulate.parse_stash, emulate.stash_route),
+               ("stash-strict", "stash", emulate.parse_stash, emulate.stash_route))
 
 DEFAULT_FOREIGN_IP = "203.0.113.77"       # 文档用保留地址（TEST-NET-3）：没在 fixtures 里列出的主机一律解析到它，当作“境外 IP”
 DIRECT_STANDIN = "直连替身"
@@ -1992,12 +2010,7 @@ def main(argv=None) -> int:
     failures += bad
 
     # ---- Loon / Quantumult X / Stash：只有模拟器。标准版和严格版各算一遍 ----
-    for client, fam, parse, route in (("loon", "loon", emulate.parse_loon, emulate.loon_route),
-                                      ("loon-strict", "loon", emulate.parse_loon, emulate.loon_route),
-                                      ("quantumultx", "quantumultx", emulate.parse_qx, emulate.qx_route),
-                                      ("quantumultx-strict", "quantumultx", emulate.parse_qx, emulate.qx_route),
-                                      ("stash", "stash", emulate.parse_stash, emulate.stash_route),
-                                      ("stash-strict", "stash", emulate.parse_stash, emulate.stash_route)):
+    for client, fam, parse, route in EMU_CLIENTS:
         conf = parse(files[CLIENT[client]])
         fx = emulate.SnapshotFixtures(snap, fam, dns_map)
         strict = client in rd.STRICT_KEYS
@@ -2006,7 +2019,7 @@ def main(argv=None) -> int:
             t = p["host"] or p["ip"]
             trace = {}
             got1 = route(conf, emulate.Conn(host=p["host"], ip=p["ip"]), fx, trace=trace)
-            want = p["expect"][client if strict else fam]
+            want = emulator_want(client, p)
             if got1 != want and not (want == "广告拦截" and got1 == "REJECT"):
                 bad.append(f"{t}：期望 {want}，模拟器 {got1}（{p['src']}）")
             if trace.get("resolved"):

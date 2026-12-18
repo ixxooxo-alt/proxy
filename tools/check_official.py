@@ -53,6 +53,11 @@ import build as builder  # noqa: E402
 from check_icu import overlay_expect_auto, overlay_sample, sample_expect_auto, sample_names  # noqa: E402
 
 AUTO_MODES = ("自动", "故障转移", "负载均衡")
+# 交给 mihomo -t 的公开产物：简易版 2026-10-21 起；家宽版 2026-12-13 起，2026-12-18 定稿后全套检查时才补上（以前漏了）。
+# tests/test_build_pipeline.py 核对这里和公开产物里的 mihomo 配置正好一样
+MIHOMO_FILES = ("mihomo/mihomo-core.yaml", "mihomo/mihomo-profile.yaml",
+                "mihomo/mihomo-simple-core.yaml", "mihomo/mihomo-simple-profile.yaml",
+                "mihomo/mihomo-jiakuan-profile.yaml")
 
 
 def run(cmd, cwd=None, timeout=300):
@@ -326,8 +331,7 @@ def main(argv=None):
                     shutil.copy(sp, os.path.join(home, dst))
                     with open(sp, "rb") as f:
                         print(f"地理数据 {src}：SHA-256 {hashlib.sha256(f.read()).hexdigest()}")
-        for rel in ("mihomo/mihomo-core.yaml", "mihomo/mihomo-profile.yaml",
-                    "mihomo/mihomo-simple-core.yaml", "mihomo/mihomo-simple-profile.yaml"):
+        for rel in MIHOMO_FILES:
             p = os.path.join(tmp, os.path.basename(rel))
             with open(p, "w", encoding="utf-8") as f:
                 f.write(files[rel])

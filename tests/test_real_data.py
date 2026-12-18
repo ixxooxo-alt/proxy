@@ -154,6 +154,23 @@ class SnapshotCoverage(unittest.TestCase):
         self.assertIn(urls[0], self.snap["hosts"]["example.ms"]["stash"], "上游这份清单里有整段 .ms" + HINT)
 
 
+class RealRoutesToolExpectation(unittest.TestCase):
+    """tools/check_real_routes.py 给只有模拟器的几端（Loon / Quantumult X / Stash）用的期望，和这里的 want 逐条相同。
+    2026-12-18 全套检查查出：Loon 的国内规则 2026-12-12 起直接写 DIRECT（docs/06 第 24 项 ②），这里的 want 换了写法，
+    工具没换，真实数据路由核对报 40 处“期望 国内直连，模拟器 DIRECT”。那个工具要下载的官方数据，平时的自动测试不跑它。"""
+
+    def test_same_expectation_as_the_tests(self):
+        import check_real_routes as crr
+        m, _ = model_and_plan()
+        probes = rd.collect_probes(m)
+        clients = [c for c, *_ in crr.EMU_CLIENTS]
+        self.assertEqual(sorted(clients), sorted(["loon", "loon-strict", "quantumultx", "quantumultx-strict", "stash", "stash-strict"]))
+        differ = [(c, p["host"] or p["ip"]) for c in clients for p in probes if crr.emulator_want(c, p) != want(p, c)]
+        self.assertEqual(differ, [])
+        # 至少有一条的写法和规则源里的去向不同，这项核对才看得见它要防的错
+        self.assertTrue(any(crr.emulator_want("loon", p) != p["expect"]["loon"] for p in probes))
+
+
 class RealRoutes(unittest.TestCase):
     def setUp(self):
         self.m, self.plan = model_and_plan()

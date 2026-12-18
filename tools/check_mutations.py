@@ -1838,6 +1838,26 @@ cases = [
     ("M509 生成器又把 mihomo 手动层的占位排到名字说不清落地的节点后面", [("generator/home.py", lambda s: s.replace(
         'tiered=list(g.tiered) + [ph] + list(g.after_placeholder),', 'tiered=list(g.tiered) + list(g.after_placeholder) + [ph],', 1))],
      "test_home.Mihomo.test_manual_layers"),
+    # 2026-12-18 定稿后全套检查查出的两个检查工具没跟上（要下载的数据，平时的自动测试不跑它们；补了离线测试）
+    ("M510 真实数据路由核对又不按各端写法换期望（Loon 的国内规则写 DIRECT，报 40 处不一致）", [("tools/check_real_routes.py", lambda s: s.replace(
+        '    return as_written(client, probe["expect"][client if client in rd.STRICT_KEYS else fam])\n',
+        '    return probe["expect"][client if client in rd.STRICT_KEYS else fam]\n', 1))],
+     "test_same_expectation_as_the_tests"),
+    ("M511 图标核对又去读 Stash 换订阅用的覆写（没有策略组，报错退出）", [("tools/check_icons.py", lambda s: s.replace(
+        'if rel.startswith(("mihomo/", "stash/")) and rel.endswith(".yaml"):', 'if rel.startswith(("mihomo/", "stash/")):', 1))],
+     "test_reads_every_public_config_and_skips_the_override"),
+    ("M512 图标核对又把家宽版算进完整版（数量对不上）", [("tools/check_icons.py", lambda s: s.replace(
+        '    return {"完整版": [r for r in per_output if "-simple" not in r and "-jiakuan" not in r],',
+        '    return {"完整版": [r for r in per_output if "-simple" not in r],', 1))],
+     "test_each_layout_has_the_same_number_of_icons_on_every_client"),
+    ("M513 官方程序检查又不把家宽版交给 mihomo -t", [("tools/check_official.py", lambda s: s.replace(
+        '                "mihomo/mihomo-simple-core.yaml", "mihomo/mihomo-simple-profile.yaml",\n                "mihomo/mihomo-jiakuan-profile.yaml")',
+        '                "mihomo/mihomo-simple-core.yaml", "mihomo/mihomo-simple-profile.yaml")', 1))],
+     "test_official_and_field_checks_cover_every_mihomo_output"),
+    ("M514 字段名对照上游源码又不查家宽版", [("tools/verify_with_upstream_source.py", lambda s: s.replace(
+        '                "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml",\n                "mihomo/mihomo-jiakuan-profile.yaml")',
+        '                "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml")', 1))],
+     "test_official_and_field_checks_cover_every_mihomo_output"),
 ]
 
 

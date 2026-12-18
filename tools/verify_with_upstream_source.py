@@ -20,6 +20,11 @@ import sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# 核对的 mihomo 产物：简易版 2026-10-21 起；家宽版 2026-12-13 起，2026-12-18 定稿后全套检查时才补上（以前漏了）。
+# tests/test_build_pipeline.py 核对这里和公开产物里的 mihomo 配置正好一样
+MIHOMO_FILES = ("mihomo/mihomo-profile.yaml", "mihomo/mihomo-core.yaml",
+                "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml",
+                "mihomo/mihomo-jiakuan-profile.yaml")
 
 
 def parse_structs(paths, tagname):
@@ -92,8 +97,7 @@ def check_mihomo(src: str, c: Checker):
     top = fields(cfg, {}, "RawConfig")
     with open(os.path.join(src, "rules", "parser.go"), encoding="utf-8") as f:
         rules_src = f.read()
-    for fn in ("mihomo/mihomo-profile.yaml", "mihomo/mihomo-core.yaml",
-               "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml"):      # 简易版 2026-10-21 起
+    for fn in MIHOMO_FILES:
         with open(os.path.join(ROOT, "dist", fn), encoding="utf-8") as f:
             conf = yaml.safe_load(f)
         c.keys(fn, conf, top)

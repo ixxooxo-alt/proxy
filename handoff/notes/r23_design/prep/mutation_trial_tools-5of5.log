@@ -1,0 +1,9 @@
+要试跑 5 类，都找到了预设的那一项测试；每类只跑那一项
+[通过] 基线（不改动任何代码，跑这些预设的测试）：Ran 4 tests in 9.643s / OK
+[发现] M510 真实数据路由核对又不按各端写法换期望（Loon 的国内规则写 DIRECT，报 40 处不一致）：Ran 1 test in 0.759s / FAILED (failures=1)；失败项 ['test_same_expectation_as_the_tests.test_same_expectation_as_the_tests']（只跑了 test_same_expectation_as_the_tests）；失败项里有预设的信息
+[发现] M511 图标核对又去读 Stash 换订阅用的覆写（没有策略组，报错退出）：Ran 1 test in 6.624s / FAILED (failures=1)；失败项 ['test_reads_every_public_config_and_skips_the_override.test_reads_every_public_config_and_skips_the_override']（只跑了 test_reads_every_public_config_and_skips_the_override）；失败项里有预设的信息
+[发现] M512 图标核对又把家宽版算进完整版（数量对不上）：Ran 1 test in 7.677s / FAILED (failures=1)；失败项 ['test_each_layout_has_the_same_number_of_icons_on_every_client.test_each_layout_has_the_same_number_of_icons_on_every_client']（只跑了 test_each_layout_has_the_same_number_of_icons_on_every_client）；失败项里有预设的信息
+[发现] M513 官方程序检查又不把家宽版交给 mihomo -t：Ran 1 test in 0.013s / FAILED (failures=1)；失败项 ['test_official_and_field_checks_cover_every_mihomo_output.test_official_and_field_checks_cover_every_mihomo_output']（只跑了 test_official_and_field_checks_cover_every_mihomo_output）；失败项里有预设的信息
+[发现] M514 字段名对照上游源码又不查家宽版：Ran 1 test in 0.012s / FAILED (failures=1)；失败项 ['test_official_and_field_checks_cover_every_mihomo_output.test_official_and_field_checks_cover_every_mihomo_output']（只跑了 test_official_and_field_checks_cover_every_mihomo_output）；失败项里有预设的信息
+合计 5/5 被发现
+没算发现、只有报错的（待核）0 类

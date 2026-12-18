@@ -228,3 +228,44 @@ class Icons(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckIconsTool(unittest.TestCase):
+    """tools/check_icons.py 不连图标仓库也能核对的部分。图标核对要图标仓库的检出目录，平时的自动测试不跑它；
+    2026-12-18 全套检查才查出两处没跟上：读到 Stash 换订阅用的覆写（2026-12-13 起的公开产物，没有策略组）就报错退出，
+    后面一个图标都没核对；家宽版（2026-12-13 起）四份被算进完整版，报“完整版各端带图标的策略组数量不一样”。"""
+
+    @classmethod
+    def setUpClass(cls):
+        import os
+        import sys
+        from generator.model import build_plan, load
+        sys.path.insert(0, os.path.join(build.ROOT, "tools"))
+        import check_icons
+        cls.ci = check_icons
+        cls.m = load(build.ROOT, include_local=False)
+        cls.files = build.render_public(cls.m, build_plan(cls.m))
+
+    def per_output(self):
+        """读不了公开产物（以前读到覆写文件时是 KeyError）记成这项测试的断言失败，不让它在准备阶段报错。"""
+        try:
+            return self.ci.icons_from_outputs(self.files)
+        except Exception as e:      # noqa: BLE001
+            self.fail(f"图标核对读公开产物时出错：{e!r}")
+
+    def test_reads_every_public_config_and_skips_the_override(self):
+        per = self.per_output()
+        configs = {r for r in self.files
+                   if (r.startswith(("mihomo/", "stash/")) and r.endswith(".yaml"))
+                   or (r.startswith(("loon/", "quantumultx/")) and r.endswith(".conf"))}
+        self.assertTrue(any(r.endswith(".stoverride") for r in self.files), "公开产物里应有 Stash 换订阅用的覆写")
+        self.assertEqual(set(per), configs)
+        self.assertEqual([r for r, got in per.items() if not got], [], "每份配置都读到了带图标的组")
+
+    def test_each_layout_has_the_same_number_of_icons_on_every_client(self):
+        per = self.per_output()
+        lay = self.ci.layouts(per)
+        self.assertEqual(sorted(r for rels in lay.values() for r in rels), sorted(per), "每份配置正好属于一种版式")
+        self.assertEqual(sorted(lay["家宽版"]), ["loon/loon-jiakuan.conf", "mihomo/mihomo-jiakuan-profile.yaml",
+                                                "quantumultx/quantumultx-jiakuan.conf", "stash/stash-jiakuan.yaml"])
+        self.assertEqual(self.ci.count_mismatch(per, self.m.simple["foreign_dns_group"]), [])

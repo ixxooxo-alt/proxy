@@ -1489,3 +1489,19 @@ class Decisions1212Build(unittest.TestCase):
             with self.assertRaises(ValueError) as cm:
                 emit_mihomo._group_dict(m, dataclasses.replace(g, members=list(g.members) + [extra]), True)
             self.assertIn("又要按类型排除", str(cm.exception))
+
+
+class RunChecksToolCoverage(unittest.TestCase):
+    """run_checks.sh 里要下载官方程序、上游源码才跑的两个工具：交给 mihomo -t 的、对照上游源码字段名的，
+    正好是公开产物里的全部 mihomo 配置。2026-12-18 定稿后全套检查查出：家宽版（2026-12-13 起）两个工具都漏了；
+    平时的自动测试不跑这两个工具，没发现。"""
+
+    def test_official_and_field_checks_cover_every_mihomo_output(self):
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import check_official
+        import verify_with_upstream_source as vus
+        want = sorted(r for r in build.PUBLIC_OUTPUTS if r.startswith("mihomo/") and r.endswith(".yaml"))
+        self.assertIn("mihomo/mihomo-jiakuan-profile.yaml", want)
+        self.assertEqual(sorted(check_official.MIHOMO_FILES), want, "tools/check_official.py 交给 mihomo -t 的")
+        self.assertEqual(sorted(vus.MIHOMO_FILES), want, "tools/verify_with_upstream_source.py 对照字段名的")

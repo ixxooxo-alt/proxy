@@ -52,7 +52,7 @@ def icons_from_outputs(files: dict) -> dict:
     out = {}
     for rel, text in files.items():
         got = {}
-        if rel.startswith(("mihomo/", "stash/")):
+        if rel.startswith(("mihomo/", "stash/")) and rel.endswith(".yaml"):   # 2026-12-18：stash/ 下的 .stoverride 是换订阅用的覆写，没有策略组
             for g in yaml.safe_load(text)["proxy-groups"]:
                 if "icon" in g:
                     got[g["name"]] = g["icon"]
@@ -72,6 +72,24 @@ def icons_from_outputs(files: dict) -> dict:
         else:
             continue
         out[rel] = got
+    return out
+
+
+def layouts(per_output: dict) -> dict:
+    """{版式: [产物]}：文件名带 -simple 的是简易版（2026-10-21 起），带 -jiakuan 的是家宽版（2026-12-13 起），其余是完整版。
+    2026-12-18 以前没有家宽版这一类，家宽版的四份被算进了完整版，数量对不上，报“完整版各端带图标的策略组数量不一样”。"""
+    return {"完整版": [r for r in per_output if "-simple" not in r and "-jiakuan" not in r],
+            "简易版": [r for r in per_output if "-simple" in r],
+            "家宽版": [r for r in per_output if "-jiakuan" in r]}
+
+
+def count_mismatch(per_output: dict, dns_group: str) -> list:
+    """同一版式各端带图标的策略组数量相同；简易版、家宽版的 mihomo 另多一个藏起来的内部组（simple.foreign_dns_group，境外DNS），不算。"""
+    out = []
+    for layout, rels in layouts(per_output).items():
+        counts = {rel: len([n for n in per_output[rel] if n != dns_group]) for rel in rels}
+        if len(set(counts.values())) > 1:
+            out.append(f"{layout}各端带图标的策略组数量不一样：{counts}")
     return out
 
 
@@ -152,12 +170,7 @@ def main(argv=None) -> int:
         for x in bad[:20]:
             print("      " + x)
         failures += [f"{rel}：{x}" for x in bad]
-    # 数量：完整版各端相同；简易版（2026-10-21）各端相同，mihomo 另多一个藏起来的内部组（simple.foreign_dns_group）
-    dns_group = model.simple["foreign_dns_group"]
-    for layout, rels in (("完整版", [r for r in per_output if "-simple" not in r]), ("简易版", [r for r in per_output if "-simple" in r])):
-        counts = {rel: len([n for n in per_output[rel] if n != dns_group]) for rel in rels}
-        if len(set(counts.values())) > 1:
-            failures.append(f"{layout}各端带图标的策略组数量不一样：{counts}")
+    failures += count_mismatch(per_output, model.simple["foreign_dns_group"])
     # 地址：同一个组名在每份产物里都用同一个地址（借用别的组的图时，地址和那个组的相同，见 icons.yaml 的 renamed）
     by_name = {}
     for got in per_output.values():
@@ -173,7 +186,9 @@ def main(argv=None) -> int:
     if os.path.exists(listing):
         with open(listing, encoding="utf-8") as f:
             published = {x["group_name"]: x.get(f"url_{size_dir}") for x in json.load(f)}
-        first = next(iter(per_output.values()))
+        first = {}                  # 所有产物里的组名（2026-12-18 以前只取第一份产物，家宽版独有的组名没有和清单比）
+        for got in per_output.values():
+            first.update(got)
         # 清单里没有的组不拿来比：还没有传到图标仓库的（icons.yaml 的 pending），以及图已经在图标仓库里、
         # 但图标仓库没有把它写进清单的。后一种的文件上面已经核对过（存在、是 PNG、尺寸对）；文件不在又没有登记 pending 的，上面已经算不符合
         waiting = [n for n in first if model.icon_file(n) in pending and n not in published]
