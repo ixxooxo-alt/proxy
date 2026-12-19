@@ -1,0 +1,20 @@
+2-1 udp_dist_probe 退出码 0 10:25:28
+2-2 live mihomo 退出码 0 10:28:21
+2-3 loadcost 退出码 0 10:28:42
+3a core_checks read 0.9.5 退出码 0 10:28:45
+3b recheck 0.9.6 退出码 0 10:33:16
+3c live concord 退出码 0 10:35:59
+3d minexp concord groups 退出码 0 10:37:46
+3d minexp concord warm-refuse 退出码 0 10:39:32
+3d minexp concord warm-blackhole 退出码 0 10:41:54
+3d minexp concord cold-refuse 退出码 0 10:43:21
+3d minexp mihomo groups 退出码 0 10:46:49
+3d minexp mihomo warm-refuse 退出码 0 10:48:14
+3d minexp mihomo warm-blackhole 退出码 1 10:48:18
+3d minexp mihomo cold-refuse 退出码 0 10:49:24
+3d minexp_sum 退出码 0 10:49:24
+3e memcost096 退出码 0 10:58:56
+3f live flclash 0.9.5 退出码 0 11:01:51
+3d-300 mihomo 退出码 0 11:47:26
+3d-300 concord 退出码 0 11:52:47
+ALL-DONE <工作目录>/logs-20261219-102406
