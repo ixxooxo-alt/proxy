@@ -1744,7 +1744,8 @@ cases = [
         '            hit = set()\n            if hit:\n                problems.append(f"家宽版自动换的组 {name} 碰得到', 1))],
      "test_verify_catches_breakage"),
     ("M482 写盘前检查又放过 Claude、OpenAI 碰得到香港的节点", [("generator/verify.py", lambda s: s.replace(
-        '        if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:\n', '        if False:\n', 1))],
+        '        if name == hs["claude"] and hs["no_hk"] in regions:\n', '        if False:\n', 1).replace(
+        '        if name == hs["openai"] and hs["no_hk"] in regions:\n', '        if False:\n', 1))],   # 12-19 起两条分开写
      "test_verify_catches_breakage"),
     ("M483 写盘前检查又放过 PayPal 碰得到美国以外的节点", [("generator/verify.py", lambda s: s.replace(
         '        if name == hs["paypal"] and regions != {hs["us"]}:\n', '        if False:\n', 1))],
@@ -1858,6 +1859,31 @@ cases = [
         '                "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml",\n                "mihomo/mihomo-jiakuan-profile.yaml")',
         '                "mihomo/mihomo-simple-profile.yaml", "mihomo/mihomo-simple-core.yaml")', 1))],
      "test_official_and_field_checks_cover_every_mihomo_output"),
+    # 2026-12-19 使用者定第 35 项 ①（docs/06）：家宽版 Claude 组去掉国外默认，每一项只在一个地区里换、碰不到香港
+    ("M515 读规则源时又允许家宽版 Claude 组有国外默认", [("generator/home.py", lambda s: s.replace(
+        '    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}\n',
+        '    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}\n', 1))],
+     "test_user_requirements_are_enforced"),
+    ("M516 写盘前检查又把家宽版 Claude 组里直接写的国外默认当例外（查香港时跳过它）", [("generator/verify.py", lambda s: s.replace(
+        '        r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])\n',
+        '        r = reach([x for x in graph[name] if not (x == fd and name != hs["paypal"])])\n', 1))],
+     "test_claude_stays_in_one_region"),
+    ("M517 写盘前检查又不查家宽版 Claude 每一项只在一个地区里换", [("generator/verify.py", lambda s: s.replace(
+        '        if len(regions) != 1:\n            problems.append(f"家宽版 {hs[\'claude\']} 的选项',
+        '        if False:\n            problems.append(f"家宽版 {hs[\'claude\']} 的选项', 1))],
+     "test_claude_stays_in_one_region"),
+    ("M518 规则源和读规则源的检查又一起把国外默认放回家宽版 Claude 组", [
+        ("source/home.yaml", lambda s: s.replace(
+            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 其他地区·故障转移]\n',
+            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 其他地区·故障转移, 国外默认]\n', 1)),
+        ("generator/home.py", lambda s: s.replace(
+            '    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}\n',
+            '    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}\n', 1))],
+     "test_business_members"),
+    ("M519 写盘前检查的家宽版 Claude 成员名单又写回国外默认", [("generator/verify.py", lambda s: s.replace(
+        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],',
+        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],', 1))],
+     "test_claude_stays_in_one_region"),
 ]
 
 

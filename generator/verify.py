@@ -771,7 +771,7 @@ def is_home(base: str) -> bool:
 # 生成和核对都从同一个模型算，模型错了两边一起错、仍然相等。改这里要和 source/home.yaml、tests/test_home.py 一起改。
 HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal")     # 一路往下都碰不到直连
 HOME_FIXED_MEMBERS = {
-    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],
+    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],   # 12-19 去掉国外默认（第 35 项 ①）
     "PayPal": ["美国家宽"],
     "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
@@ -974,7 +974,8 @@ def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
 def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
-    业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；Claude、OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
+    业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
+    Claude 的每一项往下只碰得到一个地区的节点、不是香港，没有例外（使用者 2026-12-19，docs/06 第 35 项 ①）；
     PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
 
@@ -1022,16 +1023,25 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     for name in HOME_RULE_RETARGET:
         if name in graph:
             problems.append(f"家宽版不该有 {name} 组（规则改交给 {HOME_RULE_RETARGET[name]}）")
-    # 业务组里直接写的“国外默认”是使用者允许的例外（选了它就跟着国外默认走）；只跳过这一项，更深处的国外默认照查
+    # OpenAI 业务组里直接写的“国外默认”是使用者允许的例外（选了它就跟着国外默认走）；只跳过这一项，更深处的国外默认照查。
+    # Claude 没有例外（2026-12-19 使用者：只在选的地区里轮，全挂了连不上；docs/06 第 35 项 ①）
     for name in (hs["claude"], hs["openai"], hs["paypal"]):
         if name not in graph:
             continue
-        r = reach([x for x in graph[name] if not (x == fd and name != hs["paypal"])])
+        r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])
         regions = {_label_region(x, hs, labels) for x in r} - {None}
-        if name in (hs["claude"], hs["openai"]) and hs["no_hk"] in regions:
+        if name == hs["claude"] and hs["no_hk"] in regions:
+            problems.append(f"家宽版 {name} 碰得到{hs['no_hk']}的节点")
+        if name == hs["openai"] and hs["no_hk"] in regions:
             problems.append(f"家宽版 {name}（不算业务组里直接写的{fd}）碰得到{hs['no_hk']}的节点")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
+    # Claude 的每一项往下只碰得到一个地区（不跨地区轮换）
+    for x in graph.get(hs["claude"], []):
+        regions = {_label_region(y, hs, labels) for y in reach([x])} - {None}
+        if len(regions) != 1:
+            problems.append(f"家宽版 {hs['claude']} 的选项 {x} 往下碰得到 {sorted(regions)}：每一项只能在一个地区里换"
+                            "（使用者 2026-12-19：只在选的地区里轮，全挂了连不上）")
     holders = set(hs["placeholders"])
     for name, mem in graph.items():
         unsure = [i for i, x in enumerate(mem) if x in labels and x.startswith(("u-", "m-"))]

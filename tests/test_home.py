@@ -31,7 +31,7 @@ NO_DIRECT = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国"
 EXPECT_MEMBERS = {
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
     "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
-    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],
+    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],   # 12-19 去掉国外默认（docs/06 第 35 项 ①）
     "Grok": NO_DIRECT, "Google AI": NO_DIRECT, "其他 AI": NO_DIRECT,
     "PayPal": ["美国家宽"],
     "广告拦截": ["REJECT", "DIRECT"], "国内直连": ["DIRECT"],
@@ -237,6 +237,9 @@ class BadSettings(unittest.TestCase):
         cases = {
             "Claude with direct": lambda h: h["groups"]["Claude"]["members"].append("国内直连"),
             "Claude with Hong Kong": lambda h: h["groups"]["Claude"]["members"].append("香港"),
+            # 2026-12-19 使用者（docs/06 第 35 项 ①）：家宽版的国外默认下面全是跨地区轮换，Claude 不能有它
+            "Claude with foreign default": lambda h: h["groups"]["Claude"]["members"].append("国外默认"),
+            "Claude with a cross-region chain": lambda h: h["groups"]["Claude"]["members"].append("台湾·无港"),
             "OpenAI with Hong Kong": lambda h: h["groups"]["OpenAI"]["members"].append("香港"),
             "PayPal with others": lambda h: h["groups"]["PayPal"]["members"].append("美国"),
             "Google AI with direct": lambda h: h["groups"]["Google AI"]["members"].append("国内直连"),
@@ -1058,7 +1061,7 @@ class QuantumultX(unittest.TestCase):
             "轮换里加 direct": (t.replace("available=台湾·无港, 台湾·手动,", "available=台湾·无港, direct, 台湾·手动,"),
                 "自动换的组 台湾·无港 碰得到 ['DIRECT']"),
             "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
-                "Claude（不算业务组里直接写的国外默认）碰得到hk的节点"),
+                "家宽版 Claude 碰得到hk的节点"),
             "档组去掉占位": (t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
                 "香港·星链档 里没有占位节点"),
             "地区组去掉最后的占位": (t.replace("香港·星链档, 香港·无可用节点, img-url", "香港·星链档, img-url"),
@@ -1258,6 +1261,40 @@ class VerifyRound2(unittest.TestCase):
             f[LOON] = text
             got = self.probs(f, LOON)
             self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got[:4]}")
+
+
+    def test_claude_stays_in_one_region(self):
+        """使用者 2026-12-13、12-19（docs/06 第 35 项 ①）：Claude 选哪一项就只在那一个地区里换，全挂了连不上，不到香港、不跨地区。
+        四端各在 Claude 组里加回“国外默认”（会跨地区轮到香港），或者换进一条不经香港的跨地区轮换“台湾·无港”，都要报：
+        成员不对、碰得到香港、某一项往下碰得到不止一个地区——三条各自要报出来（只靠成员名单那一条的话，名单写错时就漏了）。"""
+        old6 = ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"]
+
+        def edits(rel, t, extra, replace_last):
+            new6 = old6[:-1] + [extra] if replace_last else old6 + [extra]
+            if rel.startswith("loon/"):
+                a, b = "Claude = select," + ",".join(old6) + ",", "Claude = select," + ",".join(new6) + ","
+            elif rel.startswith("quantumultx/"):
+                a, b = "static=Claude, " + ", ".join(old6) + ",", "static=Claude, " + ", ".join(new6) + ","
+            else:
+                a, b = "proxies: [" + ", ".join(old6) + "]", "proxies: [" + ", ".join(new6) + "]"
+            self.assertEqual(t.count(a), 1, rel)
+            return t.replace(a, b)
+
+        for rel in HOME_FILES_HERE:
+            t = self.files[rel]
+            self.assertEqual(self.probs(self.files, rel), [], rel)
+            for label, extra, replace_last, expects in (
+                    ("加回国外默认", "国外默认", False,
+                     ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到hk的节点", "家宽版 Claude 的选项 国外默认 往下碰得到")),
+                    ("其他地区换成台湾·无港", "台湾·无港", True,
+                     ("家宽版 Claude 的成员应是", "家宽版 Claude 的选项 台湾·无港 往下碰得到"))):
+                f = dict(self.files)
+                f[rel] = edits(rel, t, extra, replace_last)
+                got = self.probs(f, rel)
+                for e in expects:
+                    self.assertTrue(any(e in x for x in got), f"{rel} {label}：没报“{e}”，报的是 {got[:5]}")
+                if replace_last:
+                    self.assertFalse(any("碰得到hk" in x for x in got), f"{rel} {label}：台湾·无港 不经香港，不该报香港 {got[:5]}")
 
 
 HOME_FILES_HERE = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml",

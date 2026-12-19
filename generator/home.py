@@ -311,10 +311,11 @@ def validate(hm: Model) -> None:
         if g.name in mem:
             errs.append(f"家宽版 {g.name} 引用了自己")
     by = {g.name: g.members for g in hm.groups}
-    # Claude：只能是家宽组、其他地区的地区组、国外默认；没有直连、没有香港
-    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}
+    # Claude：只能是家宽组、其他地区的地区组；没有直连、没有香港。2026-12-19 使用者定的（docs/06 第 35 项 ①）：不要国外默认——
+    # 家宽版的国外默认下面全是跨地区轮换，会轮到香港，违反“只在选的地区里轮、全挂了连不上”
+    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}
     if "Claude" in by and not set(by["Claude"]) <= allowed_claude:
-        errs.append(f"家宽版 Claude 只能选家宽组、{n.of('pool', hm.other_region['id'])}、国外默认：{by['Claude']}")
+        errs.append(f"家宽版 Claude 只能选家宽组、{n.of('pool', hm.other_region['id'])}：{by['Claude']}")
     # OpenAI：不轮香港的那套 + 国外默认
     if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk | {"国外默认"}:
         errs.append(f"家宽版 OpenAI 只能选不轮香港的轮换和国外默认：{by['OpenAI']}")
