@@ -1,0 +1,24 @@
+{
+  "base": "9daa3f92017b82c43df4c361eaca6b7ccad94d10",
+  "base_path": "dist/loon/loon-jiakuan.conf",
+  "base_sha256": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+  "output": "loon-jiakuan-9daa3f9-patched-candidate.conf",
+  "sha256": "75687dd7bebda63dd12414d2b5fe036cd5d76c9ab3eb98c107070205213d979b",
+  "replace_lines_zero_based_end_exclusive": [
+    [
+      7,
+      9,
+      "# 与简易版 loon-simple.conf 共用全局 DNS。家宽版沿用订阅或节点的 DNS，Copilot 归其他 AI。\n# [Remote Proxy] 的占位订阅默认停用。替换为自己的网址后把该行改成 enabled=true。\n# 若在 App 里另加订阅，请删除占位行或保持停用。使用前确认已启用的真实订阅有节点。\n"
+    ],
+    [
+      49,
+      51,
+      "# 服务器 DNS 留空，沿用节点或订阅自带的解析设置，未指定时用当前网络或全局 DNS。\n订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false\n"
+    ],
+    [
+      109,
+      109,
+      "# 提示：X·手动 触发故障转移后，手动选回可用节点不会立刻把上层 fallback 组拉回，需等下次周期检测或在策略页手动对上层组执行延迟测试；占位节点实测可能挂起 10–58 秒后再失败，即使将上层改为 60 秒间隔（fast_parents）仍可能出现超 85 秒回切滞留。\n"
+    ]
+  ]
+}

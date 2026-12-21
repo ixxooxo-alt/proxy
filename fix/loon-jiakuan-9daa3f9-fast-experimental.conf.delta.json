@@ -1,0 +1,29 @@
+{
+  "base": "9daa3f92017b82c43df4c361eaca6b7ccad94d10",
+  "base_path": "dist/loon/loon-jiakuan.conf",
+  "base_sha256": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+  "output": "loon-jiakuan-9daa3f9-fast-experimental.conf",
+  "sha256": "99541ef4e7220f75a2f5c4f472666d83ccfcbf264b51cc7c627eaf94c26042e4",
+  "replace_lines_zero_based_end_exclusive": [
+    [
+      7,
+      8,
+      "# 与简易版 loon-simple.conf 共用全局 DNS。家宽版沿用订阅或节点的 DNS，Copilot 归其他 AI。\n"
+    ],
+    [
+      49,
+      51,
+      "# 只替换订阅网址。服务器 DNS 留空，沿用节点或订阅自带的解析设置，未指定时用当前网络或全局 DNS。\n订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true\n"
+    ],
+    [
+      210,
+      211,
+      "新加坡家宽 = fallback,新加坡家宽·手动,F-SG-HOME,F-SG-CELL,F-SG-SAT,新加坡·无可用节点,url = http://www.gstatic.com/generate_204,interval = 60,max-timeout = 5000,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E6%96%B0%E5%8A%A0%E5%9D%A1.png\n"
+    ],
+    [
+      220,
+      221,
+      "香港 = fallback,香港·手动,F-HK-NORMAL,F-HK-HOME,F-HK-CELL,F-HK-SAT,台湾·手动,F-TW-NORMAL,F-TW-HOME,F-TW-CELL,F-TW-SAT,日本·手动,F-JP-NORMAL,F-JP-HOME,F-JP-CELL,F-JP-SAT,新加坡·手动,F-SG-NORMAL,F-SG-HOME,F-SG-CELL,F-SG-SAT,韩国·手动,F-KR-NORMAL,F-KR-HOME,F-KR-CELL,F-KR-SAT,美国·手动,F-US-NORMAL,F-US-HOME,F-US-CELL,F-US-SAT,其他地区·手动,F-OTHER-NORMAL,F-OTHER-HOME,F-OTHER-CELL,F-OTHER-SAT,香港·无可用节点,url = http://www.gstatic.com/generate_204,interval = 60,max-timeout = 5000,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E9%A6%99%E6%B8%AF.png\n"
+    ]
+  ]
+}

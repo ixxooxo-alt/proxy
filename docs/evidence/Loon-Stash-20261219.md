@@ -842,7 +842,7 @@ iPhone 正在独立的本机测试副本，测试完切回 MESL.conf。Mac 每�
 
 **依据 R01、R02 和单变量对照**　建议维护方在生成 Loon 订阅行时先省略 server-dns，并同步修正第 50 行和说明 4.3 的提示。保持全局 DNS、规则、IP 模式和地区选择不动。再做相同四节点和三个 trace，并验证冷启动、刷新、UDP、IPv6 和手机。副作用是节点域名改由默认机制解析，实际使用的解析器和防泄漏表现需复核。
 
-[问题单 L-DNS-01](../../fix/Loon-DNS-issue.md) · [补丁](../../fix/loon-dns-9daa3f9.patch) · [仅含占位符的候选配置](../../fix/loon-jiakuan-9daa3f9-dns-fix.conf) · [正反应用校验](../../results/patch-apply.json) · [生成器自检](../../results/generator-check.json)
+[问题单 L-DNS-01](../../fix/Loon-DNS-issue.md) · [补丁](../../fix/loon-dns-9daa3f9.patch) · [仅含占位符的候选配置](../../fix/loon-jiakuan-9daa3f9-dns-fix.conf.delta.json) · [正反应用校验](../../results/patch-apply.json) · [生成器自检](../../results/generator-check.json)
 
 本地候选基于 9daa3f9，非正式发布。候选 SHA-256 为 `cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319`。只改 Loon 家宽版的节点 DNS 继承方式，更新第 8、50 行提示。第 51 行去掉订阅末尾的 server-dns。维护方仍须在原项目环境跑全量构建和测试后再发布。10 项专项测试采用系统 YAML 读取器适配公开输入，未安装第三方包。
 
@@ -856,7 +856,7 @@ iPhone 正在独立的本机测试副本，测试完切回 MESL.conf。Mac 每�
 
 L26 的两轮实测中，把 `DEST-PORT,53,REJECT` 放到候选第 275 行可阻断 8 次外部明文查询。撤销这行后，国内两个解析器又收到直连查询并返回应答。仅改通配劫持写法没有得到同等效果。建议提供默认关闭的严格选项。使用者需要知道，依赖自有明文 DNS 的程序可能因此无法解析，且此法不能覆盖任意加密 DNS。改后重复四个请求并查对应路径，核对国内网页、国外新请求、节点解析和局域网。
 
-[可选快速回切补丁](../../fix/loon-fast-optional-after-guard.patch) · [试验文件](../../fix/loon-jiakuan-9daa3f9-fast-experimental.conf) · [8 组组合检查](../../results/fast-static.json) · [差异复核](../../device-tools/verify_fast.py)
+[可选快速回切补丁](../../fix/loon-fast-optional-after-guard.patch) · [试验文件](../../fix/loon-jiakuan-9daa3f9-fast-experimental.conf.delta.json) · [8 组组合检查](../../results/fast-static.json) · [差异复核](../../device-tools/verify_fast.py)
 
 三个补丁按订阅 DNS、外部 DNS 保护、快速回切的顺序应用。第二和第三个功能默认关闭。只有明确传入 `fast_parents=("香港","新加坡家宽")` 才把这两个测试过的父组从 300 秒改为 60 秒。可只开其中一个。校验器也要传相同参数。独立试验文件不启用外部 DNS 保护。生成结果只变更第 211、221 行，其余 77 个组不变。离线检查八种开关组合和十个拒绝样本，官方 CLI 接受试验文件。该选项有额外测速代价，不建议无条件替换默认值。详见第四节与 L11。
 
@@ -1896,7 +1896,7 @@ L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=
 
 #### 二、`[9792] ep2.adtrafficquality.google:443` 离线规则命中归因
 
-对 [loon-jiakuan-9daa3f9-patched-candidate.conf](../../fix/loon-jiakuan-9daa3f9-patched-candidate.conf) 全文检索：
+对 [loon-jiakuan-9daa3f9-patched-candidate.conf](../../fix/loon-jiakuan-9daa3f9-patched-candidate.conf.delta.json) 全文检索：
 - **未命中**任何 `adtrafficquality`、`DOMAIN-SUFFIX,google,`（裸 `.google` 顶级域）、`DOMAIN-KEYWORD,google` 或 `DOMAIN-SUFFIX,goog` 规则。
 - 生成规则包含 `google.com`、`google.dev`、`google.cn`、`google.co.*` 及各国家顶级域 `google.<ccTLD>`（归入 `Google`），以及显式列出的 `gemini.google`、`antigravity.google`、`notebook.google`、`jules.google`、`labs.google`、`flow.google`、`opal.google`、`deepmind.google`（归入 `Google AI`）；但**未覆盖**泛 `.google` 顶级域或 `ep2.adtrafficquality.google`。
 - 因此 `[9792] ep2.adtrafficquality.google:443` 落至尾部 `L1349: GEOIP,CN,DIRECT`；而同页 `[9795]–[9798] pagead2.googlesyndication.com:443` 命中了 `L332: DOMAIN-SUFFIX,googlesyndication.com,广告拦截` 并被 `REJECT`。此项属上游规则集覆盖范围差异（非 7 补丁回归）。
@@ -2308,3 +2308,7 @@ loon-cli rule explain --request REQUEST_ID
 核对旧包 `20261221-224027.zip` 与原目录后发现，`fix/loon-jiakuan-9daa3f9-patched-candidate.conf` 存在于本地，旧增量规则未将其收入，旧核验器也未比较该文件。现将 §11.65 重生成核对过的公开候选模板按指定路径及 SHA-256 纳入本机备份和现场核验。该模板没有用户的真实订阅。原文件与前任断点包均原样保留。远端发布结果以实际分支和后续核验为准。
 
 **2026-12-21 22:53:03（北京时间）第一批远端校验。** 第一批已推送至指定审核分支，远端读回确认提交 `e4069251ea700ddbea26913dbbf53cc3005f421c`。新增八个补丁和四份结果。第 1、6 补丁在发布副本中用摘要核对固定公开测试样例，避免显示解析器地址，生成逻辑不变。其余六个原样发布。详见 `results/continue_public_patch_index.json`。在固定上游独立预检、应用及反向撤销公开版八个补丁，八个涉及文件均可精确还原。§11.65 的 135 项回归指本机原版。
+
+**2026-12-21 22:59:00（北京时间）报告及测试记录已上传。** 审核分支第二次提交 8ecb81fa34b35cc45137fc48f13f6f2e1aa8db7f 已经由远端回读核实，含正式报告、交接、里程碑、问题记录和测试结果。截图及工具将在脱敏复核后补齐。
+
+**2026-12-21 23:01:22（北京时间）脱敏截图上传完成。** 审核分支 579a12ca102b3f4ffcd828c2a7297b1b8e08c7d5 已经远端回读，含 1,178 张公开截图及两份公开索引。全部重新编码去元数据，304 张追加遮挡，保留本地原图和原始采集索引。公开 SHA-256 只校验公开副本。

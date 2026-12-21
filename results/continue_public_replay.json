@@ -1,0 +1,53 @@
+{
+  "source": "32311196625f9ae7b0115266aa8f937b79ae5696b2349ca89a44cca03dcba4cd",
+  "stack": {
+    "loon-dns-9daa3f9.patch": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+    "loon-guard53-optional-after-dns.patch": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+    "loon-fast-optional-after-guard.patch": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+    "continue_source_validation.patch": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7",
+    "continue_probe_docs.patch": "a86c5e125f80bcdb5debc3853dbe7ee4dd6207d345a2265f5f7649a2fb927bc0",
+    "continue_placeholder.patch": "cea84364c7f4569c87f9a29f6d0b83c9f48f4ee834a81830c062c6c18f14ee2e",
+    "continue_hk_fallback_notes.patch": "be2b8673a85165b55e625061ac6bafe30b36b4d99513258f5b844e76d6ee964e",
+    "continue_loon_managed_update_docs.patch": "cb2f97f5a2d4e543f0208118f25bc583c1cb7502bdc80c592f74054069dd5320"
+  },
+  "previous_sha256": "02aa9b835f100653e5142b84cfb712a35e3d609fce538c4be5ff1a2627117cbd",
+  "previous_rejected": true,
+  "wording_errors": [],
+  "evidence_sha256": {
+    "TestDash7Nodes": "e6cd7029083572b7726b4bad980867d4da49ac4f95174ce3c84b01926b678c17",
+    "TestNodesBefore": "fda9478c37031e757f7a13ae60ee4f47c7b0d77255946c2dfedbcc0325543d2d",
+    "CandidateReapplied": "2f2ebc0895c5217cbc66ccd77c113e5150889ac4f8160335ab686814f20cde17",
+    "CandidateBack7Nodes": "23f80c9fc615c4aa1c70915535907b5afbf62c8c2f31ebad3cb89c41cc6639ca",
+    "MeslZeroAfterReapply": "5c928cd5a4716ae10476329c6b3fba4c0c5a26fd93a60b28af79b9ab0512a4a4",
+    "MeslConfApplied": "55eec9bf9d342329d01b5e6c4cc6d3afd6677d5e19efba2e1dba934eb0ad9c91",
+    "MeslDash174": "78075c2f2d27f09d4188dbda57b61bde448d2d31d6768668018ae547926cb80f",
+    "CandidateBack181": "f471c30992f7befd780ae83ada86094840d3e9226d9622ec5ebc193b01012841",
+    "NoMeslRequestAfterSwitch": "fa1ca47b0739c29ef13764fcce3566a0442e04d57d39bb187e5fd118fcd77159",
+    "HKManual01Kept": "8bd069fbb63efafbcc8b608bb4aca81255cb4dedd0465293c48982a367b7e759"
+  },
+  "changed": [
+    "docs/01-导入、更新、诊断与回滚.md"
+  ],
+  "only_switch_paragraph_revised": true,
+  "doc_sha256": "8b24e648ebbf2571cff79ad3faf561287e3f9f4a8bcef3bd27f8015528bb6c08",
+  "doc_before_sha256": "d629cd02251b44ccf078badc5136174668f0bf78d3823f299678181e39333a51",
+  "bytes": 6473,
+  "build": {
+    "check_outputs_errors": 0,
+    "output_count": 30,
+    "exact_bytes": true,
+    "candidate": "75687dd7bebda63dd12414d2b5fe036cd5d76c9ab3eb98c107070205213d979b"
+  },
+  "reverse_exact": true,
+  "files_compared": 54,
+  "strict_apply": true,
+  "phase": "public quick replay",
+  "tested_files_byte_identical": {
+    "patches": 8,
+    "configs": 4
+  },
+  "different_fields": [
+    "evidence_sha256"
+  ],
+  "full_regressions_rerun_on_public_export": false
+}

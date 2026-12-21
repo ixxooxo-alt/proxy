@@ -1,0 +1,19 @@
+{
+  "base": "9daa3f92017b82c43df4c361eaca6b7ccad94d10",
+  "base_path": "dist/loon/loon-jiakuan.conf",
+  "base_sha256": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+  "output": "loon-jiakuan-9daa3f9-dns-fix.conf",
+  "sha256": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+  "replace_lines_zero_based_end_exclusive": [
+    [
+      7,
+      8,
+      "# 与简易版 loon-simple.conf 共用全局 DNS。家宽版沿用订阅或节点的 DNS，Copilot 归其他 AI。\n"
+    ],
+    [
+      49,
+      51,
+      "# 只替换订阅网址。服务器 DNS 留空，沿用节点或订阅自带的解析设置，未指定时用当前网络或全局 DNS。\n订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true\n"
+    ]
+  ]
+}
