@@ -3,7 +3,7 @@
 
 project:
   name: unified-proxy-rules
-  source_version: 2026.12.16-1        # 统一源版本，修改规则数据后递增
+  source_version: 2026.12.21-1        # 统一源版本，修改规则数据后递增（12-21：Loon 订阅行不写 server-dns、Loon 的目标说明改了）
   docs_checked: 2026-09-23             # 官方语法与服务端点文档查阅日期
 
 # 目标客户端与语法依据（详见 docs/02-语法依据与能力矩阵.md）
@@ -23,7 +23,7 @@ targets:
     clients:
       - SFA（Android）
   loon:
-    core: "Loon 3.5.2 (996) 及以上（订阅行上指定查节点域名用的 DNS，server-dns，从这一版起；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
+    core: "Loon 3.5.2 (996) 及以上（2026-12-06 到 12-20 订阅行上写过 server-dns，从这一版起；12-21 起不写了，更低的版本没有重新核对，仍按这一版；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
     clients: [iPhone / iOS, iPad / iPadOS, Mac（Apple 芯片，官方支持的版本）]
   quantumultx:
     core: "Quantumult X 1.x（依据官方 sample.conf）"
@@ -102,7 +102,9 @@ dns:
   # 查节点服务器域名（订阅里每个节点的 server）用的 DNS：只用这一组普通 DNS，和使用者机场自带配置的写法一样。
   # 2026-12-06 使用者定的（docs/00）：GPT 真机对照里，r22 用国内 DoH 查节点域名拿到的入口握手被重置、日本美国时好时坏，
   # 机场配置用这组普通 DNS 拿到的入口正常（docs/08 第 27 轮）。只管节点自己的服务器地址，访问目标怎么解析不变；
-  # 局域网里的名字照旧交给系统 DNS（Stash 5.0 除外，见 emit_stash）。Quantumult X 没有只管节点的设置，不用它（docs/06）
+  # 局域网里的名字照旧交给系统 DNS（Stash 5.0 除外，见 emit_stash）。Quantumult X 没有只管节点的设置，不用它（docs/06）。
+  # Loon 2026-12-21 起也不用它（第三轮真机 L-DNS-01：Loon 订阅行上写了它，会盖掉机场订阅自带的 DNS，使用者的机场节点全连不上；
+  # 机场自己的 Loon 配置也不写这一项。见 generator/emit_loon.py、docs/08）。现在用它的是 mihomo、Stash、sing-box
   node_server_dns: [223.5.5.5, 119.29.29.29]
   foreign_doh: [https://1.1.1.1/dns-query, https://8.8.8.8/dns-query]
   fakeip_v4: 198.18.0.1/16

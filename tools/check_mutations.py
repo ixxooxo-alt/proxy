@@ -1095,8 +1095,9 @@ cases = [
     ("M293 Stash 又不写 proxy-server-nameserver（节点域名交给访问目标用的加密 DNS）", [("generator/emit_stash.py", lambda s: s.replace(
         '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '', 1))],
      "test_mihomo_and_stash"),
-    ("M294 Loon 的订阅行又不带 server-dns（节点域名交给全局的加密 DNS）", [("generator/emit_loon.py", lambda s: s.replace(
-        ', enabled=true, server-dns="{node_dns}"\')', ', enabled=true\')', 1))],
+    # 2026-12-21 改写（第三轮真机 L-DNS-01）：Loon 订阅行改成不写 server-dns，以前这一类是“又不带”
+    ("M294 Loon 的订阅行又写上 server-dns（盖掉机场订阅自带的 DNS，查不到也不往下退）", [("generator/emit_loon.py", lambda s: s.replace(
+        'vmess-aead=true, enabled={on}")', 'vmess-aead=true, enabled={on}, server-dns=\\"223.5.5.5,119.29.29.29\\"")', 1))],
      "test_loon_subscription_lines"),
     ("M295 sing-box 的节点又不指定 dns-node（节点域名交给默认解析器 dns-cn 的加密 DNS）", [("generator/emit_singbox.py", lambda s: s.replace(
         '                n = {**n, "domain_resolver": NODE_DNS_TAG}\n', '                pass\n', 1))],
@@ -1884,6 +1885,28 @@ cases = [
         '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],',
         '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],', 1))],
      "test_claude_stays_in_one_region"),
+    # 2026-12-21 第三轮真机（docs/08）：Loon 占位订阅默认停用（J17）、写盘前检查订阅行（L-DNS-01、J17、D06）、Loon 家宽文件头的实测三件事
+    ("M520 Loon 占位订阅又默认启用（另外加了订阅时，每次回到前台都去下载不存在的网址）", [("generator/emit_loon.py", lambda s: s.replace(
+        '        on = "true" if sub_urls else "false"\n', '        on = "true"\n', 1))],
+     "test_loon_subscription_lines"),
+    ("M521 写盘前检查又不查 Loon 订阅行的 server-dns", [("generator/verify.py", lambda s: s.replace(
+        '        if "server-dns" in keys:\n', '        if False:\n', 1))],
+     "test_loon_pre_write_check_catches_subscription_lines"),
+    ("M522 写盘前检查又不查 Loon 占位订阅、真订阅开没开", [("generator/verify.py", lambda s: s.replace(
+        '            want = "false" if LOON_SUB_PLACEHOLDER_HOST in url else "true"\n', '            want = values["enabled"]\n', 1))],
+     "test_loon_pre_write_check_catches_subscription_lines"),
+    ("M523 写盘前检查又不查 Loon 订阅重名", [("generator/verify.py", lambda s: s.replace(
+        '    if dup:\n        problems.append(f"Loon 订阅重名', '    if False:\n        problems.append(f"Loon 订阅重名', 1))],
+     "test_loon_pre_write_check_catches_subscription_lines"),
+    ("M524 写盘前检查又不查 Loon 订阅行 enabled 写了几次", [("generator/verify.py", lambda s: s.replace(
+        '        if keys.count("enabled") != 1:\n', '        if keys.count("enabled") == 0:\n', 1))],
+     "test_loon_pre_write_check_catches_subscription_lines"),
+    ("M525 Loon 家宽版文件头又不写真机看到的三件事", [("generator/home.py", lambda s: s.replace(
+        '    ] + (LOON_DEVICE_HEAD if client == "loon" else []) + [\n', '    ] + [] + [\n', 1))],
+     "test_loon_header_has_the_device_notes"),
+    ("M526 Loon 订阅那一段又不提醒关掉托管导入的“全覆盖更新”", [("generator/emit_loon.py", lambda s: s.replace(
+        '        L.append("# 用链接导入、勾了“托管”的：先在这份配置的“更新策略”里关掉“全覆盖更新”，', '        L.append("# ', 1))],
+     "test_loon_subscription_lines"),
 ]
 
 

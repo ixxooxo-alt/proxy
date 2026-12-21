@@ -1,0 +1,10 @@
+[发现] M294 Loon 的订阅行又写上 server-dns（盖掉机场订阅自带的 DNS，查不到也不往下退）：Ran 21 tests in 23.443s / FAILED (failures=3)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines', 'test_loon_private_subscription_is_enabled.test_loon_private_subscription_is_enabled', 'test_loon_subscription_lines.test_loon_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M521 写盘前检查又不查 Loon 订阅行的 server-dns：Ran 21 tests in 23.607s / FAILED (failures=1)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M520 Loon 占位订阅又默认启用（另外加了订阅时，每次回到前台都去下载不存在的网址）：Ran 21 tests in 24.066s / FAILED (failures=2)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines', 'test_loon_subscription_lines.test_loon_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M522 写盘前检查又不查 Loon 占位订阅、真订阅开没开：Ran 21 tests in 21.961s / FAILED (failures=1)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M523 写盘前检查又不查 Loon 订阅重名：Ran 21 tests in 22.702s / FAILED (failures=1)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M524 写盘前检查又不查 Loon 订阅行 enabled 写了几次：Ran 21 tests in 23.312s / FAILED (failures=1)；失败项 ['test_loon_pre_write_check_catches_subscription_lines.test_loon_pre_write_check_catches_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M526 Loon 订阅那一段又不提醒关掉托管导入的“全覆盖更新”：Ran 21 tests in 21.389s / FAILED (failures=1)；失败项 ['test_loon_subscription_lines.test_loon_subscription_lines']（只跑了 test_dns_lan）；失败项里有预设的信息
+[发现] M525 Loon 家宽版文件头又不写真机看到的三件事：Ran 67 tests in 418.465s / FAILED (failures=1)；失败项 ['test_loon_header_has_the_device_notes.test_loon_header_has_the_device_notes']（只跑了 test_home）；失败项里有预设的信息
+试跑结果： M294=发现 M520=发现 M521=发现 M522=发现 M523=发现 M524=发现 M525=发现 M526=发现
+合计 8/8 被发现；只有报错的：[]

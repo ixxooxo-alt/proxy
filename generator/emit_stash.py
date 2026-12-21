@@ -32,7 +32,7 @@
    这些都没法在这里验证，所以没有做（docs/03）。
 2. 节点筛选为空。文档“策略组”：不包含任何代理的策略组会被当作 DIRECT；“远程代理集”：远程代理集为空时会以 DIRECT 替代。
    Stash 没有 mihomo 的 empty-fallback。这里给每个地区放一个连不上的占位节点（PLACEHOLDER_SERVER 的 1 号端口，没有程序在听，
-   连接马上被拒绝），名字只会被这个地区的筛选正则选中（生成时用 Python 的正则核对，verify.check_stash 再查一遍）：
+   连接会失败；多快失败没在 App 上量过，Loon iPhone 第三轮真机等了约 10–50 秒），名字只会被这个地区的筛选正则选中（生成时用 Python 的正则核对，verify.check_stash 再查一遍）：
    这个地区一个节点都没有时，组里只剩它，连接失败而不是直连。文档“远程代理集”还说“远程代理集为空时候，会以 DIRECT 替代”
    （什么情况算为空——订阅第一次就没下载下来、订阅里一个节点都没有——文档没细说，这是推断）：每条节点筛选的开头都排除
    DIRECT、REJECT、REJECT-DROP 这几个名字（exclude_builtins；GPT 审核 r16 的 R16-F01——“其他地区”那条“六个地区都不是的都收”的
@@ -72,7 +72,7 @@ from .util import Rule, check_regex_line_safe
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
 SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
 PLACEHOLDER_SUFFIX = "·无可用节点"
-PLACEHOLDER_SERVER = "127.0.0.1"      # 本机；1 号端口没有程序在听，连接马上被拒绝
+PLACEHOLDER_SERVER = "127.0.0.1"      # 本机；1 号端口没有程序在听，连接会失败（多快失败要看设备，见上面第 2 点）
 PLACEHOLDER_PORT = 1
 DOMAIN_TEXT = "domain-text"           # 文档“配置样例”的写法（“推荐使用 text 格式”）；“规则集合”一页另有 behavior: domain + format: text
 # Stash 的内置策略（文档“规则类型”：REJECT、REJECT-DROP 两个内置代理；DIRECT 是直连）。节点筛选一律不选这几个名字（不分大小写）：
@@ -322,7 +322,7 @@ def _home_groups_text(m: Model, groups: List[GroupSpec]) -> List[str]:
 def _home_notes(m: Model) -> List[str]:
     iv = m.home["health_check_interval_s"]
     return [
-        "# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。",
+        "# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接会失败（多快失败没在 Stash 上量过；Loon iPhone 上等了约 10–50 秒）。",
         "# Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）。家宽版每个按名字筛节点的组（X·手动、X家宽·手动、",
         "# 藏起来的“X·Y档”）的筛选都另外选中本地区的占位节点：这个地区（这一档）一个节点都没有时组里只剩它，连接失败而不是直连。",
         "# 文档还说远程代理集为空时以 DIRECT 替代：每条筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。",
@@ -485,7 +485,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     if home:
         out += _home_notes(m)
     else:
-        out.append("# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。")
+        out.append("# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接会失败（多快失败没在 Stash 上量过）。")
         out.append("# Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）；放上占位节点，某个地区一个节点都没有时，")
         out.append("# 这个地区的组里只剩它，连接失败而不是直连。它的名字只会被这个地区的筛选正则选中。有真节点时不要选它。")
         out.append("# 文档还说远程代理集为空时以 DIRECT 替代：下面每条节点筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。")

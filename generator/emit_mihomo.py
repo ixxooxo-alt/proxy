@@ -587,7 +587,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     out.append(_y(sniffer).rstrip())
     out.append("")
     if home:
-        # 占位节点（审核第 1 轮 F01，2026-12-14 起；Loon、Stash 2026-12-13 起就有）：连本机 1 号端口，没有程序在听，连接马上被拒绝。
+        # 占位节点（审核第 1 轮 F01，2026-12-14 起；Loon、Stash 2026-12-13 起就有）：连本机 1 号端口，没有程序在听，连接会失败
+        # （多快失败没在 App 上量过；Loon iPhone 第三轮真机经过占位的请求等了约 10–50 秒才失败，docs/08）。
         # 写成手动层自己的成员，排在名字只指向这个地区的节点后面、名字说不清落地的前面（见下面 proxy-groups 的说明）
         holders = list(dict.fromkeys(g.members[0] for g in groups if g.role in ("home_region_manual", "home_manual")))
         out.append("# 占位节点：连不上（本机 1 号端口）。X·手动 里名字只指向这个地区的节点一个都没有时，排第一的就是它，")

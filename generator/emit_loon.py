@@ -111,7 +111,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append(f"# [Remote Rule] 的最后一条引用 {m.strict['publish_base']} 下的规则文件：那个文件还没有发布、改了名、"
                  "或者仓库改成私有时，这条订阅会加载失败，只收在它里面的国内网站（整段 .cn 等）会改走代理。")
     if not sub_urls:
-        L.append("# ⚠ 使用前必须把 [Remote Proxy] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。")
+        L.append("# ⚠ 使用前要加上你自己的订阅：[Remote Proxy] 里的“订阅1”只是占位，已停用（怎么加见那一段的说明）。")
     L.append("# 证书：本配置不含任何 MITM 证书或密码，如需复写 / 脚本请在设备上自行生成并信任证书。")
     L.append("")
 
@@ -147,19 +147,21 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     ]
     for sfx in m.project["lan"]["domain_suffix"]:          # 与其他三端同一份局域网后缀
         L.append(f"*.{sfx} = server:system")
-    # server-dns：查这份订阅里节点服务器域名用的 DNS（官方“订阅节点”页：手动指定订阅内所有节点解析服务器域名时使用的 DNS，
-    # 3.5.2 (996) 起；多个服务器放在同一对双引号里、同时问、用最先返回的）。2026-12-06 使用者定的：只用一组普通 DNS，和机场自带
-    # 配置一样（project.yaml 的 node_server_dns；docs/08 第 27 轮）。不写时 Loon 用全局 DNS，上面同时写了普通和加密 DNS，
-    # 官方“DNS”页说这时优先用加密的——就是 GPT 在 Stash、Mac 上对照出问题的那条路（Loon 上没有单独对照，是推断）。
-    # 服务器是局域网名字的节点（例如 gateway.lan）仍交给系统 DNS：官方“节点”页（https://nsloon.app/docs/Node/）写的解析顺序是
-    # 匹配到的 Host Map、节点的 server-dns、SSID DNS、全局 DNS，上面 [Host] 的 *.lan 等 = server:system 排在 server-dns 前面。
-    # 只管 [Host] 里写了的那几个后缀（project.yaml 的 lan.domain_suffix），不带点的主机名不在内；没有在 App 里验证（docs/03）。
-    # （2026-12-08 改准：以前写的是“局域网里的名字不受影响”“官方‘订阅节点’页”——范围说宽了，出处的页名也不对）
-    # 代价：订阅自带 [DNS] 的机场，它的设置排在这一项后面、被盖掉；这里指定的 DNS 查不到时不再换别的（同一页）
-    node_dns = ",".join(dns["node_server_dns"])
+    # 订阅行不写 server-dns（2026-12-21 起；12-06 到 12-20 写的是 project.yaml 的 node_server_dns）。
+    # 官方“订阅”页（https://nsloon.app/docs/Node/subscription）“DNS 与 Host Map 匹配顺序”：订阅自带的 [Host] → 主配置的
+    # Host Map → 主配置 [Remote Proxy] 给这条订阅写的 server-dns → 订阅节点行的 server-dns → 订阅自带的 [DNS] → SSID DNS 和
+    # 全局 DNS；“一旦命中指定的节点 DNS，查询失败时不会继续回落到下一层配置”。我们写的那一项排在机场订阅自带的 [DNS] 前面：
+    # 第三轮真机（docs/08，L-DNS-01）使用者的机场订阅自带两个 DoH 和五条 Host，原版 Mac 上 20 个节点 0 个能用、删掉这一项
+    # 19/20，iPhone 上反过来加回去六组全失败。12-06 使用者定的是“和机场自带配置一样”，机场自己的 Loon 配置订阅行也不写这一项。
+    # 不写以后：订阅自带 DNS 的机场用它自己的；不带的用 SSID DNS 和上面的全局 DNS（同时写了普通和加密的，官方“DNS”页说优先用
+    # 加密的；12-06 担心的就是这条路，Loon 上没有单独对照过，是推断，docs/06）。
+    # 服务器是局域网名字的节点（例如 gateway.lan）仍交给系统 DNS：上面 [Host] 的 *.lan 等 = server:system 是主配置的 Host Map，
+    # 排在全局 DNS 前面（订阅自带的 [Host] 写了同一个名字时它优先）。只管 [Host] 里写了的那几个后缀（project.yaml 的
+    # lan.domain_suffix），不带点的主机名不在内；没有在 App 里验证（docs/03）。
     L += ["", "[Proxy]"]
     if home:
-        # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都马上失败。放在每个地区手动层里
+        # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都会失败。“马上失败”是以前的推断，
+        # 第三轮真机（2026-12-20 iPhone）业务请求经过它时等了约 10 秒、另一次约 50 秒才失败（docs/08、docs/11）。放在每个地区手动层里
         # 名字只指向这个地区的节点后面（2026-12-14 起后面还有名字说不清落地的），每个故障转移组的最后也放一个：
         # 这个地区一个节点都没有时组里只剩它，连接失败而不是直连（Loon 官方没写空组怎么办）。写法照官方示例配置的 HTTP 节点，
         # 没有账号密码；导入、测试是否如上，要在设备上看（docs/09）
@@ -167,10 +169,20 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                  "X·手动 里名字说不清落地的节点排在它后面，按文档没点过时不会被用上（没在 App 上验证）")
         for ph in home_mod.placeholders(groups):
             L.append(f"{ph} = HTTP,{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}")
-    L += ["", "[Remote Proxy]",
-          "# 换订阅链接时只换等号后面的网址，后面的参数保留（server-dns 是查节点域名用的 DNS，见 docs/01）"]
+    # 占位订阅默认停用（2026-12-21 起，第三轮真机 J17）：使用者在 App 里另外加了自己的订阅、占位的“订阅1”还开着时，
+    # Loon 每次回到前台都去下载这个不存在的网址（iPhone 上停用后两轮 0 次，重新启用又出现）。代价：直接在这一行换网址的，
+    # 要把 enabled=false 一起改成 true（或者在 App 里长按这条订阅点“启用”）。填了真订阅的私有版照旧启用。
+    L += ["", "[Remote Proxy]"]
+    if not sub_urls:
+        L.append("# 占位订阅，已停用。在 App 的“订阅节点”里添加你自己的订阅就行（名字别和已有的订阅重名）；"
+                 "要直接改这一行，就把网址换成你的、enabled=false 改成 true，后面的参数保留（见 docs/01）")
+        # 第三轮真机 J23/C44（2026-12-21 iPhone 3.5.4）：链接导入勾了“托管”的配置，“全覆盖更新”默认开，从网址更新时
+        # 在 App 里加的订阅没了；关掉以后保留。托管配置默认每 7 天自动更新一次（同一次看到的界面）
+        L.append("# 用链接导入、勾了“托管”的：先在这份配置的“更新策略”里关掉“全覆盖更新”，不然更新配置时会冲掉你加的订阅"
+                 "（2026-12-21 iPhone 实测；托管配置默认每 7 天自动更新）")
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
-        L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="{node_dns}"')
+        on = "true" if sub_urls else "false"
+        L.append(f"订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled={on}")
 
     # 节点筛选：正则由 source/regions.yaml 的词表拼出（generator/regions.py）；同一条正则只定义一次
     L += ["", "[Remote Filter]",

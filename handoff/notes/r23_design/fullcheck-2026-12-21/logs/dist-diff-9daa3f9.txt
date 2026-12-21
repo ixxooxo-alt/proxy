@@ -1,0 +1,36 @@
+# dist/：受测版 9daa3f9（2026.12.19-1）→ 现在（2026.12.21-1），逐个文件
+
+每个改了的文件：改了几行；改动的行里，不是注释（# 开头）、不是版本号的有几行，并列出这些行（订阅地址是占位符）。
+
+loon/loon-jiakuan.conf: 改了 15 行（- 和 + 合计），其中不是注释、不是版本号的 2 行
+    -订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="223.5.5.5,119.29.29.29"
+    +订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false
+loon/loon-simple-strict.conf: 改了 9 行（- 和 + 合计），其中不是注释、不是版本号的 2 行
+    -订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="223.5.5.5,119.29.29.29"
+    +订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false
+loon/loon-simple.conf: 改了 9 行（- 和 + 合计），其中不是注释、不是版本号的 2 行
+    -订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="223.5.5.5,119.29.29.29"
+    +订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false
+loon/loon-strict.conf: 改了 9 行（- 和 + 合计），其中不是注释、不是版本号的 2 行
+    -订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="223.5.5.5,119.29.29.29"
+    +订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false
+loon/loon.conf: 改了 9 行（- 和 + 合计），其中不是注释、不是版本号的 2 行
+    -订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="223.5.5.5,119.29.29.29"
+    +订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false
+manifest.json: 版本和摘要跟着变
+mihomo/mihomo-core.yaml: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+mihomo/mihomo-jiakuan-profile.yaml: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+mihomo/mihomo-profile.yaml: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+mihomo/mihomo-simple-core.yaml: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+mihomo/mihomo-simple-profile.yaml: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+quantumultx/quantumultx-jiakuan.conf: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+quantumultx/quantumultx-simple-strict.conf: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+quantumultx/quantumultx-simple.conf: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+quantumultx/quantumultx-strict.conf: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+quantumultx/quantumultx.conf: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash-jiakuan.yaml: 改了 6 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash-simple-strict.yaml: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash-simple-subscription.stoverride: 改了 2 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash-simple.yaml: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash-strict.yaml: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行
+stash/stash.yaml: 改了 4 行（- 和 + 合计），其中不是注释、不是版本号的 0 行

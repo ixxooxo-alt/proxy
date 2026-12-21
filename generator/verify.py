@@ -579,6 +579,40 @@ LOON_ENUMS = {"ip-mode": {"v4-only", "dual", "prefer-v4", "prefer-v6", "v6-only"
 LOON_DEPRECATED = {"ipv6", "switch-node-after-failure-times", "force-http-engine-hosts", "skip-first-packet"}
 
 
+LOON_SUB_PLACEHOLDER_HOST = "REPLACE-ME.invalid"
+
+
+def _loon_subscription_problems(lines: List[str]) -> List[str]:
+    """[Remote Proxy] 每一行（2026-12-21，第三轮真机 L-DNS-01、J17；五份 Loon 都查）：
+    不写 server-dns（官方“订阅”页：主配置给订阅写的 server-dns 排在订阅自带的 [DNS] 前面、查不到不往下退，使用者的机场订阅
+    自带 DNS，写了以后节点全连不上）；enabled 正好写一次，占位订阅是 false、填了真订阅的是 true；订阅名不重名（第三轮真机
+    D06：同名的两条订阅一开一停时 Loon 选错节点）。报错只写第几行，不写链接（私有版里是真的订阅链接）。"""
+    problems: List[str] = []
+    names: List[str] = []
+    for i, line in enumerate(lines, 1):
+        where = f"Loon [Remote Proxy] 第 {i} 行"
+        if "=" not in line:
+            problems.append(f"{where} 不是“名字 = 链接, 参数”的写法")
+            continue
+        name, rest = (x.strip() for x in line.split("=", 1))
+        names.append(name)
+        url, *fields = [x.strip() for x in rest.split(",")]
+        keys = [x.split("=", 1)[0].strip() for x in fields if "=" in x]
+        values = {x.split("=", 1)[0].strip(): x.split("=", 1)[1].strip() for x in fields if "=" in x}
+        if "server-dns" in keys:
+            problems.append(f"{where} 写了 server-dns：会盖掉机场订阅自带的 DNS，查不到也不往下退（docs/08 第三轮真机 L-DNS-01）")
+        if keys.count("enabled") != 1:
+            problems.append(f"{where} 的 enabled 写了 {keys.count('enabled')} 次（应正好一次）")
+        else:
+            want = "false" if LOON_SUB_PLACEHOLDER_HOST in url else "true"
+            if values["enabled"] != want:
+                problems.append(f"{where} 的 enabled 应是 {want}（占位订阅停用、真订阅启用），实际 {values['enabled']!r}")
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:
+        problems.append(f"Loon 订阅重名：{dup}")
+    return problems
+
+
 def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home: bool = False) -> List[str]:
     s = _sections(text)
     problems = []
@@ -630,6 +664,7 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home
     loop = _cycles(graph)
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
+    problems += _loon_subscription_problems(s.get("Remote Proxy", []))
     # 第 36 轮 D8-03：以前只查目标找得到、不是“国内直连”组，国内的去向写成另一个找得到的组（例如国外默认）也放过。
     # “国内直连”组本身（Apple AI、Apple Push 的选项里用它）只能是 select,DIRECT；按 IP 判断国内的 GEOIP,CN 只有一条、交给 DIRECT
     for line in s.get("Proxy Group", []):

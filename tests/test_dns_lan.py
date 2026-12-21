@@ -9,7 +9,7 @@ import unittest
 
 import yaml
 
-from helpers import LOON_CLIENTS, ROOT, is_simple, load_yaml, model_and_plan, parsed, text
+from helpers import LOON_CLIENTS, ROOT, is_simple, load_yaml, model_and_plan, outputs, parsed, text
 
 from generator import emit_mihomo, emit_singbox, nodes as nodeconv, verify
 from generator.model import build_plan, load, most_specific
@@ -378,7 +378,8 @@ if __name__ == "__main__":
 class NodeServerDns(unittest.TestCase):
     """2026-12-06 使用者定的：各端查节点服务器域名只用一组普通 DNS（223.5.5.5、119.29.29.29，和使用者机场自带配置一样），
     节点仍写域名、不写死 IP，访问目标怎么解析不变（docs/00；依据是 GPT 真机对照，docs/08 第 27 轮）。
-    Quantumult X 没有只管节点的设置（官方 sample.conf：写了 doh-server 时普通 DNS 只用于绑定了域名的那几条），不改（docs/06）。"""
+    Quantumult X 没有只管节点的设置（官方 sample.conf：写了 doh-server 时普通 DNS 只用于绑定了域名的那几条），不改（docs/06）。
+    Loon 2026-12-21 起不写（第三轮真机 L-DNS-01，见下面 test_loon_subscription_lines）。"""
 
     WANT = ["223.5.5.5", "119.29.29.29"]
 
@@ -394,18 +395,61 @@ class NodeServerDns(unittest.TestCase):
             self.assertTrue(all(str(x).startswith("https://") for x in dns["nameserver"]), client)
 
     def test_loon_subscription_lines(self):
-        for client in LOON_CLIENTS:
-            t = text(client)
+        """2026-12-21 起 Loon 订阅行不写 server-dns（第三轮真机 L-DNS-01，docs/08）：官方“订阅”页
+        （https://nsloon.app/docs/Node/subscription）写的顺序里，主配置给订阅指定的 server-dns 排在订阅自带的 [DNS] 前面，
+        命中以后查不到也不往下退。使用者的机场订阅自带 DNS 和 Host，我们写的这一项把它盖掉，Mac 上 20 个节点 0 个能用、
+        删掉后 19/20；iPhone 上反过来加回去也全失败。五份 Loon 共用这一行，一起改。占位订阅默认停用（J17）。"""
+        for client in LOON_CLIENTS + ("loon-jiakuan",):
+            t = text(client) if client != "loon-jiakuan" else outputs()["loon/loon-jiakuan.conf"]
             section = t.split("\n[Remote Proxy]\n", 1)[1].split("\n[", 1)[0]
             subs = [ln for ln in section.splitlines() if ln and not ln.startswith("#")]
             self.assertTrue(subs, client)
+            # 托管导入的“全覆盖更新”会冲掉 App 里加的订阅（第三轮真机 J23/C44），占位订阅那一段写明
+            self.assertIn("关掉“全覆盖更新”", section, client)
             for ln in subs:
-                self.assertTrue(ln.endswith(', server-dns="223.5.5.5,119.29.29.29"'), f"{client}：{ln}")
-            # 局域网里的名字仍由系统 DNS 解析：[Host] 排在订阅的 server-dns 前面（官方“订阅节点”页的匹配顺序）
+                self.assertNotIn("server-dns", ln, f"{client}：{ln}")
+                self.assertTrue(ln.endswith(", udp=true, fast-open=false, vmess-aead=true, enabled=false"),
+                                f"{client}：占位订阅应默认停用：{ln}")
+            # 局域网里的名字仍由系统 DNS 解析：主配置的 [Host] 排在全局 DNS 前面（官方“订阅”页的匹配顺序）
             host = t.split("\n[Host]\n", 1)[1].split("\n[", 1)[0]
             self.assertIn("*.lan = server:system", host, client)
             # 全局 DNS 不变（访问目标的那一半）
             self.assertIn("doh-server = https://223.5.5.5/dns-query,https://1.12.12.12/dns-query", t, client)
+
+    def test_loon_pre_write_check_catches_subscription_lines(self):
+        """写盘前检查（verify.check_loon）五份 Loon 都拦：加回 server-dns、占位订阅开着、真订阅关着、enabled 写两次、订阅重名。"""
+        sub = "订阅1 = https://REPLACE-ME.invalid/请替换为你的订阅链接, udp=true, fast-open=false, vmess-aead=true, enabled=false"
+        real = "订阅1 = https://example.com/s, udp=true, fast-open=false, vmess-aead=true, enabled="
+        bad = {
+            "加回 server-dns": (sub + ', server-dns="223.5.5.5,119.29.29.29"', "写了 server-dns"),
+            "占位订阅开着": (sub.replace("enabled=false", "enabled=true"), "enabled 应是 false"),
+            "真订阅关着": (real + "false", "enabled 应是 true"),
+            "enabled 写两次": (sub + ", enabled=true", "enabled 写了 2 次"),
+            "订阅重名": (sub + "\n" + sub, "Loon 订阅重名"),
+        }
+        for client in LOON_CLIENTS + ("loon-jiakuan",):
+            t = text(client) if client != "loon-jiakuan" else outputs()["loon/loon-jiakuan.conf"]
+            home = client == "loon-jiakuan"
+            self.assertEqual([p for p in verify.check_loon(t, home=home) if "[Remote Proxy]" in p or "订阅重名" in p], [],
+                             client)
+            self.assertEqual(t.count(sub), 1, client)
+            for label, (line, want) in bad.items():
+                problems = verify.check_loon(t.replace(sub, line), home=home)
+                self.assertTrue([p for p in problems if want in p], f"{client}：{label} 没拦住：{problems}")
+                self.assertFalse([p for p in problems if "https://" in p], f"{client}：报错里不该有链接")
+        # 真订阅开着不报
+        t = text("loon").replace(sub, real + "true")
+        self.assertEqual([p for p in verify.check_loon(t) if "[Remote Proxy]" in p], [])
+
+    def test_loon_private_subscription_is_enabled(self):
+        """填了真订阅（dist/private，source/local.yaml）的那一行照旧启用，也不带 server-dns。"""
+        from generator import emit_loon
+        m, p = model_and_plan()
+        t = emit_loon.build(m, p, sub_urls=["https://example.com/a", "https://example.com/b"])
+        section = t.split("\n[Remote Proxy]\n", 1)[1].split("\n[", 1)[0]
+        subs = [ln for ln in section.splitlines() if ln and not ln.startswith("#")]
+        self.assertEqual(subs, ["订阅1 = https://example.com/a, udp=true, fast-open=false, vmess-aead=true, enabled=true",
+                                "订阅2 = https://example.com/b, udp=true, fast-open=false, vmess-aead=true, enabled=true"])
 
     def test_singbox_template_has_the_node_resolver(self):
         for client in SINGBOX_CLIENTS:

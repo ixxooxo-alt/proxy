@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.16-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.21-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
 # 这是【简易版】（2026.12.16-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则和 DNS 与完整版 stash.yaml 相同，只是策略组不同（说明见 docs/10）。
@@ -23,7 +23,7 @@ dns:
     '+.localhost': system
   fake-ip-filter: ['+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
 
-# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接马上失败。
+# 占位节点：每个地区一个，连本机一个没有程序在听的端口，连接会失败（多快失败没在 Stash 上量过）。
 # Stash 的文档说一个代理都没有的策略组会被当作直连（DIRECT）；放上占位节点，某个地区一个节点都没有时，
 # 这个地区的组里只剩它，连接失败而不是直连。它的名字只会被这个地区的筛选正则选中。有真节点时不要选它。
 # 文档还说远程代理集为空时以 DIRECT 替代：下面每条节点筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。

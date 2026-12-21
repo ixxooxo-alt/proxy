@@ -424,6 +424,23 @@ def tier_pool(r, t):
     return f"{REGION[r]}·{TIER_NAME[t]}档"
 
 
+class LoonDeviceNotes(unittest.TestCase):
+    """第三轮真机（2026-12-20、21 iPhone，docs/08）看到的三件事写进 Loon 家宽版文件头：手动层再点一个能用的，地区组要等下一次检查
+    （或对地区组点测速）才跟回来；换组不断旧连接（disconnect-on-policy-change = false，第 34 项 ①）；碰到占位节点要等约 10–50 秒。
+    只写进 Loon 的文件头（别的端没测）；不逐字比对，只查这几件事都在、在文件头里。"""
+
+    def test_loon_header_has_the_device_notes(self):
+        from helpers import outputs
+        files = outputs()
+        head = files[LOON].split("\n[General]\n", 1)[0]
+        for words in ("不会马上跟回来", "下一次检查", "点一下测速", "disconnect-on-policy-change = false", "关掉 VPN 再打开",
+                      "10–50 秒"):
+            self.assertIn(words, head, words)
+        self.assertIn("disconnect-on-policy-change = false", files[LOON].split("\n[General]\n", 1)[1].split("\n[", 1)[0])
+        for other in ("stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml", "quantumultx/quantumultx-jiakuan.conf"):
+            self.assertNotIn("点一下测速", files[other], other)
+
+
 class Stash(unittest.TestCase):
     """组套组：X·手动、X家宽·手动是选择组（一条宽筛选）；每个地区每档一个藏起来的故障转移小组（一条严筛选）；
     地区组 = [X·手动, 四档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；跨地区轮换照 Loon 写平（2026-12-14 起）：
