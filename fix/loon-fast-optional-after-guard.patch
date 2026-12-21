@@ -1,0 +1,103 @@
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -75,10 +75,16 @@
+ 
+ 
+ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
+-          home: bool = False, *, deny_external_plain_dns: bool = False) -> str:
++          home: bool = False, *, deny_external_plain_dns: bool = False,
++          fast_parents: tuple[str, ...] = ()) -> str:
+     """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。
+     home：家宽版（2026-12-13，generator/home.py）。m、plan 要用 home.derived() 得到的；业务规则与简易版一致，Copilot 归其他 AI。订阅不覆盖节点 DNS。
+     家宽版只出标准版（没有严格版）。"""
++    # 仅开放已做过实机对照的上层。默认空元组使现有输出逐字节不变。
++    if (not isinstance(fast_parents, tuple) or
++            any(name not in ("香港", "新加坡家宽") for name in fast_parents) or
++            len(fast_parents) != len(set(fast_parents)) or (fast_parents and not home)):
++        raise ValueError("只允许在家宽版指定实测过的上层组，不能重复")
+     if deny_external_plain_dns and not home:
+         raise ValueError("这项实验只在 Loon 家宽版上验证过")
+     if home and (simple or strict):
+@@ -87,6 +93,8 @@
+     hc = m.hc
+     dns = m.dns
+     groups = build_groups(m, MODES, "home" if home else ("simple" if simple else "full"))
++    if not set(fast_parents).issubset({g.name for g in groups if g.kind == "fallback"}):
++        raise ValueError("选中的故障转移组不存在")
+     if home:
+         labels = home_filter_names(groups)
+         flat = home_mod.flat_members(groups)
+@@ -247,6 +255,10 @@
+                 members.append(_filter_name(g.backup_nodes))
+         head = f"{g.name} = {g.kind}," + ",".join(members)
+         interval = g.interval_s or hc["interval_s"]
++        if g.name in fast_parents:
++            if interval != 300:
++                raise ValueError("发布间隔变化后应重新评估实验")
++            interval = 60
+         if g.kind == "url-test":
+             head += f",url = {hc['url_http']},interval = {interval},tolerance = {hc['tolerance_ms']}"
+         elif g.kind == "fallback":
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -875,7 +875,7 @@
+     return []
+ 
+ 
+-def check_home_loon(text: str, hs: dict) -> List[str]:
++def check_home_loon(text: str, hs: dict, *, fast_parents: tuple[str, ...] = ()) -> List[str]:
+     """家宽版 Loon：策略组、筛选和模型一致；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+     s = _sections(text)
+     problems: List[str] = []
+@@ -938,15 +938,20 @@
+             problems.append(f"家宽版 {g[0]} 应为 {want[g[0]][1]}：{','.join(want[g[0]][2])}，实际 {g[1]}：{','.join(g[2])}")
+     graph = {g[0]: g[2] for g in got}
+     kinds = {g[0]: g[1] for g in got}
++    if (not isinstance(fast_parents, tuple) or
++            any(g not in ("香港", "新加坡家宽") or kinds.get(g) != "fallback" for g in fast_parents) or
++            len(set(fast_parents)) != len(fast_parents) or (fast_parents and hs["interval_s"] != 300)):
++        return problems + ["未验证的快速回切参数"]
+     for name, kind in kinds.items():
++        expected_interval = 60 if name in fast_parents else hs["interval_s"]
+         p = params[name]
+         if kind == "select":
+             extra = set(p) - {"img-url"}
+         else:
+             extra = set(p) - {"url", "interval", "max-timeout", "img-url"}
+-            if (p.get("url"), p.get("interval"), p.get("max-timeout")) != (HOME_TEST["url_http"], str(hs["interval_s"]),
++            if (p.get("url"), p.get("interval"), p.get("max-timeout")) != (HOME_TEST["url_http"], str(expected_interval),
+                                                                           str(HOME_TEST["timeout_ms"])):
+-                problems.append(f"家宽版 {name} 的测试应为 {HOME_TEST['url_http']}、每 {hs['interval_s']} 秒、超时 "
++                problems.append(f"家宽版 {name} 的测试应为 {HOME_TEST['url_http']}、每 {expected_interval} 秒、超时 "
+                                 f"{HOME_TEST['timeout_ms']} 毫秒，实际 {p.get('url')}、{p.get('interval')}、{p.get('max-timeout')}")
+             # 审核第 1 轮 F06：Loon 若忽略 fallback 里的选择组，组里还要剩一个不可用的叶子，不是空组
+             if not graph[name] or graph[name][-1] not in local:
+--- a/tests/test_home.py
++++ b/tests/test_home.py
+@@ -303,6 +303,26 @@
+         for line in cls.sections["Remote Filter"]:
+             name, rest = [x.strip() for x in line.split("=", 1)]
+             cls.filters[name] = re.fullmatch(r'NameRegex, FilterKey = "(.*)"', rest).group(1)
++
++    def test_faster_parent_is_explicit_and_scoped(self):
++        from generator import emit_loon, verify
++        hm, plan = home.derived(self.m)
++        hs = verify.home_spec(self.m)
++        for picks in ((), ("香港",), ("新加坡家宽",), ("香港", "新加坡家宽")):
++            v = emit_loon.build(hm, plan, home=True, fast_parents=picks)
++            expect = "".join(row.replace("interval = 300,", "interval = 60,")
++                             if row.split(" = ", 1)[0] in picks else row for row in self.text.splitlines(True))
++            self.assertEqual(v, expect)
++            self.assertEqual(verify.check_home_loon(v, hs, fast_parents=picks), [])
++            if picks:
++                self.assertTrue(verify.check_home_loon(v, hs))
++                self.assertTrue(verify.check_home_loon(self.text, hs, fast_parents=picks))
++        for bad in (("香港·手动",), ("日本",), ("香港", "香港"), ("Claude",), "香港"):
++            with self.assertRaises(ValueError):
++                emit_loon.build(hm, plan, home=True, fast_parents=bad)
++            self.assertTrue(verify.check_home_loon(self.text, hs, fast_parents=bad))
++        with self.assertRaises(ValueError):
++            emit_loon.build(self.m, model_and_plan()[1], fast_parents=("香港",))
+ 
+     def test_subscription_respects_provider_dns(self):
+         """Loon 家宽版不覆盖节点或订阅的解析器，公共模板与多订阅都要成立。"""

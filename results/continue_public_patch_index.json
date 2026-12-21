@@ -1,0 +1,48 @@
+{
+  "base": "9daa3f92017b82c43df4c361eaca6b7ccad94d10",
+  "patches_in_order": {
+    "loon-dns-9daa3f9.patch": {
+      "upstream_tested_sha256": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+      "distributed_sha256": "a7a09fe0a814af63f5d73e2dc0691c5d6464beb0d878a3b4bfe65b42c3bb4853",
+      "public_resolver_fixture_as_digest": true
+    },
+    "loon-guard53-optional-after-dns.patch": {
+      "upstream_tested_sha256": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+      "distributed_sha256": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+      "public_resolver_fixture_as_digest": false
+    },
+    "loon-fast-optional-after-guard.patch": {
+      "upstream_tested_sha256": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+      "distributed_sha256": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+      "public_resolver_fixture_as_digest": false
+    },
+    "continue_source_validation.patch": {
+      "upstream_tested_sha256": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7",
+      "distributed_sha256": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7",
+      "public_resolver_fixture_as_digest": false
+    },
+    "continue_probe_docs.patch": {
+      "upstream_tested_sha256": "a86c5e125f80bcdb5debc3853dbe7ee4dd6207d345a2265f5f7649a2fb927bc0",
+      "distributed_sha256": "a86c5e125f80bcdb5debc3853dbe7ee4dd6207d345a2265f5f7649a2fb927bc0",
+      "public_resolver_fixture_as_digest": false
+    },
+    "continue_placeholder.patch": {
+      "upstream_tested_sha256": "cea84364c7f4569c87f9a29f6d0b83c9f48f4ee834a81830c062c6c18f14ee2e",
+      "distributed_sha256": "0986c3425cac52011630048349376140ab2dd330b03bef7f6cacc2a7a24e33fa",
+      "public_resolver_fixture_as_digest": true
+    },
+    "continue_hk_fallback_notes.patch": {
+      "upstream_tested_sha256": "be2b8673a85165b55e625061ac6bafe30b36b4d99513258f5b844e76d6ee964e",
+      "distributed_sha256": "be2b8673a85165b55e625061ac6bafe30b36b4d99513258f5b844e76d6ee964e",
+      "public_resolver_fixture_as_digest": false
+    },
+    "continue_loon_managed_update_docs.patch": {
+      "upstream_tested_sha256": "cb2f97f5a2d4e543f0208118f25bc583c1cb7502bdc80c592f74054069dd5320",
+      "distributed_sha256": "cb2f97f5a2d4e543f0208118f25bc583c1cb7502bdc80c592f74054069dd5320",
+      "public_resolver_fixture_as_digest": false
+    }
+  },
+  "distributed_apply_and_reverse_ok": true,
+  "exact_tested_version_reconstructible_from_public_fixture": true,
+  "notes": "The 135-test run refers to the original tested stack. Only the shared resolver fixture in patches 1 and 6 is represented by a digest in the public copy. No routing logic changed."
+}

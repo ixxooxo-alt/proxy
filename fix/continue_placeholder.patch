@@ -1,0 +1,187 @@
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -22,4 +22,5 @@
+ 
+ from typing import List
++from urllib.parse import urlsplit
+ 
+ from . import home as home_mod
+@@ -31,4 +32,13 @@
+ MODES = ["manual_first", "manual", "auto", "failover", "balance"]
+ SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
++
++
++def is_placeholder_source(address: str) -> bool:
++    """只匹配保留的占位主机。来源名、查询参数和其他地址不参与判断。"""
++    try:
++        parsed = urlsplit(address.strip())
++        return parsed.scheme in ("http", "https") and (parsed.hostname or "").rstrip(".") == urlsplit(SUB_PLACEHOLDER).hostname
++    except ValueError:
++        return False
+ 
+ 
+@@ -121,5 +131,8 @@
+         L.append(f"# [Remote Rule] 的最后一条引用 {m.strict['publish_base']} 下的规则文件：那个文件还没有发布、改了名、"
+                  "或者仓库改成私有时，这条订阅会加载失败，只收在它里面的国内网站（整段 .cn 等）会改走代理。")
+-    if not sub_urls:
++    if home and any(is_placeholder_source(u) for u in (sub_urls or [SUB_PLACEHOLDER])):
++        L.append("# [Remote Proxy] 的占位订阅默认停用。替换为自己的网址后把该行改成 enabled=true。")
++        L.append("# 若在 App 里另加订阅，请删除占位行或保持停用。使用前确认已启用的真实订阅有节点。")
++    elif not sub_urls:
+         L.append("# ⚠ 使用前必须把 [Remote Proxy] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。")
+     L.append("# 证书：本配置不含任何 MITM 证书或密码，如需复写 / 脚本请在设备上自行生成并信任证书。")
+@@ -176,10 +189,11 @@
+     L += ["", "[Remote Proxy]"]
+     if home:
+-        L.append("# 只替换订阅网址。服务器 DNS 留空，沿用节点或订阅自带的解析设置，未指定时用当前网络或全局 DNS。")
++        L.append("# 服务器 DNS 留空，沿用节点或订阅自带的解析设置，未指定时用当前网络或全局 DNS。")
+     else:
+         L.append("# 换订阅链接时只换等号后面的网址，后面的参数保留（server-dns 是查节点域名用的 DNS，见 docs/01）")
+     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
+         if home:
+-            L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true')
++            enabled = "false" if is_placeholder_source(u) else "true"
++            L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled={enabled}')
+         else:
+             L.append(f'订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled=true, server-dns="{node_dns}"')
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -24,4 +24,5 @@
+ 
+ from . import nodes
++from .emit_loon import SUB_PLACEHOLDER, is_placeholder_source
+ from . import strict as strict_mod
+ from .model import DOMESTIC_GROUP
+@@ -886,5 +887,6 @@
+     # 简易版和家宽版可能同时写错，不能只比较两份文件。报错只给行序号。
+     source_names: Set[str] = set()
+-    enabled_any = False
++    enabled_real = False
++    empty_template = False
+     for number, line in enumerate(rows, 1):
+         title = f"家宽版 Loon 第 {number} 条订阅"
+@@ -897,13 +899,18 @@
+             problems.append(title + "来源名重复")
+         source_names.add(name)
+-        # 生成器逐行显式写 enabled。保留合法的多来源和部分禁用，不比较地址。
++        # 只有单条、明确停用的原始占位地址可以构成空模板。错误信息不回显地址。
+         flags = re.findall(r"(?:^|,)\s*enabled\s*=\s*([^,]*)", options, re.I)
+         if len(flags) != 1 or flags[0].strip().lower() not in ("true", "false"):
+             problems.append(title + "需明确且唯一的 enabled 布尔值")
++        elif is_placeholder_source(address):
++            if flags[0].strip().lower() == "true":
++                problems.append(title + "不能启用占位订阅")
++            elif len(rows) == 1 and address.strip().casefold() == SUB_PLACEHOLDER.casefold():
++                empty_template = True
+         elif flags[0].strip().lower() == "true":
+-            enabled_any = True
++            enabled_real = True
+         if re.search(r"(?:^|,)\s*server-dns\s*=", line, re.IGNORECASE):
+             problems.append(title + "不应覆盖 server-dns")
+-    if rows and not enabled_any:
++    if rows and not (enabled_real or empty_template):
+         problems.append("家宽版 Loon 没有明确启用的订阅")
+     fname: Dict[str, str] = {}                      # 筛选名 → 标签
+@@ -1495,8 +1502,14 @@
+         for sec in sorted((set(h) | set(s)) - skip):
+             if sec == "Remote Proxy":
+-                # 只允许去掉简易版生成器末尾附加的这一项。订阅条数、次序、来源与所有其他参数必须一致。
+-                expected = [re.sub(r', server-dns="[^"]+"$', "", line) for line in s.get(sec, [])]
++                # 逐行保留名称、次序、地址和其余参数，不能改写网址里的 enabled=true。
++                expected = []
++                for row in s.get(sec, []):
++                    row = re.sub(r', server-dns="[^"]+"$', "", row)
++                    address = row.partition("=")[2].partition(",")[0]
++                    if is_placeholder_source(address):
++                        row = re.sub(r", enabled=true$", ", enabled=false", row)
++                    expected.append(row)
+                 if h.get(sec, []) != expected:
+-                    problems.append("家宽版的 [Remote Proxy] 只允许省略简易版末尾的 server-dns")
++                    problems.append("家宽版的 [Remote Proxy] 应省略末尾的 server-dns 并停用占位订阅")
+             elif sec == "Remote Rule":
+                 problems += _rules_diff(s.get(sec, []), h.get(sec, []), f" [{sec}]")
+--- a/tests/test_home.py
++++ b/tests/test_home.py
+@@ -325,4 +325,60 @@
+             emit_loon.build(self.m, model_and_plan()[1], fast_parents=("香港",))
+ 
++    def test_public_placeholder_stays_disabled(self):
++        from generator import emit_loon, verify
++        hm, plan = home.derived(self.m)
++        for urls in (None, [], [emit_loon.SUB_PLACEHOLDER]):
++            with self.subTest(mode=type(urls).__name__, count=len(urls or [])):
++                text = emit_loon.build(hm, plan, home=True, sub_urls=urls)
++                row, = verify._sections(text)["Remote Proxy"]
++                self.assertTrue(row.endswith(", enabled=false"))
++                self.assertIn("enabled=true", text.split("\n[General]\n", 1)[0])
++                self.assertIn("另加", text.split("\n[General]\n", 1)[0])
++                self.assertNotIn("只替换订阅网址", text)
++                self.assertEqual(verify.check_home_loon(text, verify.home_spec(self.m)), [])
++        self.assertTrue(verify._sections(self.files["loon/loon-simple.conf"])["Remote Proxy"][0]
++                        .split(", server-dns=", 1)[0].endswith("enabled=true"))
++
++    def test_home_placeholder_validation(self):
++        from generator import verify
++        row, = self.sections["Remote Proxy"]
++        off = row.rsplit("enabled=", 1)[0] + "enabled=false"
++        on = off.replace("enabled=false", "enabled=true")
++        src = "A = DEMO, enabled=true"
++        hs = verify.home_spec(self.m)
++
++        def issues(*rows):
++            return verify.check_home_loon(self.text.replace(row, "\n".join(rows)), hs)
++
++        self.assertEqual(issues(off), [])
++        self.assertEqual(issues(off, src), [])
++        self.assertEqual(issues(src, off), [])
++        for bad in (on, on.replace("enabled=true", " EnAbLeD = TRUE "),
++                    on.replace("REPLACE-ME", "replace-me"), on + ", enabled=false",
++                    off.replace(", enabled=false", ""), off.replace("false", "yes")):
++            errors = issues(bad, src)
++            self.assertTrue(errors)
++            self.assertFalse(any(".invalid" in p or "DEMO" in p for p in errors))
++        for rows in ((on,), (off, off.replace("订阅1 =", "订阅2 =")),
++                     (off, src.replace("true", "false")), (src.replace("true", "false"),)):
++            self.assertTrue(issues(*rows))
++
++    def test_home_source_mixed_template(self):
++        from generator import emit_loon, verify
++        m, plan = model_and_plan()
++        hm, hp = home.derived(m)
++        marker = emit_loon.SUB_PLACEHOLDER
++        for sources in ([marker, "DEMO"], ["DEMO", marker], ["DEMO", "DEMO?enabled=true"],
++                        ["DEMO?ref=replace-me.invalid"], [marker.replace("REPLACE-ME", "replace-me"), "A"]):
++            simple = emit_loon.build(m, plan, simple=True, sub_urls=sources)
++            home_text = emit_loon.build(hm, hp, home=True, sub_urls=sources)
++            self.assertEqual(verify.check_home_vs_simple("loon", home_text, simple), [])
++            self.assertEqual(verify.check_home_loon(home_text, verify.home_spec(m)), [])
++            for source, row in zip(sources, verify._sections(home_text)["Remote Proxy"], strict=True):
++                expected = "false" if source.casefold() == marker.casefold() else "true"
++                self.assertTrue(row.endswith(", enabled=" + expected))
++                bad = row.rsplit("enabled=", 1)[0] + ("enabled=true" if expected == "false" else "enabled=false")
++                self.assertTrue(verify.check_home_vs_simple("loon", home_text.replace(row, bad), simple))
++
+     def test_subscription_respects_provider_dns(self):
+         """Loon 家宽版不覆盖节点或订阅的解析器，公共模板与多订阅都要成立。"""
+@@ -337,5 +393,6 @@
+                 self.assertTrue(row.startswith(f"订阅{n} = "))
+                 self.assertNotRegex(row.lower(), r",\s*server-dns\s*=")
+-                self.assertTrue(row.endswith(", udp=true, fast-open=false, vmess-aead=true, enabled=true"))
++                flag = "false" if count == 1 else "true"
++                self.assertTrue(row.endswith(f", udp=true, fast-open=false, vmess-aead=true, enabled={flag}"))
+             self.assertIn("*.lan = server:system", text)
+             self.assertIn("ip-mode = v4-only", text)
+@@ -343,5 +400,5 @@
+             self.assertIn("bc6e2ec2383ae4a0c334a5a210b74ade3f17162cc5d666b913a371f78d3ea2e4", [__import__("hashlib").sha256(s.encode()).hexdigest() for s in text.splitlines()])
+ 
+-    def test_subscription_only_node_dns_can_differ(self):
++    def test_subscription_only_node_dns_and_placeholder_flag_can_differ(self):
+         from generator import verify
+         simple = self.files["loon/loon-simple.conf"]
+@@ -350,5 +407,5 @@
+         row = self.sections["Remote Proxy"][0]
+         for bad in (row.replace("udp=true", "udp=false"), row.replace("订阅1", "订阅2"),
+-                    row + ', server-dns="system"', row + "\n" + row, row.replace("enabled=true", "enabled=false")):
++                    row + ', server-dns="system"', row + "\n" + row, row.replace("enabled=false", "enabled=true")):
+             self.assertNotEqual(row, bad)
+             problems = check(self.text.replace(row, bad))

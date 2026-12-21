@@ -1,0 +1,77 @@
+Base: public 9daa3f9, after loon-dns-9daa3f9.patch, then loon-guard53-optional-after-dns.patch, then loon-fast-optional-after-guard.patch.
+Scope: check_home_loon and tests only. No emitter or distribution file changes.
+
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -879,13 +879,33 @@
+     """家宽版 Loon：策略组、筛选和模型一致；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+     s = _sections(text)
+     problems: List[str] = []
+-    if not s.get("Remote Proxy"):
++    rows = s.get("Remote Proxy", [])
++    if not rows:
+         # 审核第 1 轮 F02（2026-12-14）：以前订阅整段删掉也是 0 个错误
+         problems.append("家宽版没有订阅（[Remote Proxy] 是空的）：所有地区都只剩占位节点")
+-    # 逐行拦截覆盖。不能把真实订阅行或 DNS 值拼入报错。
+-    for number, line in enumerate(s.get("Remote Proxy", []), 1):
++    # 简易版和家宽版可能同时写错，不能只比较两份文件。报错只给行序号。
++    source_names: Set[str] = set()
++    enabled_any = False
++    for number, line in enumerate(rows, 1):
++        title = f"家宽版 Loon 第 {number} 条订阅"
++        name, sep, value = line.partition("=")
++        name = name.strip()
++        address, _, options = value.partition(",")
++        if not sep or not name or not address.strip():
++            problems.append(title + "缺少来源名或地址")
++        if name and name in source_names:
++            problems.append(title + "来源名重复")
++        source_names.add(name)
++        # 生成器逐行显式写 enabled。保留合法的多来源和部分禁用，不比较地址。
++        flags = re.findall(r"(?:^|,)\s*enabled\s*=\s*([^,]*)", options, re.I)
++        if len(flags) != 1 or flags[0].strip().lower() not in ("true", "false"):
++            problems.append(title + "需明确且唯一的 enabled 布尔值")
++        elif flags[0].strip().lower() == "true":
++            enabled_any = True
+         if re.search(r"(?:^|,)\s*server-dns\s*=", line, re.IGNORECASE):
+-            problems.append(f"家宽版 Loon 第 {number} 条订阅不应覆盖 server-dns")
++            problems.append(title + "不应覆盖 server-dns")
++    if rows and not enabled_any:
++        problems.append("家宽版 Loon 没有明确启用的订阅")
+     fname: Dict[str, str] = {}                      # 筛选名 → 标签
+     fregex: Dict[str, str] = {}                     # 筛选名 → 配置里写的正则
+     for line in s.get("Remote Filter", []):
+--- a/tests/test_home.py
++++ b/tests/test_home.py
+@@ -353,6 +353,31 @@
+             self.assertNotEqual(row, bad)
+             problems = check(self.text.replace(row, bad))
+             self.assertTrue(any("[Remote Proxy]" in p for p in problems))
++
++    def test_home_source_validation(self):
++        from generator import verify
++        hs = verify.home_spec(self.m)
++        row = self.sections["Remote Proxy"][0]
++        a = "A = https://first.invalid/list?id=a=b, enabled=true"
++        b = "B = https://second.invalid/input, enabled=false"
++
++        def issues(*rows):
++            return verify.check_home_loon(self.text.replace(row, "\n".join(rows)), hs)
++
++        self.assertEqual(issues(a, b), [])
++        self.assertEqual(issues(a, a.replace("A =", "B =")), [])
++        for rows, msg in (
++            ((a, b.replace("B =", " A =")), "来源名重复"),
++            ((a, a), "来源名重复"),
++            ((" = x, enabled=true",), "缺少来源名或地址"),
++            (("A =  , enabled=true",), "缺少来源名或地址"),
++            ((b,), "没有明确启用"),
++            ((a + ", enabled=false",), "唯一的 enabled"),
++            ((a.replace("enabled=true", "enabled=maybe"),), "唯一的 enabled"),
++        ):
++            errors = issues(*rows)
++            self.assertTrue(any(msg in p for p in errors))
++            self.assertFalse(any(".invalid" in p for p in errors))
+ 
+     def test_filters(self):
+         """39 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加六个地区说不清落地的、五个家宽地区说不清落地的家宽类。

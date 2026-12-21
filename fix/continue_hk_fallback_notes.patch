@@ -1,0 +1,42 @@
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -179,7 +179,7 @@
+     L += ["", "[Proxy]"]
+     if home:
+         # 本地 HTTP 占位只用于显式失败。不要据此推算失败耗时或保证立即换到备用。
+-        # 手机实测占位的 CONNECT 可持续约 10 秒，另有约 50 秒超时的样本。
++        # 手机实测占位的 CONNECT 可持续约 10 秒，另有约 50–58 秒超时的样本（如 3.5.4 60s 诊断副本 [8108] 57.74s）。
+         # 页面重试、组探测、实际末级和已建立连接的复用需要分开观察。
+         # 保留现有的手动候选顺序和故障转移组末尾占位。无真实候选时应失败，禁止回落直连。
+         L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连；"
+@@ -234,7 +234,8 @@
+               "# 在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
+               "# 也只是少了“先用你固定的”：地区组、家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处（轮换组本来就按顺序轮到下一个地区）；",
+               "# 筛选都是空的时还剩占位（连不上），不是空组。实际是哪一种、筛选能不能被接受、多条筛选的结果怎么排，都要在设备上看（docs/09）。",
+-              "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
++              "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。",
++              "# 提示：X·手动 触发故障转移后，手动选回可用节点不会立刻把上层 fallback 组拉回，需等下次周期检测或在策略页手动对上层组执行延迟测试；占位节点实测可能挂起 10–58 秒后再失败，即使将上层改为 60 秒间隔（fast_parents）仍可能出现超 85 秒回切滞留。"]
+     elif simple:
+         L += ["# 简易版只有选择组（select）：地区组里直接是节点，点哪个用哪个，挂了不会自动换。",
+               "# “国外默认”在七个地区后面接 F-ALL（全部节点）：官方示例配置里一个 select 组可以混放策略组、节点和订阅",
+--- a/tests/test_home.py
++++ b/tests/test_home.py
+@@ -379,6 +379,18 @@
+                 self.assertTrue(row.endswith(", enabled=" + expected))
+                 bad = row.rsplit("enabled=", 1)[0] + ("enabled=true" if expected == "false" else "enabled=false")
+                 self.assertTrue(verify.check_home_vs_simple("loon", home_text.replace(row, bad), simple))
++
++    def test_home_fallback_recovery_note_and_fast_parent_caveat(self):
++        from generator import emit_loon, verify
++        hm, plan = home.derived(self.m)
++        hs = verify.home_spec(self.m)
++        for text, picks in ((self.text, ()), (emit_loon.build(hm, plan, home=True, fast_parents=("香港",)), ("香港",))):
++            self.assertIn("不会立刻把上层 fallback 组拉回", text)
++            self.assertIn("10–58 秒", text)
++            self.assertIn("超 85 秒回切滞留", text)
++            self.assertEqual(verify.check_home_loon(text, hs, fast_parents=picks), [])
++            if not picks:
++                self.assertEqual(verify.check_home_vs_simple("loon", text, self.files["loon/loon-simple.conf"]), [])
+ 
+     def test_subscription_respects_provider_dns(self):
+         """Loon 家宽版不覆盖节点或订阅的解析器，公共模板与多订阅都要成立。"""
