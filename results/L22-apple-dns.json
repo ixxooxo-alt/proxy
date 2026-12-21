@@ -1,0 +1,174 @@
+[
+ {
+  "name": "smoot.apple.com",
+  "type": "A",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:05",
+  "status": 0,
+  "answer_types": {},
+  "soa_authority": true,
+  "lookup_requests": [
+   {
+    "id": 489567,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706025091,
+    "requestEndTime": 0,
+    "establishTime": 1797706025340,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:05.091"
+   }
+  ]
+ },
+ {
+  "name": "smoot.apple.com",
+  "type": "AAAA",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:05",
+  "status": 0,
+  "answer_types": {},
+  "soa_authority": true,
+  "lookup_requests": [
+   {
+    "id": 489570,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706025615,
+    "requestEndTime": 0,
+    "establishTime": 1797706025619,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:05.615"
+   }
+  ]
+ },
+ {
+  "name": "guzzoni.apple.com",
+  "type": "A",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:06",
+  "status": 0,
+  "answer_types": {
+   "5": 1,
+   "1": 1
+  },
+  "soa_authority": false,
+  "lookup_requests": [
+   {
+    "id": 489571,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706025948,
+    "requestEndTime": 0,
+    "establishTime": 1797706025951,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:05.948"
+   }
+  ]
+ },
+ {
+  "name": "guzzoni.apple.com",
+  "type": "AAAA",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:06",
+  "status": 0,
+  "answer_types": {
+   "5": 1
+  },
+  "soa_authority": true,
+  "lookup_requests": [
+   {
+    "id": 489572,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706026255,
+    "requestEndTime": 0,
+    "establishTime": 1797706026258,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:06.255"
+   }
+  ]
+ },
+ {
+  "name": "api.smoot.apple.com",
+  "type": "A",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:06",
+  "status": 0,
+  "answer_types": {
+   "5": 1,
+   "1": 1
+  },
+  "soa_authority": false,
+  "lookup_requests": [
+   {
+    "id": 489573,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706026655,
+    "requestEndTime": 0,
+    "establishTime": 1797706026659,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:06.655"
+   }
+  ]
+ },
+ {
+  "name": "api.smoot.apple.com",
+  "type": "AAAA",
+  "curl_exit": 0,
+  "at": "2026-12-20T02:47:07",
+  "status": 0,
+  "answer_types": {
+   "5": 1
+  },
+  "soa_authority": true,
+  "lookup_requests": [
+   {
+    "id": 489574,
+    "sessionState": 4,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706026969,
+    "requestEndTime": 0,
+    "establishTime": 1797706027052,
+    "domain": "cloudflare-dns.com",
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "ruleType": [
+     "FINAL"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:47:06.969"
+   }
+  ]
+ }
+]

@@ -1,0 +1,69 @@
+{
+  "reference": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+  "variants": [
+    {
+      "scope": "General",
+      "line": 25,
+      "changed_fields": 1,
+      "reverse_clean": true,
+      "sha256": "8ff470b9e115a552e5ae8e1e12f915c0807efad2428f03f8876a91e4d31187a6"
+    },
+    {
+      "scope": "香港",
+      "line": 221,
+      "changed_fields": 1,
+      "reverse_clean": true,
+      "sha256": "9a7947a3db9cca958d0d67ff06db6a1e0ec0893d50abb24a7fe34e914ebc3f3e"
+    },
+    {
+      "scope": "新加坡",
+      "line": 227,
+      "changed_fields": 1,
+      "reverse_clean": true,
+      "sha256": "015e6dc52fbf8671fda9acab47b781425869048a251467cfa3432a48f9af04e0"
+    },
+    {
+      "scope": "新加坡家宽",
+      "line": 211,
+      "changed_fields": 1,
+      "reverse_clean": true,
+      "sha256": "2723f3730039112b097d54f0af20864bd200223422b5a387e57c01a78ff0ca87"
+    },
+    {
+      "scope": "韩国家宽",
+      "line": 219,
+      "changed_fields": 1,
+      "reverse_clean": true,
+      "sha256": "36864a7b52f6dbfcee6d5a8f3e32e7cae2d750dbb494c7ab3127130c24c1dcff"
+    }
+  ],
+  "source_comment": {
+    "patch": "continue_probe_docs.patch",
+    "sha256": "a86c5e125f80bcdb5debc3853dbe7ee4dd6207d345a2265f5f7649a2fb927bc0",
+    "reverse_clean": true,
+    "identical_ast": true,
+    "renders": [
+      {
+        "name": "dns-fix",
+        "hash": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+        "match": true,
+        "internal_problems": 0
+      },
+      {
+        "name": "dns-guard-experimental",
+        "hash": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+        "match": true,
+        "internal_problems": 0
+      },
+      {
+        "name": "fast-experimental",
+        "hash": "99541ef4e7220f75a2f5c4f472666d83ccfcbf264b51cc7c627eaf94c26042e4",
+        "match": true,
+        "internal_problems": 0
+      }
+    ]
+  },
+  "live_profile_changed": false,
+  "device_tested": false,
+  "latency_cause_proven": false
+}

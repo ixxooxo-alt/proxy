@@ -1,0 +1,40 @@
+{
+  "source": "32311196625f9ae7b0115266aa8f937b79ae5696b2349ca89a44cca03dcba4cd",
+  "patches": {
+    "loon-dns-9daa3f9.patch": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+    "loon-guard53-optional-after-dns.patch": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+    "loon-fast-optional-after-guard.patch": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+    "continue_source_validation.patch": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7",
+    "continue_probe_docs.patch": "a86c5e125f80bcdb5debc3853dbe7ee4dd6207d345a2265f5f7649a2fb927bc0",
+    "continue_placeholder.patch": "cea84364c7f4569c87f9a29f6d0b83c9f48f4ee834a81830c062c6c18f14ee2e"
+  },
+  "before": {
+    "disabled": false,
+    "reject_on": false,
+    "accept_off": false,
+    "paired_reject_on": false,
+    "paired_accept_off": false
+  },
+  "after": {
+    "disabled": true,
+    "reject_on": true,
+    "accept_off": true,
+    "paired_reject_on": true,
+    "paired_accept_off": true
+  },
+  "public_count": 29,
+  "changed_excluding_manifest": [
+    "loon/loon-jiakuan.conf"
+  ],
+  "only_placeholder_setting_changed_in": [
+    "standard",
+    "guard",
+    "hk60",
+    "fast"
+  ],
+  "full_validation_errors": 0,
+  "real_source_behavior_unchanged": true,
+  "reverse_exact": true,
+  "device_claim": false,
+  "template_sha256": "8220243066402816eb15c5da3bad9491bb5d167b847c703aef7e86b6fa0b106f"
+}

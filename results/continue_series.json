@@ -1,0 +1,598 @@
+[
+  {
+    "key": "J09-Loon-iPhone-P302",
+    "phase": "fault-retry",
+    "distinct_trace_times": 17,
+    "new_connection_ids": [
+      11455,
+      11462
+    ],
+    "linked_response_count": 1,
+    "zero_byte_ids": [
+      11455
+    ],
+    "same_tab": true,
+    "action_gaps_s": [
+      8.0,
+      8.002,
+      7.999,
+      8.0,
+      8.001,
+      8.001,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.0,
+      8.002,
+      7.999,
+      8.0,
+      8.0
+    ],
+    "action_span_s": 120.004,
+    "trace_span_s": 120,
+    "cadence_start_after_trigger_s": 213.971,
+    "two_minutes_of_5_to_10_s_actions": true,
+    "initial_two_minutes_sampling": false,
+    "stop_reasons": [],
+    "first_target_action_s": 200.584,
+    "first_target_capture_s": 211.725,
+    "exact_failover_s": null,
+    "exact_recovery_s": null,
+    "retry_owner": null,
+    "service_login_verified": false,
+    "rows": [
+      {
+        "index": 1,
+        "action_after_trigger_s": 200.584,
+        "capture_after_trigger_s": 211.725,
+        "trace_time_local": "2026-12-20 13:09:36",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 11462,
+        "terminal": "KR01-HOME"
+      },
+      {
+        "index": 2,
+        "action_after_trigger_s": 213.971,
+        "capture_after_trigger_s": 215.553,
+        "trace_time_local": "2026-12-20 13:09:39",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 3,
+        "action_after_trigger_s": 221.971,
+        "capture_after_trigger_s": 222.617,
+        "trace_time_local": "2026-12-20 13:09:47",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 4,
+        "action_after_trigger_s": 229.973,
+        "capture_after_trigger_s": 230.852,
+        "trace_time_local": "2026-12-20 13:09:55",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 5,
+        "action_after_trigger_s": 237.972,
+        "capture_after_trigger_s": 239.006,
+        "trace_time_local": "2026-12-20 13:10:03",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 6,
+        "action_after_trigger_s": 245.972,
+        "capture_after_trigger_s": 247.164,
+        "trace_time_local": "2026-12-20 13:10:11",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 7,
+        "action_after_trigger_s": 253.973,
+        "capture_after_trigger_s": 254.183,
+        "trace_time_local": "2026-12-20 13:10:19",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 8,
+        "action_after_trigger_s": 261.974,
+        "capture_after_trigger_s": 263.65,
+        "trace_time_local": "2026-12-20 13:10:27",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 9,
+        "action_after_trigger_s": 269.974,
+        "capture_after_trigger_s": 270.914,
+        "trace_time_local": "2026-12-20 13:10:35",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 10,
+        "action_after_trigger_s": 277.974,
+        "capture_after_trigger_s": 279.234,
+        "trace_time_local": "2026-12-20 13:10:43",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 11,
+        "action_after_trigger_s": 285.974,
+        "capture_after_trigger_s": 286.289,
+        "trace_time_local": "2026-12-20 13:10:51",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 12,
+        "action_after_trigger_s": 293.974,
+        "capture_after_trigger_s": 294.546,
+        "trace_time_local": "2026-12-20 13:10:59",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 13,
+        "action_after_trigger_s": 301.974,
+        "capture_after_trigger_s": 303.292,
+        "trace_time_local": "2026-12-20 13:11:07",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 14,
+        "action_after_trigger_s": 309.976,
+        "capture_after_trigger_s": 310.428,
+        "trace_time_local": "2026-12-20 13:11:15",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 15,
+        "action_after_trigger_s": 317.975,
+        "capture_after_trigger_s": 318.756,
+        "trace_time_local": "2026-12-20 13:11:23",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 16,
+        "action_after_trigger_s": 325.975,
+        "capture_after_trigger_s": 327.085,
+        "trace_time_local": "2026-12-20 13:11:31",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 17,
+        "action_after_trigger_s": 333.975,
+        "capture_after_trigger_s": 335.463,
+        "trace_time_local": "2026-12-20 13:11:39",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      }
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P303",
+    "phase": "restore",
+    "distinct_trace_times": 4,
+    "new_connection_ids": [
+      11892,
+      11895
+    ],
+    "linked_response_count": 2,
+    "zero_byte_ids": [],
+    "same_tab": false,
+    "action_gaps_s": [
+      30.584,
+      32.851,
+      26.551
+    ],
+    "action_span_s": 89.986,
+    "trace_span_s": 90,
+    "cadence_start_after_trigger_s": 30.016,
+    "two_minutes_of_5_to_10_s_actions": false,
+    "initial_two_minutes_sampling": false,
+    "stop_reasons": [],
+    "first_target_action_s": 93.451,
+    "first_target_capture_s": 93.687,
+    "exact_failover_s": null,
+    "exact_recovery_s": null,
+    "retry_owner": null,
+    "service_login_verified": false,
+    "rows": [
+      {
+        "index": 1,
+        "action_after_trigger_s": 30.016,
+        "capture_after_trigger_s": 33.861,
+        "trace_time_local": "2026-12-20 13:15:43",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 2,
+        "action_after_trigger_s": 60.6,
+        "capture_after_trigger_s": 64.177,
+        "trace_time_local": "2026-12-20 13:16:13",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 3,
+        "action_after_trigger_s": 93.451,
+        "capture_after_trigger_s": 93.687,
+        "trace_time_local": "2026-12-20 13:16:46",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 11892,
+        "terminal": "KR03-HOME"
+      },
+      {
+        "index": 4,
+        "action_after_trigger_s": 120.002,
+        "capture_after_trigger_s": 121.03,
+        "trace_time_local": "2026-12-20 13:17:13",
+        "loc": "KR",
+        "colo": "KIX",
+        "connection": 11895,
+        "terminal": "KR03-HOME"
+      }
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P401",
+    "phase": "fault",
+    "distinct_trace_times": 18,
+    "new_connection_ids": [
+      19507,
+      19519
+    ],
+    "linked_response_count": 1,
+    "zero_byte_ids": [
+      19507
+    ],
+    "same_tab": true,
+    "action_gaps_s": [
+      8.101,
+      8.102,
+      8.098,
+      8.1,
+      8.1,
+      8.1,
+      8.1,
+      8.101,
+      8.099,
+      8.1,
+      8.099,
+      8.101,
+      8.1,
+      8.1,
+      8.101
+    ],
+    "action_span_s": 121.502,
+    "trace_span_s": 122,
+    "cadence_start_after_trigger_s": 106.242,
+    "two_minutes_of_5_to_10_s_actions": true,
+    "initial_two_minutes_sampling": false,
+    "stop_reasons": [],
+    "first_target_action_s": 5.244,
+    "first_target_capture_s": 15.947,
+    "exact_failover_s": null,
+    "exact_recovery_s": null,
+    "retry_owner": null,
+    "service_login_verified": false,
+    "rows": [
+      {
+        "index": 1,
+        "action_after_trigger_s": 5.244,
+        "capture_after_trigger_s": 15.947,
+        "trace_time_local": "2026-12-20 15:21:44",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 19519,
+        "terminal": "KR01-HOME"
+      },
+      {
+        "index": 2,
+        "action_after_trigger_s": 26.568,
+        "capture_after_trigger_s": 28.799,
+        "trace_time_local": "2026-12-20 15:21:55",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 3,
+        "action_after_trigger_s": 106.242,
+        "capture_after_trigger_s": 108.142,
+        "trace_time_local": "2026-12-20 15:23:14",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 4,
+        "action_after_trigger_s": 114.343,
+        "capture_after_trigger_s": 115.037,
+        "trace_time_local": "2026-12-20 15:23:22",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 5,
+        "action_after_trigger_s": 122.445,
+        "capture_after_trigger_s": 123.706,
+        "trace_time_local": "2026-12-20 15:23:30",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 6,
+        "action_after_trigger_s": 130.543,
+        "capture_after_trigger_s": 132.046,
+        "trace_time_local": "2026-12-20 15:23:38",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 7,
+        "action_after_trigger_s": 138.643,
+        "capture_after_trigger_s": 140.352,
+        "trace_time_local": "2026-12-20 15:23:47",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 8,
+        "action_after_trigger_s": 146.743,
+        "capture_after_trigger_s": 148.482,
+        "trace_time_local": "2026-12-20 15:23:55",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 9,
+        "action_after_trigger_s": 154.843,
+        "capture_after_trigger_s": 156.568,
+        "trace_time_local": "2026-12-20 15:24:03",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 10,
+        "action_after_trigger_s": 162.943,
+        "capture_after_trigger_s": 164.819,
+        "trace_time_local": "2026-12-20 15:24:11",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 11,
+        "action_after_trigger_s": 171.044,
+        "capture_after_trigger_s": 173.117,
+        "trace_time_local": "2026-12-20 15:24:19",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 12,
+        "action_after_trigger_s": 179.143,
+        "capture_after_trigger_s": 181.367,
+        "trace_time_local": "2026-12-20 15:24:27",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 13,
+        "action_after_trigger_s": 187.243,
+        "capture_after_trigger_s": 189.234,
+        "trace_time_local": "2026-12-20 15:24:35",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 14,
+        "action_after_trigger_s": 195.342,
+        "capture_after_trigger_s": 197.566,
+        "trace_time_local": "2026-12-20 15:24:43",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 15,
+        "action_after_trigger_s": 203.443,
+        "capture_after_trigger_s": 203.52,
+        "trace_time_local": "2026-12-20 15:24:51",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 16,
+        "action_after_trigger_s": 211.543,
+        "capture_after_trigger_s": 213.679,
+        "trace_time_local": "2026-12-20 15:24:59",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 17,
+        "action_after_trigger_s": 219.643,
+        "capture_after_trigger_s": 221.691,
+        "trace_time_local": "2026-12-20 15:25:08",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      },
+      {
+        "index": 18,
+        "action_after_trigger_s": 227.744,
+        "capture_after_trigger_s": 229.624,
+        "trace_time_local": "2026-12-20 15:25:16",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": null,
+        "terminal": null
+      }
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P502",
+    "phase": "restore",
+    "distinct_trace_times": 5,
+    "new_connection_ids": [
+      20491,
+      20504,
+      20507,
+      20510,
+      20659
+    ],
+    "linked_response_count": 5,
+    "zero_byte_ids": [],
+    "same_tab": false,
+    "action_gaps_s": [
+      30.0,
+      30.0,
+      29.998,
+      30.002
+    ],
+    "action_span_s": 120.0,
+    "trace_span_s": 120,
+    "cadence_start_after_trigger_s": 30.003,
+    "two_minutes_of_5_to_10_s_actions": false,
+    "initial_two_minutes_sampling": false,
+    "stop_reasons": [],
+    "first_target_action_s": 60.003,
+    "first_target_capture_s": 62.344,
+    "exact_failover_s": null,
+    "exact_recovery_s": null,
+    "retry_owner": null,
+    "service_login_verified": false,
+    "rows": [
+      {
+        "index": 1,
+        "action_after_trigger_s": 30.003,
+        "capture_after_trigger_s": 32.322,
+        "trace_time_local": "2026-12-20 15:43:01",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 20491,
+        "terminal": "KR01-HOME"
+      },
+      {
+        "index": 2,
+        "action_after_trigger_s": 60.003,
+        "capture_after_trigger_s": 62.344,
+        "trace_time_local": "2026-12-20 15:43:31",
+        "loc": "KR",
+        "colo": "KIX",
+        "connection": 20504,
+        "terminal": "KR03-HOME"
+      },
+      {
+        "index": 3,
+        "action_after_trigger_s": 90.003,
+        "capture_after_trigger_s": 90.641,
+        "trace_time_local": "2026-12-20 15:44:01",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 20507,
+        "terminal": "KR03-HOME"
+      },
+      {
+        "index": 4,
+        "action_after_trigger_s": 120.001,
+        "capture_after_trigger_s": 120.904,
+        "trace_time_local": "2026-12-20 15:44:31",
+        "loc": "KR",
+        "colo": "KIX",
+        "connection": 20510,
+        "terminal": "KR03-HOME"
+      },
+      {
+        "index": 5,
+        "action_after_trigger_s": 150.003,
+        "capture_after_trigger_s": 152.474,
+        "trace_time_local": "2026-12-20 15:45:01",
+        "loc": "KR",
+        "colo": "NRT",
+        "connection": 20659,
+        "terminal": "KR03-HOME"
+      }
+    ]
+  }
+]

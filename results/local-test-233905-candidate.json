@@ -1,0 +1,475 @@
+{
+ "no_empty_hostname": true,
+ "start": "2026-12-19T23:39:05",
+ "changes": [
+  "candidate"
+ ],
+ "mode": "single",
+ "probes": [
+  {
+   "host": "claude.ai",
+   "exit": 0,
+   "seconds": 1.333,
+   "loc": "SG",
+   "code": "200",
+   "records": [
+    {
+     "id": 446789,
+     "group": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "chatgpt.com",
+   "exit": 0,
+   "seconds": 1.46,
+   "loc": "TW",
+   "code": "200",
+   "records": [
+    {
+     "id": 446812,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "www.cloudflare.com",
+   "exit": 0,
+   "seconds": 0.634,
+   "loc": "HK",
+   "code": "200",
+   "records": [
+    {
+     "id": 446835,
+     "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "established": true
+    }
+   ],
+   "stop": false
+  }
+ ],
+ "nodes": [
+  [
+   "🇸🇬 新加坡 12 家宽",
+   "success",
+   "784ms, 2648ms"
+  ],
+  [
+   "🇨🇳 台湾 01 [0.3X]",
+   "success",
+   "224ms, 2405ms"
+  ],
+  [
+   "🇨🇳 台湾 08 家宽",
+   "success",
+   "1306ms, 63ms"
+  ],
+  [
+   "🇭🇰 香港 01",
+   "success",
+   "102ms, 748ms"
+  ]
+ ],
+ "load": [
+  true,
+  35.68,
+  "none"
+ ],
+ "subscribed": 174,
+ "groups": 79,
+ "effective": {
+  "server_override": false,
+  "doh_matches_provider": false,
+  "ip_mode": "v4-only",
+  "quic_flag": true,
+  "server_count": 0,
+  "quoted": null
+ },
+ "sampling": [
+  {
+   "time": "2026-12-19T23:39:59",
+   "elapsed": 1.064,
+   "rules": [
+    {
+     "tag": "广告拦截-AdvertisingLite",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 376,
+     "count_type": "entries",
+     "truncated": true
+    },
+    {
+     "tag": "广告拦截-AdvertisingLite-域名",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 0,
+     "count_type": "subscriptions_or_unknown",
+     "truncated": false
+    }
+   ],
+   "cases": [
+    {
+     "n": 30,
+     "line": 46,
+     "kind": "host",
+     "target": "www.google.com",
+     "expected": "Google",
+     "synthetic": false,
+     "status": "matched",
+     "source": "local",
+     "rule": "DOMAIN-SUFFIX",
+     "index": 699,
+     "policy": "Google",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "google.com"
+    },
+    {
+     "n": 254,
+     "line": 290,
+     "kind": "host",
+     "target": "t.appsflyer.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 37,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "appsflyer"
+    },
+    {
+     "n": 255,
+     "line": 292,
+     "kind": "host",
+     "target": "user.wixsite.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 180,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "wixsite.com"
+    }
+   ]
+  },
+  {
+   "time": "2026-12-19T23:40:08",
+   "elapsed": 10.275,
+   "rules": [
+    {
+     "tag": "广告拦截-AdvertisingLite",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 376,
+     "count_type": "entries",
+     "truncated": true
+    },
+    {
+     "tag": "广告拦截-AdvertisingLite-域名",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 0,
+     "count_type": "subscriptions_or_unknown",
+     "truncated": false
+    }
+   ],
+   "cases": [
+    {
+     "n": 30,
+     "line": 46,
+     "kind": "host",
+     "target": "www.google.com",
+     "expected": "Google",
+     "synthetic": false,
+     "status": "matched",
+     "source": "local",
+     "rule": "DOMAIN-SUFFIX",
+     "index": 699,
+     "policy": "Google",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "google.com"
+    },
+    {
+     "n": 254,
+     "line": 290,
+     "kind": "host",
+     "target": "t.appsflyer.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 37,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "appsflyer"
+    },
+    {
+     "n": 255,
+     "line": 292,
+     "kind": "host",
+     "target": "user.wixsite.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 180,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "wixsite.com"
+    }
+   ]
+  },
+  {
+   "time": "2026-12-19T23:40:28",
+   "elapsed": 30.248,
+   "rules": [
+    {
+     "tag": "广告拦截-AdvertisingLite",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 376,
+     "count_type": "entries",
+     "truncated": true
+    },
+    {
+     "tag": "广告拦截-AdvertisingLite-域名",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 0,
+     "count_type": "subscriptions_or_unknown",
+     "truncated": false
+    }
+   ],
+   "cases": [
+    {
+     "n": 30,
+     "line": 46,
+     "kind": "host",
+     "target": "www.google.com",
+     "expected": "Google",
+     "synthetic": false,
+     "status": "matched",
+     "source": "local",
+     "rule": "DOMAIN-SUFFIX",
+     "index": 699,
+     "policy": "Google",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "google.com"
+    },
+    {
+     "n": 254,
+     "line": 290,
+     "kind": "host",
+     "target": "t.appsflyer.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 37,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "appsflyer"
+    },
+    {
+     "n": 255,
+     "line": 292,
+     "kind": "host",
+     "target": "user.wixsite.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 180,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "wixsite.com"
+    }
+   ]
+  },
+  {
+   "time": "2026-12-19T23:40:58",
+   "elapsed": 60.291,
+   "rules": [
+    {
+     "tag": "广告拦截-AdvertisingLite",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 376,
+     "count_type": "entries",
+     "truncated": true
+    },
+    {
+     "tag": "广告拦截-AdvertisingLite-域名",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 0,
+     "count_type": "subscriptions_or_unknown",
+     "truncated": false
+    }
+   ],
+   "cases": [
+    {
+     "n": 30,
+     "line": 46,
+     "kind": "host",
+     "target": "www.google.com",
+     "expected": "Google",
+     "synthetic": false,
+     "status": "matched",
+     "source": "local",
+     "rule": "DOMAIN-SUFFIX",
+     "index": 699,
+     "policy": "Google",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "google.com"
+    },
+    {
+     "n": 254,
+     "line": 290,
+     "kind": "host",
+     "target": "t.appsflyer.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 37,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "appsflyer"
+    },
+    {
+     "n": 255,
+     "line": 292,
+     "kind": "host",
+     "target": "user.wixsite.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 180,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "wixsite.com"
+    }
+   ]
+  },
+  {
+   "time": "2026-12-19T23:41:15",
+   "elapsed": 77.581,
+   "rules": [
+    {
+     "tag": "广告拦截-AdvertisingLite",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 376,
+     "count_type": "entries",
+     "truncated": true
+    },
+    {
+     "tag": "广告拦截-AdvertisingLite-域名",
+     "enabled": true,
+     "kind": "subscription",
+     "policy": "广告拦截",
+     "reported_count": 0,
+     "count_type": "subscriptions_or_unknown",
+     "truncated": false
+    }
+   ],
+   "cases": [
+    {
+     "n": 30,
+     "line": 46,
+     "kind": "host",
+     "target": "www.google.com",
+     "expected": "Google",
+     "synthetic": false,
+     "status": "matched",
+     "source": "local",
+     "rule": "DOMAIN-SUFFIX",
+     "index": 699,
+     "policy": "Google",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "google.com"
+    },
+    {
+     "n": 254,
+     "line": 290,
+     "kind": "host",
+     "target": "t.appsflyer.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 37,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "appsflyer"
+    },
+    {
+     "n": 255,
+     "line": 292,
+     "kind": "host",
+     "target": "user.wixsite.com",
+     "expected": "广告拦截",
+     "synthetic": false,
+     "status": "matched",
+     "source": "subscription",
+     "rule": "DOMAIN-KEYWORD",
+     "index": 180,
+     "policy": "广告拦截",
+     "needs_dns": false,
+     "comparison": "same",
+     "rule_key": "wixsite.com"
+    }
+   ]
+  }
+ ],
+ "snapshot": "loon-snapshot-20261219-234058-candidate-settled.json",
+ "return": [
+  true,
+  0.76,
+  "none"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-19T23:41:17"
+}

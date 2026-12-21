@@ -1,0 +1,315 @@
+{
+  "key": "J09-Loon-iPhone-P501",
+  "trigger": "2026-12-20T07:37:31.839Z",
+  "actions": 16,
+  "action_span_s": 121.5,
+  "gaps_s": [
+    8.102,
+    8.1,
+    8.105,
+    8.093,
+    8.101,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.1,
+    8.101,
+    8.099,
+    8.1,
+    8.1,
+    8.099
+  ],
+  "initial_two_minutes_actions": true,
+  "distinct_time_stamps": 15,
+  "windows_without_observation": [
+    0
+  ],
+  "unsuccessful_id": 20223,
+  "independently_mapped_success_ids": [],
+  "unsafe_observations": [],
+  "first_observation_after_trigger_s": 17.329,
+  "exact_failover_s": null,
+  "all_routes_verified": false,
+  "service_login_verified": false,
+  "windows": [
+    {
+      "ordinal": 0,
+      "action": "Return",
+      "before": "verified-prepared",
+      "action_s": 5.434,
+      "control_end_s": 6.112,
+      "observations": []
+    },
+    {
+      "ordinal": 1,
+      "action": "super+r",
+      "before": "pending",
+      "action_s": 13.536,
+      "control_end_s": 14.037,
+      "observations": [
+        {
+          "index": 1,
+          "local_capture_s": 17.329,
+          "mobile_time": "15:37:23",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 2,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 21.636,
+      "control_end_s": 22.372,
+      "observations": [
+        {
+          "index": 2,
+          "local_capture_s": 23.878,
+          "mobile_time": "15:37:29",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 3,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 29.741,
+      "control_end_s": 30.668,
+      "observations": [
+        {
+          "index": 3,
+          "local_capture_s": 32.378,
+          "mobile_time": "15:37:37",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 4,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 37.834,
+      "control_end_s": 38.677,
+      "observations": [
+        {
+          "index": 4,
+          "local_capture_s": 38.288,
+          "mobile_time": "15:37:45",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 5,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 45.935,
+      "control_end_s": 46.679,
+      "observations": [
+        {
+          "index": 5,
+          "local_capture_s": 47.887,
+          "mobile_time": "15:37:53",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 6,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 54.035,
+      "control_end_s": 54.993,
+      "observations": [
+        {
+          "index": 6,
+          "local_capture_s": 54.827,
+          "mobile_time": "15:38:01",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 7,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 62.135,
+      "control_end_s": 62.984,
+      "observations": [
+        {
+          "index": 7,
+          "local_capture_s": 63.483,
+          "mobile_time": "15:38:09",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 8,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 70.235,
+      "control_end_s": 71.171,
+      "observations": [
+        {
+          "index": 8,
+          "local_capture_s": 71.871,
+          "mobile_time": "15:38:17",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 9,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 78.335,
+      "control_end_s": 79.003,
+      "observations": [
+        {
+          "index": 9,
+          "local_capture_s": 79.99,
+          "mobile_time": "15:38:25",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 10,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 86.435,
+      "control_end_s": 87.284,
+      "observations": [
+        {
+          "index": 10,
+          "local_capture_s": 88.336,
+          "mobile_time": "15:38:33",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 11,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 94.536,
+      "control_end_s": 95.285,
+      "observations": [
+        {
+          "index": 11,
+          "local_capture_s": 96.632,
+          "mobile_time": "15:38:42",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 12,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 102.635,
+      "control_end_s": 103.532,
+      "observations": [
+        {
+          "index": 12,
+          "local_capture_s": 102.727,
+          "mobile_time": "15:38:50",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 13,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 110.735,
+      "control_end_s": 111.579,
+      "observations": [
+        {
+          "index": 13,
+          "local_capture_s": 110.957,
+          "mobile_time": "15:38:58",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 14,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 118.835,
+      "control_end_s": 119.516,
+      "observations": [
+        {
+          "index": 14,
+          "local_capture_s": 120.216,
+          "mobile_time": "15:39:06",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    },
+    {
+      "ordinal": 15,
+      "action": "super+r",
+      "before": "KR",
+      "action_s": 126.934,
+      "control_end_s": 128.048,
+      "observations": [
+        {
+          "index": 15,
+          "local_capture_s": 129.33,
+          "mobile_time": "15:39:14",
+          "loc": "KR",
+          "colo": "NRT",
+          "connection_id": null,
+          "request_owner": null
+        }
+      ]
+    }
+  ]
+}

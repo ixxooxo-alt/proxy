@@ -1,0 +1,493 @@
+[
+  {
+    "phase": "P1",
+    "samples": 25,
+    "last_initial": {
+      "file": "J09-Loon-iPhone-P1-Parent-t377-20261220-105441.png",
+      "state": "manual_placeholder",
+      "t": 377.897,
+      "lo": 376.907,
+      "hi": 378.333
+    },
+    "first_target": null,
+    "action_width_s": 0.99,
+    "business_proven": false,
+    "observations": [
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t023-20261220-104848.png",
+        "state": "manual_placeholder",
+        "t": 24.202,
+        "lo": 23.212,
+        "hi": 24.551
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t031-20261220-104856.png",
+        "state": "manual_placeholder",
+        "t": 32.262,
+        "lo": 31.272,
+        "hi": 32.596
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t047-20261220-104911.png",
+        "state": "manual_placeholder",
+        "t": 47.496,
+        "lo": 46.506,
+        "hi": 47.895
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t062-20261220-104926.png",
+        "state": "manual_placeholder",
+        "t": 63.006,
+        "lo": 62.016,
+        "hi": 63.401
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t077-20261220-104941.png",
+        "state": "manual_placeholder",
+        "t": 77.414,
+        "lo": 76.424,
+        "hi": 77.76
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t092-20261220-104956.png",
+        "state": "manual_placeholder",
+        "t": 92.394,
+        "lo": 91.404,
+        "hi": 92.791
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t107-20261220-105011.png",
+        "state": "manual_placeholder",
+        "t": 107.597,
+        "lo": 106.607,
+        "hi": 108.049
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t122-20261220-105026.png",
+        "state": "manual_placeholder",
+        "t": 122.486,
+        "lo": 121.496,
+        "hi": 122.88
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t137-20261220-105041.png",
+        "state": "manual_placeholder",
+        "t": 137.677,
+        "lo": 136.687,
+        "hi": 138.086
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t152-20261220-105056.png",
+        "state": "manual_placeholder",
+        "t": 152.826,
+        "lo": 151.836,
+        "hi": 153.221
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t166-20261220-105111.png",
+        "state": "manual_placeholder",
+        "t": 167.437,
+        "lo": 166.447,
+        "hi": 167.818
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t182-20261220-105126.png",
+        "state": "manual_placeholder",
+        "t": 182.616,
+        "lo": 181.626,
+        "hi": 182.961
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t197-20261220-105141.png",
+        "state": "manual_placeholder",
+        "t": 198.067,
+        "lo": 197.077,
+        "hi": 198.631
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t212-20261220-105157.png",
+        "state": "manual_placeholder",
+        "t": 213.255,
+        "lo": 212.265,
+        "hi": 213.601
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t227-20261220-105211.png",
+        "state": "manual_placeholder",
+        "t": 227.428,
+        "lo": 226.438,
+        "hi": 227.825
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t242-20261220-105226.png",
+        "state": "manual_placeholder",
+        "t": 242.319,
+        "lo": 241.329,
+        "hi": 242.662
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t257-20261220-105241.png",
+        "state": "manual_placeholder",
+        "t": 257.909,
+        "lo": 256.919,
+        "hi": 258.306
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t272-20261220-105256.png",
+        "state": "manual_placeholder",
+        "t": 272.872,
+        "lo": 271.882,
+        "hi": 273.274
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t286-20261220-105311.png",
+        "state": "manual_placeholder",
+        "t": 287.281,
+        "lo": 286.291,
+        "hi": 287.679
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t302-20261220-105326.png",
+        "state": "manual_placeholder",
+        "t": 302.384,
+        "lo": 301.394,
+        "hi": 302.724
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t317-20261220-105341.png",
+        "state": "manual_placeholder",
+        "t": 318.057,
+        "lo": 317.067,
+        "hi": 318.659
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t332-20261220-105356.png",
+        "state": "manual_placeholder",
+        "t": 332.998,
+        "lo": 332.008,
+        "hi": 333.381
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t346-20261220-105411.png",
+        "state": "manual_placeholder",
+        "t": 347.278,
+        "lo": 346.288,
+        "hi": 347.687
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t362-20261220-105426.png",
+        "state": "manual_placeholder",
+        "t": 362.546,
+        "lo": 361.556,
+        "hi": 362.971
+      },
+      {
+        "file": "J09-Loon-iPhone-P1-Parent-t377-20261220-105441.png",
+        "state": "manual_placeholder",
+        "t": 377.897,
+        "lo": 376.907,
+        "hi": 378.333
+      }
+    ],
+    "ui_observation_bracket_s": null,
+    "changes_after_target": false
+  },
+  {
+    "phase": "P2",
+    "samples": 40,
+    "last_initial": {
+      "file": "J09-Loon-iPhone-P2-Parent-t602-20261220-112052.png",
+      "state": "backup_01",
+      "t": 603.121,
+      "lo": 602.659,
+      "hi": 603.583
+    },
+    "first_target": null,
+    "action_width_s": 0.462,
+    "business_proven": false,
+    "observations": [
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t019-20261220-111109.png",
+        "state": "backup_01",
+        "t": 19.989,
+        "lo": 19.527,
+        "hi": 20.336
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t031-20261220-111121.png",
+        "state": "backup_01",
+        "t": 32.183,
+        "lo": 31.721,
+        "hi": 32.578
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t047-20261220-111137.png",
+        "state": "backup_01",
+        "t": 48.075,
+        "lo": 47.613,
+        "hi": 48.429
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t062-20261220-111152.png",
+        "state": "backup_01",
+        "t": 63.074,
+        "lo": 62.612,
+        "hi": 63.411
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t077-20261220-111207.png",
+        "state": "backup_01",
+        "t": 77.435,
+        "lo": 76.973,
+        "hi": 77.828
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t092-20261220-111222.png",
+        "state": "backup_01",
+        "t": 92.494,
+        "lo": 92.032,
+        "hi": 92.837
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t106-20261220-111236.png",
+        "state": "backup_01",
+        "t": 107.099,
+        "lo": 106.637,
+        "hi": 107.448
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t122-20261220-111252.png",
+        "state": "backup_01",
+        "t": 122.533,
+        "lo": 122.071,
+        "hi": 122.876
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t137-20261220-111306.png",
+        "state": "backup_01",
+        "t": 137.299,
+        "lo": 136.837,
+        "hi": 137.638
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t152-20261220-111322.png",
+        "state": "backup_01",
+        "t": 152.569,
+        "lo": 152.107,
+        "hi": 152.917
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t166-20261220-111336.png",
+        "state": "backup_01",
+        "t": 167.228,
+        "lo": 166.766,
+        "hi": 167.567
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t182-20261220-111352.png",
+        "state": "backup_01",
+        "t": 182.911,
+        "lo": 182.449,
+        "hi": 183.248
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t196-20261220-111406.png",
+        "state": "backup_01",
+        "t": 197.156,
+        "lo": 196.694,
+        "hi": 197.503
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t213-20261220-111424.png",
+        "state": "backup_01",
+        "t": 214.399,
+        "lo": 213.937,
+        "hi": 214.897
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t227-20261220-111437.png",
+        "state": "backup_01",
+        "t": 227.664,
+        "lo": 227.202,
+        "hi": 228.063
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t242-20261220-111452.png",
+        "state": "backup_01",
+        "t": 242.489,
+        "lo": 242.027,
+        "hi": 242.888
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t257-20261220-111507.png",
+        "state": "backup_01",
+        "t": 257.848,
+        "lo": 257.386,
+        "hi": 258.354
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t271-20261220-111521.png",
+        "state": "backup_01",
+        "t": 272.033,
+        "lo": 271.571,
+        "hi": 272.375
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t286-20261220-111536.png",
+        "state": "backup_01",
+        "t": 287.109,
+        "lo": 286.647,
+        "hi": 287.45
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t302-20261220-111552.png",
+        "state": "backup_01",
+        "t": 303.135,
+        "lo": 302.673,
+        "hi": 303.648
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t317-20261220-111607.png",
+        "state": "backup_01",
+        "t": 317.997,
+        "lo": 317.535,
+        "hi": 318.336
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t332-20261220-111622.png",
+        "state": "backup_01",
+        "t": 332.507,
+        "lo": 332.045,
+        "hi": 332.966
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t346-20261220-111636.png",
+        "state": "backup_01",
+        "t": 347.249,
+        "lo": 346.787,
+        "hi": 347.6
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t362-20261220-111652.png",
+        "state": "backup_01",
+        "t": 362.631,
+        "lo": 362.169,
+        "hi": 362.977
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t377-20261220-111707.png",
+        "state": "backup_01",
+        "t": 377.546,
+        "lo": 377.084,
+        "hi": 377.954
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t391-20261220-111721.png",
+        "state": "backup_01",
+        "t": 392.225,
+        "lo": 391.763,
+        "hi": 392.626
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t406-20261220-111736.png",
+        "state": "backup_01",
+        "t": 407.243,
+        "lo": 406.781,
+        "hi": 407.586
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t422-20261220-111752.png",
+        "state": "backup_01",
+        "t": 422.524,
+        "lo": 422.062,
+        "hi": 422.873
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t436-20261220-111806.png",
+        "state": "backup_01",
+        "t": 437.238,
+        "lo": 436.776,
+        "hi": 437.585
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t452-20261220-111822.png",
+        "state": "backup_01",
+        "t": 452.526,
+        "lo": 452.064,
+        "hi": 452.932
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t467-20261220-111837.png",
+        "state": "backup_01",
+        "t": 467.539,
+        "lo": 467.077,
+        "hi": 467.942
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t482-20261220-111852.png",
+        "state": "backup_01",
+        "t": 483.036,
+        "lo": 482.574,
+        "hi": 483.486
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t497-20261220-111907.png",
+        "state": "backup_01",
+        "t": 498.151,
+        "lo": 497.689,
+        "hi": 498.549
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t512-20261220-111922.png",
+        "state": "backup_01",
+        "t": 512.497,
+        "lo": 512.035,
+        "hi": 512.842
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t527-20261220-111937.png",
+        "state": "backup_01",
+        "t": 527.498,
+        "lo": 527.036,
+        "hi": 527.943
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t542-20261220-111952.png",
+        "state": "backup_01",
+        "t": 542.639,
+        "lo": 542.177,
+        "hi": 543.04
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t559-20261220-112009.png",
+        "state": "backup_01",
+        "t": 560.022,
+        "lo": 559.56,
+        "hi": 560.577
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t572-20261220-112022.png",
+        "state": "backup_01",
+        "t": 572.805,
+        "lo": 572.343,
+        "hi": 573.211
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t587-20261220-112037.png",
+        "state": "backup_01",
+        "t": 587.577,
+        "lo": 587.115,
+        "hi": 588.001
+      },
+      {
+        "file": "J09-Loon-iPhone-P2-Parent-t602-20261220-112052.png",
+        "state": "backup_01",
+        "t": 603.121,
+        "lo": 602.659,
+        "hi": 603.583
+      }
+    ],
+    "ui_observation_bracket_s": null,
+    "changes_after_target": false
+  }
+]

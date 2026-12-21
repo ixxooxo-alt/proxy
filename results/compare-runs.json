@@ -1,0 +1,158 @@
+{
+  "base": {
+    "trials": 5,
+    "nodes": {
+      "failed": 20
+    },
+    "trace": {
+      "other": 15
+    },
+    "evidence": [
+      "local-test-230443-base.json",
+      "local-test-230911-base.json",
+      "local-test-231318-base.json",
+      "local-test-231906-base.json",
+      "local-test-233118-base.json"
+    ]
+  },
+  "inherit": {
+    "trials": 5,
+    "nodes": {
+      "success": 19,
+      "timeout": 1
+    },
+    "trace": {
+      "expected": 15
+    },
+    "evidence": [
+      "local-test-230533-inherit.json",
+      "local-test-230944-inherit.json",
+      "local-test-231351-inherit.json",
+      "local-test-231954-inherit.json",
+      "local-test-233254-inherit.json"
+    ]
+  },
+  "providerdns": {
+    "trials": 2,
+    "nodes": {
+      "success": 6,
+      "timeout": 2
+    },
+    "trace": {
+      "expected": 5,
+      "other": 1
+    },
+    "evidence": [
+      "local-test-233023-providerdns.json",
+      "local-test-233201-providerdns.json"
+    ]
+  },
+  "matched": {
+    "trials": 3,
+    "nodes": {
+      "failed": 12
+    },
+    "trace": {
+      "other": 9
+    },
+    "evidence": [
+      "local-test-233353-matched.json",
+      "local-test-233739-matched.json",
+      "local-test-234117-matched.json"
+    ]
+  },
+  "candidate": {
+    "trials": 3,
+    "nodes": {
+      "success": 12
+    },
+    "trace": {
+      "expected": 9
+    },
+    "evidence": [
+      "local-test-233435-candidate.json",
+      "local-test-233533-candidate.json",
+      "local-test-233905-candidate.json"
+    ]
+  },
+  "comparison": {
+    "identical_group_definitions": true,
+    "identical_nodes": true,
+    "initial_diff": [
+      30,
+      254,
+      255
+    ],
+    "settled_diff": [
+      36,
+      254,
+      255
+    ],
+    "complete_run_diff": [
+      254,
+      255
+    ],
+    "timeouts": {
+      "candidate": [],
+      "matched": [
+        30
+      ],
+      "candidate-settled": [
+        36
+      ],
+      "matched-settled": []
+    },
+    "match_counts": {
+      "candidate": {
+        "status": {
+          "matched": 258,
+          "needs_dns": 42
+        },
+        "comparison": {
+          "same": 235,
+          "unresolved": 42,
+          "residential_merge": 10,
+          "domestic_direct": 13
+        }
+      },
+      "matched": {
+        "status": {
+          "matched": 255,
+          "needs_dns": 44,
+          "unknown": 1
+        },
+        "comparison": {
+          "same": 232,
+          "unresolved": 45,
+          "residential_merge": 10,
+          "domestic_direct": 13
+        }
+      },
+      "candidate-settled": {
+        "status": {
+          "matched": 257,
+          "needs_dns": 42,
+          "unknown": 1
+        },
+        "comparison": {
+          "same": 235,
+          "unresolved": 43,
+          "residential_merge": 9,
+          "domestic_direct": 13
+        }
+      },
+      "matched-settled": {
+        "status": {
+          "matched": 256,
+          "needs_dns": 44
+        },
+        "comparison": {
+          "same": 233,
+          "unresolved": 44,
+          "residential_merge": 10,
+          "domestic_direct": 13
+        }
+      }
+    }
+  }
+}

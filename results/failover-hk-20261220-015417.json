@@ -1,0 +1,686 @@
+{
+ "at": "2026-12-20T01:54:17",
+ "case": "hk",
+ "changes": [
+  "candidate",
+  "f60hk"
+ ],
+ "events": [
+  {
+   "at": "2026-12-20T01:54:17.934",
+   "choose": "香港",
+   "group": "国外默认",
+   "cost": 0.173
+  },
+  {
+   "at": "2026-12-20T01:54:18.151",
+   "choose": "🇭🇰 香港 04",
+   "group": "香港·手动",
+   "cost": 0.129
+  },
+  {
+   "stage": "control",
+   "time": 0.412,
+   "due": 0,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": null,
+    "香港·手动": "🇭🇰 香港 04"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:18.512",
+    "exit": 0,
+    "duration": 0.29,
+    "records": [
+     {
+      "id": 478650,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T01:54:19.484",
+   "choose": "香港·无可用节点",
+   "group": "香港·手动",
+   "cost": 0.12
+  },
+  {
+   "stage": "down",
+   "time": 0.463,
+   "due": 0,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": null,
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:19.924",
+    "exit": 35,
+    "duration": 0.05,
+    "records": [
+     {
+      "id": 478653,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 8.404,
+   "due": 8,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": null,
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:27.849",
+    "exit": 35,
+    "duration": 0.093,
+    "records": [
+     {
+      "id": 478775,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 16.367,
+   "due": 16,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:35.810",
+    "exit": 0,
+    "duration": 0.535,
+    "records": [
+     {
+      "id": 478785,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 24.371,
+   "due": 24,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:43.825",
+    "exit": 0,
+    "duration": 0.314,
+    "records": [
+     {
+      "id": 478813,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 32.587,
+   "due": 32,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:52.016",
+    "exit": 0,
+    "duration": 0.316,
+    "records": [
+     {
+      "id": 478829,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 40.311,
+   "due": 40,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:54:59.758",
+    "exit": 0,
+    "duration": 0.292,
+    "records": [
+     {
+      "id": 478846,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 48.353,
+   "due": 48,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:07.796",
+    "exit": 0,
+    "duration": 0.241,
+    "records": [
+     {
+      "id": 478861,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 56.353,
+   "due": 56,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:15.791",
+    "exit": 0,
+    "duration": 0.303,
+    "records": [
+     {
+      "id": 478876,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 64.266,
+   "due": 64,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:23.695",
+    "exit": 0,
+    "duration": 0.291,
+    "records": [
+     {
+      "id": 478922,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 72.37,
+   "due": 72,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:31.804",
+    "exit": 0,
+    "duration": 0.217,
+    "records": [
+     {
+      "id": 478957,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 80.738,
+   "due": 80,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:40.204",
+    "exit": 0,
+    "duration": 0.28,
+    "records": [
+     {
+      "id": 478976,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 88.326,
+   "due": 88,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:47.760",
+    "exit": 0,
+    "duration": 0.317,
+    "records": [
+     {
+      "id": 478991,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 96.393,
+   "due": 96,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:55:55.837",
+    "exit": 0,
+    "duration": 0.266,
+    "records": [
+     {
+      "id": 479008,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 104.631,
+   "due": 104,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:56:04.083",
+    "exit": 0,
+    "duration": 0.413,
+    "records": [
+     {
+      "id": 479023,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 112.329,
+   "due": 112,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:56:11.763",
+    "exit": 0,
+    "duration": 0.266,
+    "records": [
+     {
+      "id": 479026,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 120.217,
+   "due": 120,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "香港·无可用节点"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:56:19.665",
+    "exit": 0,
+    "duration": 0.231,
+    "records": [
+     {
+      "id": 479043,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T01:56:20.596",
+   "choose": "🇭🇰 香港 04",
+   "group": "香港·手动",
+   "cost": 0.155
+  },
+  {
+   "stage": "up",
+   "time": 0.398,
+   "due": 0,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "🇭🇰 香港 01",
+    "香港·手动": "🇭🇰 香港 04"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:56:20.899",
+    "exit": 0,
+    "duration": 0.246,
+    "records": [
+     {
+      "id": 479045,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "up",
+   "time": 30.423,
+   "due": 30,
+   "selectors": {
+    "国外默认": "香港",
+    "香港": "香港·手动",
+    "香港·手动": "🇭🇰 香港 04"
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T01:56:50.937",
+    "exit": 0,
+    "duration": 0.37,
+    "records": [
+     {
+      "id": 479159,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL",
+      "explanation": {
+       "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T01:56:52.193",
+   "choose": "🇭🇰 香港 01",
+   "group": "香港·手动",
+   "cost": 0.168
+  },
+  {
+   "at": "2026-12-20T01:56:52.415",
+   "choose": "香港",
+   "group": "国外默认",
+   "cost": 0.136
+  }
+ ],
+ "fresh_curl": true,
+ "interval_seconds": 60,
+ "before": {
+  "国外默认": null,
+  "香港": null,
+  "香港·手动": null
+ },
+ "first_alternative": 16.367,
+ "completed_down": true,
+ "first_recovery": 30.423,
+ "ended": "2026-12-20T01:56:51",
+ "after": {
+  "国外默认": "香港",
+  "香港": "香港·手动",
+  "香港·手动": "🇭🇰 香港 01"
+ },
+ "restored_effective": true
+}

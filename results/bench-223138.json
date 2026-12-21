@@ -1,0 +1,126 @@
+[
+ {
+  "time": "2026-12-19T22:31:39",
+  "group": "香港·手动",
+  "result": "success",
+  "results": {
+   "香港·无可用节点": "Failed, Failed",
+   "🇭🇰 香港 01": "Failed, Failed",
+   "🇭🇰 香港 02": "Failed, Failed",
+   "🇭🇰 香港 03 [0.3X]": "Failed, Failed",
+   "🇭🇰 香港 04": "Failed, Failed",
+   "🇭🇰 香港 05": "Failed, Failed",
+   "🇭🇰 香港 06": "Failed, Failed",
+   "🇭🇰 香港 07": "Failed, Failed",
+   "🇭🇰 香港 08": "Failed, Failed",
+   "🇭🇰 香港 09": "Failed, Failed",
+   "🇭🇰 香港 10": "Failed, Failed",
+   "🇭🇰 香港 11": "Failed, Failed",
+   "🇭🇰 香港 12": "Failed, Failed",
+   "🇭🇰 香港 13 家宽": "Failed, Failed",
+   "🇭🇰 香港 14 家宽": "Failed, Failed",
+   "🇭🇰 香港 15 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:41",
+  "group": "台湾·手动",
+  "result": "success",
+  "results": {
+   "台湾·无可用节点": "Failed, Failed",
+   "🇨🇳 台湾 01 [0.3X]": "Failed, Failed",
+   "🇨🇳 台湾 02": "Failed, Failed",
+   "🇨🇳 台湾 03": "Failed, Failed",
+   "🇨🇳 台湾 04": "Failed, Failed",
+   "🇨🇳 台湾 05 家宽": "Failed, Failed",
+   "🇨🇳 台湾 06 家宽": "Failed, Failed",
+   "🇨🇳 台湾 07 家宽": "Failed, Failed",
+   "🇨🇳 台湾 08 家宽": "Failed, Failed",
+   "🇨🇳 台湾 09 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:42",
+  "group": "日本·手动",
+  "result": "success",
+  "results": {
+   "日本·无可用节点": "Failed, Failed",
+   "🇯🇵 日本 01 [0.3X]": "Failed, Failed",
+   "🇯🇵 日本 02": "Failed, Failed",
+   "🇯🇵 日本 03": "Failed, Failed",
+   "🇯🇵 日本 04": "Failed, Failed",
+   "🇯🇵 日本 05": "Failed, Failed",
+   "🇯🇵 日本 06": "Failed, Failed",
+   "🇯🇵 日本 07": "Failed, Failed",
+   "🇯🇵 日本 08 家宽": "Failed, Failed",
+   "🇯🇵 日本 09 家宽": "Failed, Failed",
+   "🇯🇵 日本 10 家宽": "Failed, Failed",
+   "🇯🇵 日本 11 家宽": "Failed, Failed",
+   "🇯🇵 日本 12 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:43",
+  "group": "新加坡·手动",
+  "result": "success",
+  "results": {
+   "新加坡·无可用节点": "Failed, Failed",
+   "🇸🇬 新加坡 01 [0.3X]": "Failed, Failed",
+   "🇸🇬 新加坡 02": "Failed, Failed",
+   "🇸🇬 新加坡 03": "Failed, Failed",
+   "🇸🇬 新加坡 04": "Failed, Failed",
+   "🇸🇬 新加坡 05": "Failed, Failed",
+   "🇸🇬 新加坡 06": "Failed, Failed",
+   "🇸🇬 新加坡 07": "Failed, Failed",
+   "🇸🇬 新加坡 08": "Failed, Failed",
+   "🇸🇬 新加坡 09": "Failed, Failed",
+   "🇸🇬 新加坡 10": "Failed, Failed",
+   "🇸🇬 新加坡 11": "Failed, Failed",
+   "🇸🇬 新加坡 12 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:45",
+  "group": "韩国·手动",
+  "result": "success",
+  "results": {
+   "韩国·无可用节点": "Failed, Failed",
+   "🇰🇷 韩国 01 家宽": "Failed, Failed",
+   "🇰🇷 韩国 02 家宽": "Failed, Failed",
+   "🇰🇷 韩国 03 家宽": "Failed, Failed",
+   "🇰🇷 韩国 04 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:46",
+  "group": "美国·手动",
+  "result": "success",
+  "results": {
+   "美国·无可用节点": "Failed, Failed",
+   "🇺🇸 美国 01": "Failed, Failed",
+   "🇺🇸 美国 02": "Failed, Failed",
+   "🇺🇸 美国 03": "Failed, Failed",
+   "🇺🇸 美国 04": "Failed, Failed",
+   "🇺🇸 美国 05": "Failed, Failed",
+   "🇺🇸 美国 06": "Failed, Failed",
+   "🇺🇸 美国 07": "Failed, Failed",
+   "🇺🇸 美国 08": "Failed, Failed",
+   "🇺🇸 美国 09": "Failed, Failed",
+   "🇺🇸 美国 10 家宽": "Failed, Failed",
+   "🇺🇸 美国 11 家宽": "Failed, Failed",
+   "🇺🇸 美国 12 家宽": "Failed, Failed",
+   "🇺🇸 美国 13 家宽": "Failed, Failed",
+   "🇺🇸 美国 14 家宽": "Failed, Failed"
+  }
+ },
+ {
+  "time": "2026-12-19T22:31:46",
+  "group": "新加坡家宽",
+  "result": "failed",
+  "results": {
+   "新加坡·无可用节点": "Failed, Failed",
+   "新加坡家宽·手动": "Failed, Failed",
+   "🇸🇬 新加坡 12 家宽": "Failed, Failed"
+  }
+ }
+]

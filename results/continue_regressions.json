@@ -1,0 +1,18 @@
+{
+  "suites": {
+    "continue_alias_repair_test.py": 8,
+    "continue_dns_regression_test.py": 24,
+    "continue_fault_timeline_test.py": 10,
+    "continue_measurements_test.py": 8,
+    "continue_navigation_test.py": 10,
+    "continue_probe_pairs_test.py": 13,
+    "continue_probe_variant_test.py": 10,
+    "continue_series_test.py": 16,
+    "continue_source_guard_test.py": 25
+  },
+  "total": 124,
+  "skipped": 0,
+  "failed": 0,
+  "mode": "offline",
+  "python": "3.9.6"
+}

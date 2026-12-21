@@ -1,0 +1,19 @@
+{
+ "start": "2026-12-19T23:04:00",
+ "changes": [
+  "inherit"
+ ],
+ "mode": "single",
+ "probes": [],
+ "nodes": [],
+ "load": [
+  false,
+  2.28,
+  "mitm_disabled"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-19T23:04:03"
+}

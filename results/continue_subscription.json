@@ -1,0 +1,384 @@
+{
+  "case": "J17/L16/C41 U01",
+  "date": "2026-12-20",
+  "zone": "Asia/Shanghai",
+  "profile": "jiakuan-test-20261219.conf",
+  "target": "effective-source-only",
+  "device": "iPhone Loon",
+  "changes": {
+    "profile_refresh": false,
+    "refresh_other": false,
+    "manual_profile_switch": true
+  },
+  "pre": {
+    "local": 7,
+    "remote_count": 174,
+    "other_count": 0,
+    "total": 181,
+    "rules": 39067,
+    "HK_manual": "HK01",
+    "SG_home_manual": "SG12-HOME",
+    "foreign": "HK",
+    "Claude": "SG-HOME"
+  },
+  "update_actions_mac": [
+    [
+      "12:00:49.208",
+      "12:00:49.556"
+    ],
+    [
+      "12:03:47.106",
+      "12:03:47.614"
+    ]
+  ],
+  "last_allowed_local_exclusive": "12:07:00",
+  "post": {
+    "remote_count": 174,
+    "total": 181,
+    "rules": 39067,
+    "HK_manual": "HK01",
+    "SG_home_manual": "SG12-HOME",
+    "foreign": "HK",
+    "Claude": "SG-HOME"
+  },
+  "business_navigation": "U01",
+  "new_request_id": 8905,
+  "ui_confirmation": null,
+  "http_response_status": null,
+  "download_success": null,
+  "new_content": null,
+  "source_identity_verified_across_profiles": false,
+  "coverage": "只提取识别到的白名单字段。174 的消失也可能由动画、遮挡、识别误差导致。失败文字只在下方另一行。不记录地址、时间以外的账号信息或敏感画面。",
+  "observations_on_second_action": [
+    {
+      "local_start": "2026-12-20T12:03:42.792+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:43.258+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:43.736+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:44.788+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:45.479+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:45.810+08:00",
+      "count174": true,
+      "live_title": false,
+      "other_failure": false
+    },
+    {
+      "local_start": "2026-12-20T12:03:47.217+08:00",
+      "count174": false,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:48.230+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:48.326+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:49.371+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:50.683+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:50.849+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:51.791+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:53.522+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:53.710+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:55.522+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:56.730+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:56.789+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:57.787+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:58.988+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:03:59.174+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:00.224+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:01.491+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:01.510+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:02.611+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:03.707+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:03.737+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:04.820+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:06.146+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:06.412+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:07.951+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:08.783+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:08.825+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:09.940+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:10.732+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:10.883+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:11.944+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:12.870+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:12.941+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:14.151+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:15.214+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    },
+    {
+      "local_start": "2026-12-20T12:04:15.228+08:00",
+      "count174": true,
+      "live_title": true,
+      "other_failure": true
+    }
+  ],
+  "rule_settings": {
+    "show_download_progress": false,
+    "prompt_on_invalid_resource": false,
+    "update_disabled_resources": false,
+    "auto_node_interval_hours": 24,
+    "log_level": "Warning",
+    "changed": false
+  },
+  "client_resource_state": {
+    "local_observed": "12:08:53.722",
+    "time_label": "4 分钟前",
+    "effective_error_label": false,
+    "inactive_placeholder_label": "资源异常",
+    "observation": "与第二次操作时段一致，只提供分钟级最近时间。其他项不代表本项。",
+    "http_or_content_verified": false
+  },
+  "visible_dns_warnings": {
+    "ocr_rows_checked": 21,
+    "visible_match_count": 3,
+    "identical_three_ocr_rows": true,
+    "mac_source_unique_host_count": 1,
+    "mac_cached_node_count": 174,
+    "checked": [
+      {
+        "phone_time": "11:59:39.094",
+        "matched_mac_remote_host_suffix": false,
+        "matched_mac_node_host_suffix": 0,
+        "mac_sg12_host_suffix": false,
+        "mac_hk01_host_suffix": false,
+        "suffix_after_ocr_normalization_source": false,
+        "suffix_after_ocr_normalization_node": 0
+      },
+      {
+        "phone_time": "12:00:29.202",
+        "matched_mac_remote_host_suffix": false,
+        "matched_mac_node_host_suffix": 0,
+        "mac_sg12_host_suffix": false,
+        "mac_hk01_host_suffix": false,
+        "suffix_after_ocr_normalization_source": false,
+        "suffix_after_ocr_normalization_node": 0
+      },
+      {
+        "phone_time": "12:03:27.269",
+        "matched_mac_remote_host_suffix": false,
+        "matched_mac_node_host_suffix": 0,
+        "mac_sg12_host_suffix": false,
+        "mac_hk01_host_suffix": false,
+        "suffix_after_ocr_normalization_source": false,
+        "suffix_after_ocr_normalization_node": 0
+      }
+    ]
+  },
+  "warnings_limits": "屏幕 OCR 只比对不含地址的时间及本机候选域名后缀相等性。无服务端响应码，Mac 与手机来源和节点是否同一批未经证明，OCR 误读和截断仍可能导致漏判。",
+  "evidence": [
+    "J17-Loon-iPhone-U01-Active-20261220-115856.png",
+    "J17-Loon-iPhone-U01-Checked-20261220-115911.png",
+    "J17-Loon-iPhone-U01-Pre-20261220-115948.png",
+    "J17-Loon-iPhone-U01-PreManual-20261220-115959.png",
+    "J17-Loon-iPhone-U01-AfterDash-20261220-120435.png",
+    "J17-Loon-iPhone-U01-PostManual-20261220-120500.png",
+    "J17-Loon-iPhone-U01-Post-20261220-120514.png",
+    "J17-Loon-iPhone-U01-PostFull-20261220-120522.png",
+    "J17-Loon-iPhone-U01-TS-20261220-120608.png",
+    "J17-Loon-iPhone-U01-Exit-20261220-120608.png",
+    "J17-Loon-iPhone-U01-Log-20261220-120632.png",
+    "J17-Loon-iPhone-U01-ResourceTime-20261220-120853.png",
+    "J17-Loon-iPhone-U01-ResourceTitle-20261220-120856.png",
+    "J17-Loon-iPhone-U01-OtherStatus-20261220-120859.png",
+    "J17-Loon-iPhone-U01-ResourceSettings-20261220-120944.png"
+  ],
+  "phone_host_only": {
+    "phone_match_mac_source": true,
+    "phone_match_dns_ocr": false,
+    "phone_match_normalized": false,
+    "phone_similar_source": true,
+    "phone_similar_dns_suffix": false,
+    "mac_node_suffix_near": 0
+  }
+}

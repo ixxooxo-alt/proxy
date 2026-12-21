@@ -1,0 +1,158 @@
+{
+  "checked_sha256": {
+    "fix/loon-dns-9daa3f9.patch": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+    "fix/loon-guard53-optional-after-dns.patch": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+    "fix/loon-jiakuan-9daa3f9-dns-fix.conf": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+    "fix/loon-jiakuan-9daa3f9-dns-guard-experimental.conf": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+    "public_template": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+    "results/compare-runs.json": "fa35d762ef1c343330602d487daa6c98dd087f07909e6d7d8735532f9b942750",
+    "results/dns-checks-20261220-000802.json": "88e7ec6eb7f3e6be67cf0d1e0a137d1797db39ee1c4de00358ae2854e6736491",
+    "results/dns-checks-20261220-000847.json": "cbb4d563fd6e08d673b11a033ce49d5d55f682219d1bc17b8a4f137024ba21a3",
+    "results/dns-checks-20261220-000939.json": "9b62b4fdd6f6521bc010017e49989ddb96704f4b6ed0f5dfaaaf46d804431dd4",
+    "results/dns-checks-20261220-001046.json": "5a2cf2ab3901ea9d6e27795e7f93e713f84e778bf32418e53ef64b811663a7c9",
+    "results/dns-checks-20261220-001140.json": "63e85f4c81a8f7bdbfbf2da1f4ef9993b94fc3b09cecdb0dcba88479a65a07a7",
+    "results/local-test-233353-matched.json": "ddcd21de8de58570f435b8b819c42b8e03620ddf66afcbf81dc13a1cfa3d3cb0",
+    "results/local-test-233435-candidate.json": "b709f630947b02fbbb41a81876cd080c0e65df07fee5eeecc395a0f816e96350",
+    "results/local-test-233533-candidate.json": "85f89a08cdd38a9067e2c01a99fed1c38ef2785a882ad7ea4b815eb3c7932d2b",
+    "results/local-test-233739-matched.json": "7285c93bfafe39fefeeb47cbc21c94ee6607c4af1fe7969995cfa0e0615209ef",
+    "results/local-test-233905-candidate.json": "51ea71a6ab0dffcce996024e13b74df31353f464d68cd4424d76455d278da2fb",
+    "results/local-test-234117-matched.json": "dab11f37f353470508dac724104a5a2b34dc55ef34dc0216bc04e281c39fdc9c"
+  },
+  "guard_delta": {
+    "assumptions": "纯目标地址、按序首条命中、端口条件对两种传输和地址族均有效。仅用于检查位置与潜在影响，未证明客户端行为。",
+    "conditional_model_only": [
+      {
+        "earlier_exceptions": 9,
+        "family": 4,
+        "outside_exception_53": "PORT_REJECT",
+        "outside_exception_853": "CONTINUE",
+        "protocol": "TCP"
+      },
+      {
+        "earlier_exceptions": 9,
+        "family": 4,
+        "outside_exception_53": "PORT_REJECT",
+        "outside_exception_853": "CONTINUE",
+        "protocol": "UDP"
+      },
+      {
+        "earlier_exceptions": 4,
+        "family": 6,
+        "outside_exception_53": "PORT_REJECT",
+        "outside_exception_853": "CONTINUE",
+        "protocol": "TCP"
+      },
+      {
+        "earlier_exceptions": 4,
+        "family": 6,
+        "outside_exception_53": "PORT_REJECT",
+        "outside_exception_853": "CONTINUE",
+        "protocol": "UDP"
+      }
+    ],
+    "inserted_line": 275,
+    "ipv4_ranges": 9,
+    "ipv6_ranges": 4,
+    "only_change": true,
+    "optional_default": false,
+    "ordered_after_domains": 11
+  },
+  "historic_external_dns": {
+    "built_in_during_on_off_on": 27,
+    "cached_doh_answers": 27,
+    "lan_dns_proven": false,
+    "protocol_or_family_proven": false,
+    "runs": [
+      {
+        "direct_answer_domestic": 2,
+        "explicit_reject_no_answer": 0,
+        "public_queries": 4,
+        "run": "000802",
+        "variant": "candidate"
+      },
+      {
+        "direct_answer_domestic": 2,
+        "explicit_reject_no_answer": 0,
+        "public_queries": 4,
+        "run": "000847",
+        "variant": "candidate+all53"
+      },
+      {
+        "direct_answer_domestic": 0,
+        "explicit_reject_no_answer": 4,
+        "public_queries": 4,
+        "run": "000939",
+        "variant": "candidate+guard53",
+        "web_http": [
+          200,
+          501,
+          200
+        ]
+      },
+      {
+        "direct_answer_domestic": 2,
+        "explicit_reject_no_answer": 0,
+        "public_queries": 4,
+        "run": "001046",
+        "variant": "candidate",
+        "web_http": [
+          200,
+          501,
+          200
+        ]
+      },
+      {
+        "direct_answer_domestic": 0,
+        "explicit_reject_no_answer": 4,
+        "public_queries": 4,
+        "run": "001140",
+        "variant": "candidate+guard53",
+        "web_http": [
+          200,
+          501,
+          200
+        ]
+      }
+    ]
+  },
+  "historic_node_trials": {
+    "candidate": {
+      "node_samples": 12,
+      "node_success": 12,
+      "rounds": 3,
+      "trace_expected": 9,
+      "trace_samples": 9
+    },
+    "matched": {
+      "node_samples": 12,
+      "node_success": 0,
+      "rounds": 3,
+      "trace_expected": 0,
+      "trace_samples": 9
+    }
+  },
+  "limits": [
+    "核对了发行文件差异、生成器补丁片段和清单输出摘要，未验证整个仓库、完整构建或所有客户端。",
+    "matched 为加回旧参数的副本，candidate 为移除覆盖的家宽副本。历史统计与静态单变量重建分开。",
+    "节点 server-dns 与应用主动外问分开判读。原参数和去覆盖副本仅覆盖同一服务商。同名节点、同目标和脱敏记录无法还原每轮所有隐含设置或上游返回内容。",
+    "保护开启两轮共八次有拒绝规则及无应答，撤销后两次国内外问直连并有应答。仅有应用侧记录，没有上游收包或应答正确性证据。",
+    "规则按目标端口匹配，无显式 TCP、UDP 或地址族条件，也不核验 DNS 报文。实际传输方式与 IPv6 不能由 A 查询、规则字样或布尔标记确定。",
+    "已列本地例外在前，可能绕过保护。例外之外的本地解析器和其他 53 端口流量可能被拒。缓存 DoH 不验证局域网 DNS。853 端口继续匹配后续规则也不能推定最终放行。"
+  ],
+  "mode": "仅核对固定输入、静态模型和历史脱敏样本，无新实机测试",
+  "node_dns_delta": {
+    "active_control_restored": true,
+    "changed_lines": [
+      8,
+      50,
+      51
+    ],
+    "effective_lines": [
+      51
+    ],
+    "emitter_branch_matches_public_row": true,
+    "full_build": "未运行，只有补丁片段及公开产物",
+    "manifest_output_hashes_match": true,
+    "round_trip_dist": true
+  }
+}

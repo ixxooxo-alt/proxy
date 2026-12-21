@@ -1,0 +1,502 @@
+[
+  {
+    "key": "J09-Loon-iPhone-P302",
+    "group": "KR",
+    "trigger_start": "2026-12-20T05:06:30.432Z",
+    "trigger_end": "2026-12-20T05:06:31.063Z",
+    "phase": "fault-retry",
+    "attempts": [
+      "P302a",
+      "P302b"
+    ],
+    "response_connection": 11462,
+    "first_action": "Return",
+    "cadence_start": 1,
+    "refresh_interval": 8,
+    "expected_terminal": "KR01-HOME",
+    "source_host": "claude.ai",
+    "same_tab": true,
+    "observations": [
+      {
+        "action_start": "2026-12-20T05:09:51.016Z",
+        "action_end": "2026-12-20T05:09:51.023Z",
+        "server_ts": 1797743376,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S01-TS-20261220-131002.png",
+        "trace_result": "J09-Loon-iPhone-P302-S01-Exit-20261220-131002.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:04.403Z",
+        "action_end": "2026-12-20T05:10:04.414Z",
+        "server_ts": 1797743379,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S02-TS-20261220-131005.png",
+        "trace_result": "J09-Loon-iPhone-P302-S02-Exit-20261220-131005.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:12.403Z",
+        "action_end": "2026-12-20T05:10:12.414Z",
+        "server_ts": 1797743387,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S03-TS-20261220-131013.png",
+        "trace_result": "J09-Loon-iPhone-P302-S03-Exit-20261220-131013.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:20.405Z",
+        "action_end": "2026-12-20T05:10:20.414Z",
+        "server_ts": 1797743395,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S04-TS-20261220-131021.png",
+        "trace_result": "J09-Loon-iPhone-P302-S04-Exit-20261220-131021.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:28.404Z",
+        "action_end": "2026-12-20T05:10:28.418Z",
+        "server_ts": 1797743403,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S05-TS-20261220-131029.png",
+        "trace_result": "J09-Loon-iPhone-P302-S05-Exit-20261220-131029.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:36.404Z",
+        "action_end": "2026-12-20T05:10:36.425Z",
+        "server_ts": 1797743411,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S06-TS-20261220-131037.png",
+        "trace_result": "J09-Loon-iPhone-P302-S06-Exit-20261220-131037.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:44.405Z",
+        "action_end": "2026-12-20T05:10:44.412Z",
+        "server_ts": 1797743419,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S07-TS-20261220-131044.png",
+        "trace_result": "J09-Loon-iPhone-P302-S07-Exit-20261220-131044.png"
+      },
+      {
+        "action_start": "2026-12-20T05:10:52.406Z",
+        "action_end": "2026-12-20T05:10:52.422Z",
+        "server_ts": 1797743427,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S08-TS-20261220-131054.png",
+        "trace_result": "J09-Loon-iPhone-P302-S08-Exit-20261220-131054.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:00.406Z",
+        "action_end": "2026-12-20T05:11:00.424Z",
+        "server_ts": 1797743435,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S09-TS-20261220-131101.png",
+        "trace_result": "J09-Loon-iPhone-P302-S09-Exit-20261220-131101.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:08.406Z",
+        "action_end": "2026-12-20T05:11:08.427Z",
+        "server_ts": 1797743443,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S10-TS-20261220-131109.png",
+        "trace_result": "J09-Loon-iPhone-P302-S10-Exit-20261220-131109.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:16.406Z",
+        "action_end": "2026-12-20T05:11:16.414Z",
+        "server_ts": 1797743451,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S11-TS-20261220-131116.png",
+        "trace_result": "J09-Loon-iPhone-P302-S11-Exit-20261220-131116.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:24.406Z",
+        "action_end": "2026-12-20T05:11:24.415Z",
+        "server_ts": 1797743459,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S12-TS-20261220-131124.png",
+        "trace_result": "J09-Loon-iPhone-P302-S12-Exit-20261220-131124.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:32.406Z",
+        "action_end": "2026-12-20T05:11:32.432Z",
+        "server_ts": 1797743467,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S13-TS-20261220-131133.png",
+        "trace_result": "J09-Loon-iPhone-P302-S13-Exit-20261220-131133.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:40.408Z",
+        "action_end": "2026-12-20T05:11:40.415Z",
+        "server_ts": 1797743475,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S14-TS-20261220-131140.png",
+        "trace_result": "J09-Loon-iPhone-P302-S14-Exit-20261220-131140.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:48.407Z",
+        "action_end": "2026-12-20T05:11:48.423Z",
+        "server_ts": 1797743483,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S15-TS-20261220-131149.png",
+        "trace_result": "J09-Loon-iPhone-P302-S15-Exit-20261220-131149.png"
+      },
+      {
+        "action_start": "2026-12-20T05:11:56.407Z",
+        "action_end": "2026-12-20T05:11:56.422Z",
+        "server_ts": 1797743491,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S16-TS-20261220-131157.png",
+        "trace_result": "J09-Loon-iPhone-P302-S16-Exit-20261220-131157.png"
+      },
+      {
+        "action_start": "2026-12-20T05:12:04.407Z",
+        "action_end": "2026-12-20T05:12:04.421Z",
+        "server_ts": 1797743499,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P302-S17-TS-20261220-131205.png",
+        "trace_result": "J09-Loon-iPhone-P302-S17-Exit-20261220-131205.png"
+      }
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P303",
+    "group": "KR",
+    "trigger_start": "2026-12-20T05:15:37.685Z",
+    "trigger_end": "2026-12-20T05:15:38.029Z",
+    "phase": "restore",
+    "attempts": [
+      "P303c",
+      "P303d"
+    ],
+    "response_connections": [
+      null,
+      null,
+      11892,
+      11895
+    ],
+    "first_action": "Return",
+    "cadence_start": 0,
+    "refresh_interval": 30,
+    "expected_terminal": "KR03-HOME",
+    "source_host": "claude.ai",
+    "same_tab": false,
+    "observations": [
+      {
+        "action_start": "2026-12-20T05:16:07.701Z",
+        "action_end": "2026-12-20T05:16:07.867Z",
+        "server_ts": 1797743743,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P303-S01-TS-20261220-131611.png",
+        "trace_result": "J09-Loon-iPhone-P303-S01-Exit-20261220-131611.png"
+      },
+      {
+        "action_start": "2026-12-20T05:16:38.285Z",
+        "action_end": "2026-12-20T05:16:38.309Z",
+        "server_ts": 1797743773,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P303-S02-TS-20261220-131641.png",
+        "trace_result": "J09-Loon-iPhone-P303-S02-Exit-20261220-131641.png"
+      },
+      {
+        "action_start": "2026-12-20T05:17:11.136Z",
+        "action_end": "2026-12-20T05:17:11.160Z",
+        "server_ts": 1797743806,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P303-S03-TS-20261220-131711.png",
+        "trace_result": "J09-Loon-iPhone-P303-S03-Exit-20261220-131711.png"
+      },
+      {
+        "action_start": "2026-12-20T05:17:37.687Z",
+        "action_end": "2026-12-20T05:17:37.704Z",
+        "server_ts": 1797743833,
+        "loc": "KR",
+        "colo": "KIX",
+        "trace_time": "J09-Loon-iPhone-P303-S04-TS-20261220-131738.png",
+        "trace_result": "J09-Loon-iPhone-P303-S04-Exit-20261220-131738.png"
+      }
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P401",
+    "group": "KR",
+    "trigger_start": "2026-12-20T07:21:52.777Z",
+    "trigger_end": "2026-12-20T07:21:54.090Z",
+    "phase": "fault",
+    "attempts": [
+      "P401a",
+      "P401b"
+    ],
+    "response_connection": 19519,
+    "first_action": "Return",
+    "cadence_start": 2,
+    "refresh_interval": 8.1,
+    "expected_terminal": "KR01-HOME",
+    "source_host": "claude.ai",
+    "same_tab": true,
+    "observations": [
+      {
+        "action_start": "2026-12-20T07:21:58.021Z",
+        "action_end": "2026-12-20T07:21:58.546Z",
+        "server_ts": 1797751304,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401-S01-TS-20261220-152208.png",
+        "trace_result": "J09-Loon-iPhone-P401-S01-Exit-20261220-152208.png"
+      },
+      {
+        "action_start": "2026-12-20T07:22:19.345Z",
+        "action_end": "2026-12-20T07:22:20.622Z",
+        "server_ts": 1797751315,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401-S02-TS-20261220-152221.png",
+        "trace_result": "J09-Loon-iPhone-P401-S02-Exit-20261220-152221.png"
+      },
+      {
+        "action_start": "2026-12-20T07:23:39.019Z",
+        "action_end": "2026-12-20T07:23:39.975Z",
+        "server_ts": 1797751394,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S01-TS-20261220-152340.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S01-Exit-20261220-152340.png"
+      },
+      {
+        "action_start": "2026-12-20T07:23:47.120Z",
+        "action_end": "2026-12-20T07:23:47.991Z",
+        "server_ts": 1797751402,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S02-TS-20261220-152347.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S02-Exit-20261220-152347.png"
+      },
+      {
+        "action_start": "2026-12-20T07:23:55.222Z",
+        "action_end": "2026-12-20T07:23:55.841Z",
+        "server_ts": 1797751410,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S03-TS-20261220-152356.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S03-Exit-20261220-152356.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:03.320Z",
+        "action_end": "2026-12-20T07:24:04.191Z",
+        "server_ts": 1797751418,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S04-TS-20261220-152404.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S04-Exit-20261220-152404.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:11.420Z",
+        "action_end": "2026-12-20T07:24:12.142Z",
+        "server_ts": 1797751427,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S05-TS-20261220-152413.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S05-Exit-20261220-152413.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:19.520Z",
+        "action_end": "2026-12-20T07:24:20.399Z",
+        "server_ts": 1797751435,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S06-TS-20261220-152421.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S06-Exit-20261220-152421.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:27.620Z",
+        "action_end": "2026-12-20T07:24:28.380Z",
+        "server_ts": 1797751443,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S07-TS-20261220-152429.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S07-Exit-20261220-152429.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:35.720Z",
+        "action_end": "2026-12-20T07:24:36.616Z",
+        "server_ts": 1797751451,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S08-TS-20261220-152437.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S08-Exit-20261220-152437.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:43.821Z",
+        "action_end": "2026-12-20T07:24:44.591Z",
+        "server_ts": 1797751459,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S09-TS-20261220-152445.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S09-Exit-20261220-152445.png"
+      },
+      {
+        "action_start": "2026-12-20T07:24:51.920Z",
+        "action_end": "2026-12-20T07:24:52.871Z",
+        "server_ts": 1797751467,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S10-TS-20261220-152454.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S10-Exit-20261220-152454.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:00.020Z",
+        "action_end": "2026-12-20T07:25:00.835Z",
+        "server_ts": 1797751475,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S11-TS-20261220-152502.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S11-Exit-20261220-152502.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:08.119Z",
+        "action_end": "2026-12-20T07:25:08.980Z",
+        "server_ts": 1797751483,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S12-TS-20261220-152510.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S12-Exit-20261220-152510.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:16.220Z",
+        "action_end": "2026-12-20T07:25:17.176Z",
+        "server_ts": 1797751491,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S13-TS-20261220-152516.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S13-Exit-20261220-152516.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:24.320Z",
+        "action_end": "2026-12-20T07:25:25.150Z",
+        "server_ts": 1797751499,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S14-TS-20261220-152526.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S14-Exit-20261220-152526.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:32.420Z",
+        "action_end": "2026-12-20T07:25:33.123Z",
+        "server_ts": 1797751508,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S15-TS-20261220-152534.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S15-Exit-20261220-152534.png"
+      },
+      {
+        "action_start": "2026-12-20T07:25:40.521Z",
+        "action_end": "2026-12-20T07:25:41.492Z",
+        "server_ts": 1797751516,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P401C-S16-TS-20261220-152542.png",
+        "trace_result": "J09-Loon-iPhone-P401C-S16-Exit-20261220-152542.png"
+      }
+    ],
+    "evidence_runs": [
+      [
+        "J09-Loon-iPhone-P401",
+        2
+      ],
+      [
+        "J09-Loon-iPhone-P401C",
+        16
+      ]
+    ]
+  },
+  {
+    "key": "J09-Loon-iPhone-P502",
+    "group": "KR",
+    "trigger_start": "2026-12-20T07:42:55.619Z",
+    "trigger_end": "2026-12-20T07:42:56.566Z",
+    "phase": "restore",
+    "attempts": [
+      "P502a",
+      "P502b",
+      "P502c",
+      "P502d",
+      "P502e"
+    ],
+    "response_connections": [
+      20491,
+      20504,
+      20507,
+      20510,
+      20659
+    ],
+    "first_action": "Return",
+    "cadence_start": 0,
+    "refresh_interval": 30,
+    "expected_terminal": "KR03-HOME",
+    "source_host": "claude.ai",
+    "same_tab": false,
+    "observations": [
+      {
+        "action_start": "2026-12-20T07:43:25.622Z",
+        "action_end": "2026-12-20T07:43:26.242Z",
+        "server_ts": 1797752581,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P502-S01-TS-20261220-154327.png",
+        "trace_result": "J09-Loon-iPhone-P502-S01-Exit-20261220-154327.png"
+      },
+      {
+        "action_start": "2026-12-20T07:43:55.622Z",
+        "action_end": "2026-12-20T07:43:56.252Z",
+        "server_ts": 1797752611,
+        "loc": "KR",
+        "colo": "KIX",
+        "trace_time": "J09-Loon-iPhone-P502-S02-TS-20261220-154357.png",
+        "trace_result": "J09-Loon-iPhone-P502-S02-Exit-20261220-154357.png"
+      },
+      {
+        "action_start": "2026-12-20T07:44:25.622Z",
+        "action_end": "2026-12-20T07:44:26.195Z",
+        "server_ts": 1797752641,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P502-S03-TS-20261220-154426.png",
+        "trace_result": "J09-Loon-iPhone-P502-S03-Exit-20261220-154426.png"
+      },
+      {
+        "action_start": "2026-12-20T07:44:55.620Z",
+        "action_end": "2026-12-20T07:44:56.143Z",
+        "server_ts": 1797752671,
+        "loc": "KR",
+        "colo": "KIX",
+        "trace_time": "J09-Loon-iPhone-P502-S04-TS-20261220-154456.png",
+        "trace_result": "J09-Loon-iPhone-P502-S04-Exit-20261220-154456.png"
+      },
+      {
+        "action_start": "2026-12-20T07:45:25.622Z",
+        "action_end": "2026-12-20T07:45:26.285Z",
+        "server_ts": 1797752701,
+        "loc": "KR",
+        "colo": "NRT",
+        "trace_time": "J09-Loon-iPhone-P502-S05-TS-20261220-154528.png",
+        "trace_result": "J09-Loon-iPhone-P502-S05-Exit-20261220-154528.png"
+      }
+    ]
+  }
+]

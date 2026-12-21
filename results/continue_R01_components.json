@@ -1,0 +1,207 @@
+{
+  "runs": {
+    "B08": {
+      "tcp_ms": {
+        "readings": [
+          90,
+          79,
+          80,
+          123,
+          81,
+          81,
+          83,
+          81,
+          140,
+          83,
+          83,
+          81,
+          91,
+          84,
+          81
+        ],
+        "observed": 15,
+        "timeouts": 0,
+        "minimum_ms": 79,
+        "median_ms": 83,
+        "maximum_ms": 140,
+        "at_least_one_second": 0
+      },
+      "web_ms": {
+        "readings": [
+          65,
+          1887,
+          1071,
+          72,
+          1000,
+          59,
+          1057,
+          57,
+          63,
+          1820,
+          101,
+          92,
+          61,
+          3605,
+          102
+        ],
+        "observed": 15,
+        "timeouts": 0,
+        "minimum_ms": 57,
+        "median_ms": 101,
+        "maximum_ms": 3605,
+        "at_least_one_second": 6
+      }
+    },
+    "A08": {
+      "tcp_ms": {
+        "readings": [
+          102,
+          81,
+          81,
+          85,
+          128,
+          85,
+          81,
+          83,
+          82,
+          87,
+          89,
+          79,
+          91,
+          101,
+          79
+        ],
+        "observed": 15,
+        "timeouts": 0,
+        "minimum_ms": 79,
+        "median_ms": 85,
+        "maximum_ms": 128,
+        "at_least_one_second": 0
+      },
+      "web_ms": {
+        "readings": [
+          64,
+          57,
+          58,
+          96,
+          59,
+          63,
+          101,
+          108,
+          58,
+          58,
+          115,
+          109,
+          103,
+          61,
+          56
+        ],
+        "observed": 15,
+        "timeouts": 0,
+        "minimum_ms": 56,
+        "median_ms": 63,
+        "maximum_ms": 115,
+        "at_least_one_second": 0
+      }
+    }
+  },
+  "pairs": [
+    {
+      "round": 1,
+      "node": "SG03",
+      "gap_s": 166.166,
+      "within_five_minutes": true
+    },
+    {
+      "round": 1,
+      "node": "SG09",
+      "gap_s": 166.085,
+      "within_five_minutes": true
+    },
+    {
+      "round": 1,
+      "node": "SG01",
+      "gap_s": 166.109,
+      "within_five_minutes": true
+    },
+    {
+      "round": 1,
+      "node": "SG02",
+      "gap_s": 165.951,
+      "within_five_minutes": true
+    },
+    {
+      "round": 1,
+      "node": "SG05",
+      "gap_s": 165.982,
+      "within_five_minutes": true
+    },
+    {
+      "round": 2,
+      "node": "SG05",
+      "gap_s": 163.696,
+      "within_five_minutes": true
+    },
+    {
+      "round": 2,
+      "node": "SG02",
+      "gap_s": 164.084,
+      "within_five_minutes": true
+    },
+    {
+      "round": 2,
+      "node": "SG01",
+      "gap_s": 164.139,
+      "within_five_minutes": true
+    },
+    {
+      "round": 2,
+      "node": "SG09",
+      "gap_s": 163.853,
+      "within_five_minutes": true
+    },
+    {
+      "round": 2,
+      "node": "SG03",
+      "gap_s": 164.001,
+      "within_five_minutes": true
+    },
+    {
+      "round": 3,
+      "node": "SG03",
+      "gap_s": 163.124,
+      "within_five_minutes": true
+    },
+    {
+      "round": 3,
+      "node": "SG09",
+      "gap_s": 163.108,
+      "within_five_minutes": true
+    },
+    {
+      "round": 3,
+      "node": "SG01",
+      "gap_s": 163.168,
+      "within_five_minutes": true
+    },
+    {
+      "round": 3,
+      "node": "SG02",
+      "gap_s": 163.001,
+      "within_five_minutes": true
+    },
+    {
+      "round": 3,
+      "node": "SG05",
+      "gap_s": 163.009,
+      "within_five_minutes": true
+    }
+  ],
+  "noncomparable": [
+    "different_url"
+  ],
+  "matched_probe_parameters_and_time": false,
+  "isolated_cause": null,
+  "business_verdict": null,
+  "route_verdict": null
+}

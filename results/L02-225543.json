@@ -1,0 +1,14 @@
+{
+ "ipv6_global": true,
+ "env_proxy": false,
+ "measured": "2026-12-19T22:55:42",
+ "trace": [
+  {
+   "host": "IPv6-trace",
+   "exit": 7,
+   "HTTPSTATUS": "000",
+   "family": null,
+   "records": []
+  }
+ ]
+}

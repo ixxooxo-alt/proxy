@@ -1,0 +1,443 @@
+[
+ {
+  "phase": "usa",
+  "repeat": 1,
+  "host": "smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:48.450",
+  "exit": 35,
+  "http_connect_tls_firstbyte": [
+   "000",
+   "0.010052",
+   "0.000000",
+   "0.000000"
+  ],
+  "records": [
+   {
+    "id": 489820,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706128513,
+    "requestEndTime": 0,
+    "establishTime": 1797706128897,
+    "domain": "smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:48.513",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 1,
+  "host": "api.smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "api.smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:49.696",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.003518",
+   "0.222936",
+   "0.431915"
+  ],
+  "records": [
+   {
+    "id": 489832,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706129721,
+    "requestEndTime": 0,
+    "establishTime": 1797706129723,
+    "domain": "api.smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:49.721",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 1,
+  "host": "guzzoni.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "guzzoni.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN",
+   "index": 654,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "guzzoni.apple.com"
+  },
+  "time": "2026-12-20T02:48:50.751",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.004985",
+   "0.654560",
+   "0.930230"
+  ],
+  "records": [
+   {
+    "id": 489834,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706130787,
+    "requestEndTime": 0,
+    "establishTime": 1797706131196,
+    "domain": "guzzoni.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:50.787",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 2,
+  "host": "smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:52.262",
+  "exit": 35,
+  "http_connect_tls_firstbyte": [
+   "000",
+   "0.006681",
+   "0.000000",
+   "0.000000"
+  ],
+  "records": [
+   {
+    "id": 489837,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706132297,
+    "requestEndTime": 0,
+    "establishTime": 1797706132667,
+    "domain": "smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:52.297",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 2,
+  "host": "api.smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "api.smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:53.450",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.010015",
+   "0.336013",
+   "0.524319"
+  ],
+  "records": [
+   {
+    "id": 489839,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706133488,
+    "requestEndTime": 0,
+    "establishTime": 1797706133492,
+    "domain": "api.smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:53.488",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 2,
+  "host": "guzzoni.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "guzzoni.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN",
+   "index": 654,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "guzzoni.apple.com"
+  },
+  "time": "2026-12-20T02:48:54.531",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.010026",
+   "0.566394",
+   "0.822103"
+  ],
+  "records": [
+   {
+    "id": 489841,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706134569,
+    "requestEndTime": 0,
+    "establishTime": 1797706134888,
+    "domain": "guzzoni.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:54.569",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 3,
+  "host": "smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:55.927",
+  "exit": 35,
+  "http_connect_tls_firstbyte": [
+   "000",
+   "0.005435",
+   "0.000000",
+   "0.000000"
+  ],
+  "records": [
+   {
+    "id": 489843,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706135957,
+    "requestEndTime": 0,
+    "establishTime": 1797706136281,
+    "domain": "smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:55.957",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 3,
+  "host": "api.smoot.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "api.smoot.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 667,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "smoot.apple.com"
+  },
+  "time": "2026-12-20T02:48:57.592",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.009394",
+   "0.243292",
+   "0.456365"
+  ],
+  "records": [
+   {
+    "id": 489846,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706137779,
+    "requestEndTime": 0,
+    "establishTime": 1797706137782,
+    "domain": "api.smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:57.779",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ },
+ {
+  "phase": "usa",
+  "repeat": 3,
+  "host": "guzzoni.apple.com",
+  "match": {
+   "kind": "host",
+   "expected": "",
+   "target": "guzzoni.apple.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN",
+   "index": 654,
+   "policy": "Apple AI",
+   "needs_dns": false,
+   "rule_key": "guzzoni.apple.com"
+  },
+  "time": "2026-12-20T02:48:58.800",
+  "exit": 0,
+  "http_connect_tls_firstbyte": [
+   "404",
+   "0.005284",
+   "0.586364",
+   "0.798470"
+  ],
+  "records": [
+   {
+    "id": 489852,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706138832,
+    "requestEndTime": 0,
+    "establishTime": 1797706139166,
+    "domain": "guzzoni.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:48:58.832",
+    "explain": {
+     "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query_status": "none"
+ }
+]

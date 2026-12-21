@@ -1,0 +1,198 @@
+{
+ "capture": "J12-iPhone-start",
+ "ref": "VPN button",
+ "at": "2026-12-20T01:10:17",
+ "samples": [
+  {
+   "slot": 0,
+   "at": "2026-12-20T01:10:26",
+   "elapsed": 9.3,
+   "tsChangedPx": 122,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-10.png",
+   "observation": "first active connection seen after four refreshes",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 1,
+   "at": "2026-12-20T01:10:46",
+   "elapsed": 28.7,
+   "tsChangedPx": 111,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-11.png",
+   "observation": "first active connection seen after four refreshes",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 2,
+   "at": "2026-12-20T01:11:17",
+   "elapsed": 60.1,
+   "tsChangedPx": 108,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-12.png",
+   "observation": "first active connection seen after four refreshes",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 3,
+   "at": "2026-12-20T01:11:46",
+   "elapsed": 88.8,
+   "tsChangedPx": 98,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-13.png",
+   "observation": "first active connection seen after four refreshes",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 4,
+   "at": "2026-12-20T01:12:17",
+   "elapsed": 120.4,
+   "tsChangedPx": 144,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-14.png",
+   "observation": "stale request list possible",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 5,
+   "at": "2026-12-20T01:12:46",
+   "elapsed": 149.6,
+   "tsChangedPx": 96,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-15.png",
+   "observation": "filtered record available",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 6,
+   "at": "2026-12-20T01:13:17",
+   "elapsed": 180.3,
+   "tsChangedPx": 55,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-16.png",
+   "observation": "filtered record available",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 7,
+   "at": "2026-12-20T01:13:48",
+   "elapsed": 211.1,
+   "tsChangedPx": 164,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-17.png",
+   "observation": "filtered record available",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 8,
+   "at": "2026-12-20T01:14:18",
+   "elapsed": 241.3,
+   "tsChangedPx": 69,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-18.png",
+   "observation": "filtered record available",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 9,
+   "at": "2026-12-20T01:14:47",
+   "elapsed": 269.9,
+   "tsChangedPx": 87,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-19.png",
+   "observation": "filtered record available",
+   "connection": 222,
+   "node": "香港 04"
+  },
+  {
+   "slot": 10,
+   "at": "2026-12-20T01:15:18",
+   "elapsed": 301.1,
+   "tsChangedPx": 100,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-20.png",
+   "observation": "no visible match"
+  },
+  {
+   "slot": 11,
+   "at": "2026-12-20T01:15:47",
+   "elapsed": 330.2,
+   "tsChangedPx": 101,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-21.png",
+   "observation": "no visible match"
+  },
+  {
+   "slot": 12,
+   "at": "2026-12-20T01:16:16",
+   "elapsed": 359.4,
+   "tsChangedPx": 92,
+   "loc": "HK",
+   "colo": "HKG",
+   "screenshot": "J12-Loon-iPhone-22.png",
+   "observation": "no visible match"
+  }
+ ],
+ "byteEvidence": {
+  "4": [
+   2.82,
+   8.16
+  ],
+  "5": [
+   3.26,
+   10.07
+  ],
+  "6": [
+   3.47,
+   10.98
+  ],
+  "7": [
+   3.69,
+   11.88
+  ],
+  "8": [
+   3.91,
+   12.79
+  ],
+  "9": [
+   4.13,
+   13.7
+  ]
+ },
+ "notes": [
+  "Phone and Mac clocks differ. On the phone request 222 shows 01:10:01.530. The Mac clock is around 26 s ahead.",
+  "Timestamp image difference is a change indicator only. It does not prove a new TCP session. Do not sum the cumulative byte counts.",
+  "The first four refreshes share one retrospective observation. A cached screen was possible for refresh five. Last three have no matching row."
+ ],
+ "followup": {
+  "elapsed": 425,
+  "new_incognito_tab": true,
+  "loc": "HK",
+  "colo": "HKG",
+  "connection": 593,
+  "node": "香港 04",
+  "upKB": 2.43,
+  "downKB": 5.52
+ }
+}

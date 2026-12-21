@@ -1,0 +1,1 @@
+{"at": "2026-12-20T00:09:34", "rows": [{"tag": "广告拦截-AdvertisingLite", "enabled": true, "kind": "subscription", "policy": "广告拦截", "reported_count": 376, "count_type": "entries", "truncated": true}, {"tag": "广告拦截-AdvertisingLite-域名", "enabled": true, "kind": "subscription", "policy": "广告拦截", "reported_count": 37692, "count_type": "entries", "truncated": true}]}

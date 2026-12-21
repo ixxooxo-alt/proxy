@@ -1,0 +1,318 @@
+{
+ "transport": "curl new process, no cookies, HTTPS",
+ "started": "2026-12-20T00:23:32",
+ "choices": [
+  "新加坡家宽",
+  "台湾家宽",
+  "日本家宽",
+  "美国家宽",
+  "韩国家宽",
+  "其他地区·故障转移"
+ ],
+ "events": [
+  {
+   "start": "2026-12-20T00:23:33",
+   "index": 1,
+   "chosen": "新加坡家宽",
+   "parent_selection": "新加坡家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:34.311",
+    "exit": 0,
+    "duration": 0.716,
+    "records": [
+     {
+      "id": 457708,
+      "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:37",
+   "index": 2,
+   "chosen": "新加坡家宽",
+   "parent_selection": "新加坡家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:38.081",
+    "exit": 0,
+    "duration": 0.711,
+    "records": [
+     {
+      "id": 457796,
+      "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:39",
+   "index": 1,
+   "chosen": "台湾家宽",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:40.028",
+    "exit": 0,
+    "duration": 0.965,
+    "records": [
+     {
+      "id": 457828,
+      "path": "Claude ▶ 台湾家宽 ▶ 台湾家宽·手动 ▶ 🇨🇳 台湾 05 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "TPE",
+    "loc": "TW",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:43",
+   "index": 2,
+   "chosen": "台湾家宽",
+   "parent_selection": "台湾家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:44.335",
+    "exit": 0,
+    "duration": 0.392,
+    "records": [
+     {
+      "id": 457896,
+      "path": "Claude ▶ 台湾家宽 ▶ 台湾家宽·手动 ▶ 🇨🇳 台湾 05 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "TPE",
+    "loc": "TW",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:46",
+   "index": 1,
+   "chosen": "日本家宽",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:46.860",
+    "exit": 0,
+    "duration": 0.742,
+    "records": [
+     {
+      "id": 457931,
+      "path": "Claude ▶ 日本家宽 ▶ 日本家宽·手动 ▶ 🇯🇵 日本 08 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:50",
+   "index": 2,
+   "chosen": "日本家宽",
+   "parent_selection": "日本家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:50.934",
+    "exit": 0,
+    "duration": 0.389,
+    "records": [
+     {
+      "id": 457956,
+      "path": "Claude ▶ 日本家宽 ▶ 日本家宽·手动 ▶ 🇯🇵 日本 08 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:52",
+   "index": 1,
+   "chosen": "美国家宽",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:52.693",
+    "exit": 0,
+    "duration": 2.125,
+    "records": [
+     {
+      "id": 457957,
+      "path": "Claude ▶ 美国家宽 ▶ 美国家宽·手动 ▶ 🇺🇸 美国 10 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SJC",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:23:58",
+   "index": 2,
+   "chosen": "美国家宽",
+   "parent_selection": "美国家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:23:58.354",
+    "exit": 0,
+    "duration": 6.022,
+    "records": [
+     {
+      "id": 457973,
+      "path": "Claude ▶ 美国家宽 ▶ 美国家宽·手动 ▶ 🇺🇸 美国 10 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SJC",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:24:05",
+   "index": 1,
+   "chosen": "韩国家宽",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:24:05.597",
+    "exit": 0,
+    "duration": 0.619,
+    "records": [
+     {
+      "id": 457984,
+      "path": "Claude ▶ 韩国家宽 ▶ 韩国家宽·手动 ▶ 🇰🇷 韩国 01 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:24:10",
+   "index": 2,
+   "chosen": "韩国家宽",
+   "parent_selection": "韩国家宽·手动",
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:24:10.761",
+    "exit": 0,
+    "duration": 1.366,
+    "records": [
+     {
+      "id": 458005,
+      "path": "Claude ▶ 韩国家宽 ▶ 韩国家宽·手动 ▶ 🇰🇷 韩国 01 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:24:13",
+   "index": 1,
+   "chosen": "其他地区·故障转移",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:24:13.984",
+    "exit": 0,
+    "duration": 1.283,
+    "records": [
+     {
+      "id": 458035,
+      "path": "Claude ▶ 其他地区·故障转移 ▶ 其他地区·手动 ▶ 🇵🇭 菲律宾 01",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "MNL",
+    "loc": "PH",
+    "http": "200"
+   }
+  },
+  {
+   "start": "2026-12-20T00:24:18",
+   "index": 2,
+   "chosen": "其他地区·故障转移",
+   "parent_selection": null,
+   "manual_selection": null,
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T00:24:18.353",
+    "exit": 0,
+    "duration": 0.468,
+    "records": [
+     {
+      "id": 458094,
+      "path": "Claude ▶ 其他地区·故障转移 ▶ 其他地区·手动 ▶ 🇵🇭 菲律宾 01",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "MNL",
+    "loc": "PH",
+    "http": "200"
+   }
+  }
+ ],
+ "initial_selector_reported": false,
+ "original": "新加坡家宽",
+ "restored": true,
+ "end": "2026-12-20T00:24:20"
+}

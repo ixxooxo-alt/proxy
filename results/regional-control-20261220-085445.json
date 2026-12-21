@@ -1,0 +1,88 @@
+{
+ "control": "original daily",
+ "begin": "2026-12-20T08:54:45",
+ "events": [
+  {
+   "at": "2026-12-20T08:54:46",
+   "round": 1,
+   "name": "🇯🇵 日本 08 家宽",
+   "result": "success",
+   "measure": "133ms, 62ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:46",
+   "round": 1,
+   "name": "🇰🇷 韩国 03 家宽",
+   "result": "success",
+   "measure": "167ms, 66ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:47",
+   "round": 1,
+   "name": "🇺🇸 美国 10 家宽",
+   "result": "success",
+   "measure": "412ms, 191ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:48",
+   "round": 1,
+   "name": "🇸🇬 新加坡 04",
+   "result": "success",
+   "measure": "132ms, 112ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:48",
+   "round": 1,
+   "name": "🇭🇰 香港 04",
+   "result": "success",
+   "measure": "91ms, 120ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:48",
+   "round": 2,
+   "name": "🇯🇵 日本 08 家宽",
+   "result": "success",
+   "measure": "Reused, 62ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:49",
+   "round": 2,
+   "name": "🇰🇷 韩国 03 家宽",
+   "result": "success",
+   "measure": "Reused, 68ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:49",
+   "round": 2,
+   "name": "🇺🇸 美国 10 家宽",
+   "result": "success",
+   "measure": "Reused, 175ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:50",
+   "round": 2,
+   "name": "🇸🇬 新加坡 04",
+   "result": "success",
+   "measure": "Reused, 58ms",
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T08:54:50",
+   "round": 2,
+   "name": "🇭🇰 香港 04",
+   "result": "success",
+   "measure": "Reused, 59ms",
+   "error": "none"
+  }
+ ],
+ "end": "2026-12-20T08:54:50",
+ "unchanged": true
+}

@@ -1,0 +1,60 @@
+{
+ "ipv6_global": true,
+ "env_proxy": false,
+ "measured": "2026-12-19T22:55:49",
+ "trace": [
+  {
+   "host": "www.cloudflare.com",
+   "exit": 35,
+   "HTTPSTATUS": "000",
+   "family": null,
+   "records": [
+    {
+     "id": 441931,
+     "policyPath": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "sessionState": 3,
+     "statusCode": 0,
+     "dnsTime": 0,
+     "requestStartTime": 1797692150289,
+     "requestEndTime": 0,
+     "establishTime": 0,
+     "host": "www.cloudflare.com",
+     "ruleType": [
+      "FINAL"
+     ],
+     "connected_ms": null,
+     "life_ms": null,
+     "test_time": "2026-12-19T22:55:50.289",
+     "explain": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01"
+    }
+   ]
+  },
+  {
+   "host": "www.baidu.com",
+   "exit": 0,
+   "HTTPSTATUS": "200",
+   "family": null,
+   "records": [
+    {
+     "id": 441936,
+     "policyPath": "DIRECT",
+     "sessionState": 5,
+     "statusCode": 0,
+     "dnsTime": 0,
+     "requestStartTime": 1797692151976,
+     "requestEndTime": 0,
+     "establishTime": 1797692152070,
+     "host": "www.baidu.com",
+     "ruleType": [
+      "GEOIP",
+      "DIRECT"
+     ],
+     "connected_ms": 94,
+     "life_ms": null,
+     "test_time": "2026-12-19T22:55:51.976",
+     "explain": "DIRECT"
+    }
+   ]
+  }
+ ]
+}

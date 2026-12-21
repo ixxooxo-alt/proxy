@@ -1,0 +1,758 @@
+{
+ "at": "2026-12-20T02:26:32",
+ "case": "sg",
+ "changes": [
+  "candidate",
+  "f60sg"
+ ],
+ "events": [
+  {
+   "at": "2026-12-20T02:26:33.286",
+   "choose": "新加坡家宽",
+   "group": "Claude",
+   "cost": 0.135
+  },
+  {
+   "at": "2026-12-20T02:26:33.609",
+   "choose": "🇸🇬 新加坡 12 家宽",
+   "group": "新加坡家宽·手动",
+   "cost": 0.228
+  },
+  {
+   "stage": "control",
+   "time": 0.571,
+   "due": 0,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:26:34.047",
+    "exit": 0,
+    "duration": 0.482,
+    "records": [
+     {
+      "id": 484642,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T02:26:35.739",
+   "choose": "新加坡·无可用节点",
+   "group": "新加坡家宽·手动",
+   "cost": 0.158
+  },
+  {
+   "stage": "down",
+   "time": 0.521,
+   "due": 0,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:26:36.173",
+    "exit": 0,
+    "duration": 0.4,
+    "records": [
+     {
+      "id": 484667,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 8.305,
+   "due": 8,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:26:43.982",
+    "exit": 0,
+    "duration": 0.433,
+    "records": [
+     {
+      "id": 484717,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 16.576,
+   "due": 16,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:26:52.310",
+    "exit": 0,
+    "duration": 0.572,
+    "records": [
+     {
+      "id": 484738,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 24.348,
+   "due": 24,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:00.075",
+    "exit": 0,
+    "duration": 0.476,
+    "records": [
+     {
+      "id": 484744,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 32.785,
+   "due": 32,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:08.482",
+    "exit": 0,
+    "duration": 0.568,
+    "records": [
+     {
+      "id": 484767,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 40.319,
+   "due": 40,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:16.031",
+    "exit": 0,
+    "duration": 0.414,
+    "records": [
+     {
+      "id": 484853,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 48.235,
+   "due": 48,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:23.885",
+    "exit": 0,
+    "duration": 0.394,
+    "records": [
+     {
+      "id": 484966,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 56.249,
+   "due": 56,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:31.902",
+    "exit": 0,
+    "duration": 0.313,
+    "records": [
+     {
+      "id": 484977,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 64.978,
+   "due": 64,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:40.670",
+    "exit": 0,
+    "duration": 0.375,
+    "records": [
+     {
+      "id": 485074,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 72.482,
+   "due": 72,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:48.170",
+    "exit": 0,
+    "duration": 0.347,
+    "records": [
+     {
+      "id": 485165,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 80.326,
+   "due": 80,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:27:56.005",
+    "exit": 0,
+    "duration": 0.511,
+    "records": [
+     {
+      "id": 485182,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 88.284,
+   "due": 88,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:03.953",
+    "exit": 0,
+    "duration": 0.456,
+    "records": [
+     {
+      "id": 485204,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 96.416,
+   "due": 96,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:12.099",
+    "exit": 0,
+    "duration": 0.664,
+    "records": [
+     {
+      "id": 485270,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 104.295,
+   "due": 104,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:19.949",
+    "exit": 0,
+    "duration": 0.557,
+    "records": [
+     {
+      "id": 485390,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 112.272,
+   "due": 112,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:27.925",
+    "exit": 0,
+    "duration": 0.563,
+    "records": [
+     {
+      "id": 485405,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "down",
+   "time": 120.427,
+   "due": 120,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "新加坡·无可用节点"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:36.122",
+    "exit": 0,
+    "duration": 0.583,
+    "records": [
+     {
+      "id": 485421,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T02:28:37.379",
+   "choose": "🇸🇬 新加坡 12 家宽",
+   "group": "新加坡家宽·手动",
+   "cost": 0.135
+  },
+  {
+   "stage": "up",
+   "time": 0.369,
+   "due": 0,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:28:37.685",
+    "exit": 0,
+    "duration": 0.61,
+    "records": [
+     {
+      "id": 485425,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "up",
+   "time": 30.644,
+   "due": 30,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:29:07.982",
+    "exit": 0,
+    "duration": 0.916,
+    "records": [
+     {
+      "id": 485686,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "up",
+   "time": 60.448,
+   "due": 60,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+    "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:29:37.784",
+    "exit": 0,
+    "duration": 0.699,
+    "records": [
+     {
+      "id": 485738,
+      "path": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "stage": "up",
+   "time": 90.824,
+   "due": 90,
+   "selectors": {
+    "Claude": "新加坡家宽",
+    "新加坡家宽": "新加坡家宽·手动",
+    "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+   },
+   "trace": {
+    "target": "claude.ai",
+    "at": "2026-12-20T02:30:08.207",
+    "exit": 0,
+    "duration": 0.966,
+    "records": [
+     {
+      "id": 485798,
+      "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX",
+      "explanation": {
+       "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+       "status": "none",
+       "kind": null
+      }
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "at": "2026-12-20T02:30:10.556",
+   "choose": "🇸🇬 新加坡 12 家宽",
+   "group": "新加坡家宽·手动",
+   "cost": 0.495
+  },
+  {
+   "at": "2026-12-20T02:30:11.244",
+   "choose": "新加坡家宽",
+   "group": "Claude",
+   "cost": 0.222
+  }
+ ],
+ "fresh_curl": true,
+ "interval_seconds": 60,
+ "before": {
+  "Claude": null,
+  "新加坡家宽": "🇸🇬 新加坡 12 家宽",
+  "新加坡家宽·手动": null
+ },
+ "SG_phase_b_has_second_real": false,
+ "first_alternative": 0.521,
+ "completed_down": true,
+ "first_recovery": 0.369,
+ "first_manual_return": 90.824,
+ "ended": "2026-12-20T02:30:09",
+ "after": {
+  "Claude": "新加坡家宽",
+  "新加坡家宽": "新加坡家宽·手动",
+  "新加坡家宽·手动": "🇸🇬 新加坡 12 家宽"
+ },
+ "restored_effective": true
+}

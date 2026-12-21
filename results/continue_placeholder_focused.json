@@ -1,0 +1,79 @@
+{
+  "before": {
+    "default_on": true,
+    "recognized_placeholder": true,
+    "reject_on": false,
+    "allow_off": false,
+    "paired_on_rejected": false,
+    "paired_off_accepted": false,
+    "cases": [
+      {
+        "test": "test_home.Loon.test_public_placeholder_stays_disabled",
+        "ran": 1,
+        "failed": [
+          "test_home.Loon.test_public_placeholder_stays_disabled (mode='NoneType', count=0)",
+          "test_home.Loon.test_public_placeholder_stays_disabled (mode='list', count=0)",
+          "test_home.Loon.test_public_placeholder_stays_disabled (mode='list', count=1)"
+        ],
+        "error": [],
+        "skips": 0,
+        "success": false
+      },
+      {
+        "test": "test_home.Loon.test_home_placeholder_validation",
+        "ran": 1,
+        "failed": [
+          "test_home.Loon.test_home_placeholder_validation"
+        ],
+        "error": [],
+        "skips": 0,
+        "success": false
+      },
+      {
+        "test": "test_home.Loon.test_home_source_mixed_template",
+        "ran": 1,
+        "failed": [
+          "test_home.Loon.test_home_source_mixed_template"
+        ],
+        "error": [],
+        "skips": 0,
+        "success": false
+      }
+    ]
+  },
+  "after": {
+    "default_on": false,
+    "recognized_placeholder": true,
+    "reject_on": true,
+    "allow_off": true,
+    "paired_on_rejected": true,
+    "paired_off_accepted": true,
+    "cases": [
+      {
+        "test": "test_home.Loon.test_public_placeholder_stays_disabled",
+        "ran": 1,
+        "failed": [],
+        "error": [],
+        "skips": 0,
+        "success": true
+      },
+      {
+        "test": "test_home.Loon.test_home_placeholder_validation",
+        "ran": 1,
+        "failed": [],
+        "error": [],
+        "skips": 0,
+        "success": true
+      },
+      {
+        "test": "test_home.Loon.test_home_source_mixed_template",
+        "ran": 1,
+        "failed": [],
+        "error": [],
+        "skips": 0,
+        "success": true
+      }
+    ]
+  },
+  "note": "首次修复后有一例测试把文件头中提到的节名误当段落开头，改为匹配完整标题行后重跑。"
+}

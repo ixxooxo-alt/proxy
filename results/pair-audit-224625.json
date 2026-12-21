@@ -1,0 +1,87 @@
+{
+ "start": "2026-12-19T22:46:18",
+ "tag": "audit",
+ "total": 181,
+ "sample": [
+  {
+   "node": "🇭🇰 香港 01",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.25
+  },
+  {
+   "node": "🇸🇬 新加坡 12 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.18
+  },
+  {
+   "node": "🇨🇳 台湾 01 [0.3X]",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 2.27
+  },
+  {
+   "node": "🇨🇳 台湾 02",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.18
+  },
+  {
+   "node": "🇨🇳 台湾 03",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 1.2
+  },
+  {
+   "node": "🇨🇳 台湾 04",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.15
+  },
+  {
+   "node": "🇨🇳 台湾 05 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.23
+  },
+  {
+   "node": "🇨🇳 台湾 06 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.14
+  },
+  {
+   "node": "🇨🇳 台湾 07 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.14
+  },
+  {
+   "node": "🇨🇳 台湾 08 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 1.14
+  },
+  {
+   "node": "🇨🇳 台湾 09 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.16
+  },
+  {
+   "node": "🇨🇳 台湾 10 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.14
+  },
+  {
+   "node": "🇨🇳 台湾 11 家宽",
+   "result": "failed",
+   "measurement": "Failed, Failed",
+   "elapsed": 0.14
+  }
+ ],
+ "end": "2026-12-19T22:46:24",
+ "same": true
+}

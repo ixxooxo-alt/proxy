@@ -1,0 +1,90 @@
+{
+  "interpretation": [
+    "仅适用于要求真实代理候选的组。结构仅认完整清单的空组或保存项缺失，未发现故障仍不证明可用。",
+    "重名和零条仅统计观察到的行。未观察到不等于不存在。警告字样不能证明其为提示行。",
+    "请求只判本次有完整链路、独立新连接且末级类型已确认的业务结果。",
+    "来源归属需要同一批次的组、请求、节点、来源唯一标识相互印证。重名、显示数量、警告字样、组标题或测速结果不能替代这些证据。",
+    "当前清单一致性与请求可分别失败或成功。全部案例不判因果，也不生成配置变更。"
+  ],
+  "mode": "公开模板结构核对及合成自测，不含设备状态或真实流量",
+  "synthetic_only": {
+    "duplicate_partial": {
+      "candidates": "未知",
+      "download_failures": 1,
+      "duplicate_labels": 1,
+      "evidence": "已检查",
+      "request_source_link": "未知",
+      "request_state": "未知",
+      "risks": [
+        "来源重名，按名称归属有歧义",
+        "显示零条，不能据此认定运行时无缓存或无其他来源",
+        "有下载失败记录，未证明整组无可用节点",
+        "界面摘要可显示末级，不能与同层成员直接比对"
+      ],
+      "root_cause": "未知",
+      "saved_choice": "未知",
+      "structural_state": "未知",
+      "zero_rows": 1
+    },
+    "stale_with_working_fallback": {
+      "candidates": "有真实候选",
+      "download_failures": 1,
+      "duplicate_labels": 1,
+      "evidence": "已检查",
+      "request_source_link": "同批来源唯一标识与请求末级明确关联",
+      "request_state": "可用",
+      "risks": [
+        "来源重名，按名称归属有歧义",
+        "显示零条，不能据此认定运行时无缓存或无其他来源",
+        "有下载失败记录，未证明整组无可用节点",
+        "确认保存选择已不在同层清单，实际回退路径另核"
+      ],
+      "root_cause": "未知",
+      "saved_choice": "已不在同层清单",
+      "structural_state": "已证实故障",
+      "zero_rows": 1
+    },
+    "verified_empty": {
+      "candidates": "无真实代理候选",
+      "download_failures": 0,
+      "duplicate_labels": 0,
+      "evidence": "已检查",
+      "request_source_link": "未知",
+      "request_state": "未知",
+      "risks": [
+        "完整清单中没有真实代理候选"
+      ],
+      "root_cause": "未知",
+      "saved_choice": "未知",
+      "structural_state": "已证实故障",
+      "zero_rows": 0
+    },
+    "verified_failed_request": {
+      "candidates": "有真实候选",
+      "download_failures": 0,
+      "duplicate_labels": 0,
+      "evidence": "已检查",
+      "request_source_link": "未知",
+      "request_state": "已证实故障",
+      "risks": [],
+      "root_cause": "未知",
+      "saved_choice": "未知",
+      "structural_state": "未知",
+      "zero_rows": 0
+    }
+  },
+  "template": {
+    "duplicate_source_labels": 0,
+    "explicit_source_binding_count": 0,
+    "group_types": {
+      "fallback": 25,
+      "select": 54
+    },
+    "groups_referencing_filters": 37,
+    "local_declarations": 7,
+    "name_regex_filters": 39,
+    "remote_declarations": 1,
+    "scope": "只识别该公开模板的 NameRegex / FilterKey 和选择组、故障转移组引用。模板未按来源名绑定。无法据此推断第三方配置、运行时成员或默认出口。"
+  },
+  "template_sha256": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3"
+}

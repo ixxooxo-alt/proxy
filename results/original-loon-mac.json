@@ -1,0 +1,157 @@
+[
+  {
+    "name": "Proxy",
+    "selected": "🇨🇳 台湾 08 家宽",
+    "type": "select"
+  },
+  {
+    "name": "AI",
+    "selected": "🇨🇳 台湾 08 家宽",
+    "type": "select"
+  },
+  {
+    "name": "Apple",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Microsoft",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Paypal",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Bilibili",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "TikTok",
+    "selected": "🇺🇸 美国 14 家宽",
+    "type": "select"
+  },
+  {
+    "name": "Google",
+    "selected": "🇨🇳 台湾 08 家宽",
+    "type": "select"
+  },
+  {
+    "name": "Steam",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Spotify",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Facebook",
+    "selected": "🇯🇵 日本 11 家宽",
+    "type": "select"
+  },
+  {
+    "name": "Discord",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Telegram",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Line",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Linkedin",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Whatsapp",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Reddit",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Instagram",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Twitter",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Netflix",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Disney",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "PrimeVideo",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Twitch",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "HBO",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Abema",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "動畫瘋",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Dazn",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "BBC",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Final",
+    "selected": null,
+    "type": "select"
+  },
+  {
+    "name": "Auto",
+    "selected": "🇭🇰 香港 15 家宽",
+    "type": "url-test"
+  },
+  {
+    "name": "Fallback",
+    "selected": "🇭🇰 香港 01",
+    "type": "fallback"
+  }
+]

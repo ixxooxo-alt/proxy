@@ -1,0 +1,75 @@
+{
+ "start": "2026-12-19T22:43:58",
+ "tag": "provider",
+ "total": 171,
+ "sample": [
+  {
+   "node": "🇭🇰 香港 01",
+   "result": "success",
+   "measurement": "137ms, 66ms",
+   "elapsed": 0.3
+  },
+  {
+   "node": "🇸🇬 新加坡 12 家宽",
+   "result": "success",
+   "measurement": "144ms, 94ms",
+   "elapsed": 0.34
+  },
+  {
+   "node": "🇨🇳 台湾 01 [0.3X]",
+   "result": "success",
+   "measurement": "118ms, 70ms",
+   "elapsed": 0.28
+  },
+  {
+   "node": "🇨🇳 台湾 02",
+   "result": "success",
+   "measurement": "199ms, 80ms",
+   "elapsed": 0.37
+  },
+  {
+   "node": "🇨🇳 台湾 03",
+   "result": "success",
+   "measurement": "122ms, 81ms",
+   "elapsed": 0.3
+  },
+  {
+   "node": "🇨🇳 台湾 04",
+   "result": "success",
+   "measurement": "178ms, 72ms",
+   "elapsed": 0.34
+  },
+  {
+   "node": "🇨🇳 台湾 05 家宽",
+   "result": "success",
+   "measurement": "129ms, 96ms",
+   "elapsed": 0.34
+  },
+  {
+   "node": "🇨🇳 台湾 06 家宽",
+   "result": "success",
+   "measurement": "142ms, 61ms",
+   "elapsed": 0.29
+  },
+  {
+   "node": "🇨🇳 台湾 07 家宽",
+   "result": "success",
+   "measurement": "236ms, 72ms",
+   "elapsed": 0.4
+  },
+  {
+   "node": "🇨🇳 台湾 08 家宽",
+   "result": "success",
+   "measurement": "114ms, 91ms",
+   "elapsed": 0.3
+  },
+  {
+   "node": "🇨🇳 台湾 09 家宽",
+   "result": "success",
+   "measurement": "125ms, 55ms",
+   "elapsed": 0.26
+  }
+ ],
+ "end": "2026-12-19T22:44:02",
+ "same": true
+}

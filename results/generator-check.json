@@ -1,0 +1,35 @@
+{
+  "base": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+  "candidate": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+  "loader": "macOS Psych YAML to JSON, isolated Loon run",
+  "baseline_reproduced": true,
+  "other_public_loon_identical": {
+    "loon.conf": true,
+    "loon-simple.conf": true,
+    "loon-simple-strict.conf": true,
+    "loon-strict.conf": true
+  },
+  "diff_lines": [
+    8,
+    50,
+    51
+  ],
+  "only_active_change": 51,
+  "regular_and_home_verifier_issues": 0,
+  "multiple_opaque_subscriptions": 2,
+  "mutation_guards": [
+    "wrong-first",
+    "wrong-second",
+    "wrong-early",
+    "no subscription",
+    "Claude DIRECT"
+  ],
+  "test_home_Loon_and_route_guards": {
+    "run": 10,
+    "errors": 0,
+    "failed": 0
+  },
+  "simple_comparison_pass": true,
+  "source_sha256": "bdaff8052dad14a5392d472837e80a388991334a37362ae94f5f89f2afb234ff",
+  "preserved_other_dist_files": 28
+}

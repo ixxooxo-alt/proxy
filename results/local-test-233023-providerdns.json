@@ -1,0 +1,121 @@
+{
+ "no_empty_hostname": true,
+ "start": "2026-12-19T23:30:23",
+ "changes": [
+  "providerdns"
+ ],
+ "mode": "single",
+ "probes": [
+  {
+   "host": "claude.ai",
+   "exit": 0,
+   "seconds": 1.771,
+   "loc": "SG",
+   "code": "200",
+   "records": [
+    {
+     "id": 444759,
+     "group": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "chatgpt.com",
+   "exit": 28,
+   "seconds": 7.024,
+   "code": "000",
+   "records": [
+    {
+     "id": 444842,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": false
+    },
+    {
+     "id": 444820,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    },
+    {
+     "id": 444794,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    },
+    {
+     "id": 444790,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    },
+    {
+     "id": 444773,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "www.cloudflare.com",
+   "exit": 0,
+   "seconds": 0.356,
+   "loc": "HK",
+   "code": "200",
+   "records": [
+    {
+     "id": 444848,
+     "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "established": true
+    }
+   ],
+   "stop": false
+  }
+ ],
+ "nodes": [
+  [
+   "🇸🇬 新加坡 12 家宽",
+   "success",
+   "789ms, 531ms"
+  ],
+  [
+   "🇨🇳 台湾 01 [0.3X]",
+   "timeout",
+   "Timeout, Timeout"
+  ],
+  [
+   "🇨🇳 台湾 08 家宽",
+   "success",
+   "1063ms, 240ms"
+  ],
+  [
+   "🇭🇰 香港 01",
+   "success",
+   "239ms, 1517ms"
+  ]
+ ],
+ "load": [
+  true,
+  28.73,
+  "none"
+ ],
+ "subscribed": 174,
+ "groups": 79,
+ "effective": {
+  "server_override": true,
+  "doh_matches_provider": false,
+  "ip_mode": "v4-only",
+  "quic_flag": true,
+  "server_count": 2,
+  "quoted": true
+ },
+ "return": [
+  true,
+  0.45,
+  "none"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-19T23:31:15"
+}

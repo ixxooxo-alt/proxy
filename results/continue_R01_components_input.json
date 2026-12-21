@@ -1,0 +1,244 @@
+{
+  "day": "2026-12-20",
+  "device": "iPhone-Loon",
+  "units": "ms",
+  "runs": [
+    {
+      "id": "B08",
+      "profile": "1219",
+      "timeout_s": 5,
+      "url": "http://www.gstatic.com/generate_204",
+      "entry": "all-nodes-row",
+      "active": "R01-Loon-iPhone-B08-Active-20261220-140013.png",
+      "target": "R01-Loon-iPhone-B08-Target-Exact-20261220-140129.png",
+      "display": "R01-Loon-iPhone-B08-Display-20261220-140145.png",
+      "before": "R01-Loon-iPhone-B08-TCP-Pre-20261220-140226.png",
+      "rounds": [
+        {
+          "evidence": "R01-Loon-iPhone-B08-TCP-a-20261220-140257.png",
+          "points": [
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:02:36.473+08:00",
+              "tcp_ms": 90,
+              "web_ms": 65
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:02:40.204+08:00",
+              "tcp_ms": 79,
+              "web_ms": 1887
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:02:43.527+08:00",
+              "tcp_ms": 80,
+              "web_ms": 1071
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:02:46.848+08:00",
+              "tcp_ms": 123,
+              "web_ms": 72
+            },
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:02:50.166+08:00",
+              "tcp_ms": 81,
+              "web_ms": 1000
+            }
+          ]
+        },
+        {
+          "evidence": "R01-Loon-iPhone-B08-TCP-b-20261220-140327.png",
+          "points": [
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:03:08.428+08:00",
+              "tcp_ms": 81,
+              "web_ms": 59
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:03:11.784+08:00",
+              "tcp_ms": 83,
+              "web_ms": 1057
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:03:15.081+08:00",
+              "tcp_ms": 81,
+              "web_ms": 57
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:03:18.784+08:00",
+              "tcp_ms": 140,
+              "web_ms": 63
+            },
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:03:22.095+08:00",
+              "tcp_ms": 83,
+              "web_ms": 1820
+            }
+          ]
+        },
+        {
+          "evidence": "R01-Loon-iPhone-B08-TCP-c-20261220-140354.png",
+          "points": [
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:03:35.354+08:00",
+              "tcp_ms": 83,
+              "web_ms": 101
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:03:39.042+08:00",
+              "tcp_ms": 81,
+              "web_ms": 92
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:03:42.328+08:00",
+              "tcp_ms": 91,
+              "web_ms": 61
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:03:45.641+08:00",
+              "tcp_ms": 84,
+              "web_ms": 3605
+            },
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:03:48.974+08:00",
+              "tcp_ms": 81,
+              "web_ms": 102
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "profile": "original",
+      "timeout_s": 5,
+      "url": "http://[地址已隐去]/generate_204",
+      "entry": "all-nodes-row",
+      "active": "R01-Loon-iPhone-A08-Active-20261220-140442.png",
+      "target": "R01-Loon-iPhone-A07-Target-20261220-135900.png",
+      "display": "R01-Loon-iPhone-A08-Display-20261220-140815.png",
+      "before": "R01-Loon-iPhone-A08-TCP-Pre-20261220-140513.png",
+      "rounds": [
+        {
+          "evidence": "R01-Loon-iPhone-A08-TCP-a-20261220-140543.png",
+          "points": [
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:05:22.639+08:00",
+              "tcp_ms": 102,
+              "web_ms": 64
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:05:26.289+08:00",
+              "tcp_ms": 81,
+              "web_ms": 57
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:05:29.636+08:00",
+              "tcp_ms": 81,
+              "web_ms": 58
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:05:32.799+08:00",
+              "tcp_ms": 85,
+              "web_ms": 96
+            },
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:05:36.148+08:00",
+              "tcp_ms": 128,
+              "web_ms": 59
+            }
+          ]
+        },
+        {
+          "evidence": "R01-Loon-iPhone-A08-TCP-b-20261220-140611.png",
+          "points": [
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:05:52.124+08:00",
+              "tcp_ms": 85,
+              "web_ms": 63
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:05:55.868+08:00",
+              "tcp_ms": 81,
+              "web_ms": 101
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:05:59.220+08:00",
+              "tcp_ms": 83,
+              "web_ms": 108
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:06:02.637+08:00",
+              "tcp_ms": 82,
+              "web_ms": 58
+            },
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:06:06.096+08:00",
+              "tcp_ms": 87,
+              "web_ms": 58
+            }
+          ]
+        },
+        {
+          "evidence": "R01-Loon-iPhone-A08-TCP-c-20261220-140637.png",
+          "points": [
+            {
+              "node": "SG03",
+              "start": "2026-12-20T14:06:18.478+08:00",
+              "tcp_ms": 89,
+              "web_ms": 115
+            },
+            {
+              "node": "SG09",
+              "start": "2026-12-20T14:06:22.150+08:00",
+              "tcp_ms": 79,
+              "web_ms": 109
+            },
+            {
+              "node": "SG01",
+              "start": "2026-12-20T14:06:25.496+08:00",
+              "tcp_ms": 91,
+              "web_ms": 103
+            },
+            {
+              "node": "SG02",
+              "start": "2026-12-20T14:06:28.642+08:00",
+              "tcp_ms": 101,
+              "web_ms": 61
+            },
+            {
+              "node": "SG05",
+              "start": "2026-12-20T14:06:31.983+08:00",
+              "tcp_ms": 79,
+              "web_ms": 56
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "display_restored": "R01-Loon-iPhone-A08-Restore-20261220-140829.png"
+}

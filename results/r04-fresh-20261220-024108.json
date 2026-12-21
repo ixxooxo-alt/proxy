@@ -1,0 +1,21 @@
+{
+ "selected": "日本家宽",
+ "trace": {
+  "target": "claude.ai",
+  "at": "2026-12-20T02:41:07.045",
+  "exit": 0,
+  "duration": 0.539,
+  "records": [
+   {
+    "id": 488125,
+    "path": "Claude ▶ 日本家宽 ▶ 日本家宽·手动 ▶ 🇯🇵 日本 08 家宽",
+    "direct": false,
+    "established": true,
+    "rule": "DOMAIN-SUFFIX"
+   }
+  ],
+  "colo": "NRT",
+  "loc": "JP",
+  "http": "200"
+ }
+}

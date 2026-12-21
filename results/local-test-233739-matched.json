@@ -1,0 +1,132 @@
+{
+ "no_empty_hostname": true,
+ "start": "2026-12-19T23:37:39",
+ "changes": [
+  "matched"
+ ],
+ "mode": "single",
+ "probes": [
+  {
+   "host": "claude.ai",
+   "exit": 35,
+   "seconds": 1.216,
+   "code": "000",
+   "records": [
+    {
+     "id": 446471,
+     "group": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "established": false
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "chatgpt.com",
+   "exit": 35,
+   "seconds": 0.192,
+   "code": "000",
+   "records": [
+    {
+     "id": 446510,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": false
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "www.cloudflare.com",
+   "exit": 35,
+   "seconds": 1.181,
+   "code": "000",
+   "records": [
+    {
+     "id": 446512,
+     "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "established": false
+    }
+   ],
+   "stop": false
+  }
+ ],
+ "nodes": [
+  [
+   "🇸🇬 新加坡 12 家宽",
+   "failed",
+   "Failed, Failed"
+  ],
+  [
+   "🇨🇳 台湾 01 [0.3X]",
+   "failed",
+   "Failed, Failed"
+  ],
+  [
+   "🇨🇳 台湾 08 家宽",
+   "failed",
+   "Failed, Failed"
+  ],
+  [
+   "🇭🇰 香港 01",
+   "failed",
+   "Failed, Failed"
+  ]
+ ],
+ "load": [
+  true,
+  30.28,
+  "none"
+ ],
+ "subscribed": 174,
+ "groups": 79,
+ "effective": {
+  "server_override": true,
+  "doh_matches_provider": false,
+  "ip_mode": "v4-only",
+  "quic_flag": true,
+  "server_count": 2,
+  "quoted": true
+ },
+ "snapshot": "loon-snapshot-20261219-233816-matched.json",
+ "placeholder": [
+  {
+   "name": "香港·无可用节点",
+   "result": "failed",
+   "seconds": 0.039,
+   "error": "none"
+  },
+  {
+   "name": "🇭🇰 香港 01",
+   "result": "failed",
+   "seconds": 0.146,
+   "error": "none"
+  }
+ ],
+ "udp": [
+  {
+   "name": "🇭🇰 香港 01",
+   "udp": "failed",
+   "error": "none"
+  },
+  {
+   "name": "🇨🇳 台湾 08 家宽",
+   "udp": "failed",
+   "error": "none"
+  },
+  {
+   "name": "🇸🇬 新加坡 12 家宽",
+   "udp": "failed",
+   "error": "none"
+  }
+ ],
+ "latency": [],
+ "return": [
+  true,
+  0.45,
+  "none"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-19T23:38:35"
+}

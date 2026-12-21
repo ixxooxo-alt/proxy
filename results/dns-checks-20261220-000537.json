@@ -1,0 +1,212 @@
+{
+ "start": "2026-12-20T00:05:37",
+ "variant": "candidate",
+ "domestic": [
+  {
+   "host": "www.baidu.com",
+   "n": 1,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 264.1,
+   "transport": "DoH",
+   "provider": "Ali",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 2,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 54.8,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 3,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 44.2,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 1,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 38.9,
+   "transport": "DoH",
+   "provider": "Ali",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 2,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 71.2,
+   "transport": "DoH",
+   "provider": "Ali",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 3,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 43.8,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 1,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 45.6,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 2,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 109.7,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 3,
+   "at": "2026-12-20T00:05:37",
+   "cli_ms": 48.0,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  }
+ ],
+ "external": [
+  {
+   "label": "Google",
+   "at": "2026-12-20T00:05:39",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 454977,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "udp": true
+    }
+   ]
+  },
+  {
+   "label": "Quad9",
+   "at": "2026-12-20T00:05:41",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 454988,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "udp": true
+    }
+   ]
+  },
+  {
+   "label": "114DNS",
+   "at": "2026-12-20T00:05:41",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 454997,
+     "policy": "DIRECT",
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "udp": false
+    }
+   ]
+  },
+  {
+   "label": "Ali",
+   "at": "2026-12-20T00:05:46",
+   "exit": 9,
+   "replies": [],
+   "no_result": "timeout",
+   "query": "none",
+   "records": [
+    {
+     "id": 455019,
+     "policy": "DIRECT",
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "udp": false
+    }
+   ]
+  }
+ ],
+ "sni": {
+  "at": "2026-12-20T00:05:38",
+  "resolver_exit": 0,
+  "address_available": true,
+  "exit": 0,
+  "colo": "HKG",
+  "loc": "TW",
+  "http": "200",
+  "records": [],
+  "query": "none",
+  "STOP": false
+ },
+ "end": "2026-12-20T00:05:46"
+}

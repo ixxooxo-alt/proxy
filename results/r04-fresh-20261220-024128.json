@@ -1,0 +1,21 @@
+{
+ "selected": "新加坡家宽",
+ "trace": {
+  "target": "claude.ai",
+  "at": "2026-12-20T02:41:27.454",
+  "exit": 0,
+  "duration": 0.572,
+  "records": [
+   {
+    "id": 488162,
+    "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+    "direct": false,
+    "established": true,
+    "rule": "DOMAIN-SUFFIX"
+   }
+  ],
+  "colo": "SIN",
+  "loc": "SG",
+  "http": "200"
+ }
+}

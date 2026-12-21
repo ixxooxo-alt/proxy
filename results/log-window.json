@@ -1,0 +1,570 @@
+{
+ "checked": "2026-12-20T00:03:31",
+ "log_files": 1,
+ "earliest": "2026-12-19T23:00:02",
+ "latest": "2026-12-20T00:03:27",
+ "precision": "second",
+ "terms": [
+  "Can not find policy",
+  "Policy match failed. Use global first node:",
+  "All DNS server response empty"
+ ],
+ "segments": [
+  {
+   "name": "switch batch",
+   "from_time": "2026-12-19T23:00:00",
+   "end": "2026-12-19T23:54:35",
+   "counts": {
+    "empty_for_alias": 4293,
+    "first_hk01": 92
+   }
+  },
+  {
+   "name": "timeline-20261219-235435.json",
+   "from_time": "2026-12-19T23:54:35.845000",
+   "end": "2026-12-20T00:02:29.162000",
+   "counts": {
+    "empty_for_alias": 1180,
+    "first_hk01": 2
+   }
+  },
+  {
+   "name": "R03b-observation",
+   "from_time": "2026-12-19T23:55:53.401000",
+   "end": "2026-12-20T00:01:26.062000",
+   "counts": {
+    "empty_for_alias": 686
+   }
+  },
+  {
+   "name": "last-second-timeline-20261219-235435.json",
+   "from_time": "2026-12-20T00:02:29",
+   "end": "2026-12-20T00:02:30",
+   "counts": {
+    "first_hk01": 2
+   }
+  }
+ ],
+ "windows": [
+  {
+   "file": "local-test-230443-base.json",
+   "window": [
+    "2026-12-19T23:04:43",
+    "2026-12-19T23:05:15"
+   ],
+   "during": {
+    "first_hk01": 11
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-230533-inherit.json",
+   "window": [
+    "2026-12-19T23:05:33",
+    "2026-12-19T23:06:05"
+   ],
+   "during": {
+    "empty_for_alias": 86,
+    "first_hk01": 1
+   },
+   "interior": {
+    "empty_for_alias": 84
+   },
+   "after_return": {
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-230608-doh.json",
+   "window": [
+    "2026-12-19T23:06:08",
+    "2026-12-19T23:06:36"
+   ],
+   "during": {
+    "empty_for_alias": 19,
+    "first_hk01": 3
+   },
+   "interior": {},
+   "after_return": {
+    "empty_for_alias": 1,
+    "first_hk01": 3
+   }
+  },
+  {
+   "file": "local-test-230639-inherit-doh.json",
+   "window": [
+    "2026-12-19T23:06:39",
+    "2026-12-19T23:07:14"
+   ],
+   "during": {
+    "empty_for_alias": 102,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 96
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-230911-base.json",
+   "window": [
+    "2026-12-19T23:09:11",
+    "2026-12-19T23:09:41"
+   ],
+   "during": {
+    "empty_for_alias": 5,
+    "first_hk01": 4
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-230944-inherit.json",
+   "window": [
+    "2026-12-19T23:09:44",
+    "2026-12-19T23:10:20"
+   ],
+   "during": {
+    "empty_for_alias": 103
+   },
+   "interior": {
+    "empty_for_alias": 41
+   },
+   "after_return": {
+    "empty_for_alias": 53
+   }
+  },
+  {
+   "file": "local-test-231020-ali.json",
+   "window": [
+    "2026-12-19T23:10:20",
+    "2026-12-19T23:10:51"
+   ],
+   "during": {
+    "empty_for_alias": 24,
+    "first_hk01": 4
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231054-tencent.json",
+   "window": [
+    "2026-12-19T23:10:54",
+    "2026-12-19T23:11:25"
+   ],
+   "during": {
+    "empty_for_alias": 6,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231128-aliraw.json",
+   "window": [
+    "2026-12-19T23:11:28",
+    "2026-12-19T23:12:03"
+   ],
+   "during": {
+    "empty_for_alias": 10,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231206-txraw.json",
+   "window": [
+    "2026-12-19T23:12:06",
+    "2026-12-19T23:12:39"
+   ],
+   "during": {
+    "empty_for_alias": 8,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231242-reverse.json",
+   "window": [
+    "2026-12-19T23:12:42",
+    "2026-12-19T23:13:15"
+   ],
+   "during": {
+    "empty_for_alias": 13,
+    "first_hk01": 6
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 4
+   }
+  },
+  {
+   "file": "local-test-231318-base.json",
+   "window": [
+    "2026-12-19T23:13:18",
+    "2026-12-19T23:13:48"
+   ],
+   "during": {
+    "empty_for_alias": 10,
+    "first_hk01": 3
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 3
+   }
+  },
+  {
+   "file": "local-test-231351-inherit.json",
+   "window": [
+    "2026-12-19T23:13:51",
+    "2026-12-19T23:14:30"
+   ],
+   "during": {
+    "empty_for_alias": 95
+   },
+   "interior": {
+    "empty_for_alias": 90
+   },
+   "after_return": {}
+  },
+  {
+   "file": "local-test-231433-sys.json",
+   "window": [
+    "2026-12-19T23:14:33",
+    "2026-12-19T23:15:25"
+   ],
+   "during": {
+    "empty_for_alias": 7,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-231528-dohali.json",
+   "window": [
+    "2026-12-19T23:15:28",
+    "2026-12-19T23:16:04"
+   ],
+   "during": {
+    "empty_for_alias": 12,
+    "first_hk01": 5
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 3
+   }
+  },
+  {
+   "file": "local-test-231607-dohtx.json",
+   "window": [
+    "2026-12-19T23:16:07",
+    "2026-12-19T23:16:54"
+   ],
+   "during": {
+    "empty_for_alias": 34,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 24
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231657-nohijack.json",
+   "window": [
+    "2026-12-19T23:16:57",
+    "2026-12-19T23:17:32"
+   ],
+   "during": {
+    "empty_for_alias": 19,
+    "first_hk01": 3
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 3
+   }
+  },
+  {
+   "file": "local-test-231735-port53.json",
+   "window": [
+    "2026-12-19T23:17:35",
+    "2026-12-19T23:18:15"
+   ],
+   "during": {
+    "empty_for_alias": 14,
+    "first_hk01": 6
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 4
+   }
+  },
+  {
+   "file": "local-test-231818-prefer.json",
+   "window": [
+    "2026-12-19T23:18:18",
+    "2026-12-19T23:19:03"
+   ],
+   "during": {
+    "empty_for_alias": 15,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 1
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231906-base.json",
+   "window": [
+    "2026-12-19T23:19:06",
+    "2026-12-19T23:19:51"
+   ],
+   "during": {
+    "empty_for_alias": 18,
+    "first_hk01": 6
+   },
+   "interior": {
+    "first_hk01": 4
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-231954-inherit.json",
+   "window": [
+    "2026-12-19T23:19:54",
+    "2026-12-19T23:20:36"
+   ],
+   "during": {
+    "empty_for_alias": 62,
+    "first_hk01": 1
+   },
+   "interior": {
+    "empty_for_alias": 47
+   },
+   "after_return": {
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-233023-providerdns.json",
+   "window": [
+    "2026-12-19T23:30:23",
+    "2026-12-19T23:31:15"
+   ],
+   "during": {
+    "empty_for_alias": 111,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 110
+   },
+   "after_return": {}
+  },
+  {
+   "file": "local-test-233118-base.json",
+   "window": [
+    "2026-12-19T23:31:18",
+    "2026-12-19T23:31:58"
+   ],
+   "during": {
+    "empty_for_alias": 28,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-233201-providerdns.json",
+   "window": [
+    "2026-12-19T23:32:01",
+    "2026-12-19T23:32:51"
+   ],
+   "during": {
+    "empty_for_alias": 230,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 219
+   },
+   "after_return": {
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-233254-inherit.json",
+   "window": [
+    "2026-12-19T23:32:54",
+    "2026-12-19T23:33:32"
+   ],
+   "during": {
+    "empty_for_alias": 114,
+    "first_hk01": 1
+   },
+   "interior": {
+    "empty_for_alias": 92
+   },
+   "after_return": {}
+  },
+  {
+   "file": "local-test-233353-matched.json",
+   "window": [
+    "2026-12-19T23:33:53",
+    "2026-12-19T23:34:32"
+   ],
+   "during": {
+    "empty_for_alias": 1,
+    "first_hk01": 6
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 4
+   }
+  },
+  {
+   "file": "local-test-233435-candidate.json",
+   "window": [
+    "2026-12-19T23:34:35",
+    "2026-12-19T23:35:20"
+   ],
+   "during": {
+    "empty_for_alias": 125,
+    "first_hk01": 1
+   },
+   "interior": {
+    "empty_for_alias": 96
+   },
+   "after_return": {
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-233533-candidate.json",
+   "window": [
+    "2026-12-19T23:35:33",
+    "2026-12-19T23:36:41"
+   ],
+   "during": {
+    "empty_for_alias": 323,
+    "first_hk01": 1
+   },
+   "interior": {
+    "empty_for_alias": 305
+   },
+   "after_return": {
+    "empty_for_alias": 15,
+    "first_hk01": 1
+   }
+  },
+  {
+   "file": "local-test-233739-matched.json",
+   "window": [
+    "2026-12-19T23:37:39",
+    "2026-12-19T23:38:35"
+   ],
+   "during": {
+    "empty_for_alias": 2,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-233905-candidate.json",
+   "window": [
+    "2026-12-19T23:39:05",
+    "2026-12-19T23:41:17"
+   ],
+   "during": {
+    "empty_for_alias": 398,
+    "first_hk01": 4
+   },
+   "interior": {
+    "empty_for_alias": 394
+   },
+   "after_return": {
+    "first_hk01": 3
+   }
+  },
+  {
+   "file": "local-test-234117-matched.json",
+   "window": [
+    "2026-12-19T23:41:17",
+    "2026-12-19T23:43:16"
+   ],
+   "during": {
+    "empty_for_alias": 28,
+    "first_hk01": 2
+   },
+   "interior": {},
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-234603-candidate.json",
+   "window": [
+    "2026-12-19T23:46:03",
+    "2026-12-19T23:53:12"
+   ],
+   "during": {
+    "empty_for_alias": 1845,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 1841
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  },
+  {
+   "file": "local-test-235356-candidate.json",
+   "window": [
+    "2026-12-19T23:53:56",
+    "2026-12-20T00:02:30"
+   ],
+   "during": {
+    "empty_for_alias": 1262,
+    "first_hk01": 2
+   },
+   "interior": {
+    "empty_for_alias": 1261
+   },
+   "after_return": {
+    "first_hk01": 2
+   }
+  }
+ ]
+}

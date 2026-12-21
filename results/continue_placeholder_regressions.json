@@ -1,0 +1,34 @@
+[
+  {
+    "test": "test_home",
+    "ran": 73,
+    "failed": [],
+    "error": [],
+    "skips": 0,
+    "success": true
+  },
+  {
+    "test": "test_stash",
+    "ran": 36,
+    "failed": [],
+    "error": [],
+    "skips": 0,
+    "success": true
+  },
+  {
+    "test": "test_dns_lan",
+    "ran": 19,
+    "failed": [],
+    "error": [],
+    "skips": 0,
+    "success": true
+  },
+  {
+    "test": "test_routing",
+    "ran": 6,
+    "failed": [],
+    "error": [],
+    "skips": 0,
+    "success": true
+  }
+]

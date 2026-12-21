@@ -1,0 +1,216 @@
+{
+ "no_empty_hostname": true,
+ "start": "2026-12-19T23:35:33",
+ "changes": [
+  "candidate"
+ ],
+ "mode": "single",
+ "probes": [
+  {
+   "host": "claude.ai",
+   "exit": 0,
+   "seconds": 0.513,
+   "loc": "SG",
+   "code": "200",
+   "records": [
+    {
+     "id": 445999,
+     "group": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "chatgpt.com",
+   "exit": 0,
+   "seconds": 1.658,
+   "loc": "TW",
+   "code": "200",
+   "records": [
+    {
+     "id": 446027,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "www.cloudflare.com",
+   "exit": 0,
+   "seconds": 0.897,
+   "loc": "HK",
+   "code": "200",
+   "records": [
+    {
+     "id": 446063,
+     "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "established": true
+    }
+   ],
+   "stop": false
+  }
+ ],
+ "nodes": [
+  [
+   "🇸🇬 新加坡 12 家宽",
+   "success",
+   "141ms, 935ms"
+  ],
+  [
+   "🇨🇳 台湾 01 [0.3X]",
+   "success",
+   "253ms, 67ms"
+  ],
+  [
+   "🇨🇳 台湾 08 家宽",
+   "success",
+   "265ms, 224ms"
+  ],
+  [
+   "🇭🇰 香港 01",
+   "success",
+   "160ms, 65ms"
+  ]
+ ],
+ "load": [
+  true,
+  27.43,
+  "none"
+ ],
+ "subscribed": 174,
+ "groups": 79,
+ "effective": {
+  "server_override": false,
+  "doh_matches_provider": false,
+  "ip_mode": "v4-only",
+  "quic_flag": true,
+  "server_count": 0,
+  "quoted": null
+ },
+ "snapshot": "loon-snapshot-20261219-233610-candidate.json",
+ "placeholder": [
+  {
+   "name": "香港·无可用节点",
+   "result": "failed",
+   "seconds": 0.042,
+   "error": "none"
+  },
+  {
+   "name": "🇭🇰 香港 01",
+   "result": "success",
+   "seconds": 0.607,
+   "error": "none"
+  }
+ ],
+ "udp": [
+  {
+   "name": "🇭🇰 香港 01",
+   "udp": "success",
+   "error": "none"
+  },
+  {
+   "name": "🇨🇳 台湾 08 家宽",
+   "udp": "success",
+   "error": "none"
+  },
+  {
+   "name": "🇸🇬 新加坡 12 家宽",
+   "udp": "failed",
+   "error": "none"
+  }
+ ],
+ "latency": [
+  {
+   "group": "香港·手动",
+   "results": {
+    "香港·无可用节点": "Failed, Failed",
+    "🇭🇰 香港 01": "76ms, 129ms",
+    "🇭🇰 香港 02": "78ms, 302ms",
+    "🇭🇰 香港 03 [0.3X]": "81ms, 84ms",
+    "🇭🇰 香港 04": "68ms, 118ms",
+    "🇭🇰 香港 05": "194ms, 68ms",
+    "🇭🇰 香港 06": "72ms, 124ms",
+    "🇭🇰 香港 07": "62ms, 124ms",
+    "🇭🇰 香港 08": "74ms, 121ms",
+    "🇭🇰 香港 09": "79ms, 76ms",
+    "🇭🇰 香港 10": "75ms, 73ms",
+    "🇭🇰 香港 11": "156ms, 254ms",
+    "🇭🇰 香港 12": "72ms, 76ms",
+    "🇭🇰 香港 13 家宽": "77ms, 471ms",
+    "🇭🇰 香港 14 家宽": "62ms, 64ms",
+    "🇭🇰 香港 15 家宽": "81ms, 89ms"
+   }
+  },
+  {
+   "group": "台湾·手动",
+   "results": {
+    "台湾·无可用节点": "Failed, Failed",
+    "🇨🇳 台湾 01 [0.3X]": "239ms, 65ms",
+    "🇨🇳 台湾 02": "74ms, 63ms",
+    "🇨🇳 台湾 03": "258ms, 65ms",
+    "🇨🇳 台湾 04": "79ms, 61ms",
+    "🇨🇳 台湾 05 家宽": "83ms, 60ms",
+    "🇨🇳 台湾 06 家宽": "100ms, 118ms",
+    "🇨🇳 台湾 07 家宽": "263ms, 296ms",
+    "🇨🇳 台湾 08 家宽": "97ms, 68ms",
+    "🇨🇳 台湾 09 家宽": "89ms, 72ms",
+    "🇨🇳 台湾 10 家宽": "146ms, 65ms",
+    "🇨🇳 台湾 11 家宽": "183ms, 90ms"
+   }
+  },
+  {
+   "group": "日本·手动",
+   "results": {
+    "日本·无可用节点": "Failed, Failed",
+    "🇯🇵 日本 02": "87ms, 58ms",
+    "🇯🇵 日本 05": "81ms, 54ms",
+    "🇯🇵 日本 06": "84ms, 261ms",
+    "🇯🇵 日本 07": "89ms, 264ms",
+    "🇯🇵 日本 08 家宽": "92ms, 64ms",
+    "🇯🇵 日本 09 家宽": "88ms, 61ms",
+    "🇯🇵 日本 10 家宽": "82ms, 71ms",
+    "🇯🇵 日本 11 家宽": "92ms, 89ms",
+    "🇯🇵 日本 12 家宽": "91ms, 263ms"
+   }
+  },
+  {
+   "group": "新加坡·手动",
+   "results": {
+    "新加坡·无可用节点": "Failed, Failed",
+    "🇸🇬 新加坡 04": "243ms, 3638ms",
+    "🇸🇬 新加坡 06": "92ms, 63ms",
+    "🇸🇬 新加坡 08": "95ms, 69ms",
+    "🇸🇬 新加坡 10": "255ms, 64ms",
+    "🇸🇬 新加坡 11": "85ms, 98ms",
+    "🇸🇬 新加坡 12 家宽": "258ms, 65ms"
+   }
+  },
+  {
+   "group": "韩国·手动",
+   "results": {
+    "韩国·无可用节点": "Failed, Failed"
+   }
+  },
+  {
+   "group": "美国·手动",
+   "results": {
+    "美国·无可用节点": "Failed, Failed",
+    "🇺🇸 美国 01": "222ms, 120ms",
+    "🇺🇸 美国 02": "232ms, 115ms",
+    "🇺🇸 美国 14 家宽": "1ms, Timeout"
+   }
+  }
+ ],
+ "return": [
+  true,
+  0.56,
+  "none"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-19T23:36:41"
+}

@@ -1,0 +1,226 @@
+{
+  "key": "J09-Loon-iPhone-P501",
+  "trigger_start": "2026-12-20T07:37:31.839Z",
+  "trigger_end": "2026-12-20T07:37:33.336Z",
+  "actions": [
+    {
+      "start": "2026-12-20T07:37:37.273Z",
+      "end": "2026-12-20T07:37:37.951Z",
+      "key": "Return",
+      "before": "verified-prepared"
+    },
+    {
+      "start": "2026-12-20T07:37:45.375Z",
+      "end": "2026-12-20T07:37:45.876Z",
+      "key": "super+r",
+      "before": "pending"
+    },
+    {
+      "start": "2026-12-20T07:37:53.475Z",
+      "end": "2026-12-20T07:37:54.211Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:01.580Z",
+      "end": "2026-12-20T07:38:02.507Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:09.673Z",
+      "end": "2026-12-20T07:38:10.516Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:17.774Z",
+      "end": "2026-12-20T07:38:18.518Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:25.874Z",
+      "end": "2026-12-20T07:38:26.832Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:33.974Z",
+      "end": "2026-12-20T07:38:34.823Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:42.074Z",
+      "end": "2026-12-20T07:38:43.010Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:50.174Z",
+      "end": "2026-12-20T07:38:50.842Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:38:58.274Z",
+      "end": "2026-12-20T07:38:59.123Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:39:06.375Z",
+      "end": "2026-12-20T07:39:07.124Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:39:14.474Z",
+      "end": "2026-12-20T07:39:15.371Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:39:22.574Z",
+      "end": "2026-12-20T07:39:23.418Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:39:30.674Z",
+      "end": "2026-12-20T07:39:31.355Z",
+      "key": "super+r",
+      "before": "KR"
+    },
+    {
+      "start": "2026-12-20T07:39:38.773Z",
+      "end": "2026-12-20T07:39:39.887Z",
+      "key": "super+r",
+      "before": "KR"
+    }
+  ],
+  "records": [
+    {
+      "server_time": 1797752243,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S01-TS-20261220-153749.png",
+      "exit": "J09-Loon-iPhone-P501-S01-Exit-20261220-153749.png"
+    },
+    {
+      "server_time": 1797752249,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S02-TS-20261220-153755.png",
+      "exit": "J09-Loon-iPhone-P501-S02-Exit-20261220-153755.png"
+    },
+    {
+      "server_time": 1797752257,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S03-TS-20261220-153804.png",
+      "exit": "J09-Loon-iPhone-P501-S03-Exit-20261220-153804.png"
+    },
+    {
+      "server_time": 1797752265,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S04-TS-20261220-153810.png",
+      "exit": "J09-Loon-iPhone-P501-S04-Exit-20261220-153810.png"
+    },
+    {
+      "server_time": 1797752273,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S05-TS-20261220-153819.png",
+      "exit": "J09-Loon-iPhone-P501-S05-Exit-20261220-153819.png"
+    },
+    {
+      "server_time": 1797752281,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S06-TS-20261220-153826.png",
+      "exit": "J09-Loon-iPhone-P501-S06-Exit-20261220-153826.png"
+    },
+    {
+      "server_time": 1797752289,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S07-TS-20261220-153835.png",
+      "exit": "J09-Loon-iPhone-P501-S07-Exit-20261220-153835.png"
+    },
+    {
+      "server_time": 1797752297,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S08-TS-20261220-153843.png",
+      "exit": "J09-Loon-iPhone-P501-S08-Exit-20261220-153843.png"
+    },
+    {
+      "server_time": 1797752305,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S09-TS-20261220-153851.png",
+      "exit": "J09-Loon-iPhone-P501-S09-Exit-20261220-153851.png"
+    },
+    {
+      "server_time": 1797752313,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S10-TS-20261220-153900.png",
+      "exit": "J09-Loon-iPhone-P501-S10-Exit-20261220-153900.png"
+    },
+    {
+      "server_time": 1797752322,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S11-TS-20261220-153908.png",
+      "exit": "J09-Loon-iPhone-P501-S11-Exit-20261220-153908.png"
+    },
+    {
+      "server_time": 1797752330,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S12-TS-20261220-153914.png",
+      "exit": "J09-Loon-iPhone-P501-S12-Exit-20261220-153914.png"
+    },
+    {
+      "server_time": 1797752338,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S13-TS-20261220-153922.png",
+      "exit": "J09-Loon-iPhone-P501-S13-Exit-20261220-153922.png"
+    },
+    {
+      "server_time": 1797752346,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S14-TS-20261220-153932.png",
+      "exit": "J09-Loon-iPhone-P501-S14-Exit-20261220-153932.png"
+    },
+    {
+      "server_time": 1797752354,
+      "loc": "KR",
+      "colo": "NRT",
+      "host": "claude.ai",
+      "stamp": "J09-Loon-iPhone-P501-S15-TS-20261220-153941.png",
+      "exit": "J09-Loon-iPhone-P501-S15-Exit-20261220-153941.png"
+    }
+  ],
+  "sample": "P501a"
+}

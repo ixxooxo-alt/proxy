@@ -1,0 +1,1069 @@
+{
+ "start": "2026-12-20T08:52:45.574",
+ "events": [
+  {
+   "region": "日本",
+   "stage": "preflight",
+   "at": "2026-12-20T08:52:45.999",
+   "elapsed": 0.426,
+   "node": {
+    "name": "🇯🇵 日本 08 家宽",
+    "ts": "2026-12-20T08:52:45.999",
+    "elapsed": 0.255,
+    "result": "success",
+    "measurement": "127ms, 63ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:52:46.119",
+   "elapsed": 0.545,
+   "group": "日本·手动",
+   "choice": "🇯🇵 日本 08 家宽"
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:52:46.250",
+   "elapsed": 0.677,
+   "group": "国外默认",
+   "choice": "日本"
+  },
+  {
+   "region": "日本",
+   "stage": "healthy",
+   "at": "2026-12-20T08:52:47.219",
+   "elapsed": 1.646,
+   "selected": [
+    "日本",
+    null,
+    "🇯🇵 日本 08 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:52:46.412",
+    "exit": 0,
+    "duration": 0.39,
+    "records": [
+     {
+      "id": 494723,
+      "path": "国外默认 ▶ 日本 ▶ 日本·手动 ▶ 🇯🇵 日本 08 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:52:47.460",
+   "elapsed": 1.887,
+   "group": "日本·手动",
+   "choice": "日本·无可用节点"
+  },
+  {
+   "region": "日本",
+   "stage": "placeholder",
+   "at": "2026-12-20T08:52:48.102",
+   "elapsed": 2.529,
+   "selected": [
+    "日本",
+    null,
+    "日本·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:52:47.677",
+    "exit": 35,
+    "duration": 0.037,
+    "records": [
+     {
+      "id": 494727,
+      "path": "国外默认 ▶ 日本 ▶ 日本·手动 ▶ 日本·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "fallback",
+   "at": "2026-12-20T08:52:59.984",
+   "elapsed": 14.411,
+   "selected": [
+    "日本",
+    "🇯🇵 日本 01 [0.3X]",
+    "日本·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:52:59.068",
+    "exit": 0,
+    "duration": 0.532,
+    "records": [
+     {
+      "id": 494840,
+      "path": "国外默认 ▶ 日本 ▶ 🇯🇵 日本 01 [0.3X]",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:53:00.139",
+   "elapsed": 14.566,
+   "group": "日本·手动",
+   "choice": "🇯🇵 日本 08 家宽"
+  },
+  {
+   "region": "日本",
+   "stage": "node-only",
+   "at": "2026-12-20T08:53:00.507",
+   "elapsed": 14.934,
+   "node": {
+    "name": "🇯🇵 日本 08 家宽",
+    "ts": "2026-12-20T08:53:00.507",
+    "elapsed": 0.367,
+    "result": "success",
+    "measurement": "216ms, 74ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "after-manual",
+   "at": "2026-12-20T08:53:01.466",
+   "elapsed": 15.893,
+   "selected": [
+    "日本",
+    "🇯🇵 日本 01 [0.3X]",
+    "🇯🇵 日本 08 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:00.708",
+    "exit": 0,
+    "duration": 0.371,
+    "records": [
+     {
+      "id": 494845,
+      "path": "国外默认 ▶ 日本 ▶ 🇯🇵 日本 01 [0.3X]",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "parent-benchmark",
+   "at": "2026-12-20T08:53:09.238",
+   "elapsed": 23.664,
+   "error": "none",
+   "duration": 7.72
+  },
+  {
+   "region": "日本",
+   "stage": "after-parent",
+   "at": "2026-12-20T08:53:10.166",
+   "elapsed": 24.592,
+   "selected": [
+    "日本",
+    "日本·手动",
+    "🇯🇵 日本 08 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:09.433",
+    "exit": 0,
+    "duration": 0.357,
+    "records": [
+     {
+      "id": 494959,
+      "path": "国外默认 ▶ 日本 ▶ 日本·手动 ▶ 🇯🇵 日本 08 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "confirm",
+   "at": "2026-12-20T08:53:10.972",
+   "elapsed": 25.398,
+   "selected": [
+    "日本",
+    "日本·手动",
+    "🇯🇵 日本 08 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:10.334",
+    "exit": 0,
+    "duration": 0.263,
+    "records": [
+     {
+      "id": 494960,
+      "path": "国外默认 ▶ 日本 ▶ 日本·手动 ▶ 🇯🇵 日本 08 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "NRT",
+    "loc": "JP",
+    "http": "200"
+   }
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:53:11.190",
+   "elapsed": 25.616,
+   "group": "国外默认",
+   "choice": "香港"
+  },
+  {
+   "region": "日本",
+   "stage": "select",
+   "at": "2026-12-20T08:53:11.323",
+   "elapsed": 25.75,
+   "group": "日本·手动",
+   "choice": "🇯🇵 日本 01 [0.3X]"
+  },
+  {
+   "region": "日本",
+   "stage": "restored",
+   "at": "2026-12-20T08:53:11.383",
+   "elapsed": 25.809,
+   "active": "香港",
+   "manual": "🇯🇵 日本 01 [0.3X]"
+  },
+  {
+   "region": "韩国",
+   "stage": "preflight",
+   "at": "2026-12-20T08:53:12.029",
+   "elapsed": 26.455,
+   "node": {
+    "name": "🇰🇷 韩国 03 家宽",
+    "ts": "2026-12-20T08:53:12.028",
+    "elapsed": 0.552,
+    "result": "success",
+    "measurement": "201ms, 206ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:12.169",
+   "elapsed": 26.596,
+   "group": "韩国·手动",
+   "choice": "🇰🇷 韩国 03 家宽"
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:12.300",
+   "elapsed": 26.726,
+   "group": "国外默认",
+   "choice": "韩国"
+  },
+  {
+   "region": "韩国",
+   "stage": "healthy",
+   "at": "2026-12-20T08:53:13.341",
+   "elapsed": 27.768,
+   "selected": [
+    "韩国",
+    null,
+    "🇰🇷 韩国 03 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:12.462",
+    "exit": 0,
+    "duration": 0.503,
+    "records": [
+     {
+      "id": 494973,
+      "path": "国外默认 ▶ 韩国 ▶ 韩国·手动 ▶ 🇰🇷 韩国 03 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "ICN",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:13.473",
+   "elapsed": 27.899,
+   "group": "韩国·手动",
+   "choice": "韩国·无可用节点"
+  },
+  {
+   "region": "韩国",
+   "stage": "placeholder",
+   "at": "2026-12-20T08:53:14.095",
+   "elapsed": 28.522,
+   "selected": [
+    "韩国",
+    null,
+    "韩国·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:13.679",
+    "exit": 35,
+    "duration": 0.023,
+    "records": [
+     {
+      "id": 495006,
+      "path": "国外默认 ▶ 韩国 ▶ 韩国·手动 ▶ 韩国·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "fallback",
+   "at": "2026-12-20T08:53:25.907",
+   "elapsed": 40.334,
+   "selected": [
+    "韩国",
+    "🇰🇷 韩国 01 家宽",
+    "韩国·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:25.020",
+    "exit": 0,
+    "duration": 0.511,
+    "records": [
+     {
+      "id": 495115,
+      "path": "国外默认 ▶ 韩国 ▶ 🇰🇷 韩国 01 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "ICN",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:26.029",
+   "elapsed": 40.456,
+   "group": "韩国·手动",
+   "choice": "🇰🇷 韩国 03 家宽"
+  },
+  {
+   "region": "韩国",
+   "stage": "node-only",
+   "at": "2026-12-20T08:53:26.495",
+   "elapsed": 40.921,
+   "node": {
+    "name": "🇰🇷 韩国 03 家宽",
+    "ts": "2026-12-20T08:53:26.494",
+    "elapsed": 0.464,
+    "result": "success",
+    "measurement": "159ms, 177ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "after-manual",
+   "at": "2026-12-20T08:53:27.400",
+   "elapsed": 41.827,
+   "selected": [
+    "韩国",
+    "🇰🇷 韩国 01 家宽",
+    "🇰🇷 韩国 03 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:26.668",
+    "exit": 0,
+    "duration": 0.351,
+    "records": [
+     {
+      "id": 495118,
+      "path": "国外默认 ▶ 韩国 ▶ 🇰🇷 韩国 01 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "ICN",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "parent-benchmark",
+   "at": "2026-12-20T08:53:39.242",
+   "elapsed": 53.668,
+   "error": "none",
+   "duration": 11.805
+  },
+  {
+   "region": "韩国",
+   "stage": "after-parent",
+   "at": "2026-12-20T08:53:40.230",
+   "elapsed": 54.657,
+   "selected": [
+    "韩国",
+    "韩国·手动",
+    "🇰🇷 韩国 03 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:39.409",
+    "exit": 0,
+    "duration": 0.443,
+    "records": [
+     {
+      "id": 495231,
+      "path": "国外默认 ▶ 韩国 ▶ 韩国·手动 ▶ 🇰🇷 韩国 03 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "ICN",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "confirm",
+   "at": "2026-12-20T08:53:41.100",
+   "elapsed": 55.526,
+   "selected": [
+    "韩国",
+    "韩国·手动",
+    "🇰🇷 韩国 03 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:40.389",
+    "exit": 0,
+    "duration": 0.338,
+    "records": [
+     {
+      "id": 495232,
+      "path": "国外默认 ▶ 韩国 ▶ 韩国·手动 ▶ 🇰🇷 韩国 03 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "ICN",
+    "loc": "KR",
+    "http": "200"
+   }
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:41.270",
+   "elapsed": 55.696,
+   "group": "国外默认",
+   "choice": "香港"
+  },
+  {
+   "region": "韩国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:41.398",
+   "elapsed": 55.825,
+   "group": "韩国·手动",
+   "choice": "🇰🇷 韩国 01 家宽"
+  },
+  {
+   "region": "韩国",
+   "stage": "restored",
+   "at": "2026-12-20T08:53:41.460",
+   "elapsed": 55.887,
+   "active": "香港",
+   "manual": "🇰🇷 韩国 01 家宽"
+  },
+  {
+   "region": "美国",
+   "stage": "preflight",
+   "at": "2026-12-20T08:53:42.266",
+   "elapsed": 56.693,
+   "node": {
+    "name": "🇺🇸 美国 10 家宽",
+    "ts": "2026-12-20T08:53:42.266",
+    "elapsed": 0.705,
+    "result": "success",
+    "measurement": "433ms, 154ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:42.386",
+   "elapsed": 56.813,
+   "group": "美国·手动",
+   "choice": "🇺🇸 美国 10 家宽"
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:42.518",
+   "elapsed": 56.945,
+   "group": "国外默认",
+   "choice": "美国"
+  },
+  {
+   "region": "美国",
+   "stage": "healthy",
+   "at": "2026-12-20T08:53:44.014",
+   "elapsed": 58.441,
+   "selected": [
+    "美国",
+    null,
+    "🇺🇸 美国 10 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:42.701",
+    "exit": 0,
+    "duration": 0.931,
+    "records": [
+     {
+      "id": 495234,
+      "path": "国外默认 ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 10 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SJC",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:44.172",
+   "elapsed": 58.599,
+   "group": "美国·手动",
+   "choice": "美国·无可用节点"
+  },
+  {
+   "region": "美国",
+   "stage": "placeholder",
+   "at": "2026-12-20T08:53:44.771",
+   "elapsed": 59.198,
+   "selected": [
+    "美国",
+    null,
+    "美国·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:44.368",
+    "exit": 35,
+    "duration": 0.025,
+    "records": [
+     {
+      "id": 495280,
+      "path": "国外默认 ▶ 美国 ▶ 美国·手动 ▶ 美国·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "fallback",
+   "at": "2026-12-20T08:53:54.027",
+   "elapsed": 68.454,
+   "selected": [
+    "美国",
+    "🇺🇸 美国 01",
+    "美国·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:52.544",
+    "exit": 0,
+    "duration": 1.058,
+    "records": [
+     {
+      "id": 495365,
+      "path": "国外默认 ▶ 美国 ▶ 🇺🇸 美国 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "LAX",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:53:54.257",
+   "elapsed": 68.684,
+   "group": "美国·手动",
+   "choice": "🇺🇸 美国 10 家宽"
+  },
+  {
+   "region": "美国",
+   "stage": "node-only",
+   "at": "2026-12-20T08:53:54.877",
+   "elapsed": 69.304,
+   "node": {
+    "name": "🇺🇸 美国 10 家宽",
+    "ts": "2026-12-20T08:53:54.877",
+    "elapsed": 0.617,
+    "result": "success",
+    "measurement": "323ms, 156ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "after-manual",
+   "at": "2026-12-20T08:53:56.194",
+   "elapsed": 70.621,
+   "selected": [
+    "美国",
+    "🇺🇸 美国 01",
+    "🇺🇸 美国 10 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:53:55.045",
+    "exit": 0,
+    "duration": 0.705,
+    "records": [
+     {
+      "id": 495380,
+      "path": "国外默认 ▶ 美国 ▶ 🇺🇸 美国 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "LAX",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "parent-benchmark",
+   "at": "2026-12-20T08:54:06.383",
+   "elapsed": 80.81,
+   "error": "none",
+   "duration": 10.148
+  },
+  {
+   "region": "美国",
+   "stage": "after-parent",
+   "at": "2026-12-20T08:54:08.061",
+   "elapsed": 82.488,
+   "selected": [
+    "美国",
+    "美国·手动",
+    "🇺🇸 美国 10 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:06.580",
+    "exit": 0,
+    "duration": 1.018,
+    "records": [
+     {
+      "id": 495511,
+      "path": "国外默认 ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 10 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SJC",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "confirm",
+   "at": "2026-12-20T08:54:09.349",
+   "elapsed": 83.776,
+   "selected": [
+    "美国",
+    "美国·手动",
+    "🇺🇸 美国 10 家宽"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:08.260",
+    "exit": 0,
+    "duration": 0.703,
+    "records": [
+     {
+      "id": 495517,
+      "path": "国外默认 ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 10 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SJC",
+    "loc": "US",
+    "http": "200"
+   }
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:54:09.517",
+   "elapsed": 83.944,
+   "group": "国外默认",
+   "choice": "香港"
+  },
+  {
+   "region": "美国",
+   "stage": "select",
+   "at": "2026-12-20T08:54:09.655",
+   "elapsed": 84.082,
+   "group": "美国·手动",
+   "choice": "🇺🇸 美国 01"
+  },
+  {
+   "region": "美国",
+   "stage": "restored",
+   "at": "2026-12-20T08:54:09.713",
+   "elapsed": 84.14,
+   "active": "香港",
+   "manual": "🇺🇸 美国 01"
+  },
+  {
+   "region": "新加坡",
+   "stage": "preflight",
+   "at": "2026-12-20T08:54:10.127",
+   "elapsed": 84.554,
+   "node": {
+    "name": "🇸🇬 新加坡 04",
+    "ts": "2026-12-20T08:54:10.127",
+    "elapsed": 0.319,
+    "result": "success",
+    "measurement": "193ms, 61ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:10.251",
+   "elapsed": 84.678,
+   "group": "新加坡·手动",
+   "choice": "🇸🇬 新加坡 04"
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:10.374",
+   "elapsed": 84.801,
+   "group": "国外默认",
+   "choice": "新加坡"
+  },
+  {
+   "region": "新加坡",
+   "stage": "healthy",
+   "at": "2026-12-20T08:54:11.266",
+   "elapsed": 85.693,
+   "selected": [
+    "新加坡",
+    null,
+    "🇸🇬 新加坡 04"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:10.529",
+    "exit": 0,
+    "duration": 0.357,
+    "records": [
+     {
+      "id": 495518,
+      "path": "国外默认 ▶ 新加坡 ▶ 新加坡·手动 ▶ 🇸🇬 新加坡 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:11.415",
+   "elapsed": 85.841,
+   "group": "新加坡·手动",
+   "choice": "新加坡·无可用节点"
+  },
+  {
+   "region": "新加坡",
+   "stage": "placeholder",
+   "at": "2026-12-20T08:54:12.008",
+   "elapsed": 86.435,
+   "selected": [
+    "新加坡",
+    null,
+    "新加坡·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:11.601",
+    "exit": 35,
+    "duration": 0.027,
+    "records": [
+     {
+      "id": 495533,
+      "path": "国外默认 ▶ 新加坡 ▶ 新加坡·手动 ▶ 新加坡·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "fallback",
+   "at": "2026-12-20T08:54:23.849",
+   "elapsed": 98.276,
+   "selected": [
+    "新加坡",
+    "🇸🇬 新加坡 01 [0.3X]",
+    "新加坡·无可用节点"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:22.942",
+    "exit": 0,
+    "duration": 0.532,
+    "records": [
+     {
+      "id": 495634,
+      "path": "国外默认 ▶ 新加坡 ▶ 🇸🇬 新加坡 01 [0.3X]",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:24.001",
+   "elapsed": 98.428,
+   "group": "新加坡·手动",
+   "choice": "🇸🇬 新加坡 04"
+  },
+  {
+   "region": "新加坡",
+   "stage": "node-only",
+   "at": "2026-12-20T08:54:25.280",
+   "elapsed": 99.707,
+   "node": {
+    "name": "🇸🇬 新加坡 04",
+    "ts": "2026-12-20T08:54:25.280",
+    "elapsed": 1.277,
+    "result": "success",
+    "measurement": "147ms, 929ms",
+    "error": "none"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "after-manual",
+   "at": "2026-12-20T08:54:26.127",
+   "elapsed": 100.554,
+   "selected": [
+    "新加坡",
+    "🇸🇬 新加坡 01 [0.3X]",
+    "🇸🇬 新加坡 04"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:25.431",
+    "exit": 0,
+    "duration": 0.314,
+    "records": [
+     {
+      "id": 495637,
+      "path": "国外默认 ▶ 新加坡 ▶ 🇸🇬 新加坡 01 [0.3X]",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "parent-benchmark",
+   "at": "2026-12-20T08:54:37.897",
+   "elapsed": 112.324,
+   "error": "none",
+   "duration": 11.734
+  },
+  {
+   "region": "新加坡",
+   "stage": "after-parent",
+   "at": "2026-12-20T08:54:38.983",
+   "elapsed": 113.41,
+   "selected": [
+    "新加坡",
+    "新加坡·手动",
+    "🇸🇬 新加坡 04"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:38.191",
+    "exit": 0,
+    "duration": 0.419,
+    "records": [
+     {
+      "id": 495765,
+      "path": "国外默认 ▶ 新加坡 ▶ 新加坡·手动 ▶ 🇸🇬 新加坡 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "confirm",
+   "at": "2026-12-20T08:54:39.881",
+   "elapsed": 114.307,
+   "selected": [
+    "新加坡",
+    "新加坡·手动",
+    "🇸🇬 新加坡 04"
+   ],
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T08:54:39.168",
+    "exit": 0,
+    "duration": 0.34,
+    "records": [
+     {
+      "id": 495767,
+      "path": "国外默认 ▶ 新加坡 ▶ 新加坡·手动 ▶ 🇸🇬 新加坡 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   }
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:40.066",
+   "elapsed": 114.492,
+   "group": "国外默认",
+   "choice": "香港"
+  },
+  {
+   "region": "新加坡",
+   "stage": "select",
+   "at": "2026-12-20T08:54:40.213",
+   "elapsed": 114.64,
+   "group": "新加坡·手动",
+   "choice": "🇸🇬 新加坡 01 [0.3X]"
+  },
+  {
+   "region": "新加坡",
+   "stage": "restored",
+   "at": "2026-12-20T08:54:40.276",
+   "elapsed": 114.703,
+   "active": "香港",
+   "manual": "🇸🇬 新加坡 01 [0.3X]"
+  },
+  {
+   "region": "新加坡",
+   "stage": "end",
+   "at": "2026-12-20T08:54:40.278",
+   "elapsed": 114.705
+  }
+ ],
+ "interval": 300,
+ "end": "2026-12-20T08:54:40.278"
+}

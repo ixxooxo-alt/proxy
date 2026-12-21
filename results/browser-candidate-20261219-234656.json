@@ -1,0 +1,4171 @@
+{
+ "variant": "candidate",
+ "time": "2026-12-19T23:46:56",
+ "proxy_env": false,
+ "records": {
+  "447909": {
+   "id": 447909,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695217849,
+   "requestEndTime": 0,
+   "establishTime": 1797695217857,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:46:57.849",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447896": {
+   "id": 447896,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695216895,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:46:56.895",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447921": {
+   "id": 447921,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695220804,
+   "requestEndTime": 0,
+   "establishTime": 1797695220810,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:00.804",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447915": {
+   "id": 447915,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695220755,
+   "requestEndTime": 0,
+   "establishTime": 1797695220808,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:47:00.755",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447925": {
+   "id": 447925,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695221877,
+   "requestEndTime": 0,
+   "establishTime": 1797695221881,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:01.877",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447951": {
+   "id": 447951,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231690,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.690",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447944": {
+   "id": 447944,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231188,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.188",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447943": {
+   "id": 447943,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231179,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.179",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447939": {
+   "id": 447939,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695230270,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:10.270",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447935": {
+   "id": 447935,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695230097,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:10.097",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447947": {
+   "id": 447947,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231204,
+   "requestEndTime": 0,
+   "establishTime": 1797695231211,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.204",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447936": {
+   "id": 447936,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695230103,
+   "requestEndTime": 0,
+   "establishTime": 1797695230185,
+   "domain": "browserleaks.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:10.103",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447957": {
+   "id": 447957,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231984,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "stun.l.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX",
+    "UDP"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.984",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447956": {
+   "id": 447956,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231983,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "stun.l.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX",
+    "UDP"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.983",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447955": {
+   "id": 447955,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695231981,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "stun.l.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX",
+    "UDP"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:11.981",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447971": {
+   "id": 447971,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695239095,
+   "requestEndTime": 0,
+   "establishTime": 1797695239551,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:19.095",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447977": {
+   "id": 447977,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695241196,
+   "requestEndTime": 0,
+   "establishTime": 1797695241198,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:21.196",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447986": {
+   "id": 447986,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695248644,
+   "requestEndTime": 0,
+   "establishTime": 1797695249029,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:28.644",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447984": {
+   "id": 447984,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695248016,
+   "requestEndTime": 0,
+   "establishTime": 1797695249048,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:28.016",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "447995": {
+   "id": 447995,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695251507,
+   "requestEndTime": 0,
+   "establishTime": 1797695251521,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:31.507",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448162": {
+   "id": 448162,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695261730,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:41.730",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448167": {
+   "id": 448167,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695261996,
+   "requestEndTime": 0,
+   "establishTime": 1797695262126,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:41.996",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448297": {
+   "id": 448297,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695270645,
+   "requestEndTime": 0,
+   "establishTime": 1797695270775,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:50.645",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448330": {
+   "id": 448330,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695272243,
+   "requestEndTime": 0,
+   "establishTime": 1797695272246,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:52.243",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448375": {
+   "id": 448375,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695278488,
+   "requestEndTime": 0,
+   "establishTime": 1797695278603,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:47:58.488",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448435": {
+   "id": 448435,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282493,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.493",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448432": {
+   "id": 448432,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282426,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.426",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448429": {
+   "id": 448429,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282251,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.251",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448474": {
+   "id": 448474,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282929,
+   "requestEndTime": 0,
+   "establishTime": 1797695282936,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.929",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448439": {
+   "id": 448439,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282508,
+   "requestEndTime": 0,
+   "establishTime": 1797695282615,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.508",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448436": {
+   "id": 448436,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695282502,
+   "requestEndTime": 0,
+   "establishTime": 1797695282638,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:02.502",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448424": {
+   "id": 448424,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695281951,
+   "requestEndTime": 0,
+   "establishTime": 1797695282072,
+   "domain": "cloudflare-quic.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:01.951",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448593": {
+   "id": 448593,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695293218,
+   "requestEndTime": 0,
+   "establishTime": 1797695293223,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:13.218",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448589": {
+   "id": 448589,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695289088,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:09.088",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448600": {
+   "id": 448600,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695301655,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "cloudflare-quic.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:21.655",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448630": {
+   "id": 448630,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695304170,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:24.170",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448607": {
+   "id": 448607,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695302795,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:22.795",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448603": {
+   "id": 448603,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695301817,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:21.817",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448628": {
+   "id": 448628,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695304105,
+   "requestEndTime": 0,
+   "establishTime": 1797695304389,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:24.105",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448608": {
+   "id": 448608,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695302799,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:22.799",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448818": {
+   "id": 448818,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695318182,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:38.182",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448787": {
+   "id": 448787,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695314796,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:34.796",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448743": {
+   "id": 448743,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695311551,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:31.551",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448781": {
+   "id": 448781,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695314582,
+   "requestEndTime": 0,
+   "establishTime": 1797695314856,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:34.582",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448817": {
+   "id": 448817,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695318027,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "cloudflare-quic.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:38.027",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448905": {
+   "id": 448905,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695328477,
+   "requestEndTime": 0,
+   "establishTime": 1797695328827,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:48.477",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448904": {
+   "id": 448904,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695328477,
+   "requestEndTime": 0,
+   "establishTime": 1797695328848,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:48.477",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448858": {
+   "id": 448858,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695324897,
+   "requestEndTime": 0,
+   "establishTime": 1797695324906,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:44.897",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448884": {
+   "id": 448884,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695326734,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.cloudflare.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:46.734",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "448999": {
+   "id": 448999,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695335601,
+   "requestEndTime": 0,
+   "establishTime": 1797695335752,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:48:55.601",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449199": {
+   "id": 449199,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695347136,
+   "requestEndTime": 0,
+   "establishTime": 1797695347320,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:07.136",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449185": {
+   "id": 449185,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695346492,
+   "requestEndTime": 0,
+   "establishTime": 1797695346703,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:06.492",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449177": {
+   "id": 449177,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695346078,
+   "requestEndTime": 0,
+   "establishTime": 1797695346990,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:06.078",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449219": {
+   "id": 449219,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695351877,
+   "requestEndTime": 0,
+   "establishTime": 1797695351882,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:11.877",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449212": {
+   "id": 449212,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695348205,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:08.205",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449226": {
+   "id": 449226,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695355982,
+   "requestEndTime": 0,
+   "establishTime": 1797695357106,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:15.982",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449234": {
+   "id": 449234,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695362378,
+   "requestEndTime": 0,
+   "establishTime": 1797695362504,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:22.378",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449303": {
+   "id": 449303,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695366269,
+   "requestEndTime": 0,
+   "establishTime": 1797695366270,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:26.269",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449436": {
+   "id": 449436,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695378373,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:38.373",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449434": {
+   "id": 449434,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695378205,
+   "requestEndTime": 0,
+   "establishTime": 1797695378302,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:38.205",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449433": {
+   "id": 449433,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695378201,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:38.201",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449426": {
+   "id": 449426,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695376619,
+   "requestEndTime": 0,
+   "establishTime": 1797695376924,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:36.619",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449450": {
+   "id": 449450,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695380994,
+   "requestEndTime": 0,
+   "establishTime": 1797695381155,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:40.994",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449485": {
+   "id": 449485,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695386813,
+   "requestEndTime": 0,
+   "establishTime": 1797695386819,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:46.813",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449523": {
+   "id": 449523,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695397368,
+   "requestEndTime": 0,
+   "establishTime": 1797695397474,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:49:57.368",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449534": {
+   "id": 449534,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695401548,
+   "requestEndTime": 0,
+   "establishTime": 1797695401694,
+   "domain": "claude.ai",
+   "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:01.548",
+   "explain": {
+    "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449547": {
+   "id": 449547,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695408252,
+   "requestEndTime": 0,
+   "establishTime": 1797695408360,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:08.252",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449574": {
+   "id": 449574,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695422798,
+   "requestEndTime": 0,
+   "establishTime": 1797695424354,
+   "domain": "api.anthropic.com",
+   "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:22.798",
+   "explain": {
+    "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449564": {
+   "id": 449564,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695420457,
+   "requestEndTime": 0,
+   "establishTime": 1797695420622,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:20.457",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449561": {
+   "id": 449561,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695419170,
+   "requestEndTime": 0,
+   "establishTime": 1797695419510,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:19.170",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449658": {
+   "id": 449658,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695428561,
+   "requestEndTime": 0,
+   "establishTime": 1797695428869,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:28.561",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449657": {
+   "id": 449657,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695428561,
+   "requestEndTime": 0,
+   "establishTime": 1797695428878,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:28.561",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449650": {
+   "id": 449650,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695428255,
+   "requestEndTime": 0,
+   "establishTime": 1797695428497,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:28.255",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449641": {
+   "id": 449641,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695427654,
+   "requestEndTime": 0,
+   "establishTime": 1797695427657,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:27.654",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449729": {
+   "id": 449729,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695432791,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:32.791",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449644": {
+   "id": 449644,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695428155,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:28.155",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449621": {
+   "id": 449621,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695426386,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:26.386",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449594": {
+   "id": 449594,
+   "sessionState": 8,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695425572,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:25.572",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449670": {
+   "id": 449670,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695429360,
+   "requestEndTime": 0,
+   "establishTime": 1797695429368,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:29.360",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449776": {
+   "id": 449776,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695441443,
+   "requestEndTime": 0,
+   "establishTime": 1797695442953,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:41.443",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449764": {
+   "id": 449764,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695439801,
+   "requestEndTime": 0,
+   "establishTime": 1797695439818,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:39.801",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449832": {
+   "id": 449832,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695450307,
+   "requestEndTime": 0,
+   "establishTime": 1797695450312,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:50.307",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449829": {
+   "id": 449829,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449917,
+   "requestEndTime": 0,
+   "establishTime": 1797695450081,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.917",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449824": {
+   "id": 449824,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449821,
+   "requestEndTime": 0,
+   "establishTime": 1797695450021,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.821",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449823": {
+   "id": 449823,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449821,
+   "requestEndTime": 0,
+   "establishTime": 1797695449839,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.821",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449822": {
+   "id": 449822,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449821,
+   "requestEndTime": 0,
+   "establishTime": 1797695449838,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.821",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449821": {
+   "id": 449821,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449821,
+   "requestEndTime": 0,
+   "establishTime": 1797695449835,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.821",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449820": {
+   "id": 449820,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695449821,
+   "requestEndTime": 0,
+   "establishTime": 1797695449833,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:49.821",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449849": {
+   "id": 449849,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695455637,
+   "requestEndTime": 0,
+   "establishTime": 1797695455879,
+   "domain": "en.wikipedia.org",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:50:55.637",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449876": {
+   "id": 449876,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695460940,
+   "requestEndTime": 0,
+   "establishTime": 1797695460972,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:00.940",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449884": {
+   "id": 449884,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695465088,
+   "requestEndTime": 0,
+   "establishTime": 1797695468215,
+   "domain": "www.dnsleaktest.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:05.088",
+   "explain": {
+    "policy": null,
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449903": {
+   "id": 449903,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695471412,
+   "requestEndTime": 0,
+   "establishTime": 1797695471533,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:11.412",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449898": {
+   "id": 449898,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695470921,
+   "requestEndTime": 0,
+   "establishTime": 1797695471039,
+   "domain": "www.dnsleaktest.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:10.921",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449896": {
+   "id": 449896,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695470546,
+   "requestEndTime": 0,
+   "establishTime": 1797695470550,
+   "domain": "www.dnsleaktest.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:10.546",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449895": {
+   "id": 449895,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695470545,
+   "requestEndTime": 0,
+   "establishTime": 1797695470688,
+   "domain": "www.dnsleaktest.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:10.545",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449927": {
+   "id": 449927,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695475673,
+   "requestEndTime": 0,
+   "establishTime": 1797695475704,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:51:15.673",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449926": {
+   "id": 449926,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695475672,
+   "requestEndTime": 0,
+   "establishTime": 1797695475704,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:51:15.672",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449925": {
+   "id": 449925,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695475669,
+   "requestEndTime": 0,
+   "establishTime": 1797695475704,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:51:15.669",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449924": {
+   "id": 449924,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695475669,
+   "requestEndTime": 0,
+   "establishTime": 1797695475699,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:51:15.669",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449911": {
+   "id": 449911,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695475047,
+   "requestEndTime": 0,
+   "establishTime": 1797695475077,
+   "domain": "www.baidu.com",
+   "policy": "DIRECT",
+   "ruleType": [
+    "GEOIP",
+    "DIRECT"
+   ],
+   "direct": true,
+   "start": "2026-12-19T23:51:15.047",
+   "explain": {
+    "policy": "DIRECT",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449958": {
+   "id": 449958,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695480999,
+   "requestEndTime": 0,
+   "establishTime": 1797695481199,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:20.999",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "449967": {
+   "id": 449967,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695482271,
+   "requestEndTime": 0,
+   "establishTime": 1797695482273,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:22.271",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450461": {
+   "id": 450461,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695524852,
+   "requestEndTime": 0,
+   "establishTime": 1797695524873,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:04.852",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450460": {
+   "id": 450460,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695524852,
+   "requestEndTime": 0,
+   "establishTime": 1797695524875,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:04.852",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450459": {
+   "id": 450459,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695524852,
+   "requestEndTime": 0,
+   "establishTime": 1797695524869,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:04.852",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450458": {
+   "id": 450458,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695524851,
+   "requestEndTime": 0,
+   "establishTime": 1797695524876,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:04.851",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450247": {
+   "id": 450247,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695510324,
+   "requestEndTime": 0,
+   "establishTime": 1797695511376,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:50.324",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450243": {
+   "id": 450243,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695510285,
+   "requestEndTime": 0,
+   "establishTime": 1797695511277,
+   "domain": "chatgpt.com",
+   "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:50.285",
+   "explain": {
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 🇨🇳 台湾 05 家宽",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450382": {
+   "id": 450382,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695518697,
+   "requestEndTime": 0,
+   "establishTime": 1797695518875,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:58.697",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450365": {
+   "id": 450365,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695517514,
+   "requestEndTime": 0,
+   "establishTime": 1797695518053,
+   "domain": "www.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:51:57.514",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450552": {
+   "id": 450552,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695532500,
+   "requestEndTime": 0,
+   "establishTime": 1797695532778,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:12.500",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450406": {
+   "id": 450406,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695520389,
+   "requestEndTime": 0,
+   "establishTime": 1797695520567,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:00.389",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450697": {
+   "id": 450697,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695542247,
+   "requestEndTime": 0,
+   "establishTime": 1797695542252,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:22.247",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450695": {
+   "id": 450695,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695541596,
+   "requestEndTime": 0,
+   "establishTime": 1797695541607,
+   "domain": "browserleaks.com",
+   "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "FINAL"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:21.596",
+   "explain": {
+    "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450708": {
+   "id": 450708,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695544925,
+   "requestEndTime": 0,
+   "establishTime": 0,
+   "domain": "stun.l.google.com",
+   "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX",
+    "UDP"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:24.925",
+   "explain": {
+    "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450814": {
+   "id": 450814,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695559498,
+   "requestEndTime": 0,
+   "establishTime": 1797695559582,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:39.498",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450800": {
+   "id": 450800,
+   "sessionState": 4,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695558786,
+   "requestEndTime": 0,
+   "establishTime": 1797695558819,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:38.786",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450771": {
+   "id": 450771,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695555680,
+   "requestEndTime": 0,
+   "establishTime": 1797695555701,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:35.680",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450719": {
+   "id": 450719,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695552391,
+   "requestEndTime": 0,
+   "establishTime": 1797695552571,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:32.391",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450931": {
+   "id": 450931,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695574506,
+   "requestEndTime": 0,
+   "establishTime": 1797695574538,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:54.506",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "450895": {
+   "id": 450895,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695563818,
+   "requestEndTime": 0,
+   "establishTime": 1797695564057,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:52:43.818",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  },
+  "451106": {
+   "id": 451106,
+   "sessionState": 5,
+   "statusCode": 0,
+   "dnsTime": 0,
+   "requestStartTime": 1797695583898,
+   "requestEndTime": 0,
+   "establishTime": 1797695583900,
+   "domain": "github.com",
+   "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+   "ruleType": [
+    "DOMAIN-SUFFIX"
+   ],
+   "direct": false,
+   "start": "2026-12-19T23:53:03.898",
+   "explain": {
+    "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "status": "none",
+    "kind": null
+   }
+  }
+ },
+ "errors": {},
+ "rules": [
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "claude.ai",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 149,
+   "policy": "Claude",
+   "needs_dns": false,
+   "rule_key": "claude.ai"
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "api.anthropic.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 148,
+   "policy": "Claude",
+   "needs_dns": false,
+   "rule_key": "anthropic.com"
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "chatgpt.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 141,
+   "policy": "OpenAI",
+   "needs_dns": false,
+   "rule_key": "chatgpt.com"
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "www.google.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 699,
+   "policy": "Google",
+   "needs_dns": false,
+   "rule_key": "google.com"
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "github.com",
+   "status": "matched",
+   "source": "local",
+   "rule": "DOMAIN-SUFFIX",
+   "index": 965,
+   "policy": "GitHub",
+   "needs_dns": false,
+   "rule_key": "github.com"
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "en.wikipedia.org",
+   "status": "needs_dns",
+   "source": null,
+   "rule": null,
+   "index": null,
+   "policy": null,
+   "needs_dns": true
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "www.dnsleaktest.com",
+   "status": "needs_dns",
+   "source": null,
+   "rule": null,
+   "index": null,
+   "policy": null,
+   "needs_dns": true
+  },
+  {
+   "kind": "host",
+   "expected": "",
+   "target": "www.baidu.com",
+   "status": "needs_dns",
+   "source": null,
+   "rule": null,
+   "index": null,
+   "policy": null,
+   "needs_dns": true
+  }
+ ],
+ "groups": [
+  {
+   "name": "国外默认",
+   "type": "select",
+   "members": [
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "OpenAI",
+   "type": "select",
+   "members": [
+    "台湾·无港",
+    "日本·无港",
+    "新加坡·无港",
+    "韩国·无港",
+    "美国·无港",
+    "其他地区·无港",
+    "国外默认"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Claude",
+   "type": "select",
+   "members": [
+    "新加坡家宽",
+    "台湾家宽",
+    "日本家宽",
+    "美国家宽",
+    "韩国家宽",
+    "其他地区·故障转移"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Grok",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Google AI",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple AI",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他 AI",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "YouTube",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Netflix",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Disney+",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Max",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Prime Video",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Hulu US",
+   "type": "select",
+   "members": [
+    "美国",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Hulu Japan",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Abema",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "DMM",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本影音",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Spotify",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "TikTok",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Twitch",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Bilibili 港澳台",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Bahamut",
+   "type": "select",
+   "members": [
+    "台湾",
+    "国外默认",
+    "香港",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他流媒体",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Telegram",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "X",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Meta 社交",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "WhatsApp",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "LINE",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Discord",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Reddit",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "LinkedIn",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple Music/TV",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple Push",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Google",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Microsoft",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "GitHub",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "开发下载",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "远程控制",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "PayPal",
+   "type": "select",
+   "members": [
+    "美国家宽"
+   ],
+   "selected": null
+  },
+  {
+   "name": "广告拦截",
+   "type": "select",
+   "members": [
+    "REJECT",
+    "DIRECT"
+   ],
+   "selected": null
+  },
+  {
+   "name": "国内直连",
+   "type": "select",
+   "members": [
+    "DIRECT"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港·手动",
+   "type": "select",
+   "members": [
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "香港·无可用节点",
+    "F-HK-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·手动",
+   "type": "select",
+   "members": [
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点",
+    "F-TW-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本·手动",
+   "type": "select",
+   "members": [
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点",
+    "F-JP-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·手动",
+   "type": "select",
+   "members": [
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点",
+    "F-SG-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·手动",
+   "type": "select",
+   "members": [
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点",
+    "F-KR-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·手动",
+   "type": "select",
+   "members": [
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点",
+    "F-US-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·手动",
+   "type": "select",
+   "members": [
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡家宽·手动",
+   "type": "select",
+   "members": [
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点",
+    "F-SG-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾家宽·手动",
+   "type": "select",
+   "members": [
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点",
+    "F-TW-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本家宽·手动",
+   "type": "select",
+   "members": [
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点",
+    "F-JP-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国家宽·手动",
+   "type": "select",
+   "members": [
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点",
+    "F-US-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国家宽·手动",
+   "type": "select",
+   "members": [
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点",
+    "F-KR-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港·故障转移",
+   "type": "fallback",
+   "members": [
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "香港·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·故障转移",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本·故障转移",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·故障转移",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·故障转移",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·故障转移",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·故障转移",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡家宽",
+   "type": "fallback",
+   "members": [
+    "新加坡家宽·手动",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": "新加坡家宽·手动"
+  },
+  {
+   "name": "台湾家宽",
+   "type": "fallback",
+   "members": [
+    "台湾家宽·手动",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本家宽",
+   "type": "fallback",
+   "members": [
+    "日本家宽·手动",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国家宽",
+   "type": "fallback",
+   "members": [
+    "美国家宽·手动",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国家宽",
+   "type": "fallback",
+   "members": [
+    "韩国家宽·手动",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港",
+   "type": "fallback",
+   "members": [
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·无可用节点"
+   ],
+   "selected": "香港·手动"
+  },
+  {
+   "name": "台湾",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·无港",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本·无港",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·无港",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·无港",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·无港",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·无港",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  }
+ ],
+ "ipv6": {
+  "ipv6_global": true,
+  "exit": 7,
+  "family": null,
+  "query": "invalid_arguments",
+  "records": []
+ },
+ "baidu": "200",
+ "trace": {
+  "host": "www.cloudflare.com",
+  "exit": 0,
+  "seconds": 0.883,
+  "loc": "HK",
+  "code": "200",
+  "records": [
+   {
+    "id": 447925,
+    "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+    "established": true
+   }
+  ],
+  "stop": false
+ },
+ "last": "2026-12-19T23:53:10",
+ "end": "2026-12-19T23:53:10"
+}

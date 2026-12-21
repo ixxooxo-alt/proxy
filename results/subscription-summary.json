@@ -1,0 +1,21 @@
+{
+  "cache_matched": true,
+  "has_dns": true,
+  "dns_kinds": [
+    "doh-server"
+  ],
+  "doh_count": 2,
+  "same_as_provider_global": true,
+  "overlap_provider": 2,
+  "overlap_home": 0,
+  "host_overrides": 5,
+  "node_rows": 174,
+  "node_labels": 174,
+  "all_samples_present": true,
+  "ip_literals": 0,
+  "domain_nodes": 174,
+  "distinct_domain_count": 5,
+  "host_exact_matches": 174,
+  "unclassified": 0,
+  "explicit_node_overrides": 0
+}

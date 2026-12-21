@@ -1,0 +1,866 @@
+{
+ "at": "2026-12-20T02:03:41",
+ "method": "one unauthenticated GET, no redirect or cookie",
+ "changes": [
+  "candidate"
+ ],
+ "groups": {
+  "国外默认": "香港",
+  "OpenAI": "台湾·无港",
+  "Claude": "新加坡家宽",
+  "Apple": "国内直连",
+  "PayPal": "美国家宽",
+  "广告拦截": "REJECT",
+  "香港·手动": "F-HK-NORMAL",
+  "新加坡家宽·手动": "F-SG-HOME"
+ },
+ "sites": [
+  {
+   "host": "claude.ai",
+   "expected": "Claude",
+   "at": "2026-12-20T02:03:57.419",
+   "exit": 0,
+   "http": 403,
+   "time_first_byte": 0.443656,
+   "elapsed": 0.445376,
+   "records": [
+    {
+     "id": 480144,
+     "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "claude.com",
+   "expected": "Claude",
+   "at": "2026-12-20T02:03:58.586",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.290051,
+   "elapsed": 0.544098,
+   "records": [
+    {
+     "id": 480146,
+     "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "js.stripe.com",
+   "expected": "Claude",
+   "at": "2026-12-20T02:03:59.805",
+   "exit": 0,
+   "http": 403,
+   "time_first_byte": 0.81216,
+   "elapsed": 0.812564,
+   "records": [
+    {
+     "id": 480148,
+     "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "chatgpt.com",
+   "expected": "OpenAI",
+   "at": "2026-12-20T02:04:01.346",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.496861,
+   "elapsed": 0.755281,
+   "records": [
+    {
+     "id": 480149,
+     "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "gemini.google.com",
+   "expected": "Google AI",
+   "at": "2026-12-20T02:04:02.903",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.3913,
+   "elapsed": 0.70674,
+   "records": [
+    {
+     "id": 480150,
+     "policy": "Google AI ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Google AI ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "grok.com",
+   "expected": "Grok",
+   "at": "2026-12-20T02:04:04.886",
+   "exit": 0,
+   "http": 403,
+   "time_first_byte": 0.328173,
+   "elapsed": 0.329889,
+   "records": [
+    {
+     "id": 480159,
+     "policy": "Grok ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Grok ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.google.com",
+   "expected": "Google",
+   "at": "2026-12-20T02:04:06.009",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.453793,
+   "elapsed": 0.552976,
+   "records": [
+    {
+     "id": 480163,
+     "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Google ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.youtube.com",
+   "expected": "YouTube",
+   "at": "2026-12-20T02:04:07.327",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.38318,
+   "elapsed": 0.537817,
+   "records": [
+    {
+     "id": 480166,
+     "policy": "YouTube ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "YouTube ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.netflix.com",
+   "expected": "Netflix",
+   "at": "2026-12-20T02:04:08.772",
+   "exit": 0,
+   "http": 302,
+   "time_first_byte": 1.017087,
+   "elapsed": 1.017213,
+   "records": [
+    {
+     "id": 480168,
+     "policy": "Netflix ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Netflix ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "open.spotify.com",
+   "expected": "Spotify",
+   "at": "2026-12-20T02:04:10.517",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.439964,
+   "elapsed": 0.553092,
+   "records": [
+    {
+     "id": 480170,
+     "policy": "Spotify ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Spotify ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.tiktok.com",
+   "expected": "TikTok",
+   "at": "2026-12-20T02:04:11.745",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.88396,
+   "elapsed": 1.280481,
+   "records": [
+    {
+     "id": 480173,
+     "policy": "TikTok ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "TikTok ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "x.com",
+   "expected": "X",
+   "at": "2026-12-20T02:04:13.669",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.240567,
+   "elapsed": 0.423561,
+   "records": [
+    {
+     "id": 480175,
+     "policy": "X ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "X ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.instagram.com",
+   "expected": "Meta 社交",
+   "at": "2026-12-20T02:04:14.776",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.506315,
+   "elapsed": 0.798733,
+   "records": [
+    {
+     "id": 480182,
+     "policy": "Meta 社交 ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Meta 社交 ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.reddit.com",
+   "expected": "Reddit",
+   "at": "2026-12-20T02:04:16.280",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.382234,
+   "elapsed": 0.385419,
+   "records": [
+    {
+     "id": 480185,
+     "policy": "Reddit ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Reddit ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "telegram.org",
+   "expected": "Telegram",
+   "at": "2026-12-20T02:04:17.375",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.820233,
+   "elapsed": 0.967557,
+   "records": [
+    {
+     "id": 480198,
+     "policy": "Telegram ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Telegram ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "outlook.live.com",
+   "expected": "Microsoft",
+   "at": "2026-12-20T02:04:19.072",
+   "exit": 0,
+   "http": 301,
+   "time_first_byte": 0.493333,
+   "elapsed": 0.493408,
+   "records": [
+    {
+     "id": 480227,
+     "policy": "Microsoft ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Microsoft ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "github.com",
+   "expected": "GitHub",
+   "at": "2026-12-20T02:04:20.304",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.252813,
+   "elapsed": 0.411982,
+   "records": [
+    {
+     "id": 480261,
+     "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "GitHub ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "registry.npmjs.org",
+   "expected": "开发下载",
+   "at": "2026-12-20T02:04:21.541",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.336762,
+   "elapsed": 0.337587,
+   "records": [
+    {
+     "id": 480286,
+     "policy": "开发下载 ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "开发下载 ▶ 国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "abema.tv",
+   "expected": "Abema",
+   "at": "2026-12-20T02:04:22.551",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 1.146757,
+   "elapsed": 1.254551,
+   "records": [
+    {
+     "id": 480304,
+     "policy": "Abema ▶ 日本 ▶ 日本·手动 ▶ 🇯🇵 日本 01 [0.3X]",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Abema ▶ 日本 ▶ 日本·手动 ▶ 🇯🇵 日本 01 [0.3X]",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "ani.gamer.com.tw",
+   "expected": "Bahamut",
+   "at": "2026-12-20T02:04:24.464",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.612646,
+   "elapsed": 0.726158,
+   "records": [
+    {
+     "id": 480327,
+     "policy": "Bahamut ▶ 台湾 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "Bahamut ▶ 台湾 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.paypal.com",
+   "expected": "PayPal",
+   "at": "2026-12-20T02:04:25.884",
+   "exit": 0,
+   "http": 302,
+   "time_first_byte": 1.228286,
+   "elapsed": 1.2284,
+   "records": [
+    {
+     "id": 480363,
+     "policy": "PayPal ▶ 美国家宽 ▶ 美国家宽·手动 ▶ 🇺🇸 美国 10 家宽",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "PayPal ▶ 美国家宽 ▶ 美国家宽·手动 ▶ 🇺🇸 美国 10 家宽",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.apple.com",
+   "expected": "Apple",
+   "at": "2026-12-20T02:04:28.086",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.421737,
+   "elapsed": 0.494884,
+   "records": [
+    {
+     "id": 480397,
+     "policy": "Apple ▶ 国内直连 ▶ DIRECT",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": true,
+     "connected": true,
+     "explain": {
+      "policy": "Apple ▶ 国内直连 ▶ DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "en.wikipedia.org",
+   "expected": "国外默认",
+   "at": "2026-12-20T02:04:29.303",
+   "exit": 0,
+   "http": 301,
+   "time_first_byte": 0.502103,
+   "elapsed": 0.502555,
+   "records": [
+    {
+     "id": 480427,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "FINAL"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.cloudflare.com",
+   "expected": "国外默认",
+   "at": "2026-12-20T02:04:30.466",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.220211,
+   "elapsed": 0.551155,
+   "records": [
+    {
+     "id": 480456,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "rule": [
+      "FINAL"
+     ],
+     "direct": false,
+     "connected": true,
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "app-measurement.com",
+   "expected": "广告拦截",
+   "at": "2026-12-20T02:04:31.722",
+   "exit": 35,
+   "http": 0,
+   "time_first_byte": 0.0,
+   "elapsed": 0.026235,
+   "records": [
+    {
+     "id": 480478,
+     "policy": "广告拦截 ▶ REJECT",
+     "rule": [
+      "DOMAIN-SUFFIX"
+     ],
+     "direct": false,
+     "connected": false,
+     "explain": {
+      "policy": "广告拦截 ▶ REJECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.baidu.com",
+   "expected": "直连",
+   "at": "2026-12-20T02:04:32.459",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.16897,
+   "elapsed": 0.169187,
+   "records": [
+    {
+     "id": 480491,
+     "policy": "DIRECT",
+     "rule": [
+      "GEOIP",
+      "DIRECT"
+     ],
+     "direct": true,
+     "connected": true,
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.bilibili.com",
+   "expected": "直连",
+   "at": "2026-12-20T02:04:33.326",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.289976,
+   "elapsed": 0.290276,
+   "records": [
+    {
+     "id": 480505,
+     "policy": "DIRECT",
+     "rule": [
+      "DOMAIN-SUFFIX",
+      "DIRECT"
+     ],
+     "direct": true,
+     "connected": true,
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.zhihu.com",
+   "expected": "直连",
+   "at": "2026-12-20T02:04:34.268",
+   "exit": 0,
+   "http": 302,
+   "time_first_byte": 0.336496,
+   "elapsed": 0.336788,
+   "records": [
+    {
+     "id": 480521,
+     "policy": "DIRECT",
+     "rule": [
+      "GEOIP",
+      "DIRECT"
+     ],
+     "direct": true,
+     "connected": true,
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "www.jd.com",
+   "expected": "直连",
+   "at": "2026-12-20T02:04:35.332",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.207185,
+   "elapsed": 0.238964,
+   "records": [
+    {
+     "id": 480543,
+     "policy": "DIRECT",
+     "rule": [
+      "GEOIP",
+      "DIRECT"
+     ],
+     "direct": true,
+     "connected": true,
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "dns_ms": 0
+    }
+   ],
+   "error": "none",
+   "in_scope_match": true
+  },
+  {
+   "host": "LAN gateway",
+   "expected": "直连",
+   "at": "2026-12-20T02:04:36.251",
+   "exit": 0,
+   "http": 200,
+   "time_first_byte": 0.301268,
+   "elapsed": 0.301313,
+   "html": true,
+   "login_mark": true,
+   "redirect": false,
+   "records": [],
+   "error": "none",
+   "in_scope_match": null
+  }
+ ],
+ "openai_trace": {
+  "host": "chatgpt.com",
+  "exit": 0,
+  "seconds": 0.499,
+  "loc": "TW",
+  "code": "200",
+  "records": [
+   {
+    "id": 480136,
+    "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "established": true
+   }
+  ],
+  "stop": false
+ },
+ "end": "2026-12-20T02:04:38"
+}

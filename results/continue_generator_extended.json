@@ -1,0 +1,174 @@
+{
+  "base": "9daa3f9",
+  "archive_sha256": "32311196625f9ae7b0115266aa8f937b79ae5696b2349ca89a44cca03dcba4cd",
+  "ordered_patches": {
+    "loon-dns-9daa3f9.patch": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+    "loon-guard53-optional-after-dns.patch": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+    "loon-fast-optional-after-guard.patch": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+    "continue_source_validation.patch": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7"
+  },
+  "suite": "extended",
+  "python": "3.12.13",
+  "reverse_clean": true,
+  "stages": [
+    {
+      "stage": "base",
+      "results": [
+        {
+          "name": "base",
+          "hash": "379870de3a620f97d51767f1275a7af45db8783611ea8894e2057b0b696ae5d3",
+          "match": true,
+          "internal_problems": 0
+        }
+      ],
+      "tests": {
+        "test_home": {
+          "total": 66,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        }
+      }
+    },
+    {
+      "stage": "dns",
+      "results": [
+        {
+          "name": "dns-fix",
+          "hash": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+          "match": true,
+          "internal_problems": 0
+        }
+      ],
+      "tests": {
+        "test_home": {
+          "total": 68,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        }
+      }
+    },
+    {
+      "stage": "guard",
+      "results": [
+        {
+          "name": "dns-fix",
+          "hash": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+          "match": true,
+          "internal_problems": 0
+        },
+        {
+          "name": "dns-guard-experimental",
+          "hash": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+          "match": true,
+          "internal_problems": 0
+        }
+      ],
+      "tests": {
+        "test_home": {
+          "total": 68,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        }
+      }
+    },
+    {
+      "stage": "fast",
+      "results": [
+        {
+          "name": "dns-fix",
+          "hash": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+          "match": true,
+          "internal_problems": 0
+        },
+        {
+          "name": "dns-guard-experimental",
+          "hash": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+          "match": true,
+          "internal_problems": 0
+        },
+        {
+          "name": "fast-experimental",
+          "hash": "99541ef4e7220f75a2f5c4f472666d83ccfcbf264b51cc7c627eaf94c26042e4",
+          "match": true,
+          "internal_problems": 0
+        }
+      ],
+      "tests": {
+        "test_home": {
+          "total": 69,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        }
+      }
+    },
+    {
+      "stage": "candidate",
+      "results": [
+        {
+          "name": "dns-fix",
+          "hash": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+          "match": true,
+          "internal_problems": 0
+        },
+        {
+          "name": "dns-guard-experimental",
+          "hash": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+          "match": true,
+          "internal_problems": 0
+        },
+        {
+          "name": "fast-experimental",
+          "hash": "99541ef4e7220f75a2f5c4f472666d83ccfcbf264b51cc7c627eaf94c26042e4",
+          "match": true,
+          "internal_problems": 0
+        }
+      ],
+      "tests": {
+        "test_home": {
+          "total": 70,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        },
+        "test_stash": {
+          "total": 36,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        },
+        "test_dns_lan": {
+          "total": 19,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        },
+        "test_routing": {
+          "total": 6,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "ok": true,
+          "failures": []
+        }
+      }
+    }
+  ]
+}

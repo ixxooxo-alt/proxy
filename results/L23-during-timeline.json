@@ -1,0 +1,110 @@
+[
+ {
+  "host": "www.baidu.com",
+  "n": 1,
+  "at": "2026-12-20T00:00:43",
+  "cli_ms": 31.5,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.baidu.com",
+  "n": 2,
+  "at": "2026-12-20T00:00:43",
+  "cli_ms": 33.1,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.baidu.com",
+  "n": 3,
+  "at": "2026-12-20T00:00:43",
+  "cli_ms": 32.9,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.taobao.com",
+  "n": 1,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 236.9,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": false,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.taobao.com",
+  "n": 2,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 33.2,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.taobao.com",
+  "n": 3,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 28.8,
+  "transport": "DoH",
+  "provider": "Ali",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.qq.com",
+  "n": 1,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 75.3,
+  "transport": "DoH",
+  "provider": "Tencent",
+  "via": "tunnel",
+  "cache": false,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.qq.com",
+  "n": 2,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 33.2,
+  "transport": "DoH",
+  "provider": "Tencent",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ },
+ {
+  "host": "www.qq.com",
+  "n": 3,
+  "at": "2026-12-20T00:00:44",
+  "cli_ms": 29.4,
+  "transport": "DoH",
+  "provider": "Tencent",
+  "via": "tunnel",
+  "cache": true,
+  "answer_count": 2,
+  "error": "none"
+ }
+]

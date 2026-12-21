@@ -1,0 +1,132 @@
+{
+ "start": "2026-12-20T02:55:11",
+ "interface_type": "absent",
+ "rows": [
+  {
+   "host": "www.baidu.com",
+   "n": 1,
+   "wall_s": {
+    "real": 0.44,
+    "user": 0.02,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 2,
+   "wall_s": {
+    "real": 0.05,
+    "user": 0.02,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 3,
+   "wall_s": {
+    "real": 0.04,
+    "user": 0.02,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 1,
+   "wall_s": {
+    "real": 0.09,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 2,
+   "wall_s": {
+    "real": 0.04,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 3,
+   "wall_s": {
+    "real": 0.04,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 1,
+   "wall_s": {
+    "real": 0.08,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 2,
+   "wall_s": {
+    "real": 0.03,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 3,
+   "wall_s": {
+    "real": 0.04,
+    "user": 0.01,
+    "sys": 0.01
+   },
+   "exit": 0,
+   "cache": false,
+   "answers": 2,
+   "protocol": "DoH",
+   "provider": "Ali"
+  }
+ ]
+}

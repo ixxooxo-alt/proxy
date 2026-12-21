@@ -1,0 +1,32 @@
+{
+  "observations": [
+    {
+      "sample": "D05",
+      "id": 10062,
+      "profile": "local-copy-zero-unique-disabled",
+      "requested": "SG12-HOME",
+      "terminal": "SG12-HOME",
+      "warning": false,
+      "loc": "SG"
+    },
+    {
+      "sample": "D06",
+      "id": 10310,
+      "profile": "local-copy-duplicate-disabled",
+      "requested": "SG12-HOME",
+      "terminal": "HK01",
+      "warning": true,
+      "loc": "CA"
+    },
+    {
+      "sample": "D07",
+      "id": 10930,
+      "profile": "local-copy-zero-unique-disabled",
+      "requested": "SG12-HOME",
+      "terminal": "SG12-HOME",
+      "warning": false,
+      "loc": "SG"
+    }
+  ],
+  "scope": "脱敏人工转录与截图摘要一致性复核。未对私人原文件执行代码。未声称自动读懂图像。"
+}

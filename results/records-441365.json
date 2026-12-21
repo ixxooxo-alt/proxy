@@ -1,0 +1,342 @@
+[
+ {
+  "id": 441365,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692061208,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:21.208"
+ },
+ {
+  "id": 441363,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692061097,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:21.097"
+ },
+ {
+  "id": 441333,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692055937,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:15.937"
+ },
+ {
+  "id": 441330,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692055841,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:15.841"
+ },
+ {
+  "id": 441324,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692054661,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:14.661"
+ },
+ {
+  "id": 441320,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692054557,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:14.557"
+ },
+ {
+  "id": 441317,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692053788,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:13.788"
+ },
+ {
+  "id": 441315,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797692053678,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:54:13.678"
+ },
+ {
+  "id": 441019,
+  "policyPath": "AI ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 5,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691974362,
+  "requestEndTime": 0,
+  "establishTime": 1797691974369,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": 7,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:52:54.362"
+ },
+ {
+  "id": 441017,
+  "policyPath": "AI ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 8,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691974360,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:52:54.360"
+ },
+ {
+  "id": 440707,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691913017,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:53.017"
+ },
+ {
+  "id": 440706,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691912861,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:52.861"
+ },
+ {
+  "id": 440705,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 8,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691912861,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:52.861"
+ },
+ {
+  "id": 440670,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691907692,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:47.692"
+ },
+ {
+  "id": 440650,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691905488,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:45.488"
+ },
+ {
+  "id": 440649,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 8,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691905488,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:45.488"
+ },
+ {
+  "id": 440633,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691903841,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:43.841"
+ },
+ {
+  "id": 440632,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 3,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691903738,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:43.738"
+ },
+ {
+  "id": 440631,
+  "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 8,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691903738,
+  "requestEndTime": 0,
+  "establishTime": 0,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": null,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:51:43.738"
+ },
+ {
+  "id": 440239,
+  "policyPath": "AI ▶ 🇸🇬 新加坡 12 家宽",
+  "sessionState": 5,
+  "statusCode": 0,
+  "dnsTime": 0,
+  "requestStartTime": 1797691787265,
+  "requestEndTime": 0,
+  "establishTime": 1797691787273,
+  "host": "claude.ai",
+  "ruleType": [
+   "DOMAIN-SUFFIX"
+  ],
+  "connected_ms": 8,
+  "life_ms": null,
+  "test_time": "2026-12-19T22:49:47.265"
+ }
+]

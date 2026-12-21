@@ -1,0 +1,1025 @@
+[
+  {
+    "scope": "iPhone-original-A",
+    "navigation": "A01",
+    "host": "claude.ai",
+    "connections": [
+      5074
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "A01",
+        "flags": [
+          "日志带警告",
+          "面板选择与实际末级不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-original-A",
+    "navigation": "A02",
+    "host": "claude.ai",
+    "connections": [
+      5074
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "A02",
+        "flags": [
+          "日志带警告",
+          "面板选择与实际末级不符",
+          "未重建无痕标签",
+          "已见连接编号，不能重复计样",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B01",
+    "host": "claude.ai",
+    "connections": [
+      5711
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 5711,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B02",
+    "host": "claude.ai",
+    "connections": [
+      5770
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 5770,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P101",
+    "host": "claude.ai",
+    "connections": [
+      6217,
+      6223
+    ],
+    "zero_byte_connections": [
+      6217
+    ],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 6223,
+    "first_to_eligible_start_s": 10.014,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P101a",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P201",
+    "host": "claude.ai",
+    "connections": [
+      7103
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P201",
+        "flags": [
+          "面板选择与实际末级不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P202",
+    "host": "claude.ai",
+    "connections": [
+      7322
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 7322,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B03auto",
+    "host": "claude.ai",
+    "connections": [
+      8249
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "B03auto",
+        "flags": [
+          "未重建无痕标签"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B03",
+    "host": "claude.ai",
+    "connections": [
+      8287
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 8287,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "A03",
+    "host": "claude.ai",
+    "connections": [
+      8340
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": true,
+    "flags": [
+      {
+        "sample": "A03",
+        "flags": [
+          "日志带警告",
+          "面板选择与实际末级不符",
+          "地区不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B04",
+    "host": "claude.ai",
+    "connections": [
+      8553
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 8553,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "U01",
+    "host": "claude.ai",
+    "connections": [
+      8905
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 8905,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "A05",
+    "host": "claude.ai",
+    "connections": [
+      9172
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": true,
+    "flags": [
+      {
+        "sample": "A05",
+        "flags": [
+          "日志带警告",
+          "面板选择与实际末级不符",
+          "地区不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D01",
+    "host": "claude.ai",
+    "connections": [
+      9234
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "D01",
+        "flags": [
+          "日志带警告",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D02",
+    "host": "claude.ai",
+    "connections": [
+      9264
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "D02",
+        "flags": [
+          "日志带警告",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D04",
+    "host": "claude.ai",
+    "connections": [
+      10044
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": true,
+    "flags": [
+      {
+        "sample": "D04",
+        "flags": [
+          "地区不符"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D05",
+    "host": "claude.ai",
+    "connections": [
+      10062
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 10062,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D06",
+    "host": "claude.ai",
+    "connections": [
+      10310
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": true,
+    "flags": [
+      {
+        "sample": "D06",
+        "flags": [
+          "日志带警告",
+          "面板选择与实际末级不符",
+          "地区不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D07",
+    "host": "claude.ai",
+    "connections": [
+      10930
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 10930,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B05",
+    "host": "claude.ai",
+    "connections": [
+      11173
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 11173,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P300",
+    "host": "claude.ai",
+    "connections": [
+      11197
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 11197,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P301",
+    "host": "claude.ai",
+    "connections": [
+      11434
+    ],
+    "zero_byte_connections": [
+      11434
+    ],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P301a",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P302",
+    "host": "claude.ai",
+    "connections": [
+      11455,
+      11462
+    ],
+    "zero_byte_connections": [
+      11455
+    ],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 11462,
+    "first_to_eligible_start_s": 10.004,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P302a",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P303c",
+    "host": "claude.ai",
+    "connections": [
+      11892
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 11892,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P303d",
+    "host": "claude.ai",
+    "connections": [
+      11895
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 11895,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D08",
+    "host": "claude.ai",
+    "connections": [
+      12336
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 12336,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D09",
+    "host": "claude.ai",
+    "connections": [
+      12347
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 12347,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D10b",
+    "host": "chatgpt.com",
+    "connections": [
+      14443
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 14443,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B09",
+    "host": "chatgpt.com",
+    "connections": [
+      14692
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 14692,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B10",
+    "host": "chatgpt.com",
+    "connections": [
+      14868
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 14868,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D11",
+    "host": "chatgpt.com",
+    "connections": [
+      15695
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 15695,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "B11",
+    "host": "chatgpt.com",
+    "connections": [
+      15943
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 15943,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P400B",
+    "host": "claude.ai",
+    "connections": [
+      16774,
+      16776
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [
+      16774
+    ],
+    "eligible_connection": 16776,
+    "first_to_eligible_start_s": 5.03,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P400Ba",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D12",
+    "host": "claude.ai",
+    "connections": [
+      17198
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17198,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D12B",
+    "host": "claude.ai",
+    "connections": [
+      17209
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17209,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "D12C",
+    "host": "claude.ai",
+    "connections": [
+      17216
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17216,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P400C",
+    "host": "claude.ai",
+    "connections": [
+      17421
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17421,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P400D",
+    "host": "claude.ai",
+    "connections": [
+      17430
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17430,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P400E",
+    "host": "claude.ai",
+    "connections": [
+      17443
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 17443,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P400G",
+    "host": "claude.ai",
+    "connections": [
+      19469
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 19469,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P401",
+    "host": "claude.ai",
+    "connections": [
+      19507,
+      19519
+    ],
+    "zero_byte_connections": [
+      19507
+    ],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 19519,
+    "first_to_eligible_start_s": 10.01,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P401a",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P402B",
+    "host": "claude.ai",
+    "connections": [
+      19926
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P402B",
+        "flags": [
+          "面板选择与实际末级不符",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P4023",
+    "host": "claude.ai",
+    "connections": [
+      19960
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P4023",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P4024",
+    "host": "claude.ai",
+    "connections": [
+      19966
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P4024",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P4025",
+    "host": "claude.ai",
+    "connections": [
+      19972
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 19972,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P501",
+    "host": "claude.ai",
+    "connections": [
+      20223
+    ],
+    "zero_byte_connections": [
+      20223
+    ],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": null,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [
+      {
+        "sample": "P501a",
+        "flags": [
+          "缺少主机、末级、地区或双向数据",
+          "图证不足",
+          "页面与请求的对应未核实",
+          "缺少目标组链证据"
+        ]
+      }
+    ],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P501B",
+    "host": "claude.ai",
+    "connections": [
+      20267
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20267,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P502a",
+    "host": "claude.ai",
+    "connections": [
+      20491
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20491,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P502b",
+    "host": "claude.ai",
+    "connections": [
+      20504
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20504,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P502c",
+    "host": "claude.ai",
+    "connections": [
+      20507
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20507,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P502d",
+    "host": "claude.ai",
+    "connections": [
+      20510
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20510,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  },
+  {
+    "scope": "iPhone-1219-B",
+    "navigation": "P502e",
+    "host": "claude.ai",
+    "connections": [
+      20659
+    ],
+    "zero_byte_connections": [],
+    "uplink_only_connection_ids": [],
+    "eligible_connection": 20659,
+    "first_to_eligible_start_s": null,
+    "stop": false,
+    "flags": [],
+    "recovery_time_s": null,
+    "retry_owner": null
+  }
+]

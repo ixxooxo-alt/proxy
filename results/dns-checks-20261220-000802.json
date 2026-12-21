@@ -1,0 +1,228 @@
+{
+ "start": "2026-12-20T00:08:02",
+ "variant": "candidate",
+ "domestic": [
+  {
+   "host": "www.baidu.com",
+   "n": 1,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 35.3,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 2,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 44.0,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.baidu.com",
+   "n": 3,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 47.0,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 1,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 35.2,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 2,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 33.0,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.taobao.com",
+   "n": 3,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 79.2,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 1,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 46.2,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 2,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 40.0,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  },
+  {
+   "host": "www.qq.com",
+   "n": 3,
+   "at": "2026-12-20T00:08:02",
+   "cli_ms": 44.9,
+   "transport": "DoH",
+   "provider": "Tencent",
+   "via": "tunnel",
+   "cache": true,
+   "answer_count": 2,
+   "error": "none"
+  }
+ ],
+ "external": [
+  {
+   "label": "Google",
+   "at": "2026-12-20T00:08:04",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 455599,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "udp": true
+    }
+   ]
+  },
+  {
+   "label": "Quad9",
+   "at": "2026-12-20T00:08:08",
+   "exit": 9,
+   "replies": [],
+   "no_result": "timeout",
+   "query": "none",
+   "records": [
+    {
+     "id": 455608,
+     "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "explain": {
+      "policy": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "status": "none",
+      "kind": null
+     },
+     "udp": false
+    }
+   ]
+  },
+  {
+   "label": "114DNS",
+   "at": "2026-12-20T00:08:09",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 455650,
+     "policy": "DIRECT",
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "udp": false
+    }
+   ]
+  },
+  {
+   "label": "Ali",
+   "at": "2026-12-20T00:08:09",
+   "exit": 0,
+   "replies": [
+    "routable"
+   ],
+   "query": "none",
+   "records": [
+    {
+     "id": 455661,
+     "policy": "DIRECT",
+     "explain": {
+      "policy": "DIRECT",
+      "status": "none",
+      "kind": null
+     },
+     "udp": false
+    }
+   ]
+  }
+ ],
+ "sni": {
+  "at": "2026-12-20T00:08:02",
+  "resolver_exit": 0,
+  "address_available": true,
+  "exit": 0,
+  "colo": "HKG",
+  "loc": "TW",
+  "http": "200",
+  "literal_query": "none",
+  "records": [
+   {
+    "id": 455583,
+    "matched_by": "literal",
+    "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+    "direct": false,
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "explain": {
+     "policy": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "status": "none",
+     "kind": null
+    }
+   }
+  ],
+  "query": "none",
+  "STOP": false
+ },
+ "end": "2026-12-20T00:08:10"
+}

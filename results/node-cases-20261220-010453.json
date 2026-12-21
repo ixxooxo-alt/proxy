@@ -1,0 +1,1819 @@
+{
+ "at": "2026-12-20T01:04:53",
+ "artificial": [
+  "测试 香港 蜂窝 98",
+  "测试 HK Starlink 98",
+  "测试 日本 星鏈 98",
+  "测试 🇯🇵 东京 98",
+  "测试 新加坡 家寬 98",
+  "测试 韩国 家宽 蜂窝 98",
+  "测试 美国 住宅 98",
+  "测试 德国 98",
+  "测试 深港中转 98",
+  "测试 Premium 98 | 解锁美国",
+  "测试 台湾 新加坡 98",
+  "剩余流量：[容量已隐去]",
+  "套餐到期：2027-01-01"
+ ],
+ "added": [
+  {
+   "case": 1,
+   "at": "2026-12-20T01:06:14",
+   "seconds": 78.388,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 2,
+   "at": "2026-12-20T01:07:32",
+   "seconds": 77.846,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 3,
+   "at": "2026-12-20T01:08:44",
+   "seconds": 71.729,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 4,
+   "at": "2026-12-20T01:09:57",
+   "seconds": 72.657,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 5,
+   "at": "2026-12-20T01:11:07",
+   "seconds": 70.01,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 6,
+   "at": "2026-12-20T01:12:35",
+   "seconds": 87.519,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 7,
+   "at": "2026-12-20T01:13:55",
+   "seconds": 80.062,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 8,
+   "at": "2026-12-20T01:15:08",
+   "seconds": 72.124,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 9,
+   "at": "2026-12-20T01:16:22",
+   "seconds": 73.955,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 10,
+   "at": "2026-12-20T01:17:45",
+   "seconds": 82.758,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 11,
+   "at": "2026-12-20T01:18:55",
+   "seconds": 70.243,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 12,
+   "at": "2026-12-20T01:19:57",
+   "seconds": 61.475,
+   "error": "none",
+   "visible": true
+  },
+  {
+   "case": 13,
+   "at": "2026-12-20T01:21:18",
+   "seconds": 80.374,
+   "error": "none",
+   "visible": true
+  }
+ ],
+ "local_only": true,
+ "phases": [
+  {
+   "at": "2026-12-20T01:04:54",
+   "name": "initial",
+   "policies": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  },
+  {
+   "at": "2026-12-20T01:21:18",
+   "name": "added",
+   "policies": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": [
+    "测试 香港 蜂窝 98",
+    "测试 HK Starlink 98",
+    "测试 日本 星鏈 98",
+    "测试 🇯🇵 东京 98",
+    "测试 新加坡 家寬 98",
+    "测试 韩国 家宽 蜂窝 98",
+    "测试 美国 住宅 98",
+    "测试 德国 98",
+    "测试 深港中转 98",
+    "测试 Premium 98 | 解锁美国",
+    "测试 台湾 新加坡 98",
+    "剩余流量：[容量已隐去]",
+    "套餐到期：2027-01-01"
+   ]
+  },
+  {
+   "at": "2026-12-20T01:28:41",
+   "name": "chosen fake",
+   "policies": {
+    "香港·手动": {
+     "selected": "测试 香港 蜂窝 98",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": [
+    "测试 香港 蜂窝 98",
+    "测试 HK Starlink 98",
+    "测试 日本 星鏈 98",
+    "测试 🇯🇵 东京 98",
+    "测试 新加坡 家寬 98",
+    "测试 韩国 家宽 蜂窝 98",
+    "测试 美国 住宅 98",
+    "测试 德国 98",
+    "测试 深港中转 98",
+    "测试 Premium 98 | 解锁美国",
+    "测试 台湾 新加坡 98",
+    "剩余流量：[容量已隐去]",
+    "套餐到期：2027-01-01"
+   ]
+  },
+  {
+   "at": "2026-12-20T01:41:10",
+   "name": "just deleted",
+   "policies": {
+    "香港·手动": {
+     "selected": "测试 香港 蜂窝 98",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  },
+  {
+   "at": "2026-12-20T01:41:14",
+   "name": "deleted plus 3 s",
+   "policies": {
+    "香港·手动": {
+     "selected": "测试 香港 蜂窝 98",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  },
+  {
+   "at": "2026-12-20T01:41:15",
+   "name": "real selected",
+   "policies": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  },
+  {
+   "at": "2026-12-20T01:41:34",
+   "name": "after reconnect",
+   "policies": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  },
+  {
+   "at": "2026-12-20T01:41:35",
+   "name": "restored to effective original",
+   "policies": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "fake_left": []
+  }
+ ],
+ "before": 181,
+ "expanded_by_cli": [
+  {
+   "name": "国外默认",
+   "type": "select",
+   "members": [
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "OpenAI",
+   "type": "select",
+   "members": [
+    "台湾·无港",
+    "日本·无港",
+    "新加坡·无港",
+    "韩国·无港",
+    "美国·无港",
+    "其他地区·无港",
+    "国外默认"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Claude",
+   "type": "select",
+   "members": [
+    "新加坡家宽",
+    "台湾家宽",
+    "日本家宽",
+    "美国家宽",
+    "韩国家宽",
+    "其他地区·故障转移"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Grok",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Google AI",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple AI",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他 AI",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "YouTube",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Netflix",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Disney+",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Max",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Prime Video",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Hulu US",
+   "type": "select",
+   "members": [
+    "美国",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Hulu Japan",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Abema",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "DMM",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本影音",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Spotify",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "TikTok",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Twitch",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Bilibili 港澳台",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Bahamut",
+   "type": "select",
+   "members": [
+    "台湾",
+    "国外默认",
+    "香港",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他流媒体",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Telegram",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "X",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Meta 社交",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "WhatsApp",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "LINE",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Discord",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Reddit",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "LinkedIn",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple Music/TV",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Apple Push",
+   "type": "select",
+   "members": [
+    "国内直连",
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Google",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "Microsoft",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "GitHub",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "开发下载",
+   "type": "select",
+   "members": [
+    "国外默认",
+    "香港",
+    "台湾",
+    "日本",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "远程控制",
+   "type": "select",
+   "members": [
+    "日本",
+    "国外默认",
+    "香港",
+    "台湾",
+    "新加坡",
+    "韩国",
+    "美国",
+    "其他地区",
+    "国内直连"
+   ],
+   "selected": null
+  },
+  {
+   "name": "PayPal",
+   "type": "select",
+   "members": [
+    "美国家宽"
+   ],
+   "selected": null
+  },
+  {
+   "name": "广告拦截",
+   "type": "select",
+   "members": [
+    "REJECT",
+    "DIRECT"
+   ],
+   "selected": null
+  },
+  {
+   "name": "国内直连",
+   "type": "select",
+   "members": [
+    "DIRECT"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港·手动",
+   "type": "select",
+   "members": [
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "香港·无可用节点",
+    "F-HK-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·手动",
+   "type": "select",
+   "members": [
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点",
+    "F-TW-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本·手动",
+   "type": "select",
+   "members": [
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点",
+    "F-JP-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·手动",
+   "type": "select",
+   "members": [
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点",
+    "F-SG-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·手动",
+   "type": "select",
+   "members": [
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点",
+    "F-KR-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·手动",
+   "type": "select",
+   "members": [
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点",
+    "F-US-UNSURE"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·手动",
+   "type": "select",
+   "members": [
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡家宽·手动",
+   "type": "select",
+   "members": [
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点",
+    "F-SG-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾家宽·手动",
+   "type": "select",
+   "members": [
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点",
+    "F-TW-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本家宽·手动",
+   "type": "select",
+   "members": [
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点",
+    "F-JP-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国家宽·手动",
+   "type": "select",
+   "members": [
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点",
+    "F-US-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国家宽·手动",
+   "type": "select",
+   "members": [
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点",
+    "F-KR-UNSURE-HOME"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港·故障转移",
+   "type": "fallback",
+   "members": [
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "香港·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·故障转移",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本·故障转移",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·故障转移",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·故障转移",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·故障转移",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·故障转移",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡家宽",
+   "type": "fallback",
+   "members": [
+    "新加坡家宽·手动",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": "🇸🇬 新加坡 12 家宽"
+  },
+  {
+   "name": "台湾家宽",
+   "type": "fallback",
+   "members": [
+    "台湾家宽·手动",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本家宽",
+   "type": "fallback",
+   "members": [
+    "日本家宽·手动",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国家宽",
+   "type": "fallback",
+   "members": [
+    "美国家宽·手动",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国家宽",
+   "type": "fallback",
+   "members": [
+    "韩国家宽·手动",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "香港",
+   "type": "fallback",
+   "members": [
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·无可用节点"
+   ],
+   "selected": "香港·手动"
+  },
+  {
+   "name": "台湾",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "日本",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "香港·手动",
+    "F-HK-NORMAL",
+    "F-HK-HOME",
+    "F-HK-CELL",
+    "F-HK-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "台湾·无港",
+   "type": "fallback",
+   "members": [
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·无可用节点"
+   ],
+   "selected": "台湾·手动"
+  },
+  {
+   "name": "日本·无港",
+   "type": "fallback",
+   "members": [
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "新加坡·无港",
+   "type": "fallback",
+   "members": [
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "韩国·无港",
+   "type": "fallback",
+   "members": [
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "美国·无港",
+   "type": "fallback",
+   "members": [
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·无可用节点"
+   ],
+   "selected": null
+  },
+  {
+   "name": "其他地区·无港",
+   "type": "fallback",
+   "members": [
+    "其他地区·手动",
+    "F-OTHER-NORMAL",
+    "F-OTHER-HOME",
+    "F-OTHER-CELL",
+    "F-OTHER-SAT",
+    "台湾·手动",
+    "F-TW-NORMAL",
+    "F-TW-HOME",
+    "F-TW-CELL",
+    "F-TW-SAT",
+    "日本·手动",
+    "F-JP-NORMAL",
+    "F-JP-HOME",
+    "F-JP-CELL",
+    "F-JP-SAT",
+    "新加坡·手动",
+    "F-SG-NORMAL",
+    "F-SG-HOME",
+    "F-SG-CELL",
+    "F-SG-SAT",
+    "韩国·手动",
+    "F-KR-NORMAL",
+    "F-KR-HOME",
+    "F-KR-CELL",
+    "F-KR-SAT",
+    "美国·手动",
+    "F-US-NORMAL",
+    "F-US-HOME",
+    "F-US-CELL",
+    "F-US-SAT",
+    "其他地区·无可用节点"
+   ],
+   "selected": null
+  }
+ ],
+ "reconnect": {
+  "last_status": 0,
+  "at": "2026-12-20T01:41:34",
+  "steps": [
+   {
+    "vpnStatus": "disconnected"
+   },
+   {
+    "vpnStatus": "connected"
+   },
+   {
+    "selected": "🇭🇰 香港 04"
+   }
+  ],
+  "connected": true
+ },
+ "complete": true,
+ "remaining_before_profile_removal": [],
+ "all_fakes_absent_before_profile_removal": true,
+ "inventory_matches_initial": true,
+ "end": "2026-12-20T01:41:36"
+}

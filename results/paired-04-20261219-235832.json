@@ -1,0 +1,75 @@
+{
+ "start": "2026-12-19T23:58:30.988",
+ "timeline": "timeline-20261219-235435.json",
+ "before": {
+  "香港·手动": {
+   "selected": "🇭🇰 香港 04",
+   "manual": true
+  },
+  "香港·故障转移": {
+   "selected": null,
+   "manual": false
+  },
+  "香港": {
+   "selected": "🇭🇰 香港 01",
+   "manual": false
+  },
+  "国外默认": {
+   "selected": "香港",
+   "manual": true
+  }
+ },
+ "node1": {
+  "name": "🇭🇰 香港 04",
+  "ts": "2026-12-19T23:58:31.247",
+  "elapsed": 0.259,
+  "result": "success",
+  "measurement": "86ms, 79ms",
+  "error": "none"
+ },
+ "trace": {
+  "target": "www.cloudflare.com",
+  "at": "2026-12-19T23:58:31.367",
+  "exit": 0,
+  "duration": 0.216,
+  "records": [
+   {
+    "id": 452156,
+    "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+    "direct": false,
+    "established": true,
+    "rule": "FINAL"
+   }
+  ],
+  "colo": "HKG",
+  "loc": "HK",
+  "http": "200"
+ },
+ "node2": {
+  "name": "🇭🇰 香港 04",
+  "ts": "2026-12-19T23:58:32.099",
+  "elapsed": 0.072,
+  "result": "success",
+  "measurement": "Reused, 38ms",
+  "error": "none"
+ },
+ "after": {
+  "香港·手动": {
+   "selected": "🇭🇰 香港 04",
+   "manual": true
+  },
+  "香港·故障转移": {
+   "selected": null,
+   "manual": false
+  },
+  "香港": {
+   "selected": "🇭🇰 香港 01",
+   "manual": false
+  },
+  "国外默认": {
+   "selected": "香港",
+   "manual": true
+  }
+ },
+ "end": "2026-12-19T23:58:32.227"
+}

@@ -1,0 +1,100 @@
+[
+ {
+  "host": "smoot.apple.com",
+  "group": "美国",
+  "at": "2026-12-20T02:46:25.694",
+  "exit": 35,
+  "status_timing": "000 0.011324 0.000000 0.000000",
+  "records": [
+   {
+    "id": 489495,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797705985768,
+    "requestEndTime": 0,
+    "establishTime": 1797705986105,
+    "domain": "smoot.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN-SUFFIX"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:46:25.768"
+   }
+  ]
+ },
+ {
+  "host": "guzzoni.apple.com",
+  "group": "美国",
+  "at": "2026-12-20T02:46:26.696",
+  "exit": 0,
+  "status_timing": "404 0.007309 0.294858 0.501996",
+  "records": [
+   {
+    "id": 489498,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797705986726,
+    "requestEndTime": 0,
+    "establishTime": 1797705986732,
+    "domain": "guzzoni.apple.com",
+    "policy": "Apple AI ▶ 美国 ▶ 美国·手动 ▶ 🇺🇸 美国 01",
+    "ruleType": [
+     "DOMAIN"
+    ],
+    "direct": false,
+    "start": "2026-12-20T02:46:26.726"
+   }
+  ]
+ },
+ {
+  "host": "smoot.apple.com",
+  "group": "国内直连",
+  "at": "2026-12-20T02:46:40.546",
+  "exit": 35,
+  "status_timing": "000 0.006797 0.000000 0.000000",
+  "records": [
+   {
+    "id": 489516,
+    "sessionState": 3,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706000584,
+    "requestEndTime": 0,
+    "establishTime": 0,
+    "domain": "smoot.apple.com",
+    "policy": null,
+    "ruleType": [],
+    "direct": false,
+    "start": "2026-12-20T02:46:40.584"
+   }
+  ]
+ },
+ {
+  "host": "guzzoni.apple.com",
+  "group": "国内直连",
+  "at": "2026-12-20T02:46:41.545",
+  "exit": 0,
+  "status_timing": "404 0.008347 0.182186 0.273481",
+  "records": [
+   {
+    "id": 489520,
+    "sessionState": 5,
+    "statusCode": 0,
+    "dnsTime": 0,
+    "requestStartTime": 1797706001575,
+    "requestEndTime": 0,
+    "establishTime": 1797706001705,
+    "domain": "guzzoni.apple.com",
+    "policy": "Apple AI ▶ 国内直连 ▶ DIRECT",
+    "ruleType": [
+     "DOMAIN"
+    ],
+    "direct": true,
+    "start": "2026-12-20T02:46:41.575"
+   }
+  ]
+ }
+]

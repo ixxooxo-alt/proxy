@@ -1,0 +1,1879 @@
+{
+ "start": "2026-12-19T23:54:35.845",
+ "variant": "candidate",
+ "events": [
+  {
+   "at": "2026-12-19T23:54:36.058",
+   "elapsed": 0.213,
+   "action": "initial",
+   "groups": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-19T23:54:36.456",
+   "elapsed": 0.611,
+   "action": "select",
+   "group": "国外默认",
+   "node": "香港",
+   "before": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": null,
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-19T23:54:36.859",
+   "elapsed": 1.014,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "🇭🇰 香港 01",
+   "before": {
+    "香港·手动": {
+     "selected": null,
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-19T23:54:38.856",
+   "elapsed": 3.011,
+   "action": "R05-01",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": null,
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:54:38.077",
+    "exit": 0,
+    "duration": 0.272,
+    "records": [
+     {
+      "id": 451435,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": null,
+   "claude": {
+    "target": "claude.ai",
+    "at": "2026-12-19T23:54:37.174",
+    "exit": 0,
+    "duration": 0.351,
+    "records": [
+     {
+      "id": 451413,
+      "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   },
+   "same_address": false
+  },
+  {
+   "at": "2026-12-19T23:55:36.320",
+   "elapsed": 60.475,
+   "action": "R03a-before-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-19T23:55:36.202",
+    "elapsed": 0.28,
+    "result": "success",
+    "measurement": "123ms, 77ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-19T23:55:36.660",
+   "elapsed": 60.815,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "🇭🇰 香港 04",
+   "before": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-19T23:55:38.546",
+   "elapsed": 62.701,
+   "action": "R03a-first",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:55:37.683",
+    "exit": 0,
+    "duration": 0.257,
+    "records": [
+     {
+      "id": 451556,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 0.373
+  },
+  {
+   "at": "2026-12-19T23:55:38.867",
+   "elapsed": 63.022,
+   "action": "R03a-after-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-19T23:55:38.710",
+    "elapsed": 0.117,
+    "result": "success",
+    "measurement": "Reused, 50ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-19T23:55:40.618",
+   "elapsed": 64.773,
+   "action": "R05-04",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:55:39.976",
+    "exit": 0,
+    "duration": 0.234,
+    "records": [
+     {
+      "id": 451561,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 3.439,
+   "claude": {
+    "target": "claude.ai",
+    "at": "2026-12-19T23:55:39.142",
+    "exit": 0,
+    "duration": 0.383,
+    "records": [
+     {
+      "id": 451558,
+      "path": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+      "direct": false,
+      "established": true,
+      "rule": "DOMAIN-SUFFIX"
+     }
+    ],
+    "colo": "SIN",
+    "loc": "SG",
+    "http": "200"
+   },
+   "same_address": false
+  },
+  {
+   "at": "2026-12-19T23:55:52.345",
+   "elapsed": 76.501,
+   "action": "R03a-15s",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:55:51.753",
+    "exit": 0,
+    "duration": 0.188,
+    "records": [
+     {
+      "id": 451594,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 15.195
+  },
+  {
+   "at": "2026-12-19T23:55:52.700",
+   "elapsed": 76.855,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "香港·无可用节点",
+   "before": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-19T23:55:53.401",
+   "elapsed": 77.556,
+   "action": "R03b-down",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:55:52.968",
+    "exit": 35,
+    "duration": 0.029,
+    "records": [
+     {
+      "id": 451640,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   },
+   "seconds_since_select": 0.377
+  },
+  {
+   "at": "2026-12-19T23:56:07.742",
+   "elapsed": 91.897,
+   "action": "R03b-down-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 15.234
+  },
+  {
+   "at": "2026-12-19T23:56:23.968",
+   "elapsed": 108.123,
+   "action": "R03b-down",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:56:23.056",
+    "exit": 0,
+    "duration": 0.485,
+    "records": [
+     {
+      "id": 451854,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 30.187
+  },
+  {
+   "at": "2026-12-19T23:56:24.398",
+   "elapsed": 108.553,
+   "action": "R03b-before-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-19T23:56:24.261",
+    "elapsed": 0.239,
+    "result": "success",
+    "measurement": "78ms, 76ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-19T23:56:24.802",
+   "elapsed": 108.957,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "🇭🇰 香港 04",
+   "before": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-19T23:56:27.126",
+   "elapsed": 111.282,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:56:25.428",
+    "exit": 0,
+    "duration": 1.138,
+    "records": [
+     {
+      "id": 451868,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 0.737
+  },
+  {
+   "at": "2026-12-19T23:56:39.762",
+   "elapsed": 123.918,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 15.182
+  },
+  {
+   "at": "2026-12-19T23:56:56.383",
+   "elapsed": 140.539,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:56:55.708",
+    "exit": 0,
+    "duration": 0.268,
+    "records": [
+     {
+      "id": 451935,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 30.292
+  },
+  {
+   "at": "2026-12-19T23:57:09.748",
+   "elapsed": 153.903,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 45.169
+  },
+  {
+   "at": "2026-12-19T23:57:25.462",
+   "elapsed": 169.617,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:57:24.873",
+    "exit": 0,
+    "duration": 0.185,
+    "records": [
+     {
+      "id": 452012,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 60.217
+  },
+  {
+   "at": "2026-12-19T23:57:39.741",
+   "elapsed": 183.897,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 75.163
+  },
+  {
+   "at": "2026-12-19T23:57:55.459",
+   "elapsed": 199.615,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:57:54.853",
+    "exit": 0,
+    "duration": 0.198,
+    "records": [
+     {
+      "id": 452067,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 90.198
+  },
+  {
+   "at": "2026-12-19T23:58:09.987",
+   "elapsed": 214.142,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 105.407
+  },
+  {
+   "at": "2026-12-19T23:58:26.382",
+   "elapsed": 230.537,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:58:25.613",
+    "exit": 0,
+    "duration": 0.351,
+    "records": [
+     {
+      "id": 452143,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 120.21
+  },
+  {
+   "at": "2026-12-19T23:58:39.742",
+   "elapsed": 243.897,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 135.163
+  },
+  {
+   "at": "2026-12-19T23:58:56.217",
+   "elapsed": 260.373,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:58:55.597",
+    "exit": 0,
+    "duration": 0.208,
+    "records": [
+     {
+      "id": 452201,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 150.217
+  },
+  {
+   "at": "2026-12-19T23:59:09.756",
+   "elapsed": 273.911,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 165.177
+  },
+  {
+   "at": "2026-12-19T23:59:26.674",
+   "elapsed": 290.829,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:59:25.961",
+    "exit": 0,
+    "duration": 0.296,
+    "records": [
+     {
+      "id": 452412,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 180.273
+  },
+  {
+   "at": "2026-12-19T23:59:39.737",
+   "elapsed": 303.892,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 195.158
+  },
+  {
+   "at": "2026-12-19T23:59:55.626",
+   "elapsed": 319.781,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-19T23:59:54.934",
+    "exit": 0,
+    "duration": 0.238,
+    "records": [
+     {
+      "id": 452572,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 210.269
+  },
+  {
+   "at": "2026-12-20T00:00:09.781",
+   "elapsed": 333.937,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 225.203
+  },
+  {
+   "at": "2026-12-20T00:00:26.266",
+   "elapsed": 350.421,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:00:25.615",
+    "exit": 0,
+    "duration": 0.236,
+    "records": [
+     {
+      "id": 452699,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 240.208
+  },
+  {
+   "at": "2026-12-20T00:00:39.750",
+   "elapsed": 363.905,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 255.171
+  },
+  {
+   "at": "2026-12-20T00:00:55.468",
+   "elapsed": 379.623,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:00:54.856",
+    "exit": 0,
+    "duration": 0.205,
+    "records": [
+     {
+      "id": 452930,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 270.201
+  },
+  {
+   "at": "2026-12-20T00:01:09.743",
+   "elapsed": 393.898,
+   "action": "R03b-up-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 285.164
+  },
+  {
+   "at": "2026-12-20T00:01:25.472",
+   "elapsed": 409.627,
+   "action": "R03b-up",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:01:24.849",
+    "exit": 0,
+    "duration": 0.196,
+    "records": [
+     {
+      "id": 453175,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 300.201
+  },
+  {
+   "at": "2026-12-20T00:01:26.062",
+   "elapsed": 410.218,
+   "action": "R03b-after-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-20T00:01:25.730",
+    "elapsed": 0.22,
+    "result": "success",
+    "measurement": "75ms, 66ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-20T00:01:26.455",
+   "elapsed": 410.611,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "香港·无可用节点",
+   "before": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T00:01:27.173",
+   "elapsed": 411.329,
+   "action": "R03c-down",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:01:26.728",
+    "exit": 35,
+    "duration": 0.029,
+    "records": [
+     {
+      "id": 453177,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 香港·无可用节点",
+      "direct": false,
+      "established": false,
+      "rule": "FINAL"
+     }
+    ],
+    "http": "000"
+   },
+   "seconds_since_select": 0.394
+  },
+  {
+   "at": "2026-12-20T00:01:41.432",
+   "elapsed": 425.587,
+   "action": "R03c-down-state",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "seconds_since_select": 15.173
+  },
+  {
+   "at": "2026-12-20T00:01:57.711",
+   "elapsed": 441.866,
+   "action": "R03c-down",
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:01:56.913",
+    "exit": 0,
+    "duration": 0.384,
+    "records": [
+     {
+      "id": 453555,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 30.213
+  },
+  {
+   "at": "2026-12-20T00:01:58.114",
+   "elapsed": 442.27,
+   "action": "R03c-before-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-20T00:01:57.985",
+    "elapsed": 0.234,
+    "result": "success",
+    "measurement": "89ms, 69ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-20T00:01:58.474",
+   "elapsed": 442.63,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "🇭🇰 香港 04",
+   "before": {
+    "香港·手动": {
+     "selected": "香港·无可用节点",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": null,
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  },
+  {
+   "at": "2026-12-20T00:01:59.109",
+   "elapsed": 443.265,
+   "action": "L11-retest-fallback",
+   "group": "香港·故障转移",
+   "seconds": 0.454,
+   "status": "none",
+   "results": {
+    "🇭🇰 香港 01": "61ms, 65ms",
+    "🇭🇰 香港 04": "48ms, 66ms",
+    "香港·手动": "69ms, 67ms",
+    "香港·无可用节点": "Failed, Failed"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-20T00:01:59.974",
+   "elapsed": 444.13,
+   "action": "L11-after-fallback",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "🇭🇰 香港 01",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:01:59.370",
+    "exit": 0,
+    "duration": 0.195,
+    "records": [
+     {
+      "id": 453602,
+      "path": "国外默认 ▶ 香港 ▶ 🇭🇰 香港 01",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 1.004
+  },
+  {
+   "at": "2026-12-20T00:02:09.264",
+   "elapsed": 453.42,
+   "action": "R03c-retest-region",
+   "group": "香港",
+   "seconds": 9.078,
+   "status": "none",
+   "results": {
+    "🇭🇰 香港 01": "Reused, 36ms",
+    "🇭🇰 香港 04": "Reused, 41ms",
+    "香港·手动": "Reused, 41ms",
+    "香港·无可用节点": "Failed, Failed"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-20T00:02:10.694",
+   "elapsed": 454.85,
+   "action": "R03c-after-region",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:02:09.653",
+    "exit": 0,
+    "duration": 0.301,
+    "records": [
+     {
+      "id": 453788,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 11.249
+  },
+  {
+   "at": "2026-12-20T00:02:11.549",
+   "elapsed": 455.704,
+   "action": "R03c-after-04",
+   "bench": {
+    "name": "🇭🇰 香港 04",
+    "ts": "2026-12-20T00:02:10.985",
+    "elapsed": 0.227,
+    "result": "success",
+    "measurement": "75ms, 65ms",
+    "error": "none"
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   }
+  },
+  {
+   "at": "2026-12-20T00:02:28.682",
+   "elapsed": 472.838,
+   "action": "R03c-confirm",
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "trace": {
+    "target": "www.cloudflare.com",
+    "at": "2026-12-20T00:02:27.660",
+    "exit": 0,
+    "duration": 0.608,
+    "records": [
+     {
+      "id": 453828,
+      "path": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 04",
+      "direct": false,
+      "established": true,
+      "rule": "FINAL"
+     }
+    ],
+    "colo": "HKG",
+    "loc": "HK",
+    "http": "200"
+   },
+   "seconds_since_select": 28.535
+  },
+  {
+   "at": "2026-12-20T00:02:29.157",
+   "elapsed": 473.313,
+   "action": "select",
+   "group": "香港·手动",
+   "node": "🇭🇰 香港 01",
+   "before": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 04",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "groups": {
+    "香港·手动": {
+     "selected": "🇭🇰 香港 01",
+     "manual": true
+    },
+    "香港·故障转移": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "香港": {
+     "selected": "香港·手动",
+     "manual": false
+    },
+    "国外默认": {
+     "selected": "香港",
+     "manual": true
+    }
+   },
+   "error": "none"
+  }
+ ],
+ "complete": true,
+ "end": "2026-12-20T00:02:29.162"
+}

@@ -1,0 +1,272 @@
+{
+  "input_zip_sha256": "32311196625f9ae7b0115266aa8f937b79ae5696b2349ca89a44cca03dcba4cd",
+  "base": "9daa3f9",
+  "ordered_prerequisites": [
+    "loon-dns-9daa3f9.patch",
+    "loon-guard53-optional-after-dns.patch",
+    "loon-fast-optional-after-guard.patch"
+  ],
+  "patches_sha256": {
+    "loon-dns-9daa3f9.patch": "c8d4f789919084d022afc0f36ee5911c20e4b00b591641587a44e914056dd348",
+    "loon-guard53-optional-after-dns.patch": "f3228ff61aca9bff8123502f53dcc225b4b2fdec7bb32bd3171d7f5f5035fb97",
+    "loon-fast-optional-after-guard.patch": "6d73aafef94a3cea216d2c99b1fc1eb4a4e7218357e5ae5f4ae504c377749467",
+    "continue_source_validation.patch": "7ec7dad69310629e71082a42e5539bf009a45f6ce5ed08ac8983add5591c12d7"
+  },
+  "scope": "固定公开源码，纯合成输入和公开占位模板。未读取客户端或真实来源。",
+  "python": "3.12.13",
+  "test_home_Loon_passed": 11,
+  "cases_count": 31,
+  "valid_count": 10,
+  "rejected_count": 21,
+  "prior_combined_misses": [
+    "D06_duplicate_disabled",
+    "all_off",
+    "ambiguous_flag",
+    "contradiction",
+    "disabled_duplicate_first",
+    "duplicate_identical",
+    "duplicate_name",
+    "duplicate_spaces",
+    "emitted_blank_address",
+    "emitted_blank_second",
+    "emitted_spaces",
+    "empty_address",
+    "empty_label",
+    "empty_record",
+    "missing_flag"
+  ],
+  "case_matrix": {
+    "D05_D07_unique_disabled": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "D06_duplicate_disabled": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "all_off": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "ambiguous_flag": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "case_whitespace": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "contradiction": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "disabled_duplicate_first": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "duplicate_identical": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "duplicate_name": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "duplicate_spaces": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "emitted_blank_address": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "emitted_blank_second": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "emitted_spaces": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "empty_address": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "empty_label": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "empty_list_means_placeholder": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "empty_record": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "home_only_disabled": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": true,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "home_only_duplicate": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": true,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "missing_flag": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": true
+    },
+    "mixed": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "no_rows": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": true,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "public_placeholder": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "published_home_disabled": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": true,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "published_home_duplicate": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": true,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "published_home_no_address": {
+      "expected": "reject",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": true,
+      "raw_and_pre_combined_reject": true,
+      "candidate_combined_reject": true
+    },
+    "same_address_two_labels": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "same_name_case_distinct": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "single": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "three": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    },
+    "two": {
+      "expected": "accept",
+      "raw_and_pre_home_reject": false,
+      "pair_comparison_reject": false,
+      "raw_and_pre_combined_reject": false,
+      "candidate_combined_reject": false
+    }
+  },
+  "reverse_clean": true,
+  "upstream_and_pre_case_decisions_identical": true,
+  "public_check_outputs": "passed",
+  "unchanged_artifacts": 29,
+  "loon_home_sha256": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+  "manifest_only_source_sha256_changed": true,
+  "source_sha256_before": "b336ed15cf5d3ca9fe54c2e9db8954acd896222221b9b270aa34f3956b53d163",
+  "source_sha256_after": "537e385f1b1211e3a3ceee61898aa0de5bf4aaf8782573cc21d055d5772f7c94",
+  "limits": [
+    "生成器使用递增编号。名称重复主要由模板变异复现，未观察到合法多地址自动产生重名。",
+    "校验只约束生成器输出格式。名称去首尾空白后精确比较，不合并大小写，不按地址去重。",
+    "明确 enabled 布尔项为本生成器既有输出格式。部分停用可保留，至少一条须启用。",
+    "占位模板可以通过静态检查，不保证下载、实际节点数量、运行时选择或路由。",
+    "重名不会据此被判为覆盖或故障根因。未运行实机或全仓库测试。"
+  ]
+}

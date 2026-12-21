@@ -1,0 +1,16 @@
+{
+  "base": "9daa3f92017b82c43df4c361eaca6b7ccad94d10",
+  "paths": 7,
+  "applied": true,
+  "reversible": true,
+  "candidate": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+  "changed": [
+    8,
+    50,
+    51
+  ],
+  "effective": [
+    51
+  ],
+  "placeholder": true
+}

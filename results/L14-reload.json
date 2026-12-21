@@ -1,0 +1,23 @@
+{
+ "before": "2026-12-20T01:39:06",
+ "in_copy": 0,
+ "visible": 13,
+ "same_profile_switch": "still 13",
+ "force_reload": {
+  "last_status": 0,
+  "at": "2026-12-20T01:39:29",
+  "steps": [
+   {
+    "vpnStatus": "disconnected"
+   },
+   {
+    "vpnStatus": "connected"
+   },
+   {
+    "selected": "测试 香港 蜂窝 98"
+   }
+  ],
+  "connected": true
+ },
+ "remaining": 13
+}

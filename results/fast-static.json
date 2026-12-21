@@ -1,0 +1,79 @@
+{
+  "patch_check": true,
+  "reverse": true,
+  "scope": [
+    {
+      "parents": [],
+      "deny": false,
+      "digest": "cc7ae3c0d3b38a69459c06a5f3107fde41e5cbe14d5f827ac2f311c8558f7319",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [],
+      "deny": true,
+      "digest": "8f6f6ad4cd2152cf173008a76f9d3d0351336f896d3cbc964dabad021024279e",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "香港"
+      ],
+      "deny": false,
+      "digest": "bca6bd05330fbe94b2f48d26d645715c01f966c63ecf59a3b9d430b630cf05eb",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "香港"
+      ],
+      "deny": true,
+      "digest": "aabeedf4c93aa67382878734de8f27b3f977f68825468655df8012fe353db09c",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "新加坡家宽"
+      ],
+      "deny": false,
+      "digest": "4f3c42770195cd330a43d3016a6cce5cf215c45f1066fa43d67be69c13a10ec6",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "新加坡家宽"
+      ],
+      "deny": true,
+      "digest": "f3dd05195ab3b54f06600bcebcdcf9e3567727e125659b8e87af35a5faff4a30",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "香港",
+        "新加坡家宽"
+      ],
+      "deny": false,
+      "digest": "99541ef4e7220f75a2f5c4f472666d83ccfcbf264b51cc7c627eaf94c26042e4",
+      "exact": true,
+      "extra_change_caught": true
+    },
+    {
+      "parents": [
+        "香港",
+        "新加坡家宽"
+      ],
+      "deny": true,
+      "digest": "a1bbad9f8825c7d09792323910d40533bbd1110e4dd3731d484aa741479c5f85",
+      "exact": true,
+      "extra_change_caught": true
+    }
+  ],
+  "control_rejections": 10,
+  "official_validation": true,
+  "official_error": "none"
+}

@@ -1,0 +1,106 @@
+{
+ "no_empty_hostname": true,
+ "start": "2026-12-20T00:08:56",
+ "changes": [
+  "candidate",
+  "guard53"
+ ],
+ "mode": "combined",
+ "probes": [
+  {
+   "host": "claude.ai",
+   "exit": 0,
+   "seconds": 2.567,
+   "loc": "SG",
+   "code": "200",
+   "records": [
+    {
+     "id": 456169,
+     "group": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "chatgpt.com",
+   "exit": 0,
+   "seconds": 0.468,
+   "loc": "TW",
+   "code": "200",
+   "records": [
+    {
+     "id": 456221,
+     "group": "OpenAI ▶ 台湾·无港 ▶ 台湾·手动 ▶ 🇨🇳 台湾 01 [0.3X]",
+     "established": true
+    }
+   ],
+   "stop": false
+  },
+  {
+   "host": "www.cloudflare.com",
+   "exit": 0,
+   "seconds": 0.71,
+   "loc": "HK",
+   "code": "200",
+   "records": [
+    {
+     "id": 456233,
+     "group": "国外默认 ▶ 香港 ▶ 香港·手动 ▶ 🇭🇰 香港 01",
+     "established": true
+    }
+   ],
+   "stop": false
+  }
+ ],
+ "nodes": [
+  [
+   "🇸🇬 新加坡 12 家宽",
+   "success",
+   "145ms, 70ms"
+  ],
+  [
+   "🇨🇳 台湾 01 [0.3X]",
+   "timeout",
+   "1210ms, Timeout"
+  ],
+  [
+   "🇨🇳 台湾 08 家宽",
+   "success",
+   "2222ms, 107ms"
+  ],
+  [
+   "🇭🇰 香港 01",
+   "success",
+   "121ms, 62ms"
+  ]
+ ],
+ "load": [
+  true,
+  26.78,
+  "none"
+ ],
+ "subscribed": 174,
+ "groups": 79,
+ "effective": {
+  "server_override": false,
+  "doh_matches_provider": false,
+  "ip_mode": "v4-only",
+  "quic_flag": true,
+  "guard53": true,
+  "all53": false,
+  "server_count": 0,
+  "quoted": null
+ },
+ "checks": "dns-checks-20261220-000939.json",
+ "return": [
+  true,
+  0.7,
+  "none"
+ ],
+ "restored": true,
+ "initial_selection_restored": true,
+ "removed": true,
+ "recording_after": "stopped",
+ "end": "2026-12-20T00:10:01"
+}
