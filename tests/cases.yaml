@@ -294,6 +294,8 @@ cases:
   - {host: ads.twitter.com, expect: X, why: "在 AdvertisingLite 里，但位于产品根域下：Loon / QX 本地规则优先，不拦；category-ads-all 没收它，mihomo / sing-box 也不拦"}
   - {host: s.youtube.com, expect: YouTube, why: 误杀例外，按业务目标放行}
   - {host: links.app.link, expect: 国外默认, why: 误杀例外}
+  - {host: amdc.alipay.com, expect: 国内直连, why: 误杀例外：支付宝自己的接口，Loon / Quantumult X 的广告名单会拦（2026-12-22 真机）}
+  - {host: sjarvis.taobao.com, expect: 国内直连, why: 误杀例外：淘宝自己的接口，同上}
   - {host: iadsdk.apple.com, expect: 广告拦截, why: 产品根域下的上游广告条目，四端都用自有条目前置}
   # ---------- 2026-09-30 审核后补充的域名 ----------
   - {host: github-cloud.s3.amazonaws.com, expect: GitHub, why: Git LFS 存储（官方 Runner 网络要求）}

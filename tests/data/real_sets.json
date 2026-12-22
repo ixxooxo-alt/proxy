@@ -6,7 +6,7 @@
  },
  "consistency": {
   "mihomo": {
-   "consistent": 222344,
+   "consistent": 222348,
    "default_direct": [
     {
      "host": "aaplimg.com",
@@ -93,9 +93,9 @@
    "official_checked": 216,
    "product_layer_checked": 134,
    "swept": {
-    "from_rules": 1745,
+    "from_rules": 1749,
     "from_sets": 222448,
-    "hosts": 224193,
+    "hosts": 224197,
     "sets": {
      "cn": 111224
     },
@@ -104,18 +104,18 @@
      "regex": 0
     }
    },
-   "to_domestic": 222360,
+   "to_domestic": 222364,
    "without_product_dns_rules": 134
   },
   "singbox": {
-   "consistent": 17701,
+   "consistent": 17705,
    "default_direct": [],
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1658,
+    "from_rules": 1662,
     "from_sets": 17996,
-    "hosts": 19654,
+    "hosts": 19658,
     "sets": {
      "geosite-cn": 9303
     },
@@ -124,18 +124,18 @@
      "regex": 8
     }
    },
-   "to_domestic": 17701,
+   "to_domestic": 17705,
    "without_product_dns_rules": 122
   },
   "singbox112": {
-   "consistent": 17701,
+   "consistent": 17705,
    "default_direct": [],
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1658,
+    "from_rules": 1662,
     "from_sets": 17996,
-    "hosts": 19654,
+    "hosts": 19658,
     "sets": {
      "geosite-cn": 9303
     },
@@ -144,7 +144,7 @@
      "regex": 8
     }
    },
-   "to_domestic": 17701
+   "to_domestic": 17705
   }
  },
  "generated": "2026-12-22",
@@ -508,6 +508,25 @@
    },
    "stash": {
     "geolocation-!cn": "suffix:google.com"
+   }
+  },
+  "amdc.alipay.com": {
+   "loon": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/AdvertisingLite/AdvertisingLite_Domain.list": "suffix:amdc.alipay.com",
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/ChinaMax/ChinaMax_Domain.list": "suffix:alipay.com"
+   },
+   "mihomo": {
+    "cn": "suffix:alipay.com"
+   },
+   "quantumultx": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/QuantumultX/AdvertisingLite/AdvertisingLite.list": "suffix:amdc.alipay.com"
+   },
+   "singbox": {
+    "geosite-cn": "suffix:alipay.com"
+   },
+   "stash": {
+    "cn": "suffix:alipay.com",
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "suffix:alipay.com"
    }
   },
   "analytics.google.com": {
@@ -2990,6 +3009,25 @@
     "geolocation-!cn": "suffix:googleapis.com"
    }
   },
+  "sjarvis.taobao.com": {
+   "loon": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/AdvertisingLite/AdvertisingLite_Domain.list": "suffix:sjarvis.taobao.com",
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/ChinaMax/ChinaMax_Domain.list": "suffix:taobao.com"
+   },
+   "mihomo": {
+    "cn": "suffix:taobao.com"
+   },
+   "quantumultx": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/QuantumultX/AdvertisingLite/AdvertisingLite.list": "suffix:sjarvis.taobao.com"
+   },
+   "singbox": {
+    "geosite-cn": "suffix:taobao.com"
+   },
+   "stash": {
+    "cn": "suffix:taobao.com",
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "suffix:taobao.com"
+   }
+  },
   "someone.blob.core.windows.net": {
    "loon": {},
    "mihomo": {
@@ -4619,7 +4657,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "f4dc1c91ce3b82bbfa45cff876ae60740c85de796194872a17c6f91e293936ee",
+   "config_sha256": "18edbbe61bba82241149f5a7b523356524fa417793213e9f8962ff83b8fd3407",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4642,7 +4680,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "924da9d73bfdc3c97da9e8d5b3d61b93df3b24d6feb0f7b979b36373ad52514d",
+   "dial_sha256": "789b4fddfd9b5152eb927db76ca5577f2176e5ad029a731b411f853fa7251481",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -5034,6 +5072,10 @@
     "alkalicore-pa.clients6.google.com": [
      "Domain(alkalicore-pa.clients6.google.com)",
      "Google AI"
+    ],
+    "amdc.alipay.com": [
+     "DomainSuffix(amdc.alipay.com)",
+     "国内直连"
     ],
     "analytics.google.com": [
      "Domain(analytics.google.com)",
@@ -5827,6 +5869,10 @@
      "DomainSuffix(googleapis.com)",
      "Google"
     ],
+    "sjarvis.taobao.com": [
+     "DomainSuffix(sjarvis.taobao.com)",
+     "国内直连"
+    ],
     "someone.blob.core.windows.net": [
      "GeoSite(geolocation-!cn)",
      "国外默认"
@@ -6184,12 +6230,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "38d91a4fc8a9937186d017ece08c80419e0dbc799c94f63ca8ba5e5ae5f44e56",
+   "routing_sha256": "44a92bb30029d93b60eb39ad27e07c6c652ea11acd41d6aaed7df5b8424d3c5c",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "a7fa006d48b2f49733571a8037de3311868e4270448619ce9bb2573a3c56e8a9",
+   "config_sha256": "a6afc5336cffed66a02637a0f0cc10ff298683f8c4f78910ee3b1512ff4d5f64",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -6212,7 +6258,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "ec29bc869d9d1deb4fd2151b6d38af6f566c9a8638885885a437371bb1ab5490",
+   "dial_sha256": "bfa011719eb150a8d02555a6420c3eb461098106e3a11f75fe2ae9a2e0a23d6e",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -6520,6 +6566,10 @@
      "domain=[gemini.google.com aistudio.google.com alkalimakersuite-pa.clients6.google.com...] domain_suffix=[gemini.google g",
      "Google AI"
     ],
+    "amdc.alipay.com": [
+     "domain_suffix=[amdc.alipay.com sjarvis.taobao.com]",
+     "国内直连"
+    ],
     "analytics.google.com": [
      "domain=[adstudio-assets.scdn.co an.facebook.com analytics.google.com...] domain_suffix=[adservice.google.com googleadapi",
      "REJECT"
@@ -7312,6 +7362,10 @@
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
      "Google"
     ],
+    "sjarvis.taobao.com": [
+     "domain_suffix=[amdc.alipay.com sjarvis.taobao.com]",
+     "国内直连"
+    ],
     "someone.blob.core.windows.net": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
@@ -7669,12 +7723,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "29172948a3812dc1ebf689785ab37c8fcb105e9a2f837d7620cafb1c2e225236",
+   "routing_sha256": "be5abc66d8334a12ed9644d9fe4933736544330a04c29ba9dcf1a39492df878a",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "29ccdba0745050eb815e0bea388f079c0a59122ef69a97a2611510efe821299b",
+   "config_sha256": "6b24780ada8496f350ef27aba336279b20d10da93733bc9d715dd6713fd00e0f",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -7697,7 +7751,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "4446eee729358cfd1015fcceae79fc3ad57be1d3f0ffc328cc54ab054e346f1d",
+   "dial_sha256": "d5bc8c577cfc8a289541a43d1d39a742a6baaac57f1ce7786751488e5839530c",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -8005,6 +8059,10 @@
      "domain=[gemini.google.com aistudio.google.com alkalimakersuite-pa.clients6.google.com...] domain_suffix=[gemini.google g",
      "Google AI"
     ],
+    "amdc.alipay.com": [
+     "domain_suffix=[amdc.alipay.com sjarvis.taobao.com]",
+     "国内直连"
+    ],
     "analytics.google.com": [
      "domain=[adstudio-assets.scdn.co an.facebook.com analytics.google.com...] domain_suffix=[adservice.google.com googleadapi",
      "REJECT"
@@ -8797,6 +8855,10 @@
      "domain_suffix=[google.com googleapis.com gstatic.com...]",
      "Google"
     ],
+    "sjarvis.taobao.com": [
+     "domain_suffix=[amdc.alipay.com sjarvis.taobao.com]",
+     "国内直连"
+    ],
     "someone.blob.core.windows.net": [
      "rule_set=geosite-geolocation-!cn",
      "国外默认"
@@ -9154,7 +9216,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "85ab6c1e60d47a2b285782f9fa3500eb80b1c7180033684e83fc3b532c60d9ff",
+   "routing_sha256": "01e50ddc6ec70889a0b093cc274cfd2edc517b823f65fa069145c9b9490b6411",
    "version": "sing-box version 1.12.0"
   }
  },
@@ -9231,7 +9293,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.12.22-3",
+ "source_version": "2026.12.22-10",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {
@@ -9253,17 +9315,17 @@
   "mihomo": {
    "geoip.dat": {
     "bytes": 16515432,
-    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-18 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
+    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-22 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
     "sha256": "391b522361c52804e486a98b53d97f3d9c1d3e4e4217bb34954774a0b456b9fd"
    },
    "geoip.metadb": {
     "bytes": 8389459,
-    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-18 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
+    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-22 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
     "sha256": "2f9c61b9f261f0a06c2391500d4056d1ab27e738260a5531704c8625234821e2"
    },
    "geosite.dat": {
     "bytes": 4253623,
-    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-18 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
+    "origin": "MetaCubeX/meta-rules-dat 2026-10-05 的发布文件（release 分支 f7c0420），2026-12-22 按提交号取回，SHA-256 与 2026-10-05 下载的相同",
     "sha256": "79e7a395c57da61aeb3f68db01121c1a0730ab2bd1c8bbe4c0c327786e225134"
    }
   },
@@ -9277,22 +9339,22 @@
   "singbox": {
    "geoip-cn.srs": {
     "bytes": 34185,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出",
     "sha256": "ebee603fdf402314b44b9f653cdcf6d9cc9c41e84e2b3515e3123c5c920a93bc"
    },
    "geosite-category-ads-all.srs": {
     "bytes": 8244,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出",
     "sha256": "a233c2e155fa8f984e8d3c48fd9c5ca9600e47889b91f6fe83e4ad5685ae5324"
    },
    "geosite-cn.srs": {
     "bytes": 56145,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出",
     "sha256": "fc4cb8e6db7107783c93ed1c65f81708f07189bc8452667d6bbdf92401fd6a8c"
    },
    "geosite-geolocation-!cn.srs": {
     "bytes": 168020,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出",
     "sha256": "30b1abf132e955f5770e1939132880fdd30120401907c06ee3b6606973e3d2d6"
    }
   },
@@ -9304,17 +9366,17 @@
    },
    "geosite-category-ads-all.srs": {
     "bytes": 8244,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出（近似 Stash 自带的 domain-list-community 数据）",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出（近似 Stash 自带的 domain-list-community 数据）",
     "sha256": "a233c2e155fa8f984e8d3c48fd9c5ca9600e47889b91f6fe83e4ad5685ae5324"
    },
    "geosite-cn.srs": {
     "bytes": 56145,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出（近似 Stash 自带的 domain-list-community 数据）",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出（近似 Stash 自带的 domain-list-community 数据）",
     "sha256": "fc4cb8e6db7107783c93ed1c65f81708f07189bc8452667d6bbdf92401fd6a8c"
    },
    "geosite-geolocation-!cn.srs": {
     "bytes": 168020,
-    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-18 检出（近似 Stash 自带的 domain-list-community 数据）",
+    "origin": "SagerNet/sing-geosite rule-set 分支 be94d52（2026-10-05）、sing-geoip rule-set 分支 7fe82a8（2026-09-12），2026-12-22 检出（近似 Stash 自带的 domain-list-community 数据）",
     "sha256": "30b1abf132e955f5770e1939132880fdd30120401907c06ee3b6606973e3d2d6"
    }
   }

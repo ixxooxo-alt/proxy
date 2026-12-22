@@ -185,6 +185,9 @@ evidence:
     kind: official-unfetched
     url: https://bun.com/blog/bun-joins-anthropic
     note: Bun 自己的博客“Bun joins Anthropic”和 Anthropic 的公告都说 2025 年 12 月 Anthropic 收购了 Bun（2026-12-07 只看了搜索结果的标题和摘要；2026-12-08 GPT 对问题包的回答引用这篇博客，说日期是 2025-12-02）。这台机器打不开 bun.com，没有逐字核对。“连 bun.sh、bun.com 时 Anthropic 看得到访问者的 IP”是推断。使用者 2026-12-08 定 bun.sh、bun.com 归 Claude 组（待决第 26 项选 ②，docs/00）
+  loon-iphone-1222:
+    kind: maintainer
+    note: 2026-12-22 使用者的 iPhone 上用 Loon 看到的请求（验收报告 T08）：打开支付宝时 amdc.alipay.com 从 20:17:48 到 20:17:54 被广告名单拒绝 4 次，sjarvis.taobao.com 每隔十几秒被拒绝一次。两个域名没有找到官方说明，用途没有查到；放行以后会不会快一点要在设备上对照
   maintainer:
     kind: maintainer
     note: 维护者知识，未找到官方清单，两个上游快照的映射列表里也没有；需实测命中与功能后才能视为已验证

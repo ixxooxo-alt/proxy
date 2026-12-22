@@ -350,5 +350,6 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Rewrite]", "", "[Script]", "",
           "[Plugin]",
           "# 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。",
-          "", "[MITM]", "hostname = ", "skip-server-cert-verify = false", ""]
+          # 不写空的 hostname：Mac 版 loon-cli 切换到带着空 hostname 的配置时当成“要改 MITM”，拒绝切换（mitm_disabled；2026-12-22 真机）
+          "", "[MITM]", "skip-server-cert-verify = false", ""]
     return "\n".join(L)

@@ -1094,6 +1094,13 @@
       },
       {
         "domain_suffix": [
+          "amdc.alipay.com",
+          "sjarvis.taobao.com"
+        ],
+        "outbound": "国内直连"
+      },
+      {
+        "domain_suffix": [
           "adservice.google.com",
           "googleadapis.l.google.com",
           "pagead.l.google.com",

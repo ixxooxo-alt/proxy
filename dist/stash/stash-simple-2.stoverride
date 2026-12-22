@@ -1,4 +1,4 @@
-# Stash 覆写【简易版，两个机场同时开】（2026.12.22-9）。统一源版本 2026.12.22-9；由统一源生成，请勿手工修改。
+# Stash 覆写【简易版，两个机场同时开】（2026.12.22-10）。统一源版本 2026.12.22-10；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它。哪个机场的节点要用它自己的 DNS
 #      才连得上，就把哪个当主机场：备用机场只读节点，读不到它的 DNS 设置；
@@ -547,6 +547,8 @@ rules: #!replace
   - DOMAIN,copilot-telemetry.githubusercontent.com,Copilot
   - DOMAIN-SUFFIX,collector.github.com,GitHub
   - DOMAIN-SUFFIX,graph.instagram.com,Meta 社交
+  - DOMAIN-SUFFIX,amdc.alipay.com,国内直连
+  - DOMAIN-SUFFIX,sjarvis.taobao.com,国内直连
   # ==== 3b 自有广告 / 跟踪拦截 ====
   - DOMAIN-SUFFIX,adservice.google.com,广告拦截
   - DOMAIN-SUFFIX,googleadapis.l.google.com,广告拦截

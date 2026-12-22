@@ -171,6 +171,11 @@ exceptions:
   - {domain: copilot-telemetry.githubusercontent.com, ev: ghcopilot-net, why: Copilot 客户端遥测；GitHub 官方放行清单列出，上游广告集合（@ads）会拦截}
   - {suffix: collector.github.com, ev: ghcopilot-net, why: GitHub 分析遥测；Copilot 官方放行清单列出（collector.github.com/*），上游广告集合（@ads）会拦截}
   - {suffix: graph.instagram.com, ev: meta-ig-api, why: Instagram 官方 API 主机（发消息、发内容等都走它），不只是统计上报；上游广告集合（@ads）会拦截（2026-09-30 审核 F05）}
+  # 2026-12-22 iPhone 上的 Loon：打开支付宝时 amdc.alipay.com 六秒里被拒了 4 次，sjarvis.taobao.com 每隔十几秒一次（那天早上使用者说
+  # 支付宝和淘宝“稍微慢一点点”，是不是它们引起的没有对照过）。两个都在 Loon、Quantumult X 的广告名单里，另外三端的名单没有；
+  # 国内网站不能变慢，五端都放行
+  - {suffix: amdc.alipay.com, target: 国内直连, ev: loon-iphone-1222, why: 支付宝自己的接口，启动时连着请求；广告名单（AdvertisingLite）会拦}
+  - {suffix: sjarvis.taobao.com, target: 国内直连, ev: loon-iphone-1222, why: 淘宝自己的接口；广告名单（AdvertisingLite）会拦}
 
 # 复写 / 脚本 / MITM：本版本不内置。
 # - 需要设备上生成并信任证书，本项目不预装、不共享、不写入任何证书或私钥。
