@@ -4,12 +4,15 @@
 - {{要求}}、{{修复}}、{{绝对不要}}、{{交回}}：换成“共同.md”里同名的一节；FlClash 的三份另外还用“FlClash-共同.md”，
   两台电脑的再加“FlClash-电脑.md”（APPS 里的 shared）；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
+- Loon 最终版的两个小插件：正式的那两份指向 main，main 更新以前用不了，所以测试用的是 ../loon-two/ 里把地址固定到提交的副本
+  （--plugins 重写它们；改完要先提交，再把那个提交填进 PLUGINS）；
 - 配置文件头的版本号对不上（dist/ 里的才查，小工具没有版本号）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 用法（仓库根目录）：
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py                  # 全部重写
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py FlClash-Windows  # 只重写写出来的这几份
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check          # 只核对，不写"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check          # 只核对，不写
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --plugins        # 重写 Loon 两个小插件的测试副本"""
 import hashlib
 import os
 import re
@@ -26,6 +29,15 @@ LOON = {
     "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf"},
     "APP": "Loon", "EMITTER": "`generator/emit_loon.py`",
     "MODE": "Loon 的模式不是“自动分流”，而是全局直连或全局代理。",
+}
+PLUGINS = "0" * 40  # 放着 ../loon-two/ 那两份副本的提交
+LOON_FINAL = {
+    "commit": "8a93fe00a6fbf6ecfa6414f319d918fb620c5902",
+    "version": "2026.12.22-10",
+    "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
+              "ONE": (PLUGINS, "handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-1.plugin"),
+              "TWO": (PLUGINS, "handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-2.plugin")},
+    "shared": ["Loon-最终版-共同.md"],
 }
 STASH = {
     "commit": "289c1fbabace594ab706e7765203a73ac6bdae69",
@@ -61,6 +73,8 @@ COMPUTER = dict(
 APPS = {
     "Loon-iPhone": dict(LOON, TITLE="Loon（iPhone）", SHOT="Loon-iPhone", BRANCH="audit/loon-iphone-20261222"),
     "Loon-Mac": dict(LOON, TITLE="Loon（Mac）", SHOT="Loon-Mac", BRANCH="audit/loon-mac-20261222"),
+    "Loon-iPhone-最终版": dict(LOON_FINAL, TITLE="Loon（iPhone）", BRANCH="audit/loon-final-iphone-20261223"),
+    "Loon-Mac-最终版": dict(LOON_FINAL, TITLE="Loon（Mac）", BRANCH="audit/loon-final-mac-20261223"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", SHOT="Stash", BRANCH="audit/stash-iphone-20261222"),
     "QX-iPhone": dict(QX, TITLE="Quantumult X（iPhone）", SHOT="QX", BRANCH="audit/quantumultx-iphone-20261222"),
     "FlClash-Windows": dict(
@@ -98,6 +112,17 @@ def shared(files: list) -> dict:
     return out
 
 
+def show(commit: str, path: str) -> bytes:
+    return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=HERE, capture_output=True, check=True).stdout
+
+
+def pinned(name: str) -> bytes:
+    """正式的小插件，只把脚本地址里的 main 换成最终版的那个提交。"""
+    text = show(LOON_FINAL["commit"], "dist/backup/" + name).decode("utf-8")
+    assert text.count("/proxy/main/") == 1, name
+    return text.replace("/proxy/main/", f"/proxy/{LOON_FINAL['commit']}/").encode("utf-8")
+
+
 def build(name: str) -> str:
     app = APPS[name]
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
@@ -108,10 +133,13 @@ def build(name: str) -> str:
     fill = {k: v for k, v in app.items() if k.isupper()}
     fill.update(VERSION=app["version"], COMMIT=app["commit"], COMMIT7=app["commit"][:7])
     for tag, path in app["files"].items():
-        blob = subprocess.run(["git", "show", f"{app['commit']}:{path}"], cwd=HERE, capture_output=True, check=True).stdout
+        commit, path = path if isinstance(path, tuple) else (app["commit"], path)
+        blob = show(commit, path)
         if path.startswith("dist/"):
             assert app["version"] in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {app['version']}"
-        fill["URL_" + tag] = f"{RAW}/{app['commit']}/{path}"
+        if "/loon-two/" in path:
+            assert blob == pinned(os.path.basename(path)), f"{path} 和 {app['commit'][:7]} 里的正式插件对不上，先跑 --plugins"
+        fill["URL_" + tag] = f"{RAW}/{commit}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
     left = re.findall(r"\{\{.+?\}\}|\{[A-Z][A-Z0-9_]*\}", t)
@@ -120,6 +148,12 @@ def build(name: str) -> str:
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--plugins"]:
+        os.makedirs(os.path.join(OUT, "loon-two"), exist_ok=True)
+        for name in ("backup-loon-1.plugin", "backup-loon-2.plugin"):
+            with open(os.path.join(OUT, "loon-two", name), "wb") as f:
+                f.write(pinned(name))
+        return 0
     check, bad = "--check" in sys.argv[1:], []
     names = [x for x in sys.argv[1:] if x != "--check"]
     if set(names) - set(APPS):
