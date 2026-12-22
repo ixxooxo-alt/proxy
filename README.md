@@ -23,7 +23,7 @@ A single, auditable split-routing (分流) rule set that generates matching conf
 
 > **Bring your own subscription.** No nodes or subscription links ship with this repo. Every config uses the placeholder `https://REPLACE-ME.invalid/...`, and nothing connects until you replace it with your own subscription.
 
-> This README describes r23 (config **2026.12.22-12**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
+> This README describes r23 (config **2026.12.22-13**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
 
 ---
 
@@ -132,9 +132,9 @@ Remote lists are fetched by the clients themselves and follow upstream, so the s
 
 ## ✅ Verification status
 
-**Checked on a computer** (config 2026.12.22-12, 2026-12-22):
+**Checked on a computer** (config 2026.12.22-13, 2026-12-22):
 
-- 656 automated tests, all passing; every build is checked again before it is written (`generator/verify.py`).
+- 663 automated tests, all passing; every build is checked again before it is written (`generator/verify.py`).
 - Official programs: mihomo v1.19.31, sing-box 1.14.1 and 1.12.0 load every public config; the core bundled with FlClash 0.9.7 runs the extension scripts and produces the same groups as the matching YAML.
 - FlClash 0.9.7's core with a mock provider and mock DNS: nodes that need the provider's own DNS resolve; two providers with identical node names both show up.
 - Real upstream rule data: the official mihomo and sing-box cores routed all 328 targets as the hand-written expectations say. Loon, Quantumult X and Stash have no official core to run here; the simulator matched all 355 entries (the rules are shared by all editions).
@@ -152,7 +152,7 @@ While the app is stopped or reconnecting, every site goes direct; no config can 
 
 ## Version history
 
-**r23 (2026-12-22, config 2026.12.22-12, generator 1.36.1, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once.
+**r23 (2026-12-22, config 2026.12.22-13, generator 1.36.2, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once.
 
 <details>
 <summary>r12–r22: what changed in each version (click to expand)</summary>
