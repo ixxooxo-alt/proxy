@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """把“共同.md”和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录。
 
-- {{要求}}、{{修复}}、{{绝对不要}}、{{交回}}：换成“共同.md”里同名的一节；
+- {{要求}}、{{修复}}、{{绝对不要}}、{{交回}}：换成“共同.md”里同名的一节；FlClash 的三份另外还用“FlClash-共同.md”，
+  两台电脑的再加“FlClash-电脑.md”（APPS 里的 shared）；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
 - 配置文件头的版本号对不上（dist/ 里的才查，小工具没有版本号）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
@@ -33,25 +34,64 @@ STASH = {
     "APP": "Stash", "EMITTER": "`generator/emit_stash.py`（家宽版的组在 `generator/home.py`）",
     "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
 }
+FLCLASH = {
+    "commit": "38dc0ca48bb305836565b385bf26e96d12408341",
+    "version": "2026.12.22-3",
+    "files": {"HOME": "dist/mihomo/mihomo-jiakuan-profile.yaml", "SIMPLE": "dist/mihomo/mihomo-simple-profile.yaml",
+              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/clash_probe.py"},
+    "shared": ["共同.md", "FlClash-共同.md"],
+    "APP": "FlClash", "EMITTER": "`generator/emit_mihomo.py`（家宽版的组在 `generator/home.py`）",
+    "MODE": "FlClash 的出站模式不是“规则”（`look` 第一行会显示）。",
+    "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
+}
+COMPUTER = dict(
+    FLCLASH, shared=FLCLASH["shared"] + ["FlClash-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）", SOFTWARE="软件",
+    T03REAL="选其中一个地区，运行 `pages`，再用浏览器的无痕窗口打开一次，看 `loc`。`regions` 走的是 7890 端口，这里看的是虚拟网卡。做完恢复原来的选择。",
+    T11PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", T12BOOT="重启电脑", T15="FlClash 占的内存有没有越来越大")
 APPS = {
     "Loon-iPhone": dict(LOON, TITLE="Loon（iPhone）", SHOT="Loon-iPhone", BRANCH="audit/loon-iphone-20261222"),
     "Loon-Mac": dict(LOON, TITLE="Loon（Mac）", SHOT="Loon-Mac", BRANCH="audit/loon-mac-20261222"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", SHOT="Stash", BRANCH="audit/stash-iphone-20261222"),
+    "FlClash-Windows": dict(
+        COMPUTER, TITLE="FlClash（Windows）", SHOT="FlClash-Windows", BRANCH="audit/flclash-windows-20261222", PY="python",
+        A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”会把 IPv6 整个挡住，见 T07",
+        BROWSER="'chrome|msedge|firefox'", ROUTER="路由器地址在 `ipconfig` 里看，物理网卡那一段的“默认网关”。",
+        T06NO="看“严格路由”是不是被覆写关掉了。",
+        T10RUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden",
+        T10NET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动"),
+    "FlClash-Mac": dict(
+        COMPUTER, TITLE="FlClash（Mac）", SHOT="FlClash-Mac", BRANCH="audit/flclash-mac-20261222",
+        A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6。Mac 上没有“严格路由”兜底，全看 App 里的开关，见 T07",
+        BROWSER="'Chrome|WebKit|firefox'", ROUTER="路由器地址用 `networksetup -getinfo Wi-Fi` 看“Router”那一行（用网线的，换成那块网卡的名字）。",
+        T06NO="只有“第 4 台”（路由器）拿到真地址的，是已经想到的一种：FlClash 默认不管去局域网的连接，专门去问路由器的程序就会这样。"
+              "系统平常不这样问，看“程序平常的查法”那一行就知道。记下来，再试一次：关掉“绕过私有路由地址”重测，同时看局域网里的打印机、投屏还能不能用。",
+        T10RUN="nohup python3 clash_probe.py gap 1800 > gap.txt 2>&1 &", T10NET="关 Wi-Fi 再打开", LOGIN="系统设置 → 通用 → 登录项"),
+    "FlClash-Android": dict(
+        FLCLASH, TITLE="FlClash（安卓）", SHOT="FlClash-Android", BRANCH="audit/flclash-android-20261222", DEVICE="手机",
+        API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）", SOFTWARE=" App",
+        A4="FlClash 的 VPN 默认只管 IPv4，IPv6 由安卓系统挡住，见 T07",
+        T03REAL="选其中一个地区，在手机的无痕标签页里再看一次 `loc`。做完恢复原来的选择。",
+        T11PRE="“工具 → 进阶配置 → 网络”里的“系统代理”开着时，浏览器不走 UDP，先请使用者关掉它，测完恢复。", T12BOOT="重启手机",
+        T15="VPN 图标消失过几次、FlClash 有没有被系统关掉、耗不耗电"),
 }
 
 
-def shared() -> dict:
-    with open(os.path.join(HERE, "共同.md"), encoding="utf-8") as f:
-        parts = re.split(r"^<!-- (.+?) -->\n", f.read(), flags=re.M)
-    assert parts[0] == "", "共同.md 开头应该就是 <!-- 名字 -->"
-    return {k: v.strip("\n") for k, v in zip(parts[1::2], parts[2::2])}
+def shared(files: list) -> dict:
+    out = {}
+    for name in files:
+        with open(os.path.join(HERE, name), encoding="utf-8") as f:
+            parts = re.split(r"^<!-- (.+?) -->\n", f.read(), flags=re.M)
+        assert parts[0] == "", f"{name} 开头应该就是 <!-- 名字 -->"
+        assert not set(parts[1::2]) & set(out), f"{name} 里有重名的节"
+        out.update((k, v.strip("\n")) for k, v in zip(parts[1::2], parts[2::2]))
+    return out
 
 
 def build(name: str) -> str:
     app = APPS[name]
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
         t = f.read()
-    for key, body in shared().items():
+    for key, body in shared(app.get("shared", ["共同.md"])).items():
         assert t.count("{{%s}}" % key) == 1, f"{name}：共同的“{key}”应该正好用一次"
         t = t.replace("{{%s}}" % key, body)
     fill = {k: v for k, v in app.items() if k.isupper()}
