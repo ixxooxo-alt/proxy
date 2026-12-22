@@ -109,10 +109,10 @@ proxy-groups:
     exclude-type: Direct
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%9B%BD%E5%A4%96%E9%BB%98%E8%AE%A4.png
-  # OpenAI：2026-12-13 使用者定的：没有香港，首次默认台湾；没有国内直连。选“国外默认”时跟着国外默认走，国外默认选了香港时 OpenAI 也走香港
+  # OpenAI：使用者定的：没有香港节点（2026-12-22 起也没有国外默认，它里面有全部节点），首次默认台湾；没有国内直连（2026-12-13）
   - name: OpenAI
     type: select
-    proxies: [台湾, 日本, 新加坡, 韩国, 美国, 其他地区, 国外默认]
+    proxies: [台湾, 日本, 新加坡, 韩国, 美国, 其他地区]
     interval: 3600
     icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/OpenAI.png
   # Claude：2026-12-22 使用者定的：第一目标。只有这五个家宽组，每个只在本地区的家宽、蜂窝、星链里换，全挂了连不上：不跨地区、不走香港、不直连；首次默认新加坡家宽，要换地区自己点

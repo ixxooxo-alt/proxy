@@ -137,10 +137,7 @@ class Structure(unittest.TestCase):
     def test_paypal(self):
         for client in CLIENT_FILES:
             gs = groups_of(client)
-            p = gs["PayPal"]["members"]
-            self.assertEqual(p[0], "PayPal·美国固定")
-            self.assertNotIn("国外默认", p)
-            self.assertIn("DIRECT", p)
+            self.assertEqual(gs["PayPal"]["members"], ["PayPal·美国固定"], client)      # 固定美国家宽（使用者 2026-12-22）
             fixed = gs["PayPal·美国固定"]["members"]
             self.assertNotIn("美国", fixed, client)
             self.assertNotIn("国外默认", fixed, client)
@@ -355,8 +352,8 @@ class Structure(unittest.TestCase):
                     # 另外收一个占位的（2026-12-22 起）整条包在一对括号里
                     self.assertTrue(rx.endswith("$)" if "·无可用节点$|" in rx else "$"), f"QX 正则被逗号截断：{rx}")
                     found += 1
-            # 完整版：Loon 13 条筛选、Quantumult X 26 个策略各一条；简易版：Loon 8 条、Quantumult X 9 个策略（docs/10）
-            self.assertEqual(found, 17 if is_simple(loon) else 39, loon)
+            # 完整版：Loon 14 条筛选、Quantumult X 26 个策略各一条；简易版：Loon 9 条、Quantumult X 9 个策略（docs/10）
+            self.assertEqual(found, 18 if is_simple(loon) else 40, loon)
 
     def test_node_name_screening(self):
         m, _ = model_and_plan()

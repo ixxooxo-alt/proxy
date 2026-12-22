@@ -86,7 +86,7 @@ class NodeConversion(unittest.TestCase):
         ob = {o["tag"]: o for o in conf["outbounds"]}
         self.assertEqual(ob["香港·手动"]["outbounds"], ["🇭🇰 香港 01"])
         self.assertEqual(ob["日本·自动"]["outbounds"], ["日本 东京 VLESS"])
-        self.assertEqual(ob["PayPal·美国固定"]["outbounds"], ["美国 Trojan WS"])
+        self.assertEqual(ob["PayPal·美国固定"]["outbounds"], ["无可用节点"], "只收美国的家宽、蜂窝、星链（使用者 2026-12-22），这里没有")
         for g in ob.values():
             if g["type"] in ("selector", "urltest"):
                 self.assertNotIn("剩余流量：100GB", g["outbounds"])

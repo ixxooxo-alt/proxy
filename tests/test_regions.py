@@ -24,6 +24,7 @@ import yaml
 
 from helpers import ROOT, build, emulate, load_yaml, model_and_plan, parsed, text
 from generator import emit_singbox, emit_stash, regions
+from generator.groups import paypal_entry
 from generator.model import SourceError, load
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -37,6 +38,14 @@ ISO = {"HK": "hk", "JP": "jp", "KR": "kr", "TW": "tw", "SG": "sg", "US": "us"}
 TERRITORIES = {"UM", "VI", "AS", "GU", "PR", "MP"}
 DECOR = ["{w} 01", "{w}01", "01 {w}", "[{w}] 01", "{w}-01", "{w}_01", "{w}|01", "{w}丨01", "【{w}】01",
          "Premium {w} 01", "{w} IPLC 01", "{w} 家宽 x0.5", "V2 {w}-A", "{w}（原生）", "{w}·02", "IEPL-{w}-03", "{w} #4"]
+
+
+# PayPal 的固定入口只收美国的家宽、蜂窝、星链（使用者 2026-12-22）：名字里要有这几个词（手写，不取 source/home.yaml 的）
+RESIDENTIAL = re.compile("家宽|家寬|蜂窝|蜂窩|星链|星鏈")
+
+
+def expected_paypal():
+    return [n for n, groups in expected().items() if "us" in groups and RESIDENTIAL.search(n)]
 
 
 def expected():
@@ -188,6 +197,13 @@ class GeneratedConfigs(unittest.TestCase):
         self.m, self.p = model_and_plan()
         self.rx = self.m.node_regexes()
         self.strict = self.m.node_regexes_strict()
+        # PayPal 的固定入口：美国宽的那条另加“名字里有家宽、蜂窝、星链”；写成什么样由 groups.paypal_entry 定，收哪些名字在下面核对
+        self.paypal = paypal_entry(self.m, placeholder=False).nodes.final_regex()
+
+    def test_paypal_entry(self):
+        want = expected_paypal()
+        self.assertGreaterEqual(len(want), 6)
+        self.assertEqual([n for n in expected() if re.search(self.paypal, n)], want)
 
     def test_two_regex_sets(self):
         self.assertEqual(sorted(self.rx), sorted(SIX + ["other"]))
@@ -201,9 +217,9 @@ class GeneratedConfigs(unittest.TestCase):
             self.assertEqual(f[f"F-{gid.upper()}"], self.rx[gid], gid)
             self.assertEqual(f[f"F-{gid.upper()}-AUTO"], self.strict[gid], gid)
         self.assertEqual(f["F-OTHER"], self.rx["other"])
-        self.assertEqual(len(f), 13, "同一条正则只定义一次：六个地区各两条 + 其他地区")
+        self.assertEqual(len(f), 14, "同一条正则只定义一次：六个地区各两条 + 其他地区 + PayPal 的固定入口")
         g = parsed("loon")["groups"]
-        self.assertEqual(g["PayPal·美国固定"]["members"], ["F-US"], "没填固定节点时，PayPal 固定入口用美国宽的那条（人来选）")
+        self.assertEqual((g["PayPal·美国固定"]["members"], f["F-PAYPAL"]), (["F-PAYPAL"], self.paypal))
         for gid in SIX:
             self.assertEqual(g[f"{NAME[gid]}·手动"]["members"], [f"F-{gid.upper()}"])
             for suffix in self.AUTO_MODES:
@@ -220,7 +236,7 @@ class GeneratedConfigs(unittest.TestCase):
             for suffix in self.AUTO_MODES:
                 self.assertEqual(pol[f"{NAME[gid]}·{suffix}"]["params"]["server-tag-regex"], self.strict[gid], suffix)
         self.assertEqual(pol["其他地区"]["params"]["server-tag-regex"], self.rx["other"])
-        self.assertEqual(pol["PayPal·美国固定"]["params"]["server-tag-regex"], self.rx["us"])
+        self.assertEqual(pol["PayPal·美国固定"]["params"]["server-tag-regex"], self.paypal)
 
     def test_mihomo(self):
         for client in ("mihomo-profile", "mihomo-core"):
@@ -232,16 +248,15 @@ class GeneratedConfigs(unittest.TestCase):
                     self.assertEqual(grp["filter"], self.strict[gid])
                     self.assertNotIn("exclude-filter", grp, "排除条件已经在同一条正则里")
             self.assertEqual(g["其他地区"]["filter"], self.rx["other"])
-            self.assertEqual(g["PayPal·美国固定"]["filter"], self.rx["us"])
+            self.assertEqual(g["PayPal·美国固定"]["filter"], self.paypal)
             raw = text(client)
             for gid in SIX:      # 严的那条三个组共用：写一次，另外两处用 YAML 别名
                 self.assertEqual(raw.count(f"&flt-{gid}-auto "), 1, gid)
                 self.assertEqual(raw.count(f"*flt-{gid}-auto\n"), 2, gid)
                 self.assertEqual(raw.count(self.strict[gid]), 1)
                 self.assertEqual(raw.count(self.rx[gid]), 1)
-            # 宽的那条：美国的被 PayPal 固定入口和“美国·手动”共用，其余只用一次
-            self.assertEqual((raw.count("&flt-us "), raw.count("*flt-us\n")), (1, 1))
-            self.assertEqual(raw.count("&flt-hk "), 0)
+            for gid in SIX:      # 宽的那条只有“X·手动”用，不用锚点
+                self.assertEqual(raw.count(f"&flt-{gid} "), 0, gid)
 
     def test_stash(self):
         """Stash（2026-10-13）：和 mihomo 用同一条正则，同一条只写一次（YAML 锚点 / 别名）；两份产物的组相同。
@@ -254,14 +269,17 @@ class GeneratedConfigs(unittest.TestCase):
                 for suffix in self.AUTO_MODES:
                     self.assertEqual(g[f"{NAME[gid]}·{suffix}"]["filter"], ex(self.strict[gid]), suffix)
             self.assertEqual(g["其他地区"]["filter"], ex(self.rx["other"]))
-            self.assertEqual(g["PayPal·美国固定"]["filter"], ex(self.rx["us"]))
+            # 另外收美国的占位节点（组里不能是空的）；真节点收哪些和 mihomo 的一样
+            entry = g["PayPal·美国固定"]["filter"]
+            self.assertEqual([n for n in expected() if re.search(entry, n) and "·无可用节点" not in n], expected_paypal())
+            self.assertTrue(re.search(entry, "美国·无可用节点"))
             raw = text(client)
             for gid in SIX:
                 self.assertEqual(raw.count(f"&flt-{gid}-auto "), 1, gid)
                 self.assertEqual(raw.count(f"*flt-{gid}-auto\n"), 2, gid)
                 self.assertEqual(raw.count(ex(self.strict[gid])), 1)
                 self.assertEqual(raw.count(ex(self.rx[gid])), 1)
-            self.assertEqual((raw.count("&flt-us "), raw.count("*flt-us\n")), (1, 1))
+                self.assertEqual(raw.count(f"&flt-{gid} "), 0, gid)
 
     def test_singbox_groups_nodes_at_build_time(self):
         e, auto = expected(), expected_auto()
@@ -276,7 +294,7 @@ class GeneratedConfigs(unittest.TestCase):
             want = [n for n, groups in auto.items() if gid in groups]
             self.assertEqual(ob[NAME[gid] + "·自动"]["outbounds"], want, gid)
             self.assertEqual(ob[NAME[gid] + "·自动"]["type"], "urltest")
-        self.assertEqual(ob["PayPal·美国固定"]["outbounds"], [n for n, groups in e.items() if "us" in groups])
+        self.assertEqual(ob["PayPal·美国固定"]["outbounds"], expected_paypal())
         for n, groups in e.items():
             if not groups:
                 self.assertFalse(any(n in o.get("outbounds", []) for o in ob.values()), f"提示行 {n} 进了某个组")

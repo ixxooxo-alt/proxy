@@ -161,7 +161,7 @@ class Model:
         return self._node_rx
 
     def node_regexes(self) -> Dict[str, str]:
-        """宽的那套：{地区 id（含其他地区）: 节点名称筛选正则}。手动组、PayPal 的美国固定入口用。"""
+        """宽的那套：{地区 id（含其他地区）: 节点名称筛选正则}。手动组用；PayPal 的固定入口另加“家宽、蜂窝、星链”的条件。"""
         return self._node_rx_all()[0]
 
     def node_regexes_strict(self) -> Dict[str, str]:
@@ -673,16 +673,23 @@ def validate(m: Model) -> None:
         for mem in grp.members:
             if mem not in allowed_members:
                 errors.append(f"组 {grp.name} 的成员 {mem} 不是地区入口 / 国外默认 / 专用入口 / 国内直连 / DIRECT / REJECT")
-        if grp.name == "PayPal" and "国外默认" in grp.members:
-            errors.append("PayPal 不得跟随国外默认")
+        # 使用者 2026-12-22（docs/00）：PayPal 固定美国家宽，只有那一个入口（以前还能选别的地区和直连）
+        if grp.name == "PayPal" and grp.members != sorted(special_names):
+            errors.append(f"PayPal 组只能有 {sorted(special_names)}：使用者 2026-12-22 定的，固定美国家宽，实际 {grp.members}")
         # 使用者 2026-12-13、12-22（docs/00）：Claude 组只能选香港以外的五个地区。没有 DIRECT（等于直连的“国内直连”也不行）、
         # 没有香港；国外默认（选了香港时会跟着走香港）、其他地区（认不出地区的节点）12-22 起也不行。
         # 家宽版的列表在 home.yaml，另由 home.validate 查
+        no_hk = {r["name"] for r in m.regions if r["id"] != "hk"}
         if grp.name == "Claude":
-            fine = {r["name"] for r in m.regions if r["id"] != "hk"}
-            bad = [x for x in grp.members if x not in fine]
+            bad = [x for x in grp.members if x not in no_hk]
             if bad:
                 errors.append(f"Claude 组不能有 {bad}：使用者 2026-12-22 定的，Claude 不走直连、不走香港，也不放国外默认和其他地区")
+        # 使用者 2026-12-22（docs/00）：OpenAI 的组里不放香港节点。国外默认里有全部节点，香港的也在里面，所以也不行；
+        # DIRECT 同一天去掉，和家宽版一致
+        if grp.name == "OpenAI":
+            bad = [x for x in grp.members if x not in no_hk | {m.other_region["name"]}]
+            if bad:
+                errors.append(f"OpenAI 组不能有 {bad}：使用者 2026-12-22 定的，OpenAI 的组里不放香港节点（国外默认里有全部节点，香港的也在里面），也没有直连")
         if grp.name in grp.members:
             errors.append(f"组 {grp.name} 引用了自己（会形成循环）")
     # 别的组把“国内直连”当成员，是把它当 DIRECT 用（DIRECT_LIKE）：它自己就得是只有 DIRECT 的固定直连组

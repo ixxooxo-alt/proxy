@@ -30,7 +30,7 @@ STANDARD = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国",
 NO_DIRECT = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]
 EXPECT_MEMBERS = {
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],          # 后面另接全部节点（12-22 使用者定的）
-    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "国外默认"],         # 12-22 起地区组只有自己地区的节点，不用“X·无港”
+    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],                     # 组里不放香港节点（12-22）：国外默认里有全部节点，也去掉
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认，12-22 去掉其他地区、定下先后（docs/06）
     "Grok": NO_DIRECT, "Google AI": NO_DIRECT, "其他 AI": NO_DIRECT,
     "PayPal": ["美国家宽"],
@@ -260,6 +260,8 @@ class BadSettings(unittest.TestCase):
             "Claude with foreign default": lambda h: h["groups"]["Claude"]["members"].append("国外默认"),
             "Claude with a region group": lambda h: h["groups"]["Claude"]["members"].append("台湾"),
             "OpenAI with Hong Kong": lambda h: h["groups"]["OpenAI"]["members"].append("香港"),
+            # 2026-12-22 使用者：OpenAI 的组里不放香港节点；国外默认后面接着全部节点，香港的也在里面
+            "OpenAI with foreign default": lambda h: h["groups"]["OpenAI"]["members"].append("国外默认"),
             "PayPal with others": lambda h: h["groups"]["PayPal"]["members"].append("美国"),
             "Google AI with direct": lambda h: h["groups"]["Google AI"]["members"].append("国内直连"),
             "default group missing a region": lambda h: h["groups"]["国外默认"]["members"].remove("其他地区"),
@@ -1258,12 +1260,15 @@ class VerifyRound2(unittest.TestCase):
         每种改法都要报出对应的那一条。"""
         t = self.files[LOON]
         pp = next(x for x in t.split("\n") if x.startswith("PayPal = select,"))
+        oa = next(x for x in t.split("\n") if x.startswith("OpenAI = select,"))
         sub = next(x for x in t.split("\n") if x.startswith("订阅1 = "))
         sgh = next(x for x in t.split("\n") if x.startswith("新加坡家宽 = fallback,"))
         ad = next(x for x in t.split("\n") if x.startswith("Claude = select,"))
         bad = {
             "PayPal 加日本家宽": (t.replace(pp, pp.replace("select,美国家宽,", "select,美国家宽,日本家宽,")),
                              "家宽版 PayPal 只能碰到美国的节点"),
+            "OpenAI 加回国外默认": (t.replace(oa, oa.replace(",其他地区,", ",其他地区,国外默认,")),
+                              "家宽版 OpenAI 碰得到hk的节点"),
             "说不清落地的排到占位前面": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,F-KR-UNSURE,韩国·无可用节点,"),
                                "家宽版 韩国·手动：名字说不清落地的节点要排在占位节点后面"),
             "占位前面混进别的组": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,香港·手动,韩国·无可用节点,F-KR-UNSURE,"),

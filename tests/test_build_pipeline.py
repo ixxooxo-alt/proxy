@@ -1240,10 +1240,10 @@ class Decisions1212Build(unittest.TestCase):
             self.assertTrue(any("exclude-type" in p for p in probs), (n, probs))
             self.assertEqual(verify.check_simple("stash", text.replace(line, "    exclude-type: DIRECT\n"), spec), [], n)
             c2 = yaml.safe_load(text)
-            # 2026-12-13 起 Claude 组没有 DIRECT 了（使用者定的），这里改用还写明了 DIRECT 的 OpenAI 组
-            next(g for g in c2["proxy-groups"] if g["name"] == "OpenAI")["exclude-type"] = "Direct"
+            # Claude（12-13 起）、OpenAI（12-22 起）没有 DIRECT 了（使用者定的），用还写明了 DIRECT 的 Grok 组
+            next(g for g in c2["proxy-groups"] if g["name"] == "Grok")["exclude-type"] = "Direct"
             probs = verify.check_simple("stash", yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), spec)
-            self.assertTrue(any("OpenAI" in p and "写明了 DIRECT" in p for p in probs), (n, probs))
+            self.assertTrue(any("Grok" in p and "写明了 DIRECT" in p for p in probs), (n, probs))
             # 订阅没了也要报（以前遍历空表等于没查，第 36 轮 D8-14 的同一类）
             c3 = yaml.safe_load(text)
             c3["proxy-providers"] = {}
@@ -1365,59 +1365,79 @@ class Decisions1212Build(unittest.TestCase):
                 self.assertIn("ipv6: false", " ".join(verify.check_stash(text.replace(line, bad), strict=strict, simple=simple)), (n, bad))
             self.assertIn("顶层 ipv6", " ".join(verify.check_stash("ipv6: false\n" + text, strict=strict, simple=simple)), n)
 
-    def test_claude_group_has_no_direct_or_hong_kong(self):
-        """使用者 2026-12-13、12-22（docs/00）：Claude 组没有 DIRECT、没有香港，12-22 起也没有国外默认、其他地区，正好是五个地区、
-        默认新加坡；别的 AI 组不变。五端的配置里都查；规则源里加回去，读规则源时就报错；简易版的配置里加回去、换先后、
-        或让 Claude 组直接收订阅节点，写盘前报错。"""
+    def test_fixed_members_of_claude_openai_paypal(self):
+        """使用者 2026-12-13、12-22 定的三个组（docs/00）：Claude 正好五个地区、默认新加坡，没有直连、香港、国外默认、其他地区；
+        OpenAI 的组里不放香港节点（所以也没有里面有全部节点的国外默认），没有直连；PayPal 固定美国家宽，只有那一个入口。
+        别的 AI 组不变。五端的配置里都查；规则源里加回去，读规则源时就报错；简易版的配置里加回去、换先后、少一个、
+        或让这几个组直接收订阅节点，写盘前报错。"""
         from generator.model import SourceError, load
         files = outputs()
-        want = ["新加坡", "台湾", "日本", "美国", "韩国"]
+        want = {"Claude": ["新加坡", "台湾", "日本", "美国", "韩国"],
+                "OpenAI": ["日本", "韩国", "台湾", "新加坡", "美国", "其他地区"],
+                "PayPal": ["PayPal·美国固定"]}
+
+        def members(rel, text, name):
+            if rel.endswith(".yaml") and "proxy-groups" in text:
+                return next(g for g in yaml.safe_load(text)["proxy-groups"] if g["name"] == name)["proxies"]
+            if rel.endswith(".json") and "outbounds" in text:
+                return next(o for o in json.loads(text)["outbounds"] if o.get("tag") == name)["outbounds"]
+            if rel.startswith("loon/") and rel.endswith(".conf"):
+                line = next(x for x in text.splitlines() if x.startswith(f"{name} = select,"))
+                return [x for x in line.split("=", 1)[1].split(",")[1:] if "=" not in x]
+            if rel.startswith("quantumultx/") and rel.endswith(".conf"):
+                line = next(x for x in text.splitlines() if x.startswith(f"static={name},"))
+                return [x.strip() for x in line.split(",")[1:] if "=" not in x]
+            return None
+
+        seen = 0
         for rel, text in sorted(files.items()):
             if "-jiakuan" in rel:
-                continue            # 家宽版（2026-12-13）的 Claude 组是另一套（家宽组），在 tests/test_home.py 里查
-            if rel.endswith(".yaml") and "proxy-groups" in text:
-                got = next(g for g in yaml.safe_load(text)["proxy-groups"] if g["name"] == "Claude")["proxies"]
-            elif rel.endswith(".json") and "outbounds" in text:
-                got = next(o for o in json.loads(text)["outbounds"] if o.get("tag") == "Claude")["outbounds"]
-            elif rel.startswith("loon/") and rel.endswith(".conf"):
-                line = next(x for x in text.splitlines() if x.startswith("Claude = select,"))
-                got = [x for x in line.split("=", 1)[1].split(",")[1:] if "=" not in x]
-            elif rel.startswith("quantumultx/") and rel.endswith(".conf"):
-                line = next(x for x in text.splitlines() if x.startswith("static=Claude,"))
-                got = [x.strip() for x in line.split(",")[1:] if "=" not in x]
-            else:
+                continue            # 家宽版（2026-12-13）的这几个组是另一套，在 tests/test_home.py 里查
+            if members(rel, text, "Claude") is None:
                 continue
-            self.assertEqual(got, want, rel)
-        # 别的 AI 组照旧（使用者选了“只改 Claude”）
+            seen += 1
+            for name, w in want.items():
+                self.assertEqual(members(rel, text, name), w, (rel, name))
+        self.assertEqual(seen, 20)
+        # 别的 AI 组照旧
         mh = yaml.safe_load(files["mihomo/mihomo-simple-profile.yaml"])
-        for name in ("OpenAI", "Google AI", "Grok", "Copilot", "其他 AI"):
+        for name in ("Google AI", "Grok", "Copilot", "其他 AI"):
             mem = next(g for g in mh["proxy-groups"] if g["name"] == name)["proxies"]
             self.assertIn("DIRECT", mem, name)
             self.assertIn("香港", mem, name)
-        # 写盘前：三个 App 的简易版里加回 DIRECT 或香港
+        # 写盘前：三个 App 的简易版里加回去
         spec = simple_spec()
         for rel, fam in (("mihomo/mihomo-simple-profile.yaml", "mihomo"), ("stash/stash-simple.yaml", "stash"),
                          ("stash/stash-simple-strict.yaml", "stash")):
             c = yaml.safe_load(files[rel])
-            self.assertEqual([p for p in verify.check_simple(fam, files[rel], spec) if "Claude" in p], [], rel)
-            g = next(x for x in c["proxy-groups"] if x["name"] == "Claude")
-            for bad in (want + ["DIRECT"], want + ["香港"], want + ["国内直连"], want + ["国外默认"], want + ["其他地区"],
-                        want[1:] + want[:1], want[:-1]):
-                g["proxies"] = bad
+            self.assertEqual(verify.check_simple(fam, files[rel], spec), [], rel)
+            for name, w in want.items():
+                g = next(x for x in c["proxy-groups"] if x["name"] == name)
+                bads = [w + [x] for x in ("DIRECT", "香港", "国内直连", "国外默认")] + [w[1:] + w[:1]] * (len(w) > 1) + [w[:-1]]
+                for bad in bads:
+                    g["proxies"] = bad
+                    probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
+                    self.assertTrue(any(f"{name} 组的成员应正好是" in p for p in probs), (rel, name, bad, probs))
+                g["proxies"] = list(w)
+                pull = "include-all-providers" if fam == "mihomo" else "include-all"
+                g[pull], g["filter"] = True, ".*"
                 probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
-                self.assertTrue(any("Claude 组的成员应正好是" in p for p in probs), (rel, bad, probs))
-            g["proxies"] = list(want)
-            g["include-all-providers" if fam == "mihomo" else "include-all"] = True
-            g["filter"] = ".*"
-            probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
-            self.assertTrue(any("Claude 组不该直接收订阅节点" in p for p in probs), (rel, probs))
+                self.assertTrue(any(f"{name} 组不该直接收订阅节点" in p for p in probs), (rel, name, probs))
+                del g[pull], g["filter"]
+        # Loon、Quantumult X 是一行一行的写法
+        for rel, fam, line, bad in (("loon/loon-simple.conf", "loon", "{n} = select,{m},", ("DIRECT", "香港", "国外默认")),
+                                    ("loon/loon-simple-strict.conf", "loon", "{n} = select,{m},", ("DIRECT", "香港", "国外默认")),
+                                    ("quantumultx/quantumultx-simple.conf", "qx", "static={n}, {m},", ("direct", "香港", "国外默认")),
+                                    ("quantumultx/quantumultx-simple-strict.conf", "qx", "static={n}, {m},", ("direct", "香港", "国外默认"))):
+            text = files[rel]
+            for name, w in want.items():
+                head = line.format(n=name, m=w[0])
+                self.assertEqual(text.count(head), 1, (rel, head))
+                for extra in bad:
+                    probs = verify.check_simple(fam, text.replace(head, head + extra + ",", 1), spec)
+                    self.assertTrue(any(f"{name} 组的成员应正好是" in p for p in probs), (rel, name, extra, probs))
         for rel in ("loon/loon-simple.conf", "loon/loon-simple-strict.conf"):
             text = files[rel]
-            head = "Claude = select,新加坡,台湾,"
-            self.assertEqual(text.count(head), 1, rel)
-            for extra in ("DIRECT", "香港", "国外默认"):
-                probs = verify.check_simple("loon", text.replace(head, head + extra + ",", 1), spec)
-                self.assertTrue(any("Claude 组的成员应正好是" in p for p in probs), (rel, extra, probs))
             # 订阅整段删掉也要报（家宽版审核第 1 轮 F02 的同一类，2026-12-14）
             self.assertFalse(any("没有订阅" in p for p in verify.check_simple("loon", text, spec)), rel)
             a = text.index("[Remote Proxy]\n") + len("[Remote Proxy]\n")
@@ -1426,25 +1446,72 @@ class Decisions1212Build(unittest.TestCase):
             self.assertNotEqual(empty, text, rel)
             probs = verify.check_simple("loon", empty, spec)
             self.assertTrue(any("没有订阅" in p for p in probs), (rel, probs))
-        # 读规则源时：加回 DIRECT、香港、国内直连、国外默认、其他地区，改回 standard，首选改成 DIRECT，都报错
-        for change in (lambda g: g["options"].append("DIRECT"), lambda g: g["options"].insert(1, "香港"),
-                       lambda g: g["options"].append("国内直连"), lambda g: g["options"].append("国外默认"),
-                       lambda g: g["options"].append("其他地区"), lambda g: g.update(options="standard"),
-                       lambda g: g.update(default="DIRECT", options=["日本"] + g["options"])):
-            d = tempfile.mkdtemp()
-            try:
-                shutil.copytree(os.path.join(ROOT, "source"), os.path.join(d, "source"))
-                p = os.path.join(d, "source", "groups.yaml")
-                with open(p, encoding="utf-8") as f:
-                    data = yaml.safe_load(f)
-                change(next(g for g in data["groups"] if g["name"] == "Claude"))
-                with open(p, "w", encoding="utf-8") as f:
-                    yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
-                with self.assertRaises(SourceError) as cm:
-                    load(d, include_local=False)
-                self.assertIn("Claude 组不能有", str(cm.exception))
-            finally:
-                shutil.rmtree(d)
+        # 读规则源时：加回去、改回 standard、首选改成 DIRECT，都报错
+        add = lambda x: (lambda g: g["options"].append(x))                                                   # noqa: E731
+        cases = [("Claude", "Claude 组不能有", [add(x) for x in ("DIRECT", "香港", "国内直连", "国外默认", "其他地区")]
+                  + [lambda g: g.update(options="standard"), lambda g: g.update(default="DIRECT", options=["日本"] + g["options"])]),
+                 ("OpenAI", "OpenAI 组不能有", [add(x) for x in ("DIRECT", "香港", "国内直连", "国外默认")]
+                  + [lambda g: g.update(options="standard")]),
+                 ("PayPal", "PayPal 组只能有", [add(x) for x in ("DIRECT", "美国", "国外默认")]
+                  + [lambda g: g.update(default="美国")])]
+        for name, msg, changes in cases:
+            for change in changes:
+                d = tempfile.mkdtemp()
+                try:
+                    shutil.copytree(os.path.join(ROOT, "source"), os.path.join(d, "source"))
+                    p = os.path.join(d, "source", "groups.yaml")
+                    with open(p, encoding="utf-8") as f:
+                        data = yaml.safe_load(f)
+                    change(next(g for g in data["groups"] if g["name"] == name))
+                    with open(p, "w", encoding="utf-8") as f:
+                        yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
+                    with self.assertRaises(SourceError) as cm:
+                        load(d, include_local=False)
+                    self.assertIn(msg, str(cm.exception))
+                finally:
+                    shutil.rmtree(d)
+
+    def test_paypal_entry_takes_only_us_residential_nodes(self):
+        """使用者 2026-12-22：“PayPal 固定美国家宽，美国家宽里面的节点让我选”。四个 App 的简易版、完整版：入口的筛选收美国的家宽、
+        蜂窝、星链（简体繁体都认），不收普通的美国节点、别的地区的家宽、提示行；写盘前的检查拿掉筛选、换回全部美国的那条都报错。"""
+        import re as _re
+        files = outputs()
+        spec = simple_spec()
+        takes = ("美国 11 家宽", "美國 家寬 02", "US 蜂窝 1", "🇺🇸 星链 01", "美国家宽-01")
+        leaves = ("美国 01", "US 02", "日本 08 家宽", "香港 13 家宽", "新加坡 12 家宽", "美国→日本 家宽", "套餐到期 美国家宽", "家宽")
+        name = "PayPal·美国固定"
+
+        def entry(rel, text, group):
+            if rel.endswith(".yaml"):
+                return next(g for g in yaml.safe_load(text)["proxy-groups"] if g["name"] == group)["filter"]
+            if rel.startswith("loon/"):
+                line = next(x for x in text.splitlines() if x.startswith(f"{group} = "))
+                flt = [x for x in line.split(",") if x.startswith("F-")]
+                self.assertEqual(len(flt), 1, line)
+                return next(x for x in text.splitlines() if x.startswith(f"{flt[0]} = NameRegex")).split('"')[1]
+            line = next(x for x in text.splitlines() if x.startswith(f"static={group},"))
+            return next(x for x in line.split(", ") if x.startswith("server-tag-regex=")).split("=", 1)[1]
+
+        for rel in ("loon/loon.conf", "loon/loon-simple.conf", "quantumultx/quantumultx.conf", "quantumultx/quantumultx-simple.conf",
+                    "stash/stash.yaml", "stash/stash-simple.yaml", "mihomo/mihomo-profile.yaml", "mihomo/mihomo-simple-profile.yaml"):
+            text = files[rel]
+            rx = _re.compile(entry(rel, text, name))
+            for x in takes:
+                self.assertTrue(rx.search(x), (rel, x))
+            for x in leaves:
+                self.assertFalse(rx.search(x), (rel, x))
+        for rel, fam in (("loon/loon-simple.conf", "loon"), ("quantumultx/quantumultx-simple.conf", "qx"),
+                         ("stash/stash-simple.yaml", "stash"), ("mihomo/mihomo-simple-profile.yaml", "mihomo")):
+            text = files[rel]
+            self.assertEqual(verify.check_simple(fam, text, spec), [], rel)
+            wide = text.replace(entry(rel, text, name), entry(rel, text, "美国"))
+            self.assertNotEqual(wide, text, rel)
+            probs = verify.check_simple(fam, wide, spec)
+            self.assertTrue(any("只收美国的家宽" in p for p in probs), (rel, probs[:3]))
+        c = yaml.safe_load(files["mihomo/mihomo-simple-profile.yaml"])
+        del next(g for g in c["proxy-groups"] if g["name"] == name)["filter"]
+        probs = verify.check_simple("mihomo", yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
+        self.assertTrue(any("没有节点筛选" in p for p in probs), probs[:3])
 
     def test_mihomo_simple_groups_exclude_type(self):
         """使用者 2026-12-13 选的待决第 31 项 ②（docs/00）：FlClash（mihomo 简易版）直接用订阅的 10 个组在组上也写
@@ -1474,12 +1541,12 @@ class Decisions1212Build(unittest.TestCase):
                 self.assertTrue(any("直接用订阅，应该在组上也写 exclude-type" in p for p in probs), (n, probs))
             self.assertEqual(verify.check_simple(
                 "mihomo", head + tail.replace(line, "    exclude-type: DIRECT|Dns|REJECT|Rematch\n"), spec), [], n)
-            # 不直接用订阅的组写了（OpenAI 还写明了 DIRECT）；拉订阅的组写明了 DIRECT
+            # 不直接用订阅的组写了（Grok 还写明了 DIRECT）；拉订阅的组写明了 DIRECT
             c2 = yaml.safe_load(text)
-            next(g for g in c2["proxy-groups"] if g["name"] == "OpenAI")["exclude-type"] = value
+            next(g for g in c2["proxy-groups"] if g["name"] == "Grok")["exclude-type"] = value
             probs = verify.check_simple("mihomo", yaml.safe_dump(c2, allow_unicode=True, sort_keys=False), spec)
-            self.assertTrue(any("OpenAI 不直接用订阅" in p for p in probs), (n, probs))
-            self.assertTrue(any("OpenAI 写明了" in p for p in probs), (n, probs))
+            self.assertTrue(any("Grok 不直接用订阅" in p for p in probs), (n, probs))
+            self.assertTrue(any("Grok 写明了" in p for p in probs), (n, probs))
             for extra in ("DIRECT", "REJECT"):
                 c3 = yaml.safe_load(text)
                 next(g for g in c3["proxy-groups"] if g["name"] == "国外默认")["proxies"].append(extra)

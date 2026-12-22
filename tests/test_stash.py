@@ -16,7 +16,7 @@ import yaml
 
 from helpers import ROOT, STASH_CLIENTS, is_simple, is_strict, load_yaml, model_and_plan, outputs, parsed, text
 
-from generator import emit_stash, verify
+from generator import emit_stash, home, verify
 from generator.model import SourceError, load
 
 NODE_NAMES = load_yaml("node_names.yaml")
@@ -47,9 +47,10 @@ class StashStructure(unittest.TestCase):
         self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], [r for r in mihomo if r not in guards and r not in process])
 
     def test_groups_are_the_mihomo_groups(self):
-        """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），没有 hidden（10-13 的文档快照没写；审核方说现行页面有，没有核实、没有用）、
-        empty-fallback、组上的检测地址（Stash 按节点测，地址写在订阅和占位节点上）。
-        筛选正则 r17 起只在开头多一段，排除 Stash 的内置策略名（见 StashBuiltinPolicies）。"""
+        """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），完整版没有用 hidden
+        （现行文档有这一项，2026-12-22 核对；家宽版用了）、empty-fallback、组上的检测地址（Stash 按节点测，地址写在订阅和占位节点上）。
+        筛选正则 r17 起只在开头多一段，排除 Stash 的内置策略名（见 StashBuiltinPolicies）；PayPal 的固定入口只收美国的家宽、蜂窝、
+        星链（使用者 2026-12-22），占位节点的名字里没有这几个词，另外加回来。"""
         st = {g["name"]: g for g in conf("stash")["proxy-groups"]}
         mh = {g["name"]: g for g in conf("mihomo-core")["proxy-groups"]}
         self.assertEqual(list(st), list(mh))
@@ -57,11 +58,14 @@ class StashStructure(unittest.TestCase):
             h = mh[name]
             self.assertEqual(g["type"], h["type"], name)
             self.assertEqual(g.get("proxies"), h.get("proxies"), name)
-            self.assertEqual(g.get("filter"), emit_stash.exclude_builtins(h["filter"]) if "filter" in h else None, name)
+            want = emit_stash.exclude_builtins(h["filter"]) if "filter" in h else None
+            if name == "PayPal·美国固定":
+                want = emit_stash.exclude_builtins(home.keep_placeholder(home.with_condition(h["filter"], home.NO_PLACEHOLDER), "美国·无可用节点"))
+            self.assertEqual(g.get("filter"), want, name)
             self.assertEqual(g.get("icon"), h.get("icon"), name)
             self.assertEqual(bool(g.get("include-all")), "filter" in h, name)
             for key in ("hidden", "empty-fallback", "url", "include-all-providers", "use"):
-                self.assertNotIn(key, g, f"{name}：{key} 这份配置不用（不在 10-13 的文档快照里，或者这里不该用）")
+                self.assertNotIn(key, g, f"{name}：{key} 这份配置不用")
             if g["type"] in ("url-test", "fallback", "load-balance"):
                 self.assertEqual((g["interval"], g["lazy"]), (h["interval"], h["lazy"]), name)
             else:

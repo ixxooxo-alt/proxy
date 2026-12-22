@@ -163,8 +163,9 @@ class ConnectionLogTool(unittest.TestCase):
         "udp_match": "[UDP] 127.0.0.1:50023 --> claude.ai:443 match Match using REJECT",
         "tcp_match": "[TCP] 127.0.0.1:50024 --> claude.ai:443 match Match using REJECT",
         "claude_direct": "[TCP] 127.0.0.1:50025 --> claude.ai:443 match DomainSuffix(claude.ai) using Claude[DIRECT]",
-        # 2026-12-13 起 Claude 组没有 DIRECT（使用者定的）；“菜单里有 DIRECT、选了它”改用 OpenAI 举例
-        "openai_direct": "[TCP] 127.0.0.1:50028 --> chatgpt.com:443 match DomainSuffix(chatgpt.com) using OpenAI[DIRECT]",
+        # “菜单里有 DIRECT、选了它”用 Grok 举例（Claude 12-13 起、OpenAI 12-22 起没有 DIRECT，使用者定的）
+        "grok_direct": "[TCP] 127.0.0.1:50028 --> grok.com:443 match DomainSuffix(grok.com) using Grok[DIRECT]",
+        "openai_direct": "[TCP] 127.0.0.1:50029 --> chatgpt.com:443 match DomainSuffix(chatgpt.com) using OpenAI[DIRECT]",
         "foreign_direct": "[TCP] 127.0.0.1:50026 --> new.example:443 match Match using 国外默认[DIRECT]",
         "fallback_guard": "[UDP] 127.0.0.1:50027 --> new.example:443 match AND(((Network,udp) && (GeoSite,geolocation-!cn))) using REJECT",
     }
@@ -212,19 +213,20 @@ class ConnectionLogTool(unittest.TestCase):
         self.assertEqual(sorted(x[0] for x in c[0]), ["mismatch", "udp_wrong_stage"])
 
     def test_direct_at_the_end_is_not_passed_on_the_group_name(self):
-        """第 32 轮 R03：规则进某个组、最后是 DIRECT，以前按组名算“符合”。菜单里有 DIRECT 的组（例如 OpenAI，最后一项），
+        """第 32 轮 R03：规则进某个组、最后是 DIRECT，以前按组名算“符合”。菜单里有 DIRECT 的组（例如 Grok，最后一项），
         单独列出来让人确认是不是自己选的（不算错）；“国外默认”顺着成员选不到 DIRECT，最后却是 DIRECT，说明配置被改过，退出码 1。
         第 33 轮 F03：“待确认”不能算符合，退出码从 0 改成 3。
-        2026-12-13 起 Claude 组没有 DIRECT（使用者定的，docs/00）：Claude 最后是 DIRECT 也是配置被改过，退出码 1。"""
-        cats, rc = self._run(["openai_direct"], "r03-direct-a")
+        Claude（2026-12-13 起）、OpenAI（12-22 起）没有 DIRECT（使用者定的，docs/00）：最后是 DIRECT 也是配置被改过，退出码 1。"""
+        cats, rc = self._run(["grok_direct"], "r03-direct-a")
         self.assertEqual([c[0] for c in cats], ["direct_selected"])
         self.assertEqual(rc, 3)
-        for key in ("foreign_direct", "claude_direct"):
+        for key in ("foreign_direct", "claude_direct", "openai_direct"):
             cats, rc = self._run([key], "r03-direct-b-" + key)
             self.assertEqual([c[0] for c in cats], ["direct_unexpected"], key)
             self.assertEqual(rc, 1, key)
-        self.assertIn("OpenAI", self.facts.direct)
+        self.assertIn("Grok", self.facts.direct)
         self.assertNotIn("Claude", self.facts.direct)
+        self.assertNotIn("OpenAI", self.facts.direct)
         self.assertNotIn("国外默认", self.facts.direct)
         self.assertIn("国内直连", self.facts.direct_default)
 

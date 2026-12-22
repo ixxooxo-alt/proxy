@@ -135,12 +135,17 @@ def filter_regex(m: Model, nf: NodeFilter) -> str:
     """写进 Stash 的筛选正则。地区的那几条 = 其他三端的同一条，开头另加“不选内置策略”（exclude_builtins；占位节点的名字
     本来就会被它选中）；固定节点（local.yaml 的 PayPal 固定节点）的“名称完全相同”那一条，另外允许这个地区的占位节点，
     不然那个节点被删掉以后组是空的（这一条只认两个写死的名字，不会选中内置策略，生成时照样核对）。
+    没填固定节点时，PayPal 的入口（只收美国的家宽、蜂窝、星链）也要另外允许这个占位节点。
     简易版“国外默认”的全部节点（label all）：同一条全部节点正则，开头不选内置策略，也不选占位节点（exclude_placeholders）。"""
     if nf.pinned:
         ph = placeholders(m)[_region_of(m, nf)]
         return "^(?:" + lit(nf.pinned) + "|" + lit(ph) + ")$"
     if nf.label == ALL_LABEL:
         return exclude_builtins(exclude_placeholders(m, nf.final_regex()))
+    if nf.label == "paypal":
+        # 只收家宽、蜂窝、星链（groups.paypal_entry），占位节点的名字里没有这几个词，要单独加回来，不然一个都没有时组是空的
+        rx = home_mod.with_condition(nf.final_regex(), home_mod.NO_PLACEHOLDER)
+        return exclude_builtins(home_mod.keep_placeholder(rx, placeholders(m)[_region_of(m, nf)]))
     return exclude_builtins(nf.final_regex())
 
 

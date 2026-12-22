@@ -261,7 +261,7 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
 
 
 class _Filters:
-    """节点筛选正则。同一条正则（每个地区的自动 / 故障转移 / 负载均衡三个组、PayPal 固定入口用的美国正则）只写一次：
+    """节点筛选正则。同一条正则（每个地区的自动 / 故障转移 / 负载均衡三个组）只写一次：
     第一次出现时定义 YAML 锚点（&flt-hk），之后用别名（*flt-hk）引用。锚点 / 别名是 YAML 标准写法，
     mihomo（go-yaml）和 Clash Verge Rev 读取时会展开；这样每条约 10 KB 的正则不用重复几十遍。"""
 

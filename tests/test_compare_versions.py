@@ -281,16 +281,16 @@ class AgainstItself(unittest.TestCase):
                 self.assertIn(f"### `{simple_rel}` 对照 `{full_rel}`", out)
             self.assertNotIn("<筛选：未知的正则>", out)
             # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
-            # （2026-12-22 起），两份 Loon 简易版各列出七条改动（六个地区加其他地区）、新增一条全部节点；Quantumult X 的写在 [policy] 里
+            # （2026-12-22 起），两份 Loon 简易版各列出八条改动（六个地区、其他地区、PayPal 固定入口）、新增一条全部节点；Quantumult X 的写在 [policy] 里
             simple_part = out.split("## 七、", 1)[1]
             self.assertNotIn("顺序变了", out)
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 part = simple_part.split(f"### `{simple_rel}` 对照 `{full_rel}`", 1)[1].split("\n### ", 1)[0]
-                # Loon 八条筛选（六个地区、其他地区、全部节点）；Quantumult X 的正则直接写在组里：“国外默认”一条，
+                # Loon 九条筛选（六个地区、其他地区、PayPal 固定入口、全部节点）；Quantumult X 的正则直接写在组里：“国外默认”一条，
                 # 六个地区、其他地区、PayPal 固定入口八条另外收自己的占位
                 app = simple_rel.split("/")[0]
                 self.assertEqual((part.count("，不收占位>"), part.count("，占位只收 ")),
-                                 {"loon": (8, 0), "quantumultx": (1, 8)}.get(app, (0, 0)), simple_rel)
+                                 {"loon": (9, 0), "quantumultx": (1, 8)}.get(app, (0, 0)), simple_rel)
             self.assertIn("## 六、严格版：乙 的严格版相对同一版的标准版", out)
             self.assertIn("### `loon/loon-strict.conf` 对照 `loon/loon.conf`", out)
             self.assertIn("### `stash/stash-strict.yaml` 对照 `stash/stash.yaml`", out)

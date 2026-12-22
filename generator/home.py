@@ -320,9 +320,9 @@ def validate(hm: Model) -> None:
     # 里面有香港和全部节点；2026-12-22 又去掉其他地区（认不出地区的节点，说不准从哪里出去）
     if "Claude" in by and not set(by["Claude"]) <= homes:
         errs.append(f"家宽版 Claude 只能选家宽组：{by['Claude']}")
-    # OpenAI：香港以外的地区组 + 国外默认
-    if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk | {"国外默认"}:
-        errs.append(f"家宽版 OpenAI 只能选香港以外的地区组和国外默认：{by['OpenAI']}")
+    # OpenAI：香港以外的地区组。2026-12-22 使用者：组里不放香港节点——国外默认后面接着全部节点，香港的也在里面，所以也去掉
+    if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk:
+        errs.append(f"家宽版 OpenAI 只能选香港以外的地区组：{by['OpenAI']}")
     # PayPal：只有美国家宽
     if "PayPal" in by and by["PayPal"] != [n.of("home", "us")]:
         errs.append(f"家宽版 PayPal 只能是 {n.of('home', 'us')}：{by['PayPal']}")

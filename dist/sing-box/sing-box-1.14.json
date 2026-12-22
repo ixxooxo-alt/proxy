@@ -153,14 +153,11 @@
       "tag": "OpenAI",
       "outbounds": [
         "日本",
-        "国外默认",
-        "香港",
         "韩国",
         "台湾",
         "新加坡",
         "美国",
-        "其他地区",
-        "DIRECT"
+        "其他地区"
       ],
       "default": "日本"
     },
@@ -772,15 +769,7 @@
       "type": "selector",
       "tag": "PayPal",
       "outbounds": [
-        "PayPal·美国固定",
-        "美国",
-        "香港",
-        "日本",
-        "韩国",
-        "台湾",
-        "新加坡",
-        "其他地区",
-        "DIRECT"
+        "PayPal·美国固定"
       ],
       "default": "PayPal·美国固定"
     },

@@ -99,12 +99,12 @@ class SourceValidation(unittest.TestCase):
         finally:
             b.close()
 
-    def test_paypal_must_not_follow_foreign_default(self):
+    def test_paypal_has_only_the_fixed_entry(self):
         def fn(data):
             for g in data["groups"]:
                 if g["name"] == "PayPal":
                     g["options"].append("国外默认")
-        self.assertRejected("groups.yaml", fn, "PayPal 不得跟随国外默认")
+        self.assertRejected("groups.yaml", fn, "PayPal 组只能有")
 
     def test_group_member_must_be_region_or_entry(self):
         def fn(data):

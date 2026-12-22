@@ -45,6 +45,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from generator import emit_mihomo, emit_singbox, nodes as nodeconv  # noqa: E402
+from generator.groups import paypal_entry  # noqa: E402
 from generator.model import build_plan, load  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
 
@@ -137,6 +138,21 @@ def mihomo_groups(mihomo: str, home: str, profile_text: str, model, names: list)
     return got, []
 
 
+def paypal_problems(model, names: list, expect: dict, have: set) -> list:
+    """PayPal 的固定入口只收美国的家宽、蜂窝、星链（使用者 2026-12-22）：和 Python 按同一条正则算的比，也和手写期望比
+    （expect 里归美国的，名字里有这几个词的；词在这里另写一份，不取 source/home.yaml 的）。"""
+    e = paypal_entry(model, placeholder=False)
+    out = []
+    py = {n for n in names if re.search(e.nodes.final_regex(), n)}
+    if have != py:
+        out.append(f"{e.name}：mihomo 与 Python 不一致（只在 mihomo：{sorted(have - py)[:5]}；只在 Python：{sorted(py - have)[:5]}）")
+    if not e.nodes.pinned:
+        want = {n for n, groups in expect.items() if "us" in groups and re.search("家宽|家寬|蜂窝|蜂窩|星链|星鏈", n)}
+        if have & set(expect) != want or not want:
+            out.append(f"{e.name}：和手写期望不符（多：{sorted((have & set(expect)) - want)[:5]}；少：{sorted(want - have)[:5]}）")
+    return out
+
+
 def mihomo_grouping(mihomo: str, home: str, profile_text: str, model, names: list, expect: dict, expect_auto: dict) -> list:
     """用官方内核实际分一次组（完整版）。返回问题列表（空 = 与期望和 Python 的结果完全一致）。
     names：假节点的名字；expect：{名字: 期望进哪些地区的手动组}；expect_auto：{名字: 期望进哪个地区的自动类组}
@@ -194,12 +210,8 @@ def mihomo_grouping(mihomo: str, home: str, profile_text: str, model, names: lis
     twice = sorted(n for n in names if sum(1 for mem in auto.values() if n in mem) > 1)
     if twice:
         problems.append(f"有节点同时进了两个地区的自动类组：{twice[:5]}")
-    # PayPal 的美国固定入口由人来选，用宽的那条
-    fixed = model.special_entries["paypal_fixed"]
-    if fixed["name"] in got:
-        differs(fixed["name"], members_of(fixed["name"]), rxs[fixed["region"]])
-    else:
-        problems.append(f"mihomo 里没有组 {fixed['name']}")
+    fixed = model.special_entries["paypal_fixed"]["name"]
+    problems += paypal_problems(model, names, expect, members_of(fixed)) if fixed in got else [f"mihomo 里没有组 {fixed}"]
     manual_only = sum(1 for n in names if any(n in members[g] and n not in auto[g] for g in auto if g in members))
     print(f"  节点 {len(names)} 个（手写期望：手动组 {len(expect)} 个、自动类组 {len(expect_auto)} 个）；手动组（括号里是其中进自动类组的）："
           + "、".join(f"{region_group[g]} {len(m)}" + (f"（{len(auto[g])}）" if g in auto else "") for g, m in members.items())
@@ -210,7 +222,7 @@ def mihomo_grouping(mihomo: str, home: str, profile_text: str, model, names: lis
 def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, names: list, expect: dict, expect_auto: dict) -> list:
     """简易版（docs/10）用官方内核实际分一次组。期望：六个地区、其他地区按宽的那套（expect）；“国外默认”前七项是写明的
     七个地区（顺序照配置）、后面是全部节点（进了任何一个地区的，即 expect 不为空的），首次选中第一项；“境外DNS”正好是
-    名字只指向一个地区的节点（expect_auto 不为空的），藏起来；PayPal·美国固定是美国宽的那条。也和 Python 按同一套正则算的比。"""
+    名字只指向一个地区的节点（expect_auto 不为空的），藏起来；PayPal·美国固定只收美国的家宽、蜂窝、星链。也和 Python 按同一套正则算的比。"""
     got, problems = mihomo_groups(mihomo, home, profile_text, model, names)
     if got is None:
         return problems
@@ -268,9 +280,8 @@ def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, nam
             problems.append(f"{dns_group}：和手写期望不符（多：{sorted((dns & set(expect_auto)) - want)[:5]}；少：{sorted(want - dns)[:5]}）")
         if got[dns_group].get("type") != "URLTest" or got[dns_group].get("hidden") is not True:
             problems.append(f"{dns_group} 应该是藏起来的自动测速组：类型 {got[dns_group].get('type')}，hidden {got[dns_group].get('hidden')}")
-    fixed = model.special_entries["paypal_fixed"]
-    if fixed["name"] not in got or set(order_of(fixed["name"])) != {n for n in names if re.search(rxs[fixed["region"]], n)}:
-        problems.append(f"{fixed['name']} 应该是美国宽的那条筛选出来的节点")
+    fixed = model.special_entries["paypal_fixed"]["name"]
+    problems += paypal_problems(model, names, expect, set(order_of(fixed))) if fixed in got else [f"mihomo 里没有组 {fixed}"]
     print(f"  节点 {len(names)} 个；" + "、".join(f"{region_name[g]} {len(m)}" for g, m in members.items())
           + f"；{fd} {len(fd_all)} 项（写明的 {len(explicit)} 个 + 节点 {len(nodes)} 个）；"
           + (f"{dns_group} {len(order_of(dns_group))} 个" if dns_group in got else ""))

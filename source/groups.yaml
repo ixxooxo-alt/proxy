@@ -17,7 +17,10 @@ groups:
      note_simple: 七个地区，后面接全部节点（不含提示行），首次默认日本；直接点节点就固定用它，挂了不会自动换}
 
   # ---------- AI ----------
-  - {name: OpenAI,    category: AI, default: 日本, options: standard}
+  # OpenAI 的组里不放香港节点（使用者 2026-12-22）：没有香港，也没有国外默认（它后面接着全部节点，香港的也在里面）；
+  # DIRECT 同一天去掉，和家宽版一致
+  - {name: OpenAI,    category: AI, default: 日本, options: [韩国, 台湾, 新加坡, 美国, 其他地区],
+     note: 2026-12-22 使用者定的：没有香港节点，所以也没有国外默认（里面有全部节点）；没有直连}
   # Claude 是第一目标（使用者 2026-12-22，docs/00）：没有 DIRECT、没有香港；国外默认（选了香港时会跟着走香港）、其他地区（认不出
   # 地区的节点都在里面）也去掉了，改掉 12-13 的“国外默认、其他地区留着”。先后和默认是使用者给的
   - {name: Claude,    category: AI, default: 新加坡, options: [台湾, 日本, 美国, 韩国],
@@ -78,9 +81,9 @@ groups:
      note: 目前唯一有官方依据的端点是 Cursor Grok Bot 托管计算机（*.cursorvm.com）；直连可用性未实测，所以默认不设 DIRECT}
 
   # ---------- 支付 ----------
-  - {name: PayPal, category: 支付, default: PayPal·美国固定, options: [美国, 香港, 日本, 韩国, 台湾, 新加坡, 其他地区, DIRECT],
-     note: DIRECT 仅供明确手动选择；选普通地区入口会继承该入口当前模式，可能自动换节点,
-     note_simple: DIRECT 仅供明确手动选择；选普通地区就用那个地区组里手选的节点}
+  # 使用者 2026-12-22：“PayPal 固定美国家宽，美国家宽里面的节点让我选”。只有下面 special_entries 那一个入口
+  - {name: PayPal, category: 支付, default: PayPal·美国固定, options: [],
+     note: 2026-12-22 使用者定的：固定美国家宽，点进“PayPal·美国固定”里选节点；没有别的地区、没有直连}
 
   # ---------- 基础 ----------
   - {name: 广告拦截, category: 基础, default: REJECT, options: [DIRECT]}
@@ -91,7 +94,8 @@ groups:
 special_entries:
   paypal_fixed:
     name: PayPal·美国固定
-    # 固定节点：填入节点完整名称（正则会自动转义并加首尾锚点）。留空时退化为“美国节点里手动选一个”，
-    # 此时被选节点删除后客户端会回到美国组第一个节点（同国，但不是固定节点）——见已知限制。
+    # 里面只有美国的家宽、蜂窝、星链节点（按名字里的词认，词在 source/home.yaml 的 tiers），由使用者手选（2026-12-22）；
+    # 被选的节点删掉以后，客户端会回到这个组的第一个节点（同样是美国家宽）——见已知限制。
+    # 固定节点：填入节点完整名称（正则会自动转义并加首尾锚点）就只认那一个。
     pinned_node_name: ""
     region: us

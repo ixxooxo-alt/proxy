@@ -77,9 +77,15 @@ def _cycles(graph: Dict[str, List[str]]) -> List[str]:
 # 无条件的 override.udp 在官方 mihomo 上遇到 Snell v1 / v2 节点时整份订阅读不进来
 _MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
 MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"   # 和 generator/emit_mihomo.py 的同名常量一致（这里另写一份，免得两边一起改错）
-# 使用者 2026-12-13（docs/00）：Claude 组不能有 DIRECT、香港。这里写死，不从规则源取（规则源改错了也拦得住）
-CLAUDE_GROUP = "Claude"
-CLAUDE_REGIONS = ["新加坡", "台湾", "日本", "美国", "韩国"]      # 使用者 2026-12-22 定的先后，第一个是默认；家宽版见 HOME_FIXED_MEMBERS
+# 使用者 2026-12-13、12-22（docs/00）定的三个组的成员。这里写死，不从规则源取（规则源改错了也拦得住）；家宽版的在 HOME_FIXED_MEMBERS
+CLAUDE_GROUP = "Claude"                                      # 没有直连、香港、国外默认、其他地区
+CLAUDE_REGIONS = ["新加坡", "台湾", "日本", "美国", "韩国"]
+OPENAI_GROUP = "OpenAI"                                      # 组里不放香港节点：没有香港、国外默认（里面有全部节点），也没有直连
+OPENAI_REGIONS = ["日本", "韩国", "台湾", "新加坡", "美国", "其他地区"]
+PAYPAL_GROUP = "PayPal"                                      # 固定美国家宽，只有那一个入口（special_entries.paypal_fixed）
+# 那个入口的筛选按名字试：该收的、不该收的
+PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美国 星链 04")
+PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
 
 
 def _check_mihomo_udp(c: dict) -> List[str]:
@@ -861,7 +867,7 @@ HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal"
 HOME_FIXED_MEMBERS = {
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认（第 35 项 ①），12-22 去掉其他地区
     "PayPal": ["美国家宽"],
-    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "国外默认"],
+    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],            # 12-22 去掉国外默认：它后面接着全部节点，香港的也在里面
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "all"],     # 最后的 all：全部节点那条筛选（12-22）
 }
 # 每个地区组（X、X·手动、X家宽、X家宽·手动、X·Y档）只放自己地区的节点，所有软件都一样；除了国外默认（使用者 2026-12-22 定的，docs/06）。
@@ -1072,7 +1078,7 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
     每个地区组（按名字认，HOME_REGION_GROUP）一路往下只碰得到自己地区的节点（使用者 2026-12-22：所有软件都一样，除了国外默认）；
-    业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
+    业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 一路往下碰不到香港的节点（12-22 起没有例外）；
     Claude 的每一项往下只碰得到一个地区的节点、不是香港也不是其他地区，没有例外（使用者 2026-12-19、12-22，docs/06）；
     PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
@@ -1130,19 +1136,18 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     for name in HOME_RULE_RETARGET:
         if name in graph:
             problems.append(f"家宽版不该有 {name} 组（规则改交给 {HOME_RULE_RETARGET[name]}）")
-    # OpenAI 业务组里直接写的“国外默认”是使用者允许的例外（选了它就跟着国外默认走）；只跳过这一项，更深处的国外默认照查。
-    # Claude 没有例外（2026-12-19 使用者：只在选的地区里轮，全挂了连不上；docs/06 第 35 项 ①）
+    # 一路往下，没有例外（Claude 2026-12-19 起，docs/06 第 35 项 ①；OpenAI 2026-12-22 起：以前放过业务组里直接写的“国外默认”，
+    # 可是它后面接着全部节点，香港的也在里面）
     for name in (hs["claude"], hs["openai"], hs["paypal"]):
         if name not in graph:
             continue
-        r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])
-        regions = {_label_region(x, hs, labels) for x in r} - {None}
+        regions = {_label_region(x, hs, labels) for x in reach(graph[name])} - {None}
         if "all" in regions:                            # 全部节点那条筛选：哪个地区的都有
             regions = set(HOME_REGION_IDS.values())
         if name == hs["claude"] and regions & {hs["no_hk"], hs["other"]}:
             problems.append(f"家宽版 {name} 碰得到 {'、'.join(sorted(regions & {hs['no_hk'], hs['other']}))} 的节点（香港、其他地区都不行）")
         if name == hs["openai"] and hs["no_hk"] in regions:
-            problems.append(f"家宽版 {name}（不算业务组里直接写的{fd}）碰得到{hs['no_hk']}的节点")
+            problems.append(f"家宽版 {name} 碰得到{hs['no_hk']}的节点（使用者 2026-12-22：OpenAI 的组里不放香港节点）")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
     # Claude 的每一项往下只碰得到一个地区
@@ -1594,7 +1599,7 @@ def simple_spec(model) -> dict:
         "interval_s": model.simple["health_check_interval_s"],
         "singbox_dns_interval_s": model.simple["singbox_foreign_dns_interval_s"],
         "stash_interval_s": model.simple["stash_group_interval_s"],
-        # 第 36 轮 D8-14：PayPal 的固定入口按什么筛（没固定节点时和它所在地区的组用同一条；固定了就只认那一个名字）
+        # PayPal 的固定入口（_check_paypal_fixed）
         "paypal_fixed": model.special_entries["paypal_fixed"]["name"],
         "paypal_region": next(r["name"] for r in model.regions if r["id"] == model.special_entries["paypal_fixed"]["region"]),
         "paypal_pinned": model.special_entries["paypal_fixed"].get("pinned_node_name") or "",
@@ -1602,27 +1607,30 @@ def simple_spec(model) -> dict:
     }
 
 
-def _check_paypal_fixed(groups: Dict[str, dict], spec: dict) -> List[str]:
-    """第 36 轮 D8-14：PayPal 的固定入口只删掉 filter 时，组会收进全部订阅节点（不只美国的），以前的检查放过。
-    groups：{组名: 这个组在配置里的原样字典}。没固定节点时，它的筛选要和所在地区的组逐字一样；固定了节点时，筛选要认得那个名字、
-    又不能和整个地区一样（这里用 Python 的正则试，客户端的正则引擎见 docs/02）。"""
-    name, region = spec["paypal_fixed"], spec["paypal_region"]
-    g, r = groups.get(name), groups.get(region)
-    if g is None:
+def _check_paypal_fixed(filters: Dict[str, Optional[str]], spec: dict) -> List[str]:
+    """PayPal 的固定入口只收美国的家宽、蜂窝、星链（使用者 2026-12-22）。filters：{组名: 这个组在配置里的筛选正则}。
+    拿几个写死的名字试（PAYPAL_TAKES、PAYPAL_LEAVES），不和模型算出来的比——以前比的是“和美国组的一样”，要求变了检查也跟着错。
+    填了固定节点时只认那一个名字。这里用 Python 的正则试，客户端的正则引擎见 docs/02。
+    第 36 轮 D8-14：只删掉筛选时组会收进全部订阅节点。"""
+    name, pinned = spec["paypal_fixed"], spec["paypal_pinned"]
+    if name not in filters:
         return [f"简易版缺少 {name}"]
-    flt = g.get("filter")
+    flt = filters[name]
     if not isinstance(flt, str) or not flt:
-        return [f"{name} 没有节点筛选（filter）：会收进订阅里的全部节点，不只{region}的"]
-    if not spec["paypal_pinned"]:
-        if r is None or flt != r.get("filter"):
-            return [f"{name} 的节点筛选应该和“{region}”组的一样（没有固定节点时就是{region}节点里手选一个）"]
-        return []
+        return [f"{name} 没有节点筛选：会收进订阅里的全部节点，不只美国家宽"]
     try:
-        ok = re.search(flt, spec["paypal_pinned"]) is not None
-    except re.error:
-        ok = False
-    if not ok or (r is not None and flt == r.get("filter")):
-        return [f"{name} 固定了节点 {spec['paypal_pinned']!r}，筛选应该只认这个名字"]
+        rx = re.compile(flt)
+    except re.error as e:
+        return [f"{name} 的节点筛选读不出来：{e}"]
+    if pinned:
+        if not rx.search(pinned) or any(rx.search(x) for x in PAYPAL_TAKES + PAYPAL_LEAVES if x != pinned):
+            return [f"{name} 固定了节点 {pinned!r}，筛选应该只认这个名字"]
+        return []
+    miss = [x for x in PAYPAL_TAKES if not rx.search(x)]
+    extra = [x for x in PAYPAL_LEAVES if rx.search(x)]
+    if miss or extra:
+        return [f"{name} 的筛选应该只收美国的家宽、蜂窝、星链（使用者 2026-12-22）"
+                + (f"，没收 {miss}" if miss else "") + (f"，多收了 {extra}" if extra else "")]
     return []
 
 
@@ -1684,17 +1692,19 @@ def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[
     for name, g in groups.items():
         if g["kind"] != "select" and name != spec["dns_group"]:
             problems.append(f"简易版的 {name} 应该是选择组（简易版不自动换节点），实际是 {g['kind']}")
-    # 使用者 2026-12-13、12-22（docs/00）：Claude 组正好是五个地区、这个先后（第一个是默认）。没有 DIRECT（“国内直连”也不行）、
-    # 没有香港、没有国外默认和其他地区，也不直接收订阅节点（会收进香港节点）
-    cg = groups.get(CLAUDE_GROUP)
-    if cg is None:
-        problems.append(f"简易版缺少 {CLAUDE_GROUP} 组")
-    else:
-        if cg["members"] != CLAUDE_REGIONS:
-            problems.append(f"{CLAUDE_GROUP} 组的成员应正好是 {CLAUDE_REGIONS}（使用者 2026-12-22 定的：不走直连、不走香港，"
-                            f"也不放国外默认和其他地区），实际 {cg['members']}")
-        if cg["nodes"]:
-            problems.append(f"{CLAUDE_GROUP} 组不该直接收订阅节点（会收进香港节点）")
+    # 三个组的成员写死，先后也要对（第一个是默认）；都不能直接收订阅节点（会收进香港节点）
+    for name, want, why in (
+            (CLAUDE_GROUP, CLAUDE_REGIONS, "不走直连、不走香港，也不放国外默认和其他地区"),
+            (OPENAI_GROUP, OPENAI_REGIONS, "组里不放香港节点，所以也没有国外默认；没有直连"),
+            (PAYPAL_GROUP, [spec["paypal_fixed"]], "固定美国家宽，只有这一个入口")):
+        g = groups.get(name)
+        if g is None:
+            problems.append(f"简易版缺少 {name} 组")
+            continue
+        if g["members"] != want:
+            problems.append(f"{name} 组的成员应正好是 {want}（使用者 2026-12-22 定的：{why}），实际 {g['members']}")
+        if g["nodes"]:
+            problems.append(f"{name} 组不该直接收订阅节点（会收进香港节点）")
     return problems
 
 
@@ -1780,6 +1790,8 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
             if rank != sorted(rank):
                 problems.append(f"组 {name} 的成员应该是 写明的组、节点筛选、占位节点 这个先后，实际 {mem}")
             groups[name] = {"kind": items[0], "members": [x for x in mem if x not in filters], "nodes": bool(flt)}
+            if name == spec["paypal_fixed"]:
+                problems += _check_paypal_fixed({name: filters[flt[0]] if len(flt) == 1 else None}, spec)
         problems += _take_placeholders(groups, spec, list(local), filters)
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "qx":
@@ -1805,6 +1817,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
                 filters[items[0]] = items[regex_at[0]].split("=", 1)[1]
             groups[items[0]] = {"kind": kinds.get(kind.strip(), kind.strip()), "members": mem, "nodes": bool(regex_at)}
         problems += _take_placeholders(groups, spec, local, filters, own=True)
+        problems += _check_paypal_fixed(filters, spec)
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "stash":
         from .emit_stash import STASH_EXCLUDE_TYPE
@@ -1832,7 +1845,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
                 problems.append(f"组 {g['name']} 不直接用订阅，不该写 exclude-type（写明的 DIRECT 也会被排掉）")
             if "DIRECT" in (g.get("proxies") or []) and et is not None:
                 problems.append(f"组 {g['name']} 写明了 DIRECT，又写了 exclude-type：DIRECT 这个选项会被排掉")
-        problems += _check_paypal_fixed(raw, spec)
+        problems += _check_paypal_fixed({name: g.get("filter") for name, g in raw.items()}, spec)
         for g in c.get("proxy-groups", []):
             # Stash 默认每 600 秒给组里的代理测一次延迟（select 组也测，R20-F01）；简易版每个组都写规则源定的间隔
             # （simple.stash_group_interval_s，2026-10-31 起是 3600：每小时刷新显示的延迟）
@@ -1894,7 +1907,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
         # 第 36 轮 D8-14：以前把整个 proxy-providers 删掉也是 0 个错误（遍历空表等于没查）
         if not c.get("proxy-providers"):
             problems.append("简易版没有订阅（proxy-providers 是空的）：所有按节点筛选的组都是空的")
-        problems += _check_paypal_fixed({g["name"]: g for g in c.get("proxy-groups", [])}, spec)
+        problems += _check_paypal_fixed({g["name"]: g.get("filter") for g in c.get("proxy-groups", [])}, spec)
         problems += _check_mihomo_proxy_dns(c, dns_group)
         return problems + _simple_common(groups, spec, with_dns=True)
     if fam == "singbox":

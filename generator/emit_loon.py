@@ -155,7 +155,10 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         "skip-proxy = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,100.64.0.0/10,127.0.0.0/8,localhost,*.local,*.lan,captive.apple.com",
         f"bypass-tun = {lan4},192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,198.51.100.0/24,203.0.113.0/24",
         "real-ip = " + ",".join(real_ip),
-        "hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
+        # 程序不用系统的 DNS、自己指定服务器时，发往任何服务器 53 端口的 UDP 查询都由 Loon 接管、返回 Fake IP（官方“通用配置”页和
+        # 示例配置的写法；2026-12-22 改，以前只写了四个地址）。没接管到的由规则 2a-1 拒绝：TCP 的，和第三轮真机 Mac 的 0.6.0
+        # 测试版上看到的那种（写了 *:53 仍有查询直接出去）
+        "hijack-dns = *:53",
         "",
         "[Host]",
     ]
@@ -242,12 +245,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# “只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”，iPhone 上（2026-12-19、22）里面的 X·手动 是起作用的；",
               "# 万一被忽略，也只是少了“先用你固定的”，剩下的还是这个地区的节点；筛选都是空的时还剩占位（连不上），不是空组。",
               "# “国外默认”是七个地区组，后面接 F-ALL（全部节点），同简易版：选地区时在那个地区里自动换，直接点单个节点就固定用它。",
-              "# select 组里“策略组 + 节点筛选”混放没有官方例子，成员列表是不是两样都在，要在设备上看（docs/09）。",
+              "# 写法同官方示例配置（PROXY = select,Auto,Fallback,LoadBalance,SS,…,Subs,HK,DIRECT：策略组、节点、订阅、筛选放在一起）。",
               "# Loon 不能藏组，这些组你都看得到。"]
     elif simple:
         L += ["# 简易版只有选择组（select）：地区组里直接是节点，最后一个是占位（连不上），点哪个用哪个，挂了不会自动换。",
-              "# “国外默认”在七个地区后面接 F-ALL（全部节点）：官方示例配置里一个 select 组可以混放策略组、节点和订阅",
-              "# （PROXY = select,Auto,1,2,3,4,Subs），“策略组 + 节点筛选”混放没有官方例子，要在设备上看成员列表确认（docs/09）。"]
+              "# “国外默认”在七个地区后面接 F-ALL（全部节点），写法同官方示例配置",
+              "# （PROXY = select,Auto,Fallback,LoadBalance,SS,…,Subs,HK,DIRECT：策略组、节点、订阅、筛选放在一起）。"]
     else:
         L += ["# 注意：Loon 官方示例配置注释写明 url-test / fallback“只支持单个节点和远端节点，其他会被忽略”，",
               "# 而现行文档说策略组“支持嵌套”。为避免“手动优先”组在前一种情况下变成空组，它在两个成员组之后",
@@ -347,5 +350,5 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Rewrite]", "", "[Script]", "",
           "[Plugin]",
           "# 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。",
-          "", "[Mitm]", "hostname = ", "skip-server-cert-verify = false", ""]
+          "", "[MITM]", "hostname = ", "skip-server-cert-verify = false", ""]
     return "\n".join(L)

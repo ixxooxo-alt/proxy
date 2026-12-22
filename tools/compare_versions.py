@@ -39,7 +39,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from generator import home as home_mod  # noqa: E402
-from generator.emit_stash import exclude_builtins, exclude_placeholders  # noqa: E402
+from generator.emit_stash import exclude_builtins, exclude_placeholders, filter_regex  # noqa: E402
+from generator.groups import paypal_entry  # noqa: E402
 from generator.model import load  # noqa: E402
 from generator.regions import flag  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
@@ -106,6 +107,13 @@ if hasattr(m, "node_regex_any"):          # 有简易版的版本（2026-10-21 �
     any_rx = m.node_regex_any()
     simple = {"全部节点": any_rx, "Stash全部节点": exclude_builtins(exclude_placeholders(m, any_rx)),
               "严 六个地区连在一起（境外DNS）": "`".join(strict[r["id"]] for r in m.regions)}
+    try:                                  # PayPal 的固定入口 2026-12-22 起有自己的筛选；以前用的是美国宽的那条
+        from generator.groups import paypal_entry
+        from generator.emit_stash import filter_regex
+        e = paypal_entry(m, placeholder=False)
+        simple.update({"PayPal 入口": e.nodes.final_regex(), "Stash PayPal 入口": filter_regex(m, e.nodes)})
+    except ImportError:
+        pass
 sys.stdout.write(json.dumps({"loose": m.node_regexes(), "strict": strict, "simple": simple,
                              "version": m.project["project"]["source_version"]}))
 """
@@ -361,12 +369,14 @@ def _stash_variant(rxs):
 
 def simple_label_sets(m):
     """简易版里新出现的几条筛选（2026-10-21）：“全部节点”（国外默认用）、它写进 Stash 的那条（开头多排除内置策略名和占位节点）、
-    mihomo“境外DNS”用反引号连起来的六条严筛选。"""
+    mihomo“境外DNS”用反引号连起来的六条严筛选；PayPal 的固定入口（2026-12-22，完整版也用）和它写进 Stash 的那条。"""
     strict = m.node_regexes_strict()
     joined = "`".join(strict[r["id"]] for r in m.regions)
     any_rx = m.node_regex_any()
+    paypal = paypal_entry(m, placeholder=False).nodes
     return [("全部节点", {"": any_rx}), ("Stash全部节点", {"": exclude_builtins(exclude_placeholders(m, any_rx))}),
-            ("严 六个地区连在一起（境外DNS）", {"": joined})]
+            ("严 六个地区连在一起（境外DNS）", {"": joined}),
+            ("PayPal 入口", {"": paypal.final_regex()}), ("Stash PayPal 入口", {"": filter_regex(m, paypal)})]
 
 
 def old_simple_label_sets(old_simple):

@@ -72,9 +72,8 @@ class GroupSpec:
 
 
 def shared_filter_labels(groups: List["GroupSpec"], region_ids: List[str]) -> dict:
-    """{正则: 标签}：多个组用同一条筛选正则时（每个地区的几个模式组、PayPal 固定入口用的美国正则），
-    给这条正则一个共用的标签，Loon 的 [Remote Filter] 和 mihomo 的 YAML 锚点都只写一次。
-    标签优先用地区 id（us），所以 PayPal 固定入口没填固定节点时直接引用美国那条。"""
+    """{正则: 标签}：多个组用同一条筛选正则时（每个地区的几个模式组），给这条正则一个共用的标签，
+    Loon 的 [Remote Filter] 和 mihomo 的 YAML 锚点都只写一次。标签优先用地区 id。"""
     labels: dict = {}
     for g in groups:
         for nf in (g.nodes, g.backup_nodes):
@@ -113,14 +112,12 @@ def build_groups(m: Model, modes: List[str], layout: str = "full", foreign_dns: 
     if "manual_first" in modes and not {"manual", "auto"} <= set(modes):
         raise ValueError("手动优先·自动兜底依赖“手动”和“自动”两个模式")
     # 由 source/regions.yaml 的词表拼出。每个地区两条（2026-10-04，审核 F04）：
-    #   宽的：按名字归到这个地区的全部节点，包括说不清落地的 → 手动组、PayPal 的美国固定入口（都是人来选）
+    #   宽的：按名字归到这个地区的全部节点，包括说不清落地的 → 手动组（人来选；PayPal 的固定入口另加“家宽、蜂窝、星链”的条件）
     #   严的：名字只指向这一个地区的节点 → 自动测速、故障转移、负载均衡（客户端自己选，不能把说不清的节点选进去）
     node_rx = m.node_regexes()
     node_rx_strict = m.node_regexes_strict()
     mode_suffix = {x["id"]: x["suffix"] for x in p["region_modes"]}
     out: List[GroupSpec] = []
-
-    paypal = m.special_entries["paypal_fixed"]
 
     # 业务组（含国外默认）按 groups.yaml 顺序
     for g in m.groups:
@@ -128,12 +125,7 @@ def build_groups(m: Model, modes: List[str], layout: str = "full", foreign_dns: 
         out.append(GroupSpec(name=g.name, kind="select", members=g.members, role=role, comment=g.note))
 
     # 专用入口
-    out.append(GroupSpec(
-        name=paypal["name"], kind="select", role="paypal_fixed",
-        nodes=NodeFilter(label="paypal", regex=None if paypal.get("pinned_node_name") else node_rx[paypal["region"]],
-                         pinned=paypal.get("pinned_node_name") or None),
-        comment=("固定节点：" + paypal["pinned_node_name"]) if paypal.get("pinned_node_name") else
-                "尚未指定固定节点：在美国节点中手动选一个；被选节点删除后会回到本组第一个美国节点（见已知限制）"))
+    out.append(paypal_entry(m, placeholder=False))
 
     # 地区入口
     for r in m.regions:
@@ -175,11 +167,28 @@ def build_groups(m: Model, modes: List[str], layout: str = "full", foreign_dns: 
     return out
 
 
+def paypal_entry(m: Model, placeholder: bool) -> GroupSpec:
+    """PayPal 的固定入口（完整版、简易版共用）：只有美国的家宽、蜂窝、星链节点，由使用者手选（使用者 2026-12-22：“PayPal 固定美国家宽，
+    美国家宽里面的节点让我选”；以前是全部美国节点）。用美国宽的那条再加一个条件，名字说不清落地的也在里面（都是人来选）。
+    填了固定节点就只认那一个名字。placeholder：要不要带美国的占位节点名（简易版）。家宽版有自己的“美国家宽”，不用它。"""
+    from .home import any_home_condition, placeholder_name, with_condition
+    e = m.special_entries["paypal_fixed"]
+    rid, pinned = e["region"], e.get("pinned_node_name") or None
+    region_name = next(r["name"] for r in m.regions if r["id"] == rid)
+    return GroupSpec(
+        name=e["name"], kind="select", role="paypal_fixed", region=rid,
+        placeholder=placeholder_name(m, rid) if placeholder else "",
+        nodes=NodeFilter(label="paypal", regex=None if pinned else with_condition(m.node_regexes()[rid], any_home_condition(m)),
+                         pinned=pinned),
+        comment=("固定节点：" + pinned) if pinned else
+                f"只有{region_name}的家宽、蜂窝、星链节点（按名字认），在这里点一个；被选的节点删掉以后会回到本组第一个（见已知限制）")
+
+
 def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
     """简易版（使用者 2026-10-21 定的，docs/10）：
       业务组：和完整版一样（组名、成员、默认都相同；说明有 note_simple 的用它）；
       国外默认：成员是七个地区（和完整版一样，首次默认日本），后面接全部节点（不含提示行）；
-      PayPal·美国固定、其他地区：和完整版一样；
+      PayPal·美国固定（paypal_entry）、其他地区：和完整版一样；
       六个地区：选择组，里面直接是这个地区的全部节点（宽筛选，和完整版的“X·手动”是同一条），没有模式组，不自动换；
       foreign_dns 时最后加一个内部的自动测速组：六个地区的严筛选取并集（不收“其他地区”：那里可能有回国节点），
         检查间隔用 simple.health_check_interval_s，mihomo 上藏起来，只给境外 DNS 和规则数据的下载用。
@@ -190,7 +199,6 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
     sp = m.simple
     node_rx = m.node_regexes()
     node_rx_strict = m.node_regexes_strict()
-    paypal = m.special_entries["paypal_fixed"]
     out: List[GroupSpec] = []
     for g in m.groups:
         role = "foreign_default" if g.special == "foreign_default" else "business"
@@ -198,13 +206,7 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
         if role == "foreign_default":
             spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.node_regex_any())
         out.append(spec)
-    out.append(GroupSpec(
-        name=paypal["name"], kind="select", role="paypal_fixed",
-        nodes=NodeFilter(label="paypal", regex=None if paypal.get("pinned_node_name") else node_rx[paypal["region"]],
-                         pinned=paypal.get("pinned_node_name") or None),
-        region=paypal["region"], placeholder=placeholder_name(m, paypal["region"]),
-        comment=("固定节点：" + paypal["pinned_node_name"]) if paypal.get("pinned_node_name") else
-                "尚未指定固定节点：在美国节点中手动选一个；被选节点删除后会回到本组第一个美国节点（见已知限制）"))
+    out.append(paypal_entry(m, placeholder=True))
     for r in m.regions:
         out.append(GroupSpec(
             name=r["name"], kind="select", role="region_simple", region=r["id"], placeholder=placeholder_name(m, r["id"]),
