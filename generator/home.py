@@ -4,7 +4,8 @@
   X·手动（选择组）                    使用者在这里固定节点；先按档放严筛选的节点，再放本地区的占位，最后放名字说不清落地的
                                      （宽有严无，只供手选；审核第 1 轮 F01，2026-12-14）
   X·故障转移（地区组）               先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选），不跨地区。只是拼轮换用的一层：
-                                     Loon 把轮换写平以后没有组用到它，不写出来（docs/06 第 36 项，without_unused_pools）
+                                     Loon、Stash、Quantumult X 把轮换写平以后没有组用到它，不写出来（docs/06 第 36 项，without_unused_pools）；
+                                     mihomo 的轮换引用它，照写
   X（跨地区轮换）                    从 X 开始按统一顺序轮每个地区组，到最后回到开头；业务组里选的就是它
   X·无港                             同上，跳过香港（只给 OpenAI）
   X家宽·手动 / X家宽                 家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
@@ -566,11 +567,11 @@ QX_HEAD = [
     "#   所以（按这句说明推断，没在 App 上看过）：你点的节点挂了又恢复以后，不会像 Loon、Stash、FlClash 那样定时测、恢复了就换回；"
     "官方说手动测速能刷新节点的状态，会不会因此换回来没写，要在 App 上看。",
     "# 组里放组：自动换的组的成员是别的组（X·手动、每档一个的“X·Y档”），官方示例没有这样写的，没在 App 上看过（完整版的"
-    "“X·手动优先”也是这样写的）。地区组、家宽组、轮换最后都放了一个占位节点（连不上）：组里的组不起作用时还剩它；"
+    "“X·手动优先”也是这样写的）。家宽组、轮换最后都放了一个占位节点（连不上）：组里的组不起作用时还剩它；"
     "但组里的组自己要是变成了直连（上面那条警告），这个占位挡不住。",
     # 审核第 5 轮 E07：组都写出来了，App 里实际怎么显示没看过
-    "# Quantumult X 没有藏组的写法：这里生成的 107 个组都会列出来（App 里实际怎么显示没看过）。业务组列表里选的“香港”“台湾”等就是跨地区轮换；"
-    "“X·Y档”“X·故障转移”是给自动换用的，不用去点。",
+    "# Quantumult X 没有藏组的写法：这里生成的 100 个组都会列出来（App 里实际怎么显示没看过）。业务组列表里选的“香港”“台湾”等就是跨地区轮换；"
+    "“X·Y档”是给自动换用的，不用去点。",
 ]
 
 MANUAL_HEAD = {
@@ -606,7 +607,8 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     跨地区轮换照 Loon 写平（2026-12-14 使用者定）：成员不再是地区组，而是每个地区的 [手动层, 各档小组]，一个地区接一个地区。
     地区组套在轮换里时，手选的节点刚挂、地区组还没换好，外层会以为整个地区挂了、先跳到下一个地区（mihomo 实测，
     handoff/notes/r23_design/进度.md；Stash 有没有这事没法在这里跑）；写平以后外层直接看手动层和各档小组，没有这一层。
-    顺序：业务组、手动层、各档小组、地区组、家宽组、轮换。"""
+    地区组（X·故障转移）因此没有别的组用到，2026-12-22 起不写出来（without_unused_pools；docs/06 第 36 项）。
+    顺序：业务组、手动层、各档小组、家宽组、轮换。"""
     n = Names(hm)
     iv = hm.home["health_check_interval_s"]
     mft = hm.hc["max_failed_times"]
@@ -648,18 +650,19 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
             tail.append(g)
         else:
             out.append(g)
-    return out + list(pools.values()) + tail
+    out += list(pools.values()) + tail
+    return without_unused_pools(out, {g.name: own_items(g) for g in out})
 
 
 def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Quantumult X 用（总框架第五节 4，2026-12-15）。依据是官方 sample.conf：static（手选）、available（用排在前面、第一个能用的）、
     server-tag-regex（按节点名筛，一行一个）。一行只能写一个筛选，没法像 Loon、FlClash 那样在一个组里分档排，所以照 Stash 的写法
-    （with_tier_pools）：每个地区每档一个“X·Y档”小组，地区组 = [X·手动, 各档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，
-    跨地区轮换照 Loon、Stash 写平。和 Stash 不同的几处：
+    （with_tier_pools）：每个地区每档一个“X·Y档”小组，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，
+    跨地区轮换照 Loon、Stash 写平（每个地区 [X·手动, 各档小组]，没有“X·故障转移”这一层）。和 Stash 不同的几处：
       写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），不像 Stash
         把占位的名字并进筛选——Quantumult X 的筛选挑不挑本地写的节点，官方没写；写明的成员和筛选混写在一行，官方示例里也没有
         （简易版的“国外默认”同样这样混写），两种都要在 App 上看（docs/09）。筛选本身都不收占位的名字（NO_PLACEHOLDER）；
-      没有筛选的 available（地区组、家宽组、轮换）最后再放一个本地区（轮换放第一个地区）的占位：组里放的组不起作用时
+      没有筛选的 available（家宽组、轮换）最后再放一个本地区（轮换放第一个地区）的占位：组里放的组不起作用时
         （官方示例没有组里放组的写法），组里还剩它，连接失败而不是空组（同 Loon，审核第 1 轮 F06 的理由）；
       Quantumult X 没有藏组的写法：hidden 只是标记，不写出来，组都看得到；
       available 设不了检查间隔（官方：被用到、当前结果不可用时才测），interval_s 不写出来。"""

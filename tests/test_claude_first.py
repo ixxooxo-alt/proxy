@@ -11,6 +11,8 @@
 import re
 import unittest
 
+import yaml
+
 from helpers import CLIENT_FILES, emulate, family, load_yaml, model_and_plan, outputs, parsed, text
 
 REGIONS = ["新加坡", "台湾", "日本", "美国", "韩国"]                 # 使用者 2026-12-22 给的先后，第一个是默认
@@ -22,6 +24,9 @@ SUFFIX = "·无可用节点"
 LOON = ["loon/loon.conf", "loon/loon-strict.conf", "loon/loon-simple.conf", "loon/loon-simple-strict.conf", "loon/loon-jiakuan.conf"]
 LOON_SIMPLE = ["loon/loon-simple.conf", "loon/loon-simple-strict.conf"]
 LOON_HOME = "loon/loon-jiakuan.conf"
+STASH = ["stash/stash.yaml", "stash/stash-strict.yaml", "stash/stash-simple.yaml", "stash/stash-simple-strict.yaml", "stash/stash-jiakuan.yaml"]
+STASH_HOME = "stash/stash-jiakuan.yaml"
+QX_HOME = "quantumultx/quantumultx-jiakuan.conf"
 
 
 def section(t: str, name: str) -> list:
@@ -82,14 +87,13 @@ class ClaudeOptions(unittest.TestCase):
                 self.assertEqual(self.members(client), REGIONS)
 
     def test_home_edition(self):
-        import yaml
         files = outputs()
         self.assertEqual(loon_groups(files[LOON_HOME])["Claude"], ("select", HOMES))
-        for rel in ("stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml"):
+        for rel in (STASH_HOME, "mihomo/mihomo-jiakuan-profile.yaml"):
             with self.subTest(rel):
                 g = next(g for g in yaml.safe_load(files[rel])["proxy-groups"] if g["name"] == "Claude")
                 self.assertEqual((g["type"], g["proxies"]), ("select", HOMES))
-        line = next(x for x in section(files["quantumultx/quantumultx-jiakuan.conf"], "policy") if x.startswith("static=Claude"))
+        line = next(x for x in section(files[QX_HOME], "policy") if x.startswith("static=Claude"))
         self.assertEqual([x.strip() for x in line.split("=", 1)[1].split(",")[1:] if "=" not in x], HOMES)
 
     def test_source_refuses_anything_else(self):
@@ -184,6 +188,62 @@ class LoonFrontRules(unittest.TestCase):
             with self.subTest(what):
                 self.assertNotEqual(changed, t)
                 got = verify.check_loon(changed)
+                self.assertTrue(any(want in p for p in got), f"没报“{want}”，报的是 {got}")
+
+
+class StashFrontRules(unittest.TestCase):
+    """第 3 条，Stash 五份都写。第 4 条没有：iPhone、iPad 上的 Stash 不认按程序的规则（官方“规则类型”页）。"""
+    PORT = "DST-PORT,53,REJECT"
+
+    def test_position(self):
+        files = outputs()
+        for rel in STASH:
+            with self.subTest(rel):
+                conf = yaml.safe_load(files[rel])
+                rules = conf["rules"]
+                self.assertIn(self.PORT, rules)
+                i = rules.index(self.PORT)
+                self.assertTrue(i and all(r.split(",")[2] == "DIRECT" for r in rules[:i]))
+                for need in ("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve", "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+                             "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"):
+                    self.assertIn(need, rules[:i])
+                kinds = [r for r in rules if r.split(",")[0] in ("DST-PORT", "SRC-PORT", "PROCESS-NAME", "PROCESS-PATH")]
+                self.assertEqual(kinds, [self.PORT])
+                # Stash 自己的 DNS 查询不按规则走，不会被这一条拦（查节点域名用的就是普通 DNS、53 端口）
+                self.assertIs(conf["dns"]["follow-rule"], False)
+
+    def test_what_it_catches(self):
+        conn, fx = emulate.Conn, emulate.Fixtures(load_yaml("fixtures.yaml"))
+        for rel in STASH:
+            conf = emulate.parse_stash(outputs()[rel])
+            for what, c, want in (
+                    ("别的 App 直接问国内 DNS", conn(ip="223.5.5.5", port=53), "REJECT"),
+                    ("别的 App 直接问国外 DNS", conn(ip="8.8.8.8", port=53), "REJECT"),
+                    ("写域名问 DNS", conn(host="dns.google", port=53), "REJECT"),
+                    ("问路由器", conn(ip="192.168.1.1", port=53), "DIRECT"),
+                    ("同一个地址的别的端口", conn(ip="223.5.5.5", port=443), "国内直连"),
+                    ("打开 claude.ai", conn(host="claude.ai", port=443), "Claude")):
+                with self.subTest(rel=rel, what=what):
+                    self.assertEqual(emulate.stash_route(conf, c, fx), want)
+
+    def test_checked_before_writing(self):
+        from generator import verify
+        t = outputs()["stash/stash.yaml"]
+        self.assertEqual(verify.check_stash(t), [])
+        port, lan = f"  - {self.PORT}\n", "  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n"
+        self.assertEqual((t.count(port), t.count(lan)), (1, 1))
+        bad = {
+            "没有拦 53 端口": (t.replace(port, ""), "应正好是"),
+            "拦成了直连": (t.replace(port, "  - DST-PORT,53,DIRECT\n"), "应正好是"),
+            "写了两条": (t.replace(port, port + "  - DST-PORT,853,REJECT\n"), "应正好是"),
+            "局域网排到了后面": (t.replace(lan, "").replace(port, port + lan), "要排在拦 53 端口的规则前面"),
+            "前面混进了别的去向": (t.replace(lan, lan + "  - DOMAIN-SUFFIX,example.net,国外默认\n"), "前面只该有固定直连的局域网规则"),
+            "Stash 自己的 DNS 查询也走规则": (t.replace("follow-rule: false", "follow-rule: true"), "dns.follow-rule 应写明 false"),
+        }
+        for what, (changed, want) in bad.items():
+            with self.subTest(what):
+                self.assertNotEqual(changed, t)
+                got = verify.check_stash(changed)
                 self.assertTrue(any(want in p for p in got), f"没报“{want}”，报的是 {got}")
 
 
@@ -310,6 +370,41 @@ class ClaudeReachLoon(unittest.TestCase):
         self.check(outputs()[LOON_HOME], HOMES)
 
 
+class ClaudeReachStash(unittest.TestCase):
+    """第 2 条，Stash：从 Claude 组一路往下，每个按名字筛节点的组只收它自己那个地区的节点和占位；香港的、直连的都进不来。"""
+    NODES = {"新加坡": "新加坡 12 家宽", "台湾": "台湾 05 家宽", "日本": "日本 08 家宽", "美国": "美国 10 家宽", "韩国": "韩国 01 家宽"}
+    OTHERS = ["香港 01", "香港 05 家宽", "HK 03", "Hong Kong 1", "澳门 01", "英国 01", "剩余流量：10 GB", "到期时间 2027-01-01",
+              "DIRECT", "direct", "REJECT", "REJECT-DROP"]
+
+    def check(self, rel: str, want: list):
+        groups = {g["name"]: g for g in yaml.safe_load(outputs()[rel])["proxy-groups"]}
+        graph = {n: g.get("proxies") or [] for n, g in groups.items()}
+        self.assertEqual(graph["Claude"], want)
+        got = reach(graph, "Claude")
+        self.assertEqual(got & NEVER, set())
+        self.assertLessEqual(got, set(groups))                                  # 没有写明的单个节点
+        for x in want:
+            region = x.replace("家宽", "")
+            leaves = [y for y in reach(graph, x) | {x} if "filter" in groups[y]]
+            self.assertTrue(leaves)
+            for y in leaves:
+                g, rx = groups[y], re.compile(groups[y]["filter"])
+                self.assertFalse(g.get("proxies"), y)
+                self.assertEqual((g["include-all"], g["exclude-type"]), (True, "Direct"), y)
+                self.assertEqual([r for r in SEVEN if rx.search(r + SUFFIX)], [region], y)
+                self.assertEqual([n for n in self.OTHERS if rx.search(n)], [], y)
+                self.assertLessEqual({r for r, n in self.NODES.items() if rx.search(n)}, {region}, y)
+            self.assertTrue([y for y in leaves if re.search(groups[y]["filter"], self.NODES[region])], x)
+
+    def test_simple(self):
+        for rel in STASH[2:4]:
+            with self.subTest(rel):
+                self.check(rel, REGIONS)
+
+    def test_home(self):
+        self.check(STASH_HOME, HOMES)
+
+
 class UnusedHomeGroups(unittest.TestCase):
     """第 6 条：家宽版每一个自动换的组，都有别的组用到。"""
 
@@ -319,6 +414,35 @@ class UnusedHomeGroups(unittest.TestCase):
         self.assertEqual([g for g, (kind, _) in groups.items() if kind == "fallback" and g not in used], [])
         self.assertFalse([g for g in groups if g.endswith("·故障转移")])
         self.assertEqual(len(groups), 72)
+
+    def test_stash_and_quantumult_x(self):
+        files = outputs()
+        stash = {g["name"]: (g["type"], g.get("proxies") or []) for g in yaml.safe_load(files[STASH_HOME])["proxy-groups"]}
+        lines = [[x.strip() for x in line.split("=", 1)[1].split(",")] + [line.split("=", 1)[0].strip()]
+                 for line in section(files[QX_HOME], "policy")]
+        qx = {x[0]: (x[-1], [y for y in x[1:-1] if "=" not in y]) for x in lines}
+        for rel, groups in ((STASH_HOME, stash), (QX_HOME, qx)):
+            with self.subTest(rel):
+                used = {x for _, mem in groups.values() for x in mem}
+                self.assertEqual([g for g, (kind, _) in groups.items() if kind in ("fallback", "available") and g not in used], [])
+                self.assertFalse([g for g in groups if g.endswith("·故障转移")])
+                self.assertEqual(len(groups), 100)
+
+    def test_checked_before_writing(self):
+        """写盘前检查：又写出没有组用到的自动换的组，不写盘（Loon 的在 test_home.test_route_guards_loon）。"""
+        from helpers import simple_spec
+        from test_home import problems_of
+        files = outputs()
+        line = next(x for x in files[QX_HOME].split("\n") if x.startswith("available=新加坡家宽,"))
+        conf = yaml.safe_load(files[STASH_HOME])
+        extra = dict(next(g for g in conf["proxy-groups"] if g["name"] == "新加坡家宽"), name="新加坡·故障转移")
+        conf["proxy-groups"].append(extra)
+        for rel, changed in ((QX_HOME, files[QX_HOME].replace(line, line + "\n" + line.replace("新加坡家宽,", "新加坡·故障转移,", 1))),
+                             (STASH_HOME, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))):
+            with self.subTest(rel):
+                self.assertEqual(problems_of(files, rel, simple_spec()), [])
+                got = problems_of({**files, rel: changed}, rel, simple_spec())
+                self.assertTrue(any("家宽版的 新加坡·故障转移 没有任何组用到" in p for p in got), got[:4])
 
 
 if __name__ == "__main__":

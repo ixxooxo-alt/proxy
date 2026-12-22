@@ -1988,6 +1988,32 @@ cases = [
     ("M551 写盘前检查又不查 Loon 的 ipv6-vif", [("generator/verify.py", lambda s: s.replace(
         '    if [v for k, v in general if k == "ipv6-vif"] not in (["auto"], ["always"]):\n', '    if False:\n', 1))],
      "LoonIPv6.test_written_and_checked"),
+    # Stash（同一天，第二步）
+    ("M552 Stash 又不拦 App 自己直连的 53 端口", [("generator/emit_stash.py", lambda s: s.replace(
+        '    add(f"DST-PORT,{m.plain_dns_port},REJECT")\n', '', 1))],
+     "StashFrontRules.test_position"),
+    ("M553 Stash 拦 53 端口的规则写到局域网前面（路由器上的 DNS 也被拦）", [("generator/emit_stash.py", lambda s: s.replace(
+        '    add(f"DST-PORT,{m.plain_dns_port},REJECT")\n', '', 1).replace(
+        '    emit(plan.lan_for("stash"))\n', '    add("DST-PORT,53,REJECT")\n    emit(plan.lan_for("stash"))\n', 1))],
+     "StashFrontRules.test_what_it_catches"),
+    ("M554 写盘前检查又不查 Stash 拦 53 端口的那一条", [("generator/verify.py", lambda s: s.replace(
+        '    problems += _front_problems([[x.strip() for x in r.split(",")] for r in rules], STASH_FRONT_RULES, STASH_FRONT_TYPES, "rules")\n',
+        '', 1))],
+     "StashFrontRules.test_checked_before_writing"),
+    ("M555 写盘前检查又放过 Stash 自己的 DNS 查询也走规则（会被拦 53 端口的规则拒绝，节点连不上）", [("generator/verify.py", lambda s: s.replace(
+        '    if (c.get("dns") or {}).get("follow-rule") is not False:\n', '    if False:\n', 1))],
+     "StashFrontRules.test_checked_before_writing"),
+    ("M556 Stash、Quantumult X 家宽版又写出没有任何组用到的“X·故障转移”", [("generator/home.py", lambda s: s.replace(
+        '    return without_unused_pools(out, {g.name: own_items(g) for g in out})\n', '    return out\n', 1))],
+     "UnusedHomeGroups.test_stash_and_quantumult_x"),
+    ("M557 写盘前检查又不查 Stash 家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
+        '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n',
+        '    return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n', 1))],
+     "UnusedHomeGroups.test_checked_before_writing"),
+    ("M558 写盘前检查又不查 Quantumult X 家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
+        '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, labels)\n',
+        '    return problems + _home_route_problems(graph, kinds, hs, labels)\n', 1))],
+     "UnusedHomeGroups.test_checked_before_writing"),
 ]
 
 

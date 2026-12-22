@@ -205,6 +205,9 @@ def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional
                   or (t == "DOMAIN-KEYWORD" and payload in h) or (t == "GEOSITE" and fx.site(payload, h)))
             if ok:
                 return target
+        elif t == "DST-PORT":                       # 2026-12-22：按目标端口（两端的文档都是这个名字、这个意思）
+            if c.port is not None and str(c.port) == payload:
+                return target
         elif t in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
             cur = ip
             if cur is None and c.host:

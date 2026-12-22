@@ -207,6 +207,7 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
         Stash 的文档说没有代理的组会被当作直连，占位节点保证组永远不空（这里用 Python 的正则判断；Stash 的引擎未知）；
         筛选也不能选中内置策略的名字（DIRECT、REJECT、REJECT-DROP，大小写的几种写法都试）：文档说远程代理集为空时以 DIRECT 替代
         （2026-10-14，GPT 审核 r16 的 R16-F01：以前“其他地区”的筛选会收它，这里没有查）；
+      拦 53 端口的规则正好一条、紧跟在局域网规则后面（2026-12-22，_front_problems，和 Loon 同一个检查）；
       严格版：每一条按 IP 判断的规则都带 no-resolve，国内域名清单（RULE-SET → 国内直连）排在广告集合、GEOSITE,geolocation-!cn 之后，
         最后一条是 MATCH,国外默认；
       完整版（simple=False，2026-10-31）：选择组都写负数的 interval（不定时测延迟，使用者定的），自动测速、故障转移、负载均衡组
@@ -238,6 +239,9 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
                 problems.append(f"{kind} {name} 的 benchmark-url、benchmark-timeout 应为 {want_bm}（组上不写，测速按它），实际 {have}")
     # 待决第 27 项 ②（使用者 2026-12-12）：给 App 的 DNS 回答不带 IPv6 地址，和另外几端一样。没写时 Stash 按网络自己决定；
     # 写成顶层 ipv6: false 会连 Stash 自己连节点也只用 IPv4（只有 IPv6 入口的节点连不上），不是这次定的
+    # follow-rule 打开以后 Stash 自己的 DNS 查询也按规则走（文档“内置 DNS 服务”），去 53 端口的（查节点域名那一组）会被拦掉、节点连不上
+    if (c.get("dns") or {}).get("follow-rule") is not False:
+        problems.append("dns.follow-rule 应写明 false：打开以后 Stash 自己问 DNS 也按规则走，会被拦 53 端口的规则拒绝")
     if (c.get("dns") or {}).get("ipv6") is not False:
         problems.append("dns 段应该写 ipv6: false（不给 App 返回 IPv6 地址；没写时 Stash 按网络自己决定）")
     if "ipv6" in c:
@@ -298,6 +302,7 @@ def check_stash(text: str, strict: bool = False, simple: bool = False) -> List[s
             if g.get("type") in ("url-test", "fallback", "load-balance") and not (ok_int and iv > 0):
                 problems.append(f"组 {g['name']}（{g['type']}）的 interval 应该是正数：关掉定时测速，它就不会在同一地区里换节点，实际 {iv!r}")
     rules = c.get("rules", [])
+    problems += _front_problems([[x.strip() for x in r.split(",")] for r in rules], STASH_FRONT_RULES, STASH_FRONT_TYPES, "rules")
     for r in rules:
         parts = [x.strip() for x in r.split(",")]
         target = parts[1] if parts[0] == "MATCH" else (parts[2] if len(parts) > 2 else None)
@@ -619,6 +624,9 @@ def _loon_subscription_problems(lines: List[str]) -> List[str]:
 LOON_FRONT_RULES = ["DEST-PORT,53,REJECT", "PROCESS-NAME,claude*,Claude", "PROCESS-NAME,/*/Claude.app/*,Claude",
                     "PROCESS-NAME,/*/.local/share/claude/versions/*,Claude"]
 LOON_FRONT_TYPES = {"DEST-PORT", "SRC-PORT", "PROCESS-NAME"}
+# Stash：只有拦 53 端口的一条。iPhone、iPad 上的 Stash 不认按程序的规则（官方“规则类型”页），写了也没用
+STASH_FRONT_RULES = ["DST-PORT,53,REJECT"]
+STASH_FRONT_TYPES = {"DST-PORT", "SRC-PORT", "PROCESS-NAME", "PROCESS-PATH"}
 # 必须排在 53 端口那条前面的局域网段（漏了的话，路由器上的 DNS 也被拦掉）
 LAN_BEFORE_PORT = ("10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 
@@ -1019,7 +1027,8 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
 
 
 def _unused_group_problems(graph: Dict[str, List[str]], kinds: Dict[str, str]) -> List[str]:
-    """家宽版每个自动换的组都要有别的组用到（docs/06 第 36 项，2026-12-22 使用者定的：没用到的删掉）。"""
+    """家宽版每个自动换的组都要有别的组用到（docs/06 第 36 项，2026-12-22 使用者定的：没用到的删掉）。Loon、Stash、Quantumult X 用；
+    mihomo 不用：它的轮换引用每个“X·故障转移”，另有一个只给 DNS 用的“境外DNS”。"""
     used = {x for name, mem in graph.items() for x in mem if x != name}
     extra = [g for g, kind in kinds.items() if kind != "select" and g not in used]
     return [f"家宽版的 {'、'.join(extra)} 没有任何组用到（docs/06 第 36 项：没用到的组不写出来）"] if extra else []
@@ -1347,7 +1356,7 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
                             f"实际 {g[1]}{'（藏起来）' if g[3] else ''}：{','.join(g[2])}")
     graph = {g[0]: g[2] for g in got}
     kinds = {g[0]: g[1] for g in got}
-    return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))
+    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))
 
 
 QX_HOME_KINDS = {"static": "select", "available": "fallback"}
@@ -1469,7 +1478,7 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
             problems.append(f"家宽版 {name} 里没有占位节点：组里的组不起作用时会是空组")
         elif not any(x in labels for x in mem) and mem[-1] not in local:
             problems.append(f"家宽版 {name} 的最后一个应是占位节点")
-    return problems + _home_route_problems(graph, kinds, hs, labels)
+    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, labels)
 
 
 def _retarget_ok(simple_line: str, home_line: str) -> bool:

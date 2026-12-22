@@ -1,5 +1,5 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.22-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.22-2；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。
 # 证书：本配置不含任何 MITM 证书或密码。
@@ -631,6 +631,8 @@ rules:
   - DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
   - DOMAIN,connect.rom.miui.com,DIRECT
   - DOMAIN,wifi.vivo.com.cn,DIRECT
+  # ==== 2a App 不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
+  - DST-PORT,53,REJECT
   # ==== 2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连 ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT

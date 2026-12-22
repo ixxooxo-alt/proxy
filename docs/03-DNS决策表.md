@@ -243,6 +243,7 @@ Stash 是 2026-10-13 加的第五个客户端（`generator/emit_stash.py`）。�
 | 局域网名字 | `nameserver-policy` 里每个局域网后缀交给 `system`（值写单个 `system`，文档的例子就是这样写的）；规则第 2 段固定直连 | 文档“内置 DNS 服务” |
 | 给不给 App 返回 IPv6 地址（AAAA） | 不返回：2026-12-12 起四份配置都写 `dns.ipv6: false`（你选的待决第 27 项 ②，和另外四端一致）。按文档，这一项只管回答 App 的查询，Stash 自己的连接（连节点）仍可用 IPv6；顶层 `ipv6: false` 才连 Stash 自己也只用 IPv4，没写（只有 IPv6 入口的节点会连不上）。以前没写时 Stash 按当前网络有没有 IPv6 自己决定。没有在真机上核对 | 文档“内置 DNS 服务”的“IPv6 解析”（2026-12-07 读，12-12 又读了一遍）；“IPv6 兼容性”（Stash 的虚拟网卡默认只用 IPv4） |
 | DNS 查询本身走哪 | 直接出站，不经过规则（`follow-rule` 写明 `false`，也是默认值） | 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询均会直接出站 |
+| App 不用系统的 DNS、自己指定服务器直接去问（53 端口） | 2026-12-22 起拒绝（`DST-PORT,53,REJECT`，排在局域网规则后面，路由器上的 DNS 照常；你选的第 37 项 ③）。Stash 自己的查询不走规则，不受影响；所以 `follow-rule` 不能打开，打开以后查节点域名的那一组普通 DNS 会被这一条拦掉（写盘前检查会拦下来）。App 用 HTTPS 问 DNS（DoH）的不在 53 端口上，拦不到 | 写法：文档“规则类型”。Stash 会不会先把这种查询接过去自己回答，文档没写，真机上看 |
 | 节点自己的服务器地址 | 2026-12-06 起用 `proxy-server-nameserver`：一组普通 DNS 223.5.5.5、119.29.29.29（你定的；文档标的是 iOS 3.6 / macOS 4.3 才有）。以前没写，推断由 `nameserver`（国内 DoH）解析。代价：服务器是局域网名字的节点会被拿去问公共 DNS（推断，`docs/06` 2026-12-06 一节） | 文档“内置 DNS 服务” |
 
 **没被域名规则接住的域名有多少**：Stash 有 `GEOSITE,cn`、`GEOSITE,geolocation-!cn` 两个集合（和 mihomo 一样），核对用的 261 个主机里标准版要先解析的有 16 个；Loon / Quantumult X 没有这两个集合，是 43 个（`docs/evidence/real-route-check.log`）。

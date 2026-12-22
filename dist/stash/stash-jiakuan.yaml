@@ -1,12 +1,12 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.22-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.22-2；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
-# 这是【家宽版】（2026.12.22-1）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 普通 → 家宽 → 蜂窝 → 星链 的顺序找第一个能用的，它恢复了换回来。
+# 这是【家宽版】（2026.12.22-2）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 普通 → 家宽 → 蜂窝 → 星链 的顺序找第一个能用的，它恢复了换回来。
 # 业务组里选的地区整个挂了，按 香港 → 台湾 → 日本 → 新加坡 → 韩国 → 美国 → 其他地区 轮到下一个地区（到最后回到开头）。自动换的时候不会换成直连；“国内直连”是业务组里的一项，Apple AI、Bilibili 港澳台、Apple、Apple Music/TV、Apple Push 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。
 # X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；没点过时是占位（没在 App 上验证），请在里面点一个真节点。
 # Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 5 分钟测一次。
 # 分流规则和 DNS 与简易版 stash-simple.yaml 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。
-# 第 2 行的版本下限是查节点域名那一项的，对家宽版不够：家宽版另外用到 exclude-type（排除订阅里直连类型的条目；官方“策略组”页标 Beta、iOS/tvOS/macOS 5.1 起）、hidden（藏起来的组；页面没写从哪一版起）。
+# 第 2 行的版本下限是查节点域名那一项的，对家宽版不够：家宽版另外用到 exclude-type（排除订阅里直连类型的条目；官方“策略组”页标 iOS/tvOS/macOS 5.1 起）、hidden（藏起来的组；页面没写从哪一版起）。
 # 更早的版本遇到它们是略过、报错还是不认，没有核对；不能拿旧版导入简易版成功来证明这份也排掉了直连类型的条目（docs/09）。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。
 # 证书：本配置不含任何 MITM 证书或密码。
@@ -91,8 +91,8 @@ proxy-providers:
 # ·无可用节点结尾、落在这个地区（这一档）的节点”。
 # X·手动：这个地区的全部节点（宽：含名字说不清落地的）；X家宽·手动：其中名字带家宽、蜂窝、星链的（繁体也认）；
 # 藏起来的“X·Y档”：名字只指向这个地区、落在这一档的（严）。名字里有几档的词时按更贵的那档算（普通 → 家宽 → 蜂窝 → 星链）。
-# 按名字筛节点的组写了 exclude-type: Direct（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起、
-# 测试版（Beta）；协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。
+# 按名字筛节点的组写了 exclude-type: Direct（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起；
+# 协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。
 # 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。
 # 名称只是初筛，不证明实际出口；想看每个节点进了哪个地区、哪一档，运行 tools/check_node_names.py --home。
 proxy-groups:
@@ -673,62 +673,6 @@ proxy-groups:
     exclude-type: Direct
     interval: 300
     lazy: true
-  # 香港·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 香港·故障转移
-    type: fallback
-    hidden: true
-    proxies: [香港·手动, 香港·普通档, 香港·家宽档, 香港·蜂窝档, 香港·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E9%A6%99%E6%B8%AF%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 台湾·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 台湾·故障转移
-    type: fallback
-    hidden: true
-    proxies: [台湾·手动, 台湾·普通档, 台湾·家宽档, 台湾·蜂窝档, 台湾·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%8F%B0%E6%B9%BE%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 日本·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 日本·故障转移
-    type: fallback
-    hidden: true
-    proxies: [日本·手动, 日本·普通档, 日本·家宽档, 日本·蜂窝档, 日本·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E6%97%A5%E6%9C%AC%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 新加坡·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 新加坡·故障转移
-    type: fallback
-    hidden: true
-    proxies: [新加坡·手动, 新加坡·普通档, 新加坡·家宽档, 新加坡·蜂窝档, 新加坡·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E6%96%B0%E5%8A%A0%E5%9D%A1%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 韩国·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 韩国·故障转移
-    type: fallback
-    hidden: true
-    proxies: [韩国·手动, 韩国·普通档, 韩国·家宽档, 韩国·蜂窝档, 韩国·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E9%9F%A9%E5%9B%BD%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 美国·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区
-  - name: 美国·故障转移
-    type: fallback
-    hidden: true
-    proxies: [美国·手动, 美国·普通档, 美国·家宽档, 美国·蜂窝档, 美国·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E7%BE%8E%E5%9B%BD%C2%B7%E6%95%85%E9%9A%9C%E8%BD%AC%E7%A7%BB.png
-  # 其他地区·故障转移：先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区。名字认不出六个地区的节点都在这里
-  - name: 其他地区·故障转移
-    type: fallback
-    hidden: true
-    proxies: [其他地区·手动, 其他地区·普通档, 其他地区·家宽档, 其他地区·蜂窝档, 其他地区·星链档]
-    interval: 300
-    lazy: true
-    icon: https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%85%B6%E4%BB%96%E5%9C%B0%E5%8C%BA.png
   # 新加坡家宽：家宽组：先用手动层固定的节点；它挂了按 家宽 → 蜂窝 → 星链 在本地区换；全挂了连不上，不跨地区、不直连
   - name: 新加坡家宽
     type: fallback
@@ -902,6 +846,8 @@ rules:
   - DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
   - DOMAIN,connect.rom.miui.com,DIRECT
   - DOMAIN,wifi.vivo.com.cn,DIRECT
+  # ==== 2a App 不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
+  - DST-PORT,53,REJECT
   # ==== 2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连 ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT

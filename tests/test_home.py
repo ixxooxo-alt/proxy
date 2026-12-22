@@ -450,8 +450,8 @@ class LoonDeviceNotes(unittest.TestCase):
 
 class Stash(unittest.TestCase):
     """组套组：X·手动、X家宽·手动是选择组（一条宽筛选）；每个地区每档一个藏起来的故障转移小组（一条严筛选）；
-    地区组 = [X·手动, 四档小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；跨地区轮换照 Loon 写平（2026-12-14 起）：
-    成员是每个地区的 [手动层, 各档小组]，不是地区组。
+    家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；跨地区轮换照 Loon 写平（2026-12-14 起）：
+    成员是每个地区的 [手动层, 各档小组]。地区组（X·故障转移）没有组用到，不写（2026-12-22 起，docs/06 第 36 项）。
     每个筛选组用 include-all + filter，另外选中本地区的占位节点（Stash 文档：空组当直连）。手动层只一条宽筛选，
     按文档占位排在订阅的节点前面。"""
 
@@ -515,8 +515,6 @@ class Stash(unittest.TestCase):
                              "interval": INTERVAL, "lazy": True}, name)
 
     def test_nested_groups(self):
-        for r in ORDER:
-            self.check_fallback(REGION[r] + "·故障转移", [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER])
         for r in HOME_REGIONS:
             self.check_fallback(REGION[r] + "家宽", [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]])
         # 跨地区轮换照 Loon 写平（2026-12-14 使用者定）：每个地区先手动层、再各档小组，一个地区接一个地区，不再套地区组
@@ -532,10 +530,10 @@ class Stash(unittest.TestCase):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
-        auto = ([REGION[r] + "·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
+        auto = ([REGION[r] + "家宽" for r in HOME_REGIONS]
                 + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
         self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (107, 54, 53))
+        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (100, 54, 46))
         for name in biz:
             g = dict(self.groups[name])
             self.assertTrue(g.pop("icon").startswith(ICON), name)
@@ -909,7 +907,7 @@ def qx_sections(text):
 class QuantumultX(unittest.TestCase):
     """总框架第五节 4：照 Stash 每档一个组（一行只能写一个 server-tag-regex，没法在一个组里分档排）。
     X·手动、X家宽·手动是 static（一条宽筛选）；每个地区每档一个 available“X·Y档”（一条严筛选）；
-    地区组 = [X·手动, 四档组, 占位]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]，跨地区轮换照 Loon、Stash 写平、最后放第一个地区的占位。
+    家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]，跨地区轮换照 Loon、Stash 写平、最后放第一个地区的占位；没有地区组（同 Stash）。
     按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连本机 1 号端口、不转发 UDP）；筛选都不收占位的名字。
     Quantumult X 没有藏组、available 没有间隔：这两样都不写。"""
 
@@ -980,9 +978,6 @@ class QuantumultX(unittest.TestCase):
         self.assertTrue(params["img-url"].startswith(ICON), name)
 
     def test_nested_groups(self):
-        for r in ORDER:
-            self.check_available(REGION[r] + "·故障转移",
-                                 [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER] + [self.ph(r)])
         for r in HOME_REGIONS:
             self.check_available(REGION[r] + "家宽",
                                  [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]] + [self.ph(r)])
@@ -999,10 +994,10 @@ class QuantumultX(unittest.TestCase):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
-        auto = ([REGION[r] + "·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
+        auto = ([REGION[r] + "家宽" for r in HOME_REGIONS]
                 + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
         self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz), len(manual), len(pools), len(auto)), (107, 42, 12, 28, 25))
+        self.assertEqual((len(self.order), len(biz), len(manual), len(pools), len(auto)), (100, 42, 12, 28, 18))
         self.assertEqual(biz, BUSINESS)
         builtin = {"DIRECT": "direct", "REJECT": "reject"}
         for name in biz:
@@ -1086,8 +1081,8 @@ class QuantumultX(unittest.TestCase):
                 "家宽版 Claude 碰得到 hk、other 的节点"),
             "档组去掉占位": (t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
                 "香港·星链档 里没有占位节点"),
-            "地区组去掉最后的占位": (t.replace("香港·星链档, 香港·无可用节点, img-url", "香港·星链档, img-url"),
-                "香港·故障转移 里没有占位节点"),
+            "家宽组去掉最后的占位": (t.replace("新加坡·星链档, 新加坡·无可用节点, img-url", "新加坡·星链档, img-url"),
+                "新加坡家宽 里没有占位节点"),
             "占位写在筛选后面": (t.replace(f"static=香港·手动, 香港·无可用节点, server-tag-regex={rx_manual},",
                                   f"static=香港·手动, server-tag-regex={rx_manual}, 香港·无可用节点,"),
                 "香港·手动：写明的成员要写在参数前面"),

@@ -1,7 +1,7 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.22-1；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
+# 统一源版本 2026.12.22-2；目标：Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）
 # 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。
-# 这是【简易版】（2026.12.22-1）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
+# 这是【简易版】（2026.12.22-2）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则和 DNS 与完整版 stash.yaml 相同，只是策略组不同（说明见 docs/10）。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。订阅要选 Clash / Stash 格式。
 # 换订阅不改这个文件：Stash 5.0 以上装同一目录的 stash-simple-subscription.stoverride，在它的“参数”里填订阅链接，配置更新以后不丢（docs/01“换订阅”一节）。
@@ -89,7 +89,7 @@ proxy-providers:
 # 开头再多一段：七个占位节点不选。“国外默认”写明七个地区（proxies），节点用 use 引用订阅再按 filter 筛，不用 include-all：
 # Stash 早期版本开了 include-all 会丢掉组里写明的成员（现行文档“策略组”；GPT 在 5.0.0 上看到七个地区都不见了）。
 # 现行文档说写明的成员排在前面、不经 filter；5.0.0 上是不是这样要在设备上看（docs/09）。
-# 直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写了 exclude-type: Direct：订阅里直连类型的条目不进组（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起、测试版（Beta）；协议名写 Direct 是推断，
+# 直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写了 exclude-type: Direct：订阅里直连类型的条目不进组（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起；协议名写 Direct 是推断，
 # 5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。写明了 DIRECT 的组不写（会把 DIRECT 这个选项也排掉）。
 # 同一条正则只写一次：第一次出现时用 &flt-xx 定义，之后用 *flt-xx 引用（YAML 的锚点 / 别名）。
 # 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。
@@ -425,6 +425,8 @@ rules:
   - DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
   - DOMAIN,connect.rom.miui.com,DIRECT
   - DOMAIN,wifi.vivo.com.cn,DIRECT
+  # ==== 2a App 不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
+  - DST-PORT,53,REJECT
   # ==== 2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连 ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT

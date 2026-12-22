@@ -50,6 +50,8 @@
    文档“发布说明”2.6.5）和占位节点上——Stash 按节点测延迟；组上只写 interval、lazy（文档“策略组”的定时延迟测试）。
 4. 国内外域名分类、广告集合用 Stash 自带的 GEOSITE（文档“规则类型”：domain-list-community，不随 App 分发，首次用到时从
    github.com 下载）。
+5. 按程序分流（Claude 的程序整个走 Claude 组，project.yaml 的 front_rules）没有写：文档“规则类型”（2026-12-22 读）说 iPhone、iPad、
+   Apple TV 上的 Stash 不支持 PROCESS-NAME、PROCESS-PATH，会忽略；使用者只在 iPhone 上用 Stash。
 
 严格版（strict=True）与标准版只差两处：
   1. GEOIP,CN 加 no-resolve（文档“规则类型”：可添加 no-resolve 以避免触发 DNS 解析）。这样全部按 IP 判断的规则都带 no-resolve，
@@ -199,7 +201,8 @@ class _Filters:
 # 简易版里直接用订阅的组（“国外默认”、七个地区、“PayPal·美国固定”）按协议类型排除直连类型的条目（使用者 2026-12-13 选的
 # ②，docs/00；mihomo 那边是 12-12 定的待决第 30 项 ②）。订阅里类型是 direct、名字像“香港 01”的条目会被地区组按名字收进来，
 # 选到它就是直连。文档“策略组”（stash.wiki，2026-12-01 更新、12-13 读）：组级 exclude-type，多个用 | 分隔，按节点的完整协议
-# 类型名比、不分大小写，对组装后的全部成员（含组自己写明的 proxies）生效；标 Beta、iOS/tvOS/macOS 5.1+。
+# 类型名比、不分大小写，对组装后的全部成员（含组自己写明的 proxies）生效；标 iOS/tvOS/macOS 5.1+（12-13 读时另标着测试版 Beta，
+# 12-22 再读已经没有这个标记）。
 # 直连类型的“完整协议类型名”文档没有直接写（协议类型页里 direct 只出现在“指定网卡的直连代理”一节的 type: direct），
 # Direct 是推断；5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。
 # 只写在没有写明 DIRECT 的组上：对写明的成员也生效，写了 DIRECT 的业务组会把这个选项也排掉。
@@ -341,8 +344,8 @@ def _home_filter_notes() -> List[str]:
         "# ·无可用节点结尾、落在这个地区（这一档）的节点”。",
         "# X·手动：这个地区的全部节点（宽：含名字说不清落地的）；X家宽·手动：其中名字带家宽、蜂窝、星链的（繁体也认）；",
         "# 藏起来的“X·Y档”：名字只指向这个地区、落在这一档的（严）。名字里有几档的词时按更贵的那档算（普通 → 家宽 → 蜂窝 → 星链）。",
-        "# 按名字筛节点的组写了 exclude-type: " + STASH_EXCLUDE_TYPE + "（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起、",
-        "# 测试版（Beta）；协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。",
+        "# 按名字筛节点的组写了 exclude-type: " + STASH_EXCLUDE_TYPE + "（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起；",
+        "# 协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。",
         "# 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。",
         "# 名称只是初筛，不证明实际出口；想看每个节点进了哪个地区、哪一档，运行 tools/check_node_names.py --home。",
     ]
@@ -367,6 +370,12 @@ def build_rules_text(m: Model, plan: Plan, strict: bool) -> List[str]:
 
     section("2 局域网、内网与系统联网检测（固定直连）")
     emit(plan.lan_for("stash"))
+    # 2026-12-22 使用者定的（docs/06 第 37 项，project.yaml 的 front_rules）：紧跟在局域网后面、别的规则前面。DST-PORT 见文档“规则类型”。
+    # 不影响 Stash 自己的 DNS 查询：文档“内置 DNS 服务”说它们默认直接出站、不经过规则（follow-rule 写明不开）。
+    # App 去问别的 DNS 服务器时，Stash 是自己接过来回答、还是当成普通连接来匹配规则，文档没写，要在设备上看
+    section(f"2a App 不用系统的 DNS、自己指定服务器直接连它的 {m.plain_dns_port} 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；"
+            "局域网里的（路由器）上面已经放行")
+    add(f"DST-PORT,{m.plain_dns_port},REJECT")
     section("2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连")
     emit(plan.real_ip_direct_for("stash"), by_service=False)
     section("3a 广告误杀例外：按没有广告规则时的业务目标放行")
@@ -464,7 +473,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         # 审核第 1 轮 F08（2026-12-14）：上面“目标”那一行是节点 DNS 的版本下限，不是家宽版全部写法的下限
         # 审核第 5 轮 E05：写明第 2 行的版本下限对家宽版不够
         out.append("# 第 2 行的版本下限是查节点域名那一项的，对家宽版不够：家宽版另外用到 exclude-type（排除订阅里直连类型的条目；"
-                   "官方“策略组”页标 Beta、iOS/tvOS/macOS 5.1 起）、"
+                   "官方“策略组”页标 iOS/tvOS/macOS 5.1 起）、"
                    "hidden（藏起来的组；页面没写从哪一版起）。")
         out.append("# 更早的版本遇到它们是略过、报错还是不认，没有核对；不能拿旧版导入简易版成功来证明这份也排掉了直连类型的条目（docs/09）。")
     if strict:
@@ -520,7 +529,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         out.append("# Stash 早期版本开了 include-all 会丢掉组里写明的成员（现行文档“策略组”；GPT 在 5.0.0 上看到七个地区都不见了）。")
         out.append("# 现行文档说写明的成员排在前面、不经 filter；5.0.0 上是不是这样要在设备上看（docs/09）。")
         out.append(f"# 直接用订阅的组（国外默认、七个地区、PayPal·美国固定）写了 exclude-type: {STASH_EXCLUDE_TYPE}：订阅里直连类型的条目不进组"
-                   "（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起、测试版（Beta）；协议名写 Direct 是推断，")
+                   "（名字像“香港 01”的直连条目，选到它就是直连）。文档“策略组”标 Stash 5.1 起；协议名写 Direct 是推断，")
         out.append("# 5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。写明了 DIRECT 的组不写（会把 DIRECT 这个选项也排掉）。")
     else:
         out.append("# 每个地区两条：“手动”组用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；")
