@@ -21,7 +21,8 @@ MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到�
 STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
 小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。
-LEAKY=1：机场把 claude.ai、anthropic.com 写进要真实地址的名单，还指定用国内的 DNS 查。看 Claude 的网址会不会因此问到国内 DNS。"""
+LEAKY=1（只用在一个机场）：机场把 claude.ai、anthropic.com 写进要真实地址的名单，还指定用国内的 DNS 查。看 Claude 的网址会不会因此问到国内 DNS。
+Stash 的 DNS 查询是直接出去的（follow-rule 不开），实验里的境外 DNS 直接连不上：这时 Claude 打不开算对，问到国内才算错。"""
 import concurrent.futures
 import json
 import os
@@ -418,14 +419,17 @@ def run(kind, tun, conf, nodes, evfile):
     if kind.startswith(("扩展脚本", "Stash")):
         own = {"claude.ai": "新加坡", "www.paypal.com": "美国", "chatgpt.com": "台湾" if "家宽" in kind else "日本"}
         own.update({c: "新加坡" for c in CLAUDE})
-        add(ok(case, "Claude、PayPal、OpenAI 各走自己地区的节点", all(got[h].startswith("node=" + r) for h, r in own.items()), {h: got[h] for h in own}))
+        closed = {"claude.ai", "console.anthropic.com"} if LEAKY and STASH else set()       # 境外 DNS 直接连不上，打不开就算对
+        add(ok(case, "Claude、PayPal、OpenAI 各走自己地区的节点" + ("（机场要求真实地址的两个 Claude 网址打不开也算）" if closed else ""),
+               all(got[h].startswith("node=" + r) or h in closed and got[h] == "没查到地址" for h, r in own.items()), {h: got[h] for h in own}))
         add(ok(case, "百度直连", got["www.baidu.com"] == "node=direct", got["www.baidu.com"]))
         add(ok(case, "直连的只有百度", direct_hosts == ["www.baidu.com"], direct_hosts))
         add(ok(case, "Claude 的网址没有交给国内、路由器、机场的 DNS", not leaked, leaked))
         seen = asked.get("境外DNS", set())
         # Stash 的覆写不改机场的 nameserver：规则不认识的名字问的是机场配置里写的 DNS（使用者 12-22 放宽的），这里只看它经节点出去
         add(ok(case, "规则不认识的那个名字经节点出去" if STASH else "境外 DNS 收到了规则不认识的那个名字，并且只经节点去问",
-               (STASH or UNKNOWN in seen) and got[UNKNOWN].startswith("node=") and got[UNKNOWN] != "node=direct" and not any(x["kind"] == "境外DNS被直接连" for x in evs)
+               (STASH or UNKNOWN in seen) and got[UNKNOWN].startswith("node=") and got[UNKNOWN] != "node=direct"
+               and (LEAKY and STASH or not any(x["kind"] == "境外DNS被直接连" for x in evs))
                and not any(x["kind"] == "dns" and x["server"] == "境外DNS" and x["via"].startswith("10.77.") for x in evs), sorted(seen)[:10]))
         if tun:
             add(ok(case, "路由器的 DNS 没收到任何查询（都被内核接过去了）", not asked.get("系统DNS"), sorted(asked.get("系统DNS", ()))[:10]))

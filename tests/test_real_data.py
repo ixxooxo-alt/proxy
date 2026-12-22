@@ -913,7 +913,11 @@ class Socks5RecorderTool(unittest.TestCase):
                 s.sendall(b"\x05\x02\x00\x01" + bytes(6))          # BIND：不支持；后 7 个字节接收端不会去读
                 time.sleep(0.15)
                 self.assertEqual(s.recv(10)[:2], b"\x05\x07")
-                self.assertEqual(s.recv(10), b"", "应答之后应当是正常的结束（FIN），不是连接被重置")
+                try:
+                    end = s.recv(10)
+                except ConnectionResetError as e:
+                    end = e
+                self.assertEqual(end, b"", "应答之后应当是正常的结束（FIN），不是连接被重置")
         finally:
             rec.close()
 
@@ -989,8 +993,13 @@ class Socks5RecorderTool(unittest.TestCase):
                 u.send(udp_packet(b"\x00\x00", 0, "afterclose.example"))
                 # UDP 口真的关了：本机回“端口不可达”，连接过的 UDP 套接字接着收就报错（Linux / macOS 是 ConnectionRefusedError，
                 # Windows 是 ConnectionResetError）；口还开着的话这里等 3 秒超时，测试失败
-                with self.assertRaises(ConnectionError):
-                    u.recv(100)
+                try:
+                    closed = not u.recv(100)
+                except ConnectionError:
+                    closed = True
+                except socket.timeout:
+                    closed = False
+                self.assertTrue(closed, "控制连接断了以后，UDP 口还开着")
         finally:
             rec.close()
         self.assertEqual(rec.seen, [("udp", "domain", "valid.example")])

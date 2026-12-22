@@ -5,8 +5,8 @@ import unittest
 import yaml
 
 from helpers import model_and_plan
-from generator import emit_singbox
-from generator.nodes import convert, load_clash_proxies
+from generator import emit_singbox, nodes as nodeconv
+from generator.nodes import load_clash_proxies
 
 SAMPLE = [
     {"name": "🇭🇰 香港 01", "type": "ss", "server": "hk1.example.net", "port": 8388,
@@ -115,9 +115,30 @@ ALLOWED = {
 }
 
 
+class Skipped(dict):
+    """被跳过的节点：当成“没有”用（是假的）；去读它的字段算断言失败、报出跳过的原因，不是 AttributeError 那样的报错。"""
+
+    def __init__(self, why):
+        super().__init__()
+        self.why = why
+
+    def _read(self, *_):
+        raise AssertionError(f"这个节点被跳过了：{self.why}")
+    __getitem__ = __contains__ = get = _read
+
+
+def convert(nodes, *args, **kwargs):
+    """转换器自己抛异常也算断言失败：坏节点该跳过、写进报告，不该让整份配置生成不了。"""
+    try:
+        return nodeconv.convert(nodes, *args, **kwargs)
+    except Exception as e:
+        raise AssertionError(f"转换器抛了 {type(e).__name__}：{e}") from e
+
+
 def one(d):
     out, report, renamed = convert([d])
-    return (out[0] if out else None), "\n".join(report)
+    why = "\n".join(report)
+    return (out[0] if out else Skipped(why)), why
 
 
 class NodeConversionNegative(unittest.TestCase):
@@ -143,7 +164,7 @@ class NodeConversionNegative(unittest.TestCase):
 
     def test_anytls_without_udp_is_reported(self):
         ob, rep = one({"name": "a", "type": "anytls", "server": "x.example.net", "port": 443, "password": "p"})
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
         self.assertIn("UDP", rep)
 
     def test_missing_required_fields_are_reported(self):
@@ -180,7 +201,7 @@ class NodeConversionNegative(unittest.TestCase):
         for opts in ({"mode": "websocket", "headers": {"X-A": "1"}}, {"mode": "websocket", "some-new-key": 1},
                      {"host": "a.example.com"}, {"mode": "websocket", "v2ray-http-upgrade": True}):
             ob, rep = one({"name": "不支持", **base, "plugin-opts": opts})
-            self.assertIsNone(ob, opts)
+            self.assertFalse(ob, opts)
             self.assertIn("不支持", rep)
 
     def test_obfs_plugin_semantics(self):
@@ -190,7 +211,7 @@ class NodeConversionNegative(unittest.TestCase):
         self.assertEqual(ob["plugin_opts"], "obfs=tls;obfs-host=bing.com")
         for opts in ({}, {"mode": "http", "extra": 1}):
             ob, rep = one({"name": "obfs 不支持", **base, "plugin-opts": opts})
-            self.assertIsNone(ob, opts)
+            self.assertFalse(ob, opts)
 
     def test_ws_early_data_and_http_upgrade(self):
         base = {"type": "vmess", "server": "x.example.net", "port": 443, "uuid": "u", "network": "ws", "udp": True}
@@ -204,7 +225,7 @@ class NodeConversionNegative(unittest.TestCase):
         self.assertEqual(ob["transport"], {"type": "httpupgrade", "path": "/up", "host": "h.example.com",
                                            "headers": {"X-Token": "t"}})
         ob, rep = one({"name": "httpupgrade+ed", **base, "ws-opts": {"v2ray-http-upgrade": True, "max-early-data": 1}})
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
 
     def test_names_colliding_with_groups_are_renamed_and_still_filtered(self):
         m, p = model_and_plan()
@@ -242,7 +263,7 @@ class FullReview20261118(unittest.TestCase):
         for c in cases:
             for v in (False, "false", 0, None):
                 ob, rep = one({"name": "n", **self.BASE, **c, "tls": v, "sni": "x.example.net", "skip-cert-verify": False})
-                self.assertIsNotNone(ob, (c, v, rep))
+                self.assertTrue(ob, (c, v, rep))
                 self.assertEqual(ob["tls"], {"enabled": True, "server_name": "x.example.net"}, (c, v))
                 self.assertIn("只能走 TLS", rep, (c, v))
             for extra in ({}, {"tls": True}):
@@ -285,10 +306,10 @@ class FullReview20261118(unittest.TestCase):
                ({"type": "socks5", "skip-cert-verify": "false"}, "skip-cert-verify")]
         for c, key in bad:
             ob, rep = one({"name": "n", **self.BASE, **c})
-            self.assertIsNone(ob, c)
+            self.assertFalse(ob, c)
             self.assertIn(f"{key} 应该是 true / false", rep, c)
         ob, rep = one({"name": "n", **self.BASE, **ss, "smux": "true"})
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
         self.assertIn("smux 不是键值表", rep)
         # 真正的布尔值和整数照常转换
         good = [({**ss, "udp": 0}, lambda o: o["network"] == "tcp"),
@@ -306,7 +327,7 @@ class FullReview20261118(unittest.TestCase):
                 ({**ss, "smux": {"enabled": False}}, lambda o: "multiplex" not in o)]
         for c, ok in good:
             ob, rep = one({"name": "n", **self.BASE, **c})
-            self.assertIsNotNone(ob, (c, rep))
+            self.assertTrue(ob, (c, rep))
             self.assertTrue(ok(ob), (c, ob))
 
     def test_packet_encoding_values(self):
@@ -316,17 +337,16 @@ class FullReview20261118(unittest.TestCase):
             base = {"name": "n", "type": t, **self.BASE, "uuid": "u", "udp": True}
             for v, want in (("packet", "packetaddr"), ("packetaddr", "packetaddr"), ("xudp", "xudp"), ("", absent), (None, absent)):
                 ob, rep = one({**base, "packet-encoding": v})
-                self.assertEqual(ob.get("packet_encoding"), want, (t, v))
-                self.assertEqual(rep, "", (t, v))
+                self.assertEqual((ob.get("packet_encoding"), rep), (want, ""), (t, v))
             ob, _ = one(base)
             self.assertEqual(ob.get("packet_encoding"), absent, "没写时：VMess 不加，VLESS 照 mihomo 用 xudp")
             ob, rep = one({**base, "packet-encoding": "foo"})
-            self.assertIsNone(ob)
+            self.assertFalse(ob)
             self.assertIn("packet-encoding", rep)
             # mihomo 另有 xudp、packet-addr 两个开关：没有映射，照旧报告并跳过
             for k in ("xudp", "packet-addr"):
                 ob, rep = one({**base, k: True})
-                self.assertIsNone(ob, (t, k))
+                self.assertFalse(ob, (t, k))
                 self.assertIn(k, rep)
 
 
@@ -352,7 +372,7 @@ class FullReviewsTwoAndThree(unittest.TestCase):
                 "smux.protocol")]
         for c, key in bad:
             ob, rep = one({"name": "n", **self.BASE, **c})
-            self.assertIsNone(ob, c)
+            self.assertFalse(ob, c)
             self.assertIn(f"{key}=", rep, c)
             self.assertIn("sing-box 1.14.1、1.12.0 都不认", rep, c)
         good = [({"type": "ss", "cipher": "2022-blake3-aes-128-gcm", "password": "RVhBTVBMRS1LRVktMTIzNA=="},
@@ -373,7 +393,7 @@ class FullReviewsTwoAndThree(unittest.TestCase):
                  lambda o: o["multiplex"]["protocol"] == "smux")]
         for c, ok in good:
             ob, rep = one({"name": "n", **self.BASE, **c})
-            self.assertIsNotNone(ob, (c, rep))
+            self.assertTrue(ob, (c, rep))
             self.assertTrue(ok(ob), (c, ob))
 
     def test_reality_needs_a_fingerprint_a_public_key_and_a_hex_short_id(self):
@@ -391,11 +411,11 @@ class FullReviewsTwoAndThree(unittest.TestCase):
                              ({"short-id": "ab"}, "public-key"), ({"public-key": None}, "public-key"),
                              ({"public-key": "EXAMPLE"}, "public-key"), ({"public-key": self.PK + "="}, "public-key")):
             ob, rep = one({**base, "reality-opts": opts})
-            self.assertIsNone(ob, opts)
+            self.assertFalse(ob, opts)
             self.assertIn(needle, rep, opts)
         for extra in ({"client-fingerprint": None}, {"client-fingerprint": "none"}):
             ob, rep = one({**base, **extra, "reality-opts": {"public-key": self.PK}})
-            self.assertIsNone(ob, extra)
+            self.assertFalse(ob, extra)
             self.assertIn("Reality 要有 client-fingerprint", rep)
 
     def test_hysteria2_ports_and_hop_interval_like_mihomo(self):
@@ -409,7 +429,7 @@ class FullReviewsTwoAndThree(unittest.TestCase):
             self.assertNotIn("hop_interval", ob)
         for ports in ("0-10", "443-70000", "30000-20000", "a-b", ",".join(str(1000 + i) for i in range(29))):
             ob, rep = one({**base, "ports": ports})
-            self.assertIsNone(ob, ports)
+            self.assertFalse(ob, ports)
             self.assertIn("ports", rep)
         for hop, want, note in (("30", "30s", False), (3, "5s", False), ("0", "30s", False), ("30-60", "30s", True),
                                 ("60-30", "60s", False)):
@@ -417,7 +437,7 @@ class FullReviewsTwoAndThree(unittest.TestCase):
             self.assertEqual(ob["hop_interval"], want, hop)
             self.assertEqual("区间" in rep, note, (hop, rep))
         ob, rep = one({**base, "ports": "20000-30000", "hop-interval": "x"})
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
         self.assertIn("hop-interval", rep)
 
     def test_multiplex_only_where_singbox_has_it(self):
@@ -426,7 +446,7 @@ class FullReviewsTwoAndThree(unittest.TestCase):
         for c in ({"type": "socks5"}, {"type": "http"}, {"type": "hysteria2", "password": "p"},
                   {"type": "tuic", **self.UUID, "password": "p"}, {"type": "anytls", "password": "p", "udp": True}):
             ob, rep = one({"name": "n", **self.BASE, **c, **smux})
-            self.assertIsNone(ob, c)
+            self.assertFalse(ob, c)
             self.assertIn("没有多路复用", rep)
             ob, _ = one({"name": "n", **self.BASE, **c, "smux": {"enabled": False}})
             self.assertNotIn("multiplex", ob, c)
@@ -495,13 +515,13 @@ class ReviewsOfR22Draft(unittest.TestCase):
                ("2022-blake3-chacha20-poly1305", f"{self.K32}:{self.K32}", "多段密钥")]
         for method, key, why in bad:
             ob, rep = self.node(type="ss", cipher=method, password=key)
-            self.assertIsNone(ob, (method, key))
+            self.assertFalse(ob, (method, key))
             self.assertIn(why, rep, (method, key))
             self.assertNotIn(key, rep.replace(f"{self.K32}:{self.K32}", ""), "报告里不回显密钥")
         for method, key in (("2022-blake3-aes-128-gcm", self.K16), ("2022-blake3-aes-256-gcm", self.K32),
                             ("2022-blake3-aes-128-gcm", f"{self.K16}:{self.K16}"), ("2022-blake3-chacha20-poly1305", self.K32)):
             ob, rep = self.node(type="ss", cipher=method, password=key)
-            self.assertIsNotNone(ob, (method, rep))
+            self.assertTrue(ob, (method, rep))
         from generator import verify
         cfg = {"outbounds": [{"type": "shadowsocks", "tag": "s", "server": "x.example.net", "server_port": 443,
                               "method": "2022-blake3-aes-128-gcm", "password": "x"}, {"type": "direct", "tag": "direct"}]}
@@ -519,7 +539,7 @@ class ReviewsOfR22Draft(unittest.TestCase):
         self.assertNotIn("flow", ob)
         self.assertIn("不到 16 个字节", rep)
         ob, rep = self.node(type="vless", **u, tls=True, flow="xtls-rprx-direct")
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
         self.assertIn("mihomo 也建不起", rep)
         ob, _ = self.node(type="trojan", password="p", **{"client-fingerprint": 360})
         self.assertEqual(ob["tls"]["utls"], {"enabled": True, "fingerprint": "360"})
@@ -541,7 +561,7 @@ class ReviewsOfR22Draft(unittest.TestCase):
         fp = {"client-fingerprint": "chrome"}
         for kw in ({"type": "tuic", **self.UUID, "password": "p", **fp}, {"type": "hysteria2", "password": "p", **fp}):
             ob, rep = self.node(**kw)
-            self.assertIsNotNone(ob, rep)
+            self.assertTrue(ob, rep)
             self.assertNotIn("utls", ob["tls"], kw["type"])
             self.assertIn("走 QUIC", rep, kw["type"])
         ob, _ = self.node(type="anytls", password="p", udp=True, **fp)
@@ -570,14 +590,14 @@ class ReviewsOfR22Draft(unittest.TestCase):
                 self.assertIn("按 Go 的规则读成", rep, raw)
         for raw in ("08", True, "abc"):
             ob, rep = self.node(type="trojan", password="p", port=raw)
-            self.assertIsNone(ob, raw)
+            self.assertFalse(ob, raw)
         ob, rep = self.node(type="vmess", **self.UUID, alterId=True)
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
         self.assertIn("alterId 应该是数字", rep)
         ob, rep = self.node(type="hysteria2", password=0)
         self.assertEqual(ob["password"], "0", rep)
         ob, rep = self.node(type="hysteria2", up=True, password="p")
-        self.assertIsNone(ob)
+        self.assertFalse(ob)
 
     def test_scalars_are_resolved_like_go_yaml(self):
         """R22-F12、另一个 AI 的 F01、F02：不带引号的值照 go-yaml v3.0.5 的 resolve 读。左边的值都拿官方 mihomo v1.19.31
@@ -630,7 +650,10 @@ class ReviewsOfR22Draft(unittest.TestCase):
             "不认识的键里重复": f"x: {{tls: true, tls: false}}\nproxies:\n  - {{{node}, name: a}}\n",
             "proxy-groups 里重复": f"proxies:\n  - {{{node}, name: a}}\nproxy-groups:\n  - {{name: g, name: h}}\n"}
         for label, text in readable.items():
-            got = load_clash_proxies(text)
+            try:
+                got = load_clash_proxies(text)
+            except ValueError as e:
+                self.fail(f"{label}：官方 mihomo 读得了，这里却不读：{e}")
             self.assertEqual([p["name"] for p in got], ["a"], label)
         self.assertEqual(load_clash_proxies(readable["嵌套合并"])[0]["sni"], "b.example")
         rejected = {
@@ -832,7 +855,7 @@ class Review28SimpleDraft3(unittest.TestCase):
         u = self.UUID
         for good in (u, u.upper(), u.replace("-", ""), "{" + u + "}", "urn:uuid:" + u, "{" + u.replace("-", "") + "}"):
             ob, rep = self.node(type="tuic", uuid=good, password="p")
-            self.assertIsNotNone(ob, (good, rep))
+            self.assertTrue(ob, (good, rep))
             self.assertEqual(ob["uuid"], good)
         from generator import verify
         ob = {"type": "tuic", "tag": "n", "server": "x.example.net", "server_port": 443, "password": "p", "tls": {"enabled": True}}
@@ -882,7 +905,7 @@ class Review28SimpleDraft3(unittest.TestCase):
         # 空的 Host 列表：mihomo 当没写，这里也不写（以前写成 host: []，写盘前检查拒绝整份）
         vm = {"type": "vmess", "uuid": self.UUID, "cipher": "none"}
         ob, rep = self.node(**vm, network="http", **{"http-opts": {"path": ["/a"], "headers": {"Host": []}}})
-        self.assertIsNotNone(ob, rep)
+        self.assertTrue(ob, rep)
         self.assertNotIn("host", ob["transport"])
         self.assertEqual(verify.node_problems(ob), [])
 
@@ -900,7 +923,7 @@ class Review28SimpleDraft3(unittest.TestCase):
         for t in ({"type": "vmess", "uuid": self.UUID, "cipher": "none"}, {"type": "vless", "uuid": self.UUID}):
             ob, rep = self.node(**t, tls=True, server="192.0.2.1", network="ws",
                                 **{"ws-opts": {"path": "/w", "headers": {"host": "cdn.example.net"}}})
-            self.assertEqual(ob["tls"]["server_name"], "cdn.example.net")
+            self.assertEqual(ob["tls"].get("server_name"), "cdn.example.net")
             self.assertIn("当 SNI", rep)
             ob, rep = self.node(**t, tls=True, server="192.0.2.1", servername="sni.example.net", network="ws",
                                 **{"ws-opts": {"path": "/w", "headers": {"Host": "cdn.example.net"}}})
@@ -909,7 +932,7 @@ class Review28SimpleDraft3(unittest.TestCase):
             self.assertNotIn("tls", ob, "不开 TLS 的不补 SNI")
         tr = {"type": "trojan", "password": "p", "server": "192.0.2.1", "sni": "cdn.example.net"}
         ob, rep = self.node(**tr, network="ws", **{"ws-opts": {"path": "/w"}})
-        self.assertEqual(ob["transport"]["headers"], {"Host": "cdn.example.net"})
+        self.assertEqual(ob["transport"].get("headers"), {"Host": "cdn.example.net"})
         self.assertIn("当 Host", rep)
         ob, rep = self.node(**tr, network="ws", **{"ws-opts": {"path": "/w", "headers": {"Host": "h.example.net"}}})
         self.assertEqual(ob["transport"]["headers"], {"Host": "h.example.net"}, "写了 Host 的照写的")
@@ -964,7 +987,7 @@ class SmallFixes20261208(unittest.TestCase):
         http 加 TLS 整个跳过（SFA 上少一个节点）。现在照 mihomo 转成普通 Trojan，报告里说明。ws、grpc 照旧转传输。"""
         for net, opts in (("h2", {"host": ["a.example.net"], "path": "/p"}), ("http", {"path": ["/p"], "method": "GET"})):
             ob, rep = self.node(type="trojan", password="p", network=net, **{f"{net}-opts": opts})
-            self.assertIsNotNone(ob, (net, rep))
+            self.assertTrue(ob, (net, rep))
             self.assertNotIn("transport", ob, net)
             self.assertTrue(ob["tls"]["enabled"], net)
             self.assertIn(f'network 写的是 "{net}"：mihomo 的 Trojan 只认 ws、grpc，写了这个也按普通 TLS 连', rep)
@@ -982,7 +1005,7 @@ class SmallFixes20261208(unittest.TestCase):
             self.assertIn("h2c", self.both({**kind, **h2}), kind["type"])
             self.assertIn("h2c", self.both({**kind, **h2, "tls": False}), kind["type"])
             ob, rep = self.node(**kind, **h2, tls=True)
-            self.assertIsNotNone(ob, rep)
+            self.assertTrue(ob, rep)
             self.assertEqual(ob["transport"]["type"], "http", kind["type"])
 
     def test_tuic_heartbeat_zero_or_negative_is_ten_seconds(self):

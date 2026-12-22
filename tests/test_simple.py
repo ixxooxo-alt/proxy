@@ -359,7 +359,7 @@ class GroupStructure(unittest.TestCase):
                 self.assertEqual(raw["filter"].count("`"), 5)
                 self.assertTrue(raw["hidden"])
                 self.assertEqual(raw["interval"], SIMPLE_INTERVAL)
-                self.assertEqual(raw["max-failed-times"], 3)
+                self.assertEqual(raw.get("max-failed-times"), 3)
                 self.assertEqual(raw["empty-fallback"], "REJECT")
                 self.assertEqual(raw["icon"], m.icon_url(FD))
                 # 完整版的自动组照旧 300 秒、不写 max-failed-times（完整版不改）

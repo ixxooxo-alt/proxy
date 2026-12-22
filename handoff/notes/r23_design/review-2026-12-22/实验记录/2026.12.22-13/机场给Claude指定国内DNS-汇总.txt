@@ -1,0 +1,7 @@
+Stash改之后-家宽 退出 0 ；PASS 13，FAIL 0
+Stash改之前-家宽 退出 1 ；PASS 12，FAIL 1
+Stash改之后-简易 退出 0 ；PASS 13，FAIL 0
+Stash改之前-简易 退出 1 ；PASS 12，FAIL 1
+FlClash-家宽 退出 0 ；PASS 13，FAIL 0
+FlClash-简易 退出 0 ；PASS 13，FAIL 0
+done

@@ -372,7 +372,7 @@ class DnsLayersForFixedDirect(unittest.TestCase):
                 self.assertEqual(t.build("--singbox-nodes", os.path.join(ROOT, "tests", "node_samples.yaml")), 0)
             with open(os.path.join(t.out, "private", "mihomo-profile.yaml"), encoding="utf-8") as f:
                 pol = yaml.safe_load(f)["dns"]["nameserver-policy"]
-            self.assertEqual(pol["+.cn-mirror.github.com"], pol["geosite:cn"], "github.com 走代理，下面的直连规则要交给国内 DNS")
+            self.assertEqual(pol.get("+.cn-mirror.github.com"), pol["geosite:cn"], "github.com 走代理，下面的直连规则要交给国内 DNS")
             self.assertNotIn("+.corp.example.com", pol, "没被走代理的规则盖住的，照旧不写（和国内直连的规则一样）")
             with open(os.path.join(t.out, "private", "sing-box-1.14.json"), encoding="utf-8") as f:
                 rules = json.load(f)["dns"]["rules"]

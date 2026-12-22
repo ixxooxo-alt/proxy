@@ -226,6 +226,20 @@ class MutationJudge(unittest.TestCase):
             with self.assertRaises(AssertionError) as cm:
                 self.mod.apply_edits("half", [("a.txt", lambda s: s.replace("A", "a", 1).replace("gamma", "G", 1))], d)
             self.assertIn("1 处 .replace() 没有命中", str(cm.exception))
+            # 找的那一行落在更深的缩进里，是别处同样的一行（2026-12-22：M352、M404 就改错了地方，要改的没动）
+            with open(os.path.join(d, "c.txt"), "w", encoding="utf-8") as f:
+                f.write("        if x:\n    if x:\n")
+            with self.assertRaises(AssertionError) as cm:
+                self.mod.apply_edits("deeper", [("c.txt", lambda s: s.replace("    if x:\n", "    if y:\n", 1))], d)
+            self.assertIn("1 处 .replace() 没有命中", str(cm.exception))
+            self.mod.apply_edits("exact", [("c.txt", lambda s: s.replace("\n    if x:\n", "\n    if y:\n", 1))], d)
+            # 改完连语法都不对的不算（2026-12-22：M138 就是这样，测试连程序都读不进来，以前几轮看不出来）
+            with open(os.path.join(d, "b.py"), "w", encoding="utf-8") as f:
+                f.write("if x:\n    a()\n    b()\n")
+            with self.assertRaises(AssertionError) as cm:
+                self.mod.apply_edits("syntax", [("b.py", lambda s: s.replace("if x:\n", "", 1))], d)
+            self.assertIn("语法错误", str(cm.exception))
+            self.mod.apply_edits("syntax ok", [("b.py", lambda s: s.replace("\n    b()", "", 1))], d)
         finally:
             shutil.rmtree(d)
 
