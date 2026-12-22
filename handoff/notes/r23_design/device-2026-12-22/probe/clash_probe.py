@@ -44,7 +44,10 @@ def call(path, method="GET", body=None, timeout=20):
         req.add_header("Content-Type", "application/json")
     with OPENER.open(req, timeout=timeout) as r:
         raw = r.read()
-    return json.loads(raw) if raw.strip() else None
+    try:
+        return json.loads(raw) if raw.strip() else None
+    except ValueError:
+        return raw.decode("utf-8", "replace").strip()          # 有的接口回答的不是 JSON
 
 
 def q(name):
@@ -104,10 +107,11 @@ def first_real(g, name):
 def look(path):
     want, _ = config(path)
     g, bad, note = groups(), [], []
-    ver, conf = call("/version"), call("/configs")
+    ver, conf = (x if isinstance(x, dict) else {"version": x} for x in (call("/version"), call("/configs")))
     print("版本", ver.get("version"), "| 模式", conf.get("mode"), "| 组数", len(g), "| 配置文件里", len(want))
     try:
-        print("内存（只有 Stash 有）：", mask(json.dumps(call("/diagnosis/usedMemory"), ensure_ascii=False)))
+        print("内存（只有 Stash 有）：已用", mask(json.dumps(call("/diagnosis/usedMemory"), ensure_ascii=False)),
+              "| 还能用", mask(json.dumps(call("/diagnosis/availableMemory"), ensure_ascii=False)))
     except urllib.error.HTTPError:
         pass
     for label, names in (("少了的组", set(want) - set(g)), ("多出来的组", set(g) - set(want))):
@@ -296,6 +300,10 @@ if __name__ == "__main__":
         sys.exit("先设环境变量 API（和 PROXY），说明见：python3 clash_probe.py")
     try:
         cmds[sys.argv[1]](*sys.argv[2:])
+    except TypeError as e:
+        if "positional argument" not in str(e):
+            raise
+        sys.exit(f"{sys.argv[1]} 后面要写的东西不对，用法见：python3 clash_probe.py")
     except urllib.error.HTTPError as e:
         sys.exit(f"接口回答 {e.code}：{'密钥不对' if e.code == 401 else '没开外部控制，或者没有这个功能'}（{e.url.split('?')[0].replace(API, '')}）")
     except (urllib.error.URLError, OSError) as e:
