@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """真机测试用的小工具，Quantumult X（圈叉）用。只要 Python 3.8 以上。手机和电脑连同一个 Wi-Fi，不要用公共 Wi-Fi。
 
-它靠手机上的一个转接脚本（同一个目录里的 qx_bridge.js）干活。先在电脑上运行 serve：它给公开的配置各做一份测试用的，
-只在 [http_backend] 下面多一行，手机从电脑下载。装好、连上以后设环境变量 PHONE（手机的地址，serve 会显示），再用别的命令。
+它靠手机上的一个转接脚本（同一个目录里的 qx_bridge.js）干活。先在电脑上运行 serve：它给公开的配置各做一份测试用的，手机从电脑
+下载。测试用的那份改了四处：引用转接脚本；订阅换成两行（主机场、备用机场，都等使用者自己填）；加上给备用机场的节点名加后缀的
+解析器；写了 --dns 的，把机场给节点用的 DNS 抄进 [dns]。装好、连上以后设环境变量 PHONE（手机的地址，serve 会显示），再用别的命令。
+“名字”是备用机场那条订阅的标签（节点名后面“·”后的那个），两个机场同时开时才写。
 
-  python3 qx_probe.py serve 配置文件…       做测试用的配置，给手机下载；一直开着，按 Ctrl-C 停。只收没填订阅的公开配置
-  python3 qx_probe.py look 配置文件         组数、空的组、占位在不在、排第几、混进直连的组；每个组挑的节点和电脑上算的对不对；
-                                           每个地区组有没有别的地区的节点
+  python3 qx_probe.py serve [--dns 机场的Clash配置]… 配置文件…
+                                           做测试用的配置，给手机下载；一直开着，按 Ctrl-C 停。只收没填订阅的公开配置
+  python3 qx_probe.py nodes [名字]          每个节点测一次，数连得上几个（不通的再测一次）
+  python3 qx_probe.py look 配置文件 [名字]    组数、空的组、占位在不在、排第几、混进直连的组；每个组挑的节点和电脑上算的对不对；
+                                           每个地区组有没有别的地区的节点；两个机场各有几个、谁排在前面
   python3 qx_probe.py noleak               一个节点都没有的时候：Claude、OpenAI、国外默认和七个地区各打开一次测试网页，都应该打不开
   python3 qx_probe.py ready                还停在“无可用节点”的手选组，点上第一个测得通的真节点
   python3 qx_probe.py regions              Claude 的五个选项各切一次，看出口在哪个国家
@@ -31,6 +35,7 @@ import urllib.error
 import urllib.request
 
 PHONE = os.environ.get("PHONE", "").strip().rstrip("/")
+PARSER = "https://raw.githubusercontent.com/ixxooxo-alt/proxy/927e19110bda3ceb03198a1eb838518a6a2f85d5/dist/backup/backup-parser.js"
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 手机在局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR", "香港": "HK"}
 HOLDER = "·无可用节点"
@@ -102,6 +107,27 @@ def conf(path):
     return out
 
 
+def whose(name, word):
+    return "备用机场" if word and name.endswith("·" + word) else "主机场"
+
+
+def nodes(word=""):
+    got = members()
+    every = list(dict.fromkeys(n for n in got["国外默认"] if n not in got and not n.endswith(HOLDER)))
+    good = set()
+    for _ in range(2):
+        todo = [n for n in every if n not in good]
+        for i in range(0, len(todo), 8):
+            good |= {n for n, ms in (do("bench", todo[i:i + 8]) or {}).items() if (ms or [-1])[-1] > 0}
+    for who in ("主机场", "备用机场") if word else ("主机场",):
+        mine = [n for n in every if whose(n, word) == who]
+        print(f"{who if word else '全部'}：连得上 {sum(n in good for n in mine)} / {len(mine)}")
+        for r in SEVEN.split("|")[:6]:
+            here = [n for n in mine if r in n]
+            print(f"  {r} {sum(n in good for n in here)} / {len(here)}")
+        print("  连不上的：" + ("、".join([n for n in mine if n not in good][:12]) or "没有"))
+
+
 def one_region(want, got, real, bad):
     """每个地区组只该有自己地区的组和节点，“国外默认”该有全部节点。地区按节点名字认。"""
     where = {}
@@ -122,7 +148,19 @@ def one_region(want, got, real, bad):
         bad.append(f"国外默认：和七个地区的节点对不上，差 {sorted(every ^ set(where))[:4]}")
 
 
-def look(path):
+def two_airports(got, word, bad):
+    for g in got:
+        if not re.fullmatch(rf"({SEVEN})(?:家宽)?·手动|{SEVEN if '香港·手动' not in got else '-'}|国外默认", g):
+            continue
+        whose_ = [whose(n, word) for n in got[g] if n not in got and not n.endswith(HOLDER)]
+        print(f"{g}：主机场 {whose_.count('主机场')} 个，备用机场 {whose_.count('备用机场')} 个")
+        if whose_ != sorted(whose_):
+            bad.append(f"{g}：备用机场的节点没有都排在主机场的后面")
+    if not any(whose(n, word) == "备用机场" for n in got["国外默认"]):
+        bad.append(f"一个名字带“·{word}”的节点都没有：备用机场没有进来，或者名字没有改成")
+
+
+def look(path, word=""):
     want, got, st, bad = conf(path), members(), state(), []
     names = set(want) | {"direct", "reject", "proxy"}
     real = {n for g, (_, _, rx) in want.items() if rx for n in got.get(g, []) if n not in names and not n.endswith(HOLDER)}
@@ -161,6 +199,8 @@ def look(path):
         print(f"{g}：{len(have)} 个成员，写明的几个" + ("排在最前面" if at and max(at) < len(at) else "没有排在最前面") + f"，头两个是 {have[:2]}")
     print(f"带占位的组里：占位排第一的 {first} 个，排最后的 {last} 个，出现两次的 {twice} 个；一个真节点都没有的组 {none} 个")
     one_region(want, got, real, bad)
+    if word:
+        two_airports(got, word, bad)
     print(f"Claude 的选项：{'、'.join(got.get('Claude', []))}")
     for g in ("Claude", "OpenAI", "国外默认"):
         print(f"现在：{chain(g, st)}")
@@ -180,12 +220,12 @@ def noleak():
 def ready():
     got, st = members(), state()
     for g, now in st.items():
-        if len(now) < 2 or not now[1].endswith(HOLDER) or g not in got or got[g] == [now[1]]:
+        real = [n for n in got.get(g, []) if not n.endswith(HOLDER)]
+        if len(now) < 2 or not now[1].endswith(HOLDER) or not real:
             continue
-        nodes = [n for n in got[g] if not n.endswith(HOLDER)]
-        for i in range(0, len(nodes), 8):
-            ping = do("bench", nodes[i:i + 8])
-            alive = [n for n in nodes[i:i + 8] if (ping.get(n) or [-1])[-1] > 0]
+        for i in range(0, len(real), 8):
+            ping = do("bench", real[i:i + 8])
+            alive = [n for n in real[i:i + 8] if (ping.get(n) or [-1])[-1] > 0]
             if alive:
                 pick(g, alive[0])
                 break
@@ -287,7 +327,72 @@ def homes(regions_):
             print(f"{'对' if r.get('loc') == WANT.get(region) else '不对'}  {n}：{say(r)}", flush=True)
 
 
-def serve(paths):
+def airport_dns(path):
+    """机场的 Clash 配置 → 圈叉 [dns] 里要加的几行：机场给节点的域名写了别名、地址、专门的 DNS，就照着写。只报个数，不显示内容。"""
+    try:
+        import yaml
+    except ImportError:
+        sys.exit("读机场的 Clash 配置要用 PyYAML，先运行：python3 -m pip install --user pyyaml")
+    with open(path, encoding="utf-8-sig") as f:
+        conf = yaml.safe_load(f)
+    if not isinstance(conf, dict) or not conf.get("proxies"):
+        sys.exit(f"{path}：不是 Clash 格式的配置（里面没有 proxies）")
+    dns, hosts = (conf.get(k) if isinstance(conf.get(k), dict) else {} for k in ("dns", "hosts"))
+    dns = dns if dns.get("enable") else {}
+
+    def many(x):
+        return [str(v) for v in x] if isinstance(x, list) else [str(x)] if x else []
+
+    def find(table, name):
+        """照内核的先后：写全的 → *.上一级 → +. 和 . 开头的，越长越先"""
+        rows = {k.strip().lower(): v for key, v in (table or {}).items() for k in str(key).split(",")}
+        parts = name.split(".")
+        keys = [name, "*." + ".".join(parts[1:])] + [head + ".".join(parts[i:]) for i in range(len(parts)) for head in ("+.", ".")]
+        return next((rows[k] for k in keys if k in rows), None)
+
+    def server(name, node):
+        own = many(dns.get("proxy-server-nameserver")) if node else []
+        to = many(find(dns.get("proxy-server-nameserver-policy" if own else "nameserver-policy"), name)) or own or many(dns.get("nameserver"))
+        for s in (x.split("#")[0] for x in to):
+            kind = "doh-server" if s.startswith("https://") else "doq-server" if s.startswith("quic://") else ""
+            if kind:
+                return f"{kind}=/{name}/{s}"
+            if re.fullmatch(r"(udp://)?[\d.]+(:\d+)?", s) and not s.replace("udp://", "").startswith("127."):
+                return f"server=/{name}/{s.replace('udp://', '')}"
+        return None
+
+    names = sorted({str(p.get("server") or "").lower() for p in conf["proxies"] if re.fullmatch(r"[^:]*[a-z][^:]*", str(p.get("server") or ""), re.I)})
+    lines, lost = [], 0
+    for name in names:
+        at = name
+        for _ in range(5):                                  # 别名可以套别名
+            to = (many(find(hosts, at)) or [""])[0].lower()
+            if not to:
+                line = server(at, at == name)
+                lost += line is None and bool(dns)
+                lines.append(line)
+                break
+            address = not re.search("[a-z]", to) or ":" in to
+            lines.append(f"{'address' if address else 'alias'}=/{at}/{to}")
+            if address:
+                break
+            at = to
+    lines = list(dict.fromkeys(x for x in lines if x))
+    count = {k: sum(x.startswith(k) for x in lines) for k in ("alias", "address", "server", "doh-server", "doq-server")}
+    print(f"{os.path.basename(path)}：{len(conf['proxies'])} 个节点，{len(names)} 个域名。" + ("抄进 [dns] 的：" + "、".join(
+        f"{k} {n} 行" for k, n in count.items() if n) if lines else "机场没有给节点写专门的 DNS，不用抄") + (
+        f"。有 {lost} 个域名的 DNS 圈叉写不了，写进报告" if lost else ""))
+    return lines
+
+
+def serve(args):
+    paths, dns = [], []
+    while args:
+        x = args.pop(0)
+        if x == "--dns":
+            dns += airport_dns(args.pop(0) if args else sys.exit("--dns 后面要写机场的 Clash 配置文件"))
+        else:
+            paths.append(x)
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "qx_bridge.js"), "rb") as f:
         files = {"/qx_bridge.js": f.read()}
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -304,10 +409,15 @@ def serve(paths):
             t = f.read()
         if "https://REPLACE-ME.invalid/" not in t:
             sys.exit(f"{p}：里面的订阅不是占位的，不放到局域网上。请用第 3 节下载的公开配置")
-        if t.count("\n[http_backend]\n") != 1:
-            sys.exit(f"{p}：没有找到 [http_backend] 那一段")
+        subs = "\n".join(f"https://REPLACE-ME.invalid/请换成{who}的订阅链接, tag={tag}, update-interval=-1, opt-parser={parse}, enabled=true"
+                         for who, tag, parse in (("主机场", "主机场", "false"), ("备用机场", "备用", "true")))
+        for old, new in ((r"\[http_backend\]", "[http_backend]\n" + line), (r"\[general\]", "[general]\nresource_parser_url=" + PARSER),
+                         (r"\[dns\]", "\n".join(["[dns]"] + dns)), (r"https://REPLACE-ME\.invalid/.*", subs)):
+            t, n = re.subn(rf"(?m)^{old}$", lambda _, new=new: new, t)
+            if n != 1:
+                sys.exit(f"{p}：没有找到 {old} 那一行")
         name = "test-" + os.path.basename(p)
-        files["/" + name] = t.replace("\n[http_backend]\n", "\n[http_backend]\n" + line + "\n").encode("utf-8")
+        files["/" + name] = t.encode("utf-8")
         print(f"在圈叉里下载这份配置：http://{ip}:{PORT}/{name}")
     print(f"地址里的 {ip} 应该是这台电脑在 Wi-Fi 里的地址，不对就停下来换掉。电脑的防火墙问要不要允许，选允许。")
     print("导入以后，在“风车 → 工具&分析 → HTTP Backend”里打开开关，监听地址填 0.0.0.0，端口 9999，再把圈叉关掉重开一次。")
@@ -341,7 +451,9 @@ def main(argv):
         # Windows 的窗口默认写不了中文；放到后台、输出写进文件时也要一行一行马上写出来
         sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
-    todo = {"look": (look, 1), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, len(rest[:1])), "rule": (rule, 0), "dead": (dead, 1)}
+    maybe = len(rest[:1])                       # 后面写不写一个词都行的
+    todo = {"look": (look, 1 + len(rest[1:2])), "nodes": (nodes, maybe), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, maybe),
+            "rule": (rule, 0), "dead": (dead, 1)}
     if cmd == "serve" and rest:
         return serve(rest)
     many = ("homes", "now", "raw")
