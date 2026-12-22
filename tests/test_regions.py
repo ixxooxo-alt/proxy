@@ -1184,10 +1184,6 @@ class CheckerTool(unittest.TestCase):
             shutil.rmtree(out)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CorePatterns(unittest.TestCase):
     """GPT 审核 r22 第二份送审稿 A05（2026-12-06）：正则片段也分国名一级 / 城市一级。其他国家写在最外层的、地区写在 country 下的
     算国名一级，分类器和正则生成器读同一份（Words.core_patterns）。以前片段一律算城市一级，“港德 日本”进了日本组。"""
@@ -1211,3 +1207,7 @@ class CorePatterns(unittest.TestCase):
         self.assertIn("日本专线", r.vocab("core")[2])
         self.assertNotIn("东京专线", r.vocab("core")[2])
         self.assertIn("东京专线", r.vocab("rest")[2])
+
+
+if __name__ == "__main__":
+    unittest.main()

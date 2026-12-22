@@ -26,9 +26,7 @@
 import hashlib
 import json
 import os
-import socket
 import sys
-import threading
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))

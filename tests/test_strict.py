@@ -420,16 +420,16 @@ class OwnLists(unittest.TestCase):
         SHA-256，和 generator/strict.py 里记的比——内容变了而日期、校验值没改，就在这里失败。"""
         with open(os.path.join(ROOT, *strict_mod.MAX_DATA_REL.split("/")), encoding="utf-8") as f:
             data_text = f.read()
-        for name, text, want in (("MAX_DATA", data_text, strict_mod.MAX_DATA_CONTENT_SHA256),
-                                 ("MAX_LIST", outputs()[strict_mod.QX_MAX_REL], strict_mod.MAX_LIST_CONTENT_SHA256)):
-            got = strict_mod.content_digest(text)
+        for name, content, want in (("MAX_DATA", data_text, strict_mod.MAX_DATA_CONTENT_SHA256),
+                                    ("MAX_LIST", outputs()[strict_mod.QX_MAX_REL], strict_mod.MAX_LIST_CONTENT_SHA256)):
+            got = strict_mod.content_digest(content)
             self.assertEqual(got, want, f"{name} 那个文件的内容变了：把 generator/strict.py 的 {name}_CHANGED_ON 改成改动那天、"
                                         f"{name}_CONTENT_SHA256 改成 {got}")
             # 只改日期不算内容变；日期以外改一个字就算
-            other_day = re.sub(re.escape(strict_mod.CHANGED_ON_MARK) + r"\d{4}-\d{2}-\d{2}", strict_mod.CHANGED_ON_MARK + "2000-01-01", text)
-            self.assertNotEqual(other_day, text)
+            other_day = re.sub(re.escape(strict_mod.CHANGED_ON_MARK) + r"\d{4}-\d{2}-\d{2}", strict_mod.CHANGED_ON_MARK + "2000-01-01", content)
+            self.assertNotEqual(other_day, content)
             self.assertEqual(strict_mod.content_digest(other_day), got)
-            self.assertNotEqual(strict_mod.content_digest(text.replace("GPL-2.0 原文", "GPL-2.0 全文", 1)), got)
+            self.assertNotEqual(strict_mod.content_digest(content.replace("GPL-2.0 原文", "GPL-2.0 全文", 1)), got)
 
     def test_list_headers_carry_source_and_license(self):
         for rel in (strict_mod.LOON_CN_REL, strict_mod.QX_CN_REL):

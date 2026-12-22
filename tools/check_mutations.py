@@ -386,11 +386,11 @@ cases = [
         "      - '(?<!香)港(?![日韩韓美台臺新坡德英法欧歐])'\n", "      - '港'\n", 1))], "经香港 01"),
     # ---- 2026-10-05 GPT 审核 r10（R10-F01 与对摘要的建议）----
     ("M71 mihomo：去掉节点服务器的解析策略（审核 r10 R10-F01：服务器是 gateway.lan 的节点又去问国内的公共 DNS）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),\n', "", 1))], "proxy-server-nameserver-policy"),
+        '        "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),\n', "", 1))], "proxy-server-nameserver-policy"),
     ("M72 mihomo：节点服务器的解析策略里去掉不带点的名字（服务器是 homeproxy 的节点，两个内核的做法又不一样）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '        DOTLESS_NAME: ["system"],\n', "", 1))], "homeproxy"),
     ("M73 mihomo：清空 proxy-server-nameserver（respect-rules 和节点的解析策略都要求它不为空，内核会拒绝加载）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '            "proxy-server-nameserver": [],\n', 1))], "不能为空"),
+        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '        "proxy-server-nameserver": [],\n', 1))], "不能为空"),
     ("M74 sing-box：直连出站指定用境外 DNS 解析（审核 r10 举的例子：规则段与 DNS 段的摘要看不到这个改动）", [("generator/emit_singbox.py", lambda s: s.replace(
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG})\n',
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG, "domain_resolver": "dns-foreign"})\n', 1))], "拨号核对用的配置变了"),
@@ -437,7 +437,7 @@ cases = [
         "\n.baidu.com\n", "\n.baidu.com\n.tieba.baidu.com\n", 1))], "覆盖"),
     ("M90 国内域名清单的数据文件里没有整段 .cn", [("source/data/cn-domains.txt", lambda s: s.replace("\n.cn\n", "\n", 1))], "cn"),
     ("M91 mihomo：默认的 DNS 换成国内的（没被域名规则接住的域名改问国内 DNS；官方内核的记录过期）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '            "nameserver": foreign,\n', '            "nameserver": list(dns["domestic_doh"]),\n', 1))], "重新运行"),
+        '        "nameserver": foreign,\n', '        "nameserver": list(dns["domestic_doh"]),\n', 1))], "重新运行"),
     ("M92 sing-box：路由里的 resolve 动作改用国内 DNS（没被域名规则接住的域名改问国内 DNS）", [("generator/emit_singbox.py", lambda s: s.replace(
         '    rules.append({"action": "resolve", "server": "dns-foreign"})', '    rules.append({"action": "resolve", "server": "dns-cn"})', 1))], "重新运行"),
     ("M93 “境外 DNS 不应答”那一遍不再包含没被接住的域名（那一遍等于什么也没证明）", [("tools/real_data.py", lambda s: s.replace(
@@ -552,7 +552,7 @@ cases = [
     ("M130 Stash 的占位节点连得上（端口改成 Stash 自己的代理端口）", [("generator/emit_stash.py", lambda s: s.replace(
         "PLACEHOLDER_PORT = 1\n", "PLACEHOLDER_PORT = 7890\n", 1))], "test_one_placeholder_per_region_that_cannot_connect"),
     ("M131 Stash 没有占位节点（某个地区一个节点都没有时组是空的，Stash 当作直连）", [("generator/emit_stash.py", lambda s: s.replace(
-        "             for name in ph_names]\n", "             for name in []]\n", 1))], "占位节点"),   # 2026-12-17 按家宽版以后的写法改（ph_names）
+        'm.hc["timeout_ms"] // 1000} for name in names]', 'm.hc["timeout_ms"] // 1000} for name in []]', 1))], "占位节点"),   # 2026-12-17 按家宽版以后的写法改（ph_names），12-22 改成现在的 _placeholder_nodes
     ("M132 Stash 严格版的国内域名清单排到 GEOSITE,geolocation-!cn 前面（境外集合里的域名也被它接走）", [("generator/emit_stash.py", lambda s: s.replace(
         '    add("GEOSITE,geolocation-!cn,国外默认")\n    if strict:\n        for x in m.strict["domestic_lists"]["stash"]:\n'
         '            add(f"RULE-SET,{x[\'tag\']},国内直连")\n',
@@ -688,13 +688,13 @@ cases = [
         '                             any_of=tuple(node_rx_strict[r["id"]] for r in m.regions) + (node_rx[m.other_region["id"]],)),', 1))],
      "test_foreign_dns_group"),
     ("M176 mihomo 简易版的境外 DNS 地址不写 #境外DNS（又跟着国外默认走）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '        foreign = [u + "#" + dns_group for u in foreign]\n', '        foreign = list(foreign)\n', 1))],
+        '([u + "#" + dns_group for u in foreign] if dns_group else foreign)', 'foreign', 1))],
      "test_mihomo_unmatched_names_ask_only_the_foreign_doh"),
     ("M177 mihomo 简易版没有把 GEO 数据的下载交给境外DNS", [("generator/emit_mihomo.py", lambda s: s.replace(
         "    if dns_group:\n        # 内核按规则下载 GEO 数据", "    if False:\n        # 内核按规则下载 GEO 数据", 1))],
      "SameAsFullOutsideGroups.test_mihomo"),
     ("M178 mihomo 简易版订阅上的检查间隔仍是完整版的 300 秒", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '    interval_s = m.simple["health_check_interval_s"] if simple else hc["interval_s"]\n', '    interval_s = hc["interval_s"]\n', 1))],
+        '    return m.simple["health_check_interval_s"] if simple else m.hc["interval_s"]\n', '    return m.hc["interval_s"]\n', 1))],
      "test_mihomo_provider_health_check_matches_groups"),
     ("M179 境外DNS 不藏起来", [("generator/groups.py", lambda s: s.replace(
         '            name=sp["foreign_dns_group"], kind="url-test", role="foreign_dns", hidden=True,',
@@ -1292,7 +1292,7 @@ cases = [
         '            if missing:\n', '            if False and missing:\n', 1))],
      "test_foreign_default_uses_every_subscription"),
     ("M351 Stash 简易版的“国外默认”只引用第一个订阅", [("generator/emit_stash.py", lambda s: s.replace(
-        '            d["use"] = list(providers or [])\n', '            d["use"] = list(providers or [])[:1]\n', 1))],
+        '    return {"use": list(providers)}\n', '    return {"use": list(providers)[:1]}\n', 1))],
      "test_foreign_default_uses_every_subscription"),
     ("M352 --singbox-nodes 和 --singbox-sub-url 同时给时又悄悄只用节点文件", [("build.py", lambda s: s.replace(
         '    if a.singbox_nodes is not None and a.singbox_sub_url is not None:\n', '    if False:\n', 1))],
@@ -1621,10 +1621,10 @@ cases = [
         '        if not c.get("proxy-providers"):\n', '        if False:\n', 1))],
      "test_mihomo_simple_checks_before_writing"),
     ("M448 写盘前检查又不查 PayPal·美国固定的筛选", [("generator/verify.py", lambda s: s.replace(
-        '        problems += _check_paypal_fixed({g["name"]: g for g in c.get("proxy-groups", [])}, spec)\n', '', 1))],
+        '        problems += _check_paypal_fixed({g["name"]: g.get("filter") for g in c.get("proxy-groups", [])}, spec)\n', '', 1))],
      "test_mihomo_simple_checks_before_writing"),
-    ("M449 PayPal·美国固定的检查又只看有没有筛选、不看是不是美国的", [("generator/verify.py", lambda s: s.replace(
-        '        if r is None or flt != r.get("filter"):\n', '        if False:\n', 1))],
+    ("M449 PayPal·美国固定的检查又只看有没有筛选、不看收的是不是美国家宽", [("generator/verify.py", lambda s: s.replace(
+        '    if miss or extra:\n', '    if False:\n', 1))],
      "test_mihomo_simple_checks_before_writing"),
     ("M450 写盘前检查又不查默认走代理的域名交给哪个 DNS", [("generator/verify.py", lambda s: s.replace(
         '        problems += _check_mihomo_proxy_dns(c, dns_group)\n', '', 1))],
@@ -1661,18 +1661,18 @@ cases = [
      "test_report_summary_has_no_hosts_or_nodes"),
     # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT、没有香港（交出第九份送审稿的审核提示词以后加的）
     ("M461 读规则源时又不查 Claude 组有没有 DIRECT、香港、国外默认、其他地区", [("generator/model.py", lambda s: s.replace(
-        '        if grp.name == "Claude":\n            fine = ', '        if False:\n            fine = ', 1))],
-     "test_claude_group_has_no_direct_or_hong_kong"),
-    ("M462 写盘前检查又不查简易版 Claude 组有哪几项、什么先后", [("generator/verify.py", lambda s: s.replace(
-        '        if cg["members"] != CLAUDE_REGIONS:\n', '        if False:\n', 1))],
-     "test_claude_group_has_no_direct_or_hong_kong"),
-    ("M463 写盘前检查又不查 Claude 组直接收订阅节点（会收进香港节点）", [("generator/verify.py", lambda s: s.replace(
-        '        if cg["nodes"]:\n', '        if False:\n', 1))],
-     "test_claude_group_has_no_direct_or_hong_kong"),
+        '        if grp.name == "Claude":\n', '        if False:\n', 1))],
+     "test_fixed_members_of_claude_openai_paypal"),
+    ("M462 写盘前检查又不查简易版 Claude、OpenAI、PayPal 组有哪几项、什么先后", [("generator/verify.py", lambda s: s.replace(
+        '        if g["members"] != want:\n', '        if False:\n', 1))],
+     "test_fixed_members_of_claude_openai_paypal"),
+    ("M463 写盘前检查又不查 Claude、OpenAI、PayPal 组直接收订阅节点（会收进香港节点）", [("generator/verify.py", lambda s: s.replace(
+        '        if g["nodes"]:\n            problems.append(f"{name} 组不该直接收', '        if False:\n            problems.append(f"{name} 组不该直接收', 1))],
+     "test_fixed_members_of_claude_openai_paypal"),
     ("M464 读规则源时又放过 Claude 组里的“国内直连”（选它就是直连）", [("generator/model.py", lambda s: s.replace(
-        '            bad = [x for x in grp.members if x not in fine]\n',
-        '            bad = [x for x in grp.members if x not in fine and x != "国内直连"]\n', 1))],
-     "test_claude_group_has_no_direct_or_hong_kong"),
+        '            bad = [x for x in grp.members if x not in no_hk]\n',
+        '            bad = [x for x in grp.members if x not in no_hk and x != "国内直连"]\n', 1))],
+     "test_fixed_members_of_claude_openai_paypal"),
     # ---- 2026-12-13 使用者选的待决第 31 项 ②：FlClash（mihomo 简易版）直接用订阅的组在组上也写 exclude-type ----
     ("M465 mihomo 简易版又不在组上写 exclude-type（FlClash“自定义配置”导入丢了订阅那一层时，direct 条目进地区组）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '            d["exclude-type"] = MIHOMO_GROUP_EXCLUDE_TYPES   # 见 MIHOMO_GROUP_EXCLUDE_TYPES 的说明\n', '', 1))],
@@ -1779,18 +1779,11 @@ cases = [
     ("M491 写盘前检查又放过 Loon 家宽版故障转移组最后不是占位（Loon 忽略组里的手动层时会是空组）", [("generator/verify.py", lambda s: s.replace(
         '            if not graph[name] or graph[name][-1] not in local:\n', '            if False:\n', 1))],
      "test_route_guards_loon"),
-    # M492、M493、M494、M507、M508 是 2026-12-22 轮换改回只排第一个地区时改写的（以前守的是 A′ 的排除筛选和每个地区的各档）
+    # M493、M494、M507、M508（轮换的写法）、M543、M556（“X·故障转移”）：这些组 2026-12-22 起不再有，变异一起删了
     ("M492 写盘前检查又放过 mihomo 家宽版的组写排除筛选（会去掉写明的成员）", [("generator/verify.py", lambda s: s.replace(
         'MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "empty-fallback", "exclude-type"}\n',
         'MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "exclude-filter", "empty-fallback", "exclude-type"}\n', 1))],
-     "test_mihomo_chain_checked"),
-    ("M493 生成器又给 mihomo 的轮换只写一条筛选（mihomo 不整体重排，地区组全排在节点前面，挂的那一刻先换地区）", [("generator/home.py", lambda s: s.replace(
-        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[rest], comment=(', 1))],
-     "test_chain_order_with_sample_nodes"),
-    ("M494 写盘前检查又不查 mihomo 轮换“第一个地区组后面跟着这个地区的节点、再接其余的地区组”", [("generator/verify.py", lambda s: s.replace(
-        '                        if e != want:\n                            problems.append(f"家宽版 {name}：按筛选重排',
-        '                        if False:\n                            problems.append(f"家宽版 {name}：按筛选重排', 1))],
-     "test_mihomo_chain_checked"),
+     "test_mihomo_group_keys"),
     ("M495 写盘前检查又按“组自己写的成员排在前面”算 mihomo 的先后（不照 GetProxies 整体按筛选重排）", [("generator/verify.py", lambda s: s.replace(
         '    if not own or len(parts) < 2:\n        return own + labels\n', '    if True:\n        return own + labels\n', 1))],
      "test_originals_pass"),
@@ -1831,13 +1824,6 @@ cases = [
     ("M506 写盘前检查又不查 Stash 占位节点、订阅的 benchmark-url、benchmark-timeout", [("generator/verify.py", lambda s: s.replace(
         '            if have != want_bm:\n', '            if False:\n', 1))],
      "test_stash_benchmark"),
-    ("M507 生成器又把 mihomo 轮换里第一个地区的普通档排到最后（先用贵的）", [("generator/home.py", lambda s: s.replace(
-        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[rest, first.tiered[0]], comment=(', 1))],
-     "test_chain_order_with_sample_nodes"),
-    ("M508 生成器又让 mihomo 的轮换每个地区都排着自己的节点（FlClash 自带内核占的内存变成三倍多）", [("generator/home.py", lambda s: s.replace(
-        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[f for p in pools for f in p.tiered], comment=(', 1).replace(
-        '                if first != want:\n', '                if False:\n', 1))],
-     "test_filters_stay_small"),
     ("M509 生成器又把 mihomo 手动层的占位排到名字说不清落地的节点后面", [("generator/home.py", lambda s: s.replace(
         'tiered=list(g.tiered) + [ph] + list(g.after_placeholder),', 'tiered=list(g.tiered) + list(g.after_placeholder) + [ph],', 1))],
      "test_home.Mihomo.test_manual_layers"),
@@ -1847,7 +1833,7 @@ cases = [
         '    return probe["expect"][client if client in rd.STRICT_KEYS else fam]\n', 1))],
      "test_same_expectation_as_the_tests"),
     ("M511 图标核对又去读 Stash 换订阅用的覆写（没有策略组，报错退出）", [("tools/check_icons.py", lambda s: s.replace(
-        'if rel.startswith(("mihomo/", "stash/")) and rel.endswith(".yaml"):', 'if rel.startswith(("mihomo/", "stash/")):', 1))],
+        'yaml.safe_load(text).get("proxy-groups")', 'yaml.safe_load(text)["proxy-groups"]', 1))],
      "test_reads_every_public_config_and_skips_the_override"),
     ("M512 图标核对又把家宽版算进完整版（数量对不上）", [("tools/check_icons.py", lambda s: s.replace(
         '    return {"完整版": [r for r in per_output if "-simple" not in r and "-jiakuan" not in r],',
@@ -1866,9 +1852,8 @@ cases = [
         '    if "Claude" in by and not set(by["Claude"]) <= homes:\n',
         '    if "Claude" in by and not set(by["Claude"]) <= homes | {"国外默认"}:\n', 1))],
      "test_user_requirements_are_enforced"),
-    ("M516 写盘前检查又把家宽版 Claude 组里直接写的国外默认当例外（查香港时跳过它）", [("generator/verify.py", lambda s: s.replace(
-        '        r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])\n',
-        '        r = reach([x for x in graph[name] if not (x == fd and name != hs["paypal"])])\n', 1))],
+    ("M516 写盘前检查又把家宽版 Claude、OpenAI 组里直接写的国外默认当例外（它里面有香港的节点）", [("generator/verify.py", lambda s: s.replace(
+        'for x in reach(graph[name])} - {None}\n', 'for x in reach([y for y in graph[name] if y != "国外默认"])} - {None}\n', 1))],
      "test_claude_stays_in_one_region"),
     ("M517 写盘前检查又不查家宽版 Claude 每一项只在一个地区里换", [("generator/verify.py", lambda s: s.replace(
         '        if len(regions) != 1:\n            problems.append(f"家宽版 {hs[\'claude\']} 的选项',
@@ -1960,11 +1945,8 @@ cases = [
     ("M542 写盘前检查又不查占位节点连的是不是本机 1 号端口", [("generator/verify.py", lambda s: s.replace(
         '            if v.strip() != "HTTP," + spec["placeholder_server"]:\n', '            if False:\n', 1))],
      "test_layout_breakage_is_caught"),
-    ("M543 家宽版又写出没有任何组用到的“X·故障转移”", [("generator/home.py", lambda s: s.replace(
-        '    return [g for g in groups if g.role != "home_pool" or g.name in used]\n', '    return groups\n', 1))],
-     "UnusedHomeGroups.test_loon"),
     ("M544 写盘前检查又不查家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
-        '    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used]\n', '    extra = []\n', 1))],
+        '    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used and g != dns_group]\n', '    extra = []\n', 1))],
      "test_route_guards_loon"),
     ("M545 Claude 组的默认改成了台湾", [("source/groups.yaml", lambda s: s.replace(
         '{name: Claude,    category: AI, default: 新加坡, options: [台湾, ', '{name: Claude,    category: AI, default: 台湾, options: [新加坡, ', 1))],
@@ -2003,9 +1985,6 @@ cases = [
     ("M555 写盘前检查又放过 Stash 自己的 DNS 查询也走规则（会被拦 53 端口的规则拒绝，节点连不上）", [("generator/verify.py", lambda s: s.replace(
         '    if (c.get("dns") or {}).get("follow-rule") is not False:\n', '    if False:\n', 1))],
      "StashFrontRules.test_checked_before_writing"),
-    ("M556 Stash、Quantumult X 家宽版又写出没有任何组用到的“X·故障转移”", [("generator/home.py", lambda s: s.replace(
-        '    return without_unused_pools(out, {g.name: own_items(g) for g in out})\n', '    return out\n', 1))],
-     "UnusedHomeGroups.test_stash_and_quantumult_x"),
     ("M557 写盘前检查又不查 Stash 家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
         '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n',
         '    return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n', 1))],
@@ -2106,8 +2085,9 @@ def main(argv):
             bad = 0
             for c in cases:
                 dst = os.path.join(tmp, c[0].split()[0])
-                shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns("__pycache__", "dist", "docs", ".git", "local.yaml", "tests" if not any(
-                    rel.startswith("tests/") for rel, _ in c[1]) else "__none__"))
+                for rel in {rel for rel, _ in c[1]}:                  # 只要被改的那几个文件（2026-12-22 以前每类复制整个项目）
+                    os.makedirs(os.path.dirname(os.path.join(dst, rel)), exist_ok=True)
+                    shutil.copyfile(os.path.join(SRC, rel), os.path.join(dst, rel))
                 try:
                     apply_edits(c[0], c[1], dst)
                 except (AssertionError, ValueError, AttributeError) as e:

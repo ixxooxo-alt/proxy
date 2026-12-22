@@ -9,7 +9,7 @@
 
 检查的内容：
   1. 带图标的客户端产物（Loon、Quantumult X、mihomo，2026-10-13 起还有 Stash；2026-10-21 起连同各自的简易版）里，
-     每个策略组的图标地址都指向检出目录里存在的文件；同一个组名在各份产物里用的是同一个地址；
+     （2026-12-22 起连同 FlClash 的扩展脚本、盖在机场配置上的 Stash 覆写），每个策略组的图标地址都指向检出目录里存在的文件；同一个组名在各份产物里用的是同一个地址；
   2. 那个文件是 PNG，宽高和目录名一致（256px 目录里是 256×256）；
   3. source/icons.yaml 的 available 和目录里实际有的图一致（仓库里多了图只提示，少了图算失败）；
   4. 图标仓库自己公布的地址清单（icon-urls.json）里对应的地址，和本工程生成的逐个相同；清单里没有的组不比、单独列出
@@ -31,6 +31,7 @@ sys.path.insert(0, ROOT)
 
 import build as builder  # noqa: E402
 from generator.model import build_plan, load  # noqa: E402
+from generator import verify  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -52,8 +53,13 @@ def icons_from_outputs(files: dict) -> dict:
     out = {}
     for rel, text in files.items():
         got = {}
-        if rel.startswith(("mihomo/", "stash/")) and rel.endswith(".yaml"):   # 2026-12-18：stash/ 下的 .stoverride 是换订阅用的覆写，没有策略组
-            for g in yaml.safe_load(text)["proxy-groups"]:
+        rows = None
+        if rel.startswith(("mihomo/", "stash/")) and rel.endswith((".yaml", ".stoverride")):
+            rows = yaml.safe_load(text).get("proxy-groups")          # 换订阅用的覆写（2026-12-13 起）没有策略组
+        elif rel.endswith(".js"):
+            rows = verify.flclash_data(text)["groups"]
+        if rows is not None:
+            for g in rows:
                 if "icon" in g:
                     got[g["name"]] = g["icon"]
         elif rel.startswith(("loon/", "quantumultx/")) and rel.endswith(".conf"):      # 标准版和严格版；rules/ 下的规则文件不是配置

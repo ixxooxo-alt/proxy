@@ -18,10 +18,12 @@ node_names（补充词、指定节点），生成私密版的 mihomo 配置交�
 简易版（2026-10-21，docs/10）：两份 mihomo 简易版跑 mihomo -t，四份 sing-box 简易版（模板、带样例节点）跑 sing-box check；
 mihomo 简易版也用同一批假节点实际分一次组：六个地区和“其他地区”对宽的那套期望；“国外默认”前七项是写明的七个地区、
 后面是全部节点（不含提示行），首次选中日本；“境外DNS”正好是六个地区严筛选的并集，藏起来。
+FlClash 的扩展脚本（2026-12-22）：给了 --flclash 就让 FlClash 0.9.7 自带的内核把一份假机场配置和脚本合成一份（App 也是由内核做的），
+电脑、安卓各一次；每个组的成员和先后要和官方 mihomo 读同一版 YAML 实际分出来的一样，机场查节点用的 DNS 还在，官方 mihomo 也读得进。
 
 用法：
   python3 tools/check_official.py --mihomo <mihomo 可执行文件> --singbox <sing-box 1.14 可执行文件> \\
-      [--singbox-112 <sing-box 1.12 可执行文件>] [--geodata-dir <目录>]
+      [--singbox-112 <sing-box 1.12 可执行文件>] [--geodata-dir <目录>] [--flclash <FlClash 0.9.7 的 FlClashCore>]
 官方程序请从各项目的 GitHub Releases 下载，并与发布页列出的 SHA-256 核对。
 mihomo -t 需要 GeoSite / GeoIP 数据：给了 --geodata-dir（放 MetaCubeX/meta-rules-dat 发布的 geosite.dat、geoip.dat、
 geoip.metadb、country.mmdb、GeoLite2-ASN.mmdb）就复制进临时检查目录；不给则由 mihomo 按配置里的 geox-url 自行下载。
@@ -29,6 +31,7 @@ geoip.metadb、country.mmdb、GeoLite2-ASN.mmdb）就复制进临时检查目录
 退出码：任一检查不符合预期时为 1。
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -61,8 +64,14 @@ MIHOMO_FILES = ("mihomo/mihomo-core.yaml", "mihomo/mihomo-profile.yaml",
                 "mihomo/mihomo-jiakuan-profile.yaml")
 
 
+# FlClash 的扩展脚本和同一版的 YAML（tests/test_build_pipeline.py 核对和公开产物一致）
+FLCLASH_FILES = {"flclash/flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml",
+                 "flclash/flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
+
+
 def run(cmd, cwd=None, timeout=300):
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    # 标准输入关上：FlClashCore 碰到不认识的参数会一直等启动它的程序发话
+    r = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -88,14 +97,62 @@ def overlay_model(tmp: str):
     return m, build_plan(m)
 
 
+def fake_nodes(names: list) -> list:
+    return [{"name": n, "type": "ss", "server": "127.0.0.1", "port": 1, "cipher": "aes-128-gcm", "password": "x"} for n in names]
+
+
+def flclash_problems(core: str, mihomo: str, home: str, files: dict, script: str, model, names: list) -> list:
+    """FlClash 的扩展脚本：FlClash 自带的内核照 App 的做法把假机场配置和脚本合成一份，和官方 mihomo 读同一版 YAML 的结果比。"""
+    dns = {"enable": True, "listen": "0.0.0.0:7874", "nameserver": ["223.5.5.5"], "proxy-server-nameserver": ["127.0.0.1:7874"],
+           "nameserver-policy": {"+.alias.example": ["https://doh.airport-dns.example/q"]}}
+    airport = {"dns": dns, "hosts": {"entry.airport.example": "x.alias.example"}, "proxies": fake_nodes(names), "rules": ["MATCH,DIRECT"]}
+    airport["proxies"][0]["server"] = "entry.airport.example"
+    work = os.path.join(home, "flclash")
+    os.makedirs(work, exist_ok=True)
+    for name, text in (("airport.yaml", yaml.safe_dump(airport, allow_unicode=True, sort_keys=False)), ("script.js", files[script]),
+                       ("recipe.yaml", json.dumps({"compose": {"source": {"path": "airport.yaml"}, "script": "script.js", "providers": "p"}}))):
+        with open(os.path.join(work, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    docs = []
+    for extra in ([], ["--android"]):
+        code, out = run([core, "-t", "-c", os.path.join(work, "recipe.yaml"), "--document"] + extra, timeout=60)
+        made = json.loads(out) if code == 0 else {}
+        if code or "document" not in made:
+            return [f"FlClash 的内核合成不了（{' '.join(extra) or '电脑'}）：{out[:300]}"]
+        # 只允许一条提示：最后的 MATCH,REJECT 在它看来到不了（给 UDP 兜底用的，故意写的）
+        docs += [f"提示：{w}" for w in made["warnings"] if w.get("code") != "rule_unreachable"]
+        docs.append(yaml.safe_load(made["document"]))
+    out = [d for d in docs if isinstance(d, str)]
+    docs = [d for d in docs if isinstance(d, dict)]
+    if docs[0] != docs[1]:
+        out.append("电脑和安卓合成的结果不一样")
+    doc = docs[0]
+    got, probs = mihomo_groups(mihomo, home, files[FLCLASH_FILES[script]], model, names)
+    if got is None:
+        return out + probs
+    for g in doc["proxy-groups"]:
+        want = (got.get(g["name"]) or {}).get("all")
+        if g["proxies"] != want:
+            out.append(f"{g['name']}：脚本给的 {g['proxies'][:6]}…（{len(g['proxies'])} 个），官方内核读 YAML 得到 {(want or [])[:6]}…（{len(want or [])} 个）")
+    ours = {g["name"] for g in doc["proxy-groups"]}
+    in_yaml = {n for n, v in got.items() if "all" in v and n != "GLOBAL"}
+    if ours != in_yaml:
+        out.append(f"组不一样：{sorted(ours ^ in_yaml)[:6]}")
+    if doc["dns"]["proxy-server-nameserver"] != dns["proxy-server-nameserver"] or "entry.airport.example" not in doc["hosts"]:
+        out.append("机场查节点用的 DNS 没有留住")
+    path = os.path.join(work, "composed.yaml")
+    with open(path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(doc, f, allow_unicode=True, sort_keys=False)
+    code, text = run([mihomo, "-t", "-d", home, "-f", path])
+    return out + ([] if code == 0 else [f"官方 mihomo 读不进合成好的配置：{text[-300:]}"])
+
+
 def mihomo_groups(mihomo: str, home: str, profile_text: str, model, names: list):
     """把配置里的订阅换成一个装着假节点的本地文件订阅，用官方内核启动一次，从控制接口读出全部组。
     返回 (组 {组名: 控制接口给的那一项}, 问题列表)；启动失败时组是 None。"""
     port = _free_port()
     with open(os.path.join(home, "fake-nodes.yaml"), "w", encoding="utf-8") as f:
-        yaml.safe_dump({"proxies": [{"name": n, "type": "ss", "server": "127.0.0.1", "port": 1,
-                                     "cipher": "aes-128-gcm", "password": "x"} for n in names]},
-                       f, allow_unicode=True, sort_keys=False, width=100000)
+        yaml.safe_dump({"proxies": fake_nodes(names)}, f, allow_unicode=True, sort_keys=False, width=100000)
     # 订阅换成本地文件（健康检查关掉，地址与各组相同，所以不会发起任何测速）；其余只做最小的文本替换，
     # 策略组里的 include-all-providers、filter 和 YAML 锚点 / 别名原样交给 mihomo 自己解析
     provider = ("proxy-providers:\n  假节点:\n    type: file\n    path: ./fake-nodes.yaml\n"
@@ -294,6 +351,7 @@ def main(argv=None):
     ap.add_argument("--singbox", required=True, help="sing-box 1.14.x")
     ap.add_argument("--singbox-112", help="sing-box 1.12.x（检查兼容版）")
     ap.add_argument("--geodata-dir", help="mihomo 用的 GeoSite / GeoIP 文件所在目录")
+    ap.add_argument("--flclash", help="FlClash 0.9.7 自带的内核 FlClashCore（检查扩展脚本）")
     a = ap.parse_args(argv)
     safe_stdout()
 
@@ -333,7 +391,6 @@ def main(argv=None):
         home = os.path.join(tmp, "mihomo-home")
         os.makedirs(home)
         if a.geodata_dir:
-            import hashlib
             geo_files = {"geosite.dat": "GeoSite.dat", "geoip.dat": "GeoIP.dat", "geoip.metadb": "geoip.metadb",
                          "country.mmdb": "Country.mmdb", "GeoLite2-ASN.mmdb": "GeoLite2-ASN.mmdb"}
             for src, dst in geo_files.items():
@@ -409,6 +466,18 @@ def main(argv=None):
             print("    " + x)
         if probs:
             failures.append(label)
+
+        # FlClash 的扩展脚本（2026-12-22）：同一批假节点，去掉和我们的占位节点重名的（真订阅里不会有）
+        for script in FLCLASH_FILES if a.flclash else ():
+            with open(a.flclash, "rb") as f:
+                print(f"FlClash 的扩展脚本 {script}（FlClashCore SHA-256 {hashlib.sha256(f.read()).hexdigest()}）：")
+            probs = flclash_problems(a.flclash, a.mihomo, home, files, script, m, [n for n in names if not n.endswith("·无可用节点")])
+            label = f"{script}：FlClash 的内核合成得了，每个组的成员和先后与官方 mihomo 读同一版 YAML 的一样"
+            print(f"[{'符合' if not probs else '不符合'}] {label}")
+            for x in probs[:20]:
+                print("    " + x)
+            if probs:
+                failures.append(label)
 
         # 同样的检查，换成带本地补充（补充词、指定节点）的私密版配置
         print("mihomo 实际分组：带本地补充样例（tests/local_overlay_sample.yaml）的配置：")

@@ -1,4 +1,4 @@
-"""在 FlClash 自带的内核上跑实验（0.9.5 的 FlClashCore；2026-12-18 起也能跑 0.9.6 的，见 Concord）：和 mh.Mihomo 一样的用法（get、req、select、group、stop），
+"""在 FlClash 自带的内核上跑实验（0.9.5 的 FlClashCore；2026-12-18 起也能跑 0.9.6 的，12-22 起 0.9.7，见 Concord、compose）：和 mh.Mihomo 一样的用法（get、req、select、group、stop），
 live.py、race2.py 设环境变量 CORE=flclash 时用它（2026-12-14，借独立稿“用 FlClash 自带内核验断线”的做法）。
 
 FlClashCore 从官方发布的 FlClash-0.9.5-linux-amd64.deb 里取（opt/FlClash/FlClashCore），只按下面登记的校验值用。
@@ -36,32 +36,62 @@ FLCLASH_DEB_SHA256 = "360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec5030173
 # “Expanded assets”列的相同（GPT 第 7 轮 G07 读到）；FlClashCore 的值是维护方算的，和安装包里 manifest.json 的 coreSha256 相同
 FLCLASH096_CORE_SHA256 = "15288884d553803db751a2fbcad40c3c8b815b145f32002c3a4bb86b76a613f6"
 FLCLASH096_DEB_SHA256 = "e5ebe87a9132f01922796ca0c36bebc8f57a669e66c853ec2e5e50afaceed239"  # FlClash-0.9.6-linux-amd64.deb
+# FlClash 0.9.7（2026-12-22 加）：内核仍是 concord（75f4014），多了扩展脚本由内核跑（compose）。两个值都是维护方下载时算的
+FLCLASH097_CORE_SHA256 = "9d10f29844c47e3275500195256e649436a878eecd6d094cc4923da4800a9daa"
+FLCLASH097_DEB_SHA256 = "e4a6f40e77fd4d8653c98675012f2290602e8af73bde0f6e3750c62de740a999"  # FlClash-0.9.7-linux-amd64.deb
+
+
+def _core(var, ver, want):
+    path = os.environ.get(var, "")
+    if not path or not os.path.isfile(path):
+        raise SystemExit(f"要设 {var}，指向从 FlClash-{ver}-linux-amd64.deb 取出的 FlClashCore（handoff/setup_env.sh 会写进 env.sh）")
+    with open(path, "rb") as f:
+        got = hashlib.sha256(f.read()).hexdigest()
+    if got != want:
+        raise SystemExit(f"{ver} 的 FlClashCore 的 SHA-256 不对：{got}，应是 {want}")
+    return path
 
 
 def core_bin():
-    path = os.environ.get("FLCLASH_CORE_BIN", "")
-    if not path or not os.path.isfile(path):
-        raise SystemExit("要设 FLCLASH_CORE_BIN，指向从 FlClash-0.9.5-linux-amd64.deb 取出的 FlClashCore")
-    with open(path, "rb") as f:
-        got = hashlib.sha256(f.read()).hexdigest()
-    if got != FLCLASH_CORE_SHA256:
-        raise SystemExit(f"FlClashCore 的 SHA-256 不对：{got}，应是 {FLCLASH_CORE_SHA256}")
-    return path
+    return _core("FLCLASH_CORE_BIN", "0.9.5", FLCLASH_CORE_SHA256)
 
 
 def core096_bin():
-    path = os.environ.get("FLCLASH096_CORE_BIN", "")
-    if not path or not os.path.isfile(path):
-        raise SystemExit("要设 FLCLASH096_CORE_BIN，指向从 FlClash-0.9.6-linux-amd64.deb 取出的 FlClashCore（handoff/setup_env.sh 会写进 env.sh）")
-    with open(path, "rb") as f:
-        got = hashlib.sha256(f.read()).hexdigest()
-    if got != FLCLASH096_CORE_SHA256:
-        raise SystemExit(f"0.9.6 的 FlClashCore 的 SHA-256 不对：{got}，应是 {FLCLASH096_CORE_SHA256}")
-    return path
+    return _core("FLCLASH096_CORE_BIN", "0.9.6", FLCLASH096_CORE_SHA256)
+
+
+def core097_bin():
+    return _core("FLCLASH097_CORE_BIN", "0.9.7", FLCLASH097_CORE_SHA256)
+
+
+def concord_bin():
+    """CORE=concord 是 0.9.6 的，CORE=concord097 是 0.9.7 的。"""
+    return core097_bin() if os.environ.get("CORE") == "concord097" else core096_bin()
+
+
+def compose(home, airport, script):
+    """像 FlClash 0.9.7 那样，用它的内核把机场的配置（dict）和扩展脚本（文件路径）合成一份，返回合成好的配置（dict）。
+    App 自己再套的那些设置（端口、TUN 等）不在这里，见 nodedns.py。"""
+    import yaml
+    os.makedirs(home, exist_ok=True)
+    with open(os.path.join(home, "airport.yaml"), "w", encoding="utf-8") as f:
+        yaml.safe_dump(airport, f, allow_unicode=True, sort_keys=False)
+    shutil.copyfile(script, os.path.join(home, "script.js"))
+    recipe = os.path.join(home, "recipe.yaml")
+    with open(recipe, "w", encoding="utf-8") as f:
+        json.dump({"compose": {"source": {"path": "airport.yaml", "inbounds": False, "system": False}, "script": "script.js",
+                               "providers": "providers"}}, f, ensure_ascii=False)
+    # 必须把标准输入关上：别的参数它会当成“等启动它的程序连过来”
+    r = subprocess.run([core097_bin(), "-t", "-c", recipe, "--document"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       timeout=60, env={"HOME": home, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+    made = json.loads(r.stdout)
+    if r.returncode or "error" in made:
+        raise RuntimeError(f"0.9.7 的内核合成失败：{str(made)[:600]}")
+    return yaml.safe_load(made["document"])
 
 
 def lo_up():
-    """新网络命名空间里的 lo 默认是关着的；用 ioctl 打开（同 yi/recheck.py；这台机器上没有 ip 命令）。"""
+    """新网络命名空间里的 lo 默认是关着的；用 ioctl 打开（同 yi/recheck.py；有的机器上没有 ip 命令）。"""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     ifr = struct.pack("16sH22x", b"lo", 0)
     flags = struct.unpack("16sH22x", fcntl.ioctl(s, 0x8913, ifr))[1]           # SIOCGIFFLAGS
@@ -120,13 +150,13 @@ def interfaces():
 
 
 def isolate(script):
-    """CORE=concord 时：不在新的网络命名空间里就用 unshare -n 重新启动自己（同 yi/recheck.py），进去以后打开 lo、
+    """CORE=concord、concord097 时：不在新的网络命名空间里就用 unshare -n 重新启动自己（同 yi/recheck.py），进去以后打开 lo、
     核对只有 lo 这一块网卡，不是就退出 2（没跑内核）。别的内核不动（以前的 live.py 结果都是这样跑的，保持可比）。
     为什么 0.9.6 要隔离：concord 的兼容说明写着配置不合法时换成内置的空配置、全部直连（家宽版审核第 6 轮 F04、第 7 轮 §3.2）。"""
-    if os.environ.get("CORE", "mihomo") != "concord":
+    if not os.environ.get("CORE", "mihomo").startswith("concord"):
         return None
     if os.environ.get("FL_IN_NETNS") != "1":
-        core096_bin()
+        concord_bin()
         env = dict(os.environ, FL_IN_NETNS="1")
         os.execvpe("unshare", ["unshare", "-n", sys.executable, "-I", os.path.abspath(script)] + sys.argv[1:], env)
     lo_up()
@@ -139,7 +169,7 @@ def isolate(script):
 
 
 class Concord(mh.Mihomo):
-    """FlClash 0.9.6 自带的内核（concord）。不像 0.9.5 那样连回启动它的程序，直接 `FlClashCore run -c <配置> -d <目录>`
+    """FlClash 0.9.6、0.9.7 自带的内核（concord；用哪个看 concord_bin）。不像 0.9.5 那样连回启动它的程序，直接 `FlClashCore run -c <配置> -d <目录>`
     （程序里的帮助：配置复制成 <目录>/config.yaml，内核自己管；SIGHUP 重新读）。控制口和 mihomo 一样，组的状态用同一套 HTTP 接口读。
     传进来的 cfg 先复制成 <目录>/exp-src.yaml 再交给它：cfg 常常就是 <目录>/config.yaml，不让它把文件复制到自己身上。
     只验证内核对这份配置的行为；FlClash App 交给内核前自己改的设置（端口、DNS、TUN 等）不在这里。
@@ -156,12 +186,12 @@ class Concord(mh.Mihomo):
         shutil.copyfile(cfg, src)
         self.logf = open(os.path.join(home, "mihomo.log"), "a", encoding="utf-8")
         self.rawf = open(os.path.join(home, "concord-raw.log"), "a", encoding="utf-8")
-        self.p = subprocess.Popen([core096_bin(), "run", "-c", src, "-d", os.path.abspath(home)], cwd=home, stdout=subprocess.PIPE,
+        self.p = subprocess.Popen([concord_bin(), "run", "-c", src, "-d", os.path.abspath(home)], cwd=home, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, env={"HOME": home, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
         self.reader = threading.Thread(target=self._stamp, daemon=True)
         self.reader.start()
         if not mh.wait_port(api_port, 60):
-            raise RuntimeError("0.9.6 的内核控制口没起来，看 mihomo.log")
+            raise RuntimeError("concord 内核的控制口没起来，看 mihomo.log")
 
     def _stamp(self):
         from datetime import datetime, timezone
@@ -188,9 +218,9 @@ class Concord(mh.Mihomo):
 
 
 def check096(home, cfg, android=False):
-    """0.9.6 内核的检查模式：FlClashCore -t -c <文件> [--android]，读得进来打印 {"warnings": [...]}，读不进来 {"error": ...}、退出码 1。"""
+    """0.9.6、0.9.7 内核的检查模式：FlClashCore -t -c <文件> [--android]，读得进来打印 {"warnings": [...]}，读不进来 {"error": ...}、退出码 1。"""
     os.makedirs(os.path.join(home, "home-check"), exist_ok=True)
-    r = subprocess.run([core096_bin(), "-t", "-c", cfg] + (["--android"] if android else []), capture_output=True, text=True,
+    r = subprocess.run([concord_bin(), "-t", "-c", cfg] + (["--android"] if android else []), stdin=subprocess.DEVNULL, capture_output=True, text=True,
                        timeout=300, env={"HOME": os.path.join(home, "home-check"), "PATH": "/usr/bin:/bin"})
     try:
         out = json.loads(r.stdout)
@@ -282,14 +312,14 @@ class FlClashCore(mh.Mihomo):
 
 
 def make(home, cfg, api_port, selected_map=None):
-    """CORE=flclash 时用 FlClash 0.9.5 的 FlClashCore，CORE=concord 时用 0.9.6 的，否则用 MIHOMO_BIN 指的 mihomo。
+    """CORE=flclash 时用 FlClash 0.9.5 的 FlClashCore，CORE=concord 时用 0.9.6 的，concord097 时用 0.9.7 的，否则用 MIHOMO_BIN 指的 mihomo。
     selected_map 只有 0.9.5 的 FlClashCore 收（原版内核没有这条路，它恢复选择靠 store-selected 的缓存文件，实验里关着；
-    0.9.6 的 run 模式也没有这条路）"""
+    concord 的 run 模式也没有这条路）"""
     if os.environ.get("CORE", "mihomo") == "flclash":
         return FlClashCore(home, cfg, api_port, selected_map)
-    if os.environ.get("CORE", "mihomo") == "concord":
+    if os.environ.get("CORE", "mihomo").startswith("concord"):
         if selected_map:
-            raise ValueError("0.9.6 的 run 模式不收 selected-map")
+            raise ValueError("concord 的 run 模式不收 selected-map")
         return Concord(home, cfg, api_port)
     if selected_map:
         raise ValueError("原版内核不收 selected-map")
@@ -303,5 +333,8 @@ def describe():
     if os.environ.get("CORE", "mihomo") == "concord":
         return {"内核": "FlClashCore（FlClash 0.9.6 Linux 官方 deb 里的，concord 1a5fa60）", "sha256": FLCLASH096_CORE_SHA256,
                 "deb_sha256": FLCLASH096_DEB_SHA256, "隔离": "unshare -n，只有 lo"}
+    if os.environ.get("CORE", "mihomo") == "concord097":
+        return {"内核": "FlClashCore（FlClash 0.9.7 Linux 官方 deb 里的，concord 75f4014）", "sha256": FLCLASH097_CORE_SHA256,
+                "deb_sha256": FLCLASH097_DEB_SHA256, "隔离": "unshare -n，只有 lo"}
     out = subprocess.run([mh.MIHOMO, "-v"], capture_output=True, text=True).stdout.strip()
     return {"内核": out.splitlines()[0] if out else "mihomo"}

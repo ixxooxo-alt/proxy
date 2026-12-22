@@ -18,7 +18,7 @@ PASSING = "import unittest\n\nclass T(unittest.TestCase):\n    def test_ok(self)
 FAILING = "import unittest\n\nclass T(unittest.TestCase):\n    def test_fail(self):\n        self.assertTrue(False)\n"
 # 这些环境变量会让脚本多跑可选的步骤（官方内核、上游源码、图标仓库……）；临时副本里没有那些工具，所以先去掉
 SCRUB = ("MIHOMO_BIN", "SINGBOX_BIN", "SINGBOX112_BIN", "GEODATA_DIR", "MIHOMO_SRC", "SINGBOX_SRC", "DLC_SRC", "BM7_SRC",
-         "SRS_DIR", "ICON_REPO")
+         "SRS_DIR", "ICON_REPO", "FLCLASH097_CORE_BIN")
 
 
 @unittest.skipUnless(shutil.which("bash"), "需要 bash")
@@ -230,10 +230,6 @@ class MutationJudge(unittest.TestCase):
         self.assertFalse(self.mod.judge("-" * 70 + "\nRan 9 tests in 1.000s\n\nOK\n", 0, None)[0])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 @unittest.skipUnless(shutil.which("git"), "需要 git")
 class PackIsAtomic(unittest.TestCase):
     def test_failed_pack_keeps_old_zip_and_leaves_no_part_file(self):
@@ -309,3 +305,7 @@ class VerifyPackageScan(unittest.TestCase):
         self.assertIn("proxy-rules/docs/x.md:2\n", p.stdout)
         self.assertIn("不通过：扫描有命中：令牌", p.stdout)
         self.assertIn("失败数 1", p.stdout, "没有命中的那一项不算失败")
+
+
+if __name__ == "__main__":
+    unittest.main()

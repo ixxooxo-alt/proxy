@@ -87,7 +87,7 @@ class LanDns(unittest.TestCase):
         proxy-server-nameserver-policy 里，不看 nameserver-policy；direct-nameserver-follow-policy 也只管直连出口。所以：
           1. 两份 mihomo 产物都有 proxy-server-nameserver-policy：局域网后缀（+.x 的写法）和不带点的名字（单独的 *）交给 system；
           2. proxy-server-nameserver 还在——公网域名的节点由它解析；respect-rules 和这条策略也都要求它不为空；
-             2026-12-06 起它是 node_server_dns（普通 DNS 223.5.5.5、119.29.29.29，使用者定的），以前是国内 DoH；
+             2026-12-06 起它是 node_server_dns（普通 DNS 223.5.5.5、119.29.29.29），以前是国内 DoH；
           3. nameserver-policy 里局域网那一条、direct-nameserver-follow-policy 不变（管访问目标的那一半，审核 F04）；
              2026-10-07 起访问目标那边也有“不带点的名字 → system”（待决事项第 14 项方案二），写法和节点这边相同。
         期望是按设计人工写的；官方内核的实际拨号结果另在 test_real_data 里对快照核对。"""
@@ -371,13 +371,10 @@ class LanDns(unittest.TestCase):
                 self.assertEqual(g["interval"], want, f"{client} {g['name']}")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class NodeServerDns(unittest.TestCase):
-    """2026-12-06 使用者定的：各端查节点服务器域名只用一组普通 DNS（223.5.5.5、119.29.29.29，和使用者机场自带配置一样），
-    节点仍写域名、不写死 IP，访问目标怎么解析不变（docs/00；依据是 GPT 真机对照，docs/08 第 27 轮）。
+    """用 proxy-providers 引进订阅的完整配置（mihomo、Stash）和 sing-box：查节点服务器域名只用一组普通 DNS（223.5.5.5、
+    119.29.29.29，2026-12-06 起），节点仍写域名、不写死 IP，访问目标怎么解析不变。当时以为这和使用者机场自带的配置一样，其实
+    不一样（project.yaml 的 node_server_dns）；FlClash 的脚本、Stash 的覆写用机场自己的，由 test_flclash、test_stash 查。
     Quantumult X 没有只管节点的设置（官方 sample.conf：写了 doh-server 时普通 DNS 只用于绑定了域名的那几条），不改（docs/06）。
     Loon 2026-12-21 起不写（第三轮真机 L-DNS-01，见下面 test_loon_subscription_lines）。"""
 
@@ -458,3 +455,7 @@ class NodeServerDns(unittest.TestCase):
             self.assertEqual(conf["route"]["default_domain_resolver"], "dns-cn", client)
             self.assertFalse([r for r in conf["dns"]["rules"] if r.get("server") == "dns-node"],
                              f"{client}：dns-node 只给节点用，DNS 规则不该指向它")
+
+
+if __name__ == "__main__":
+    unittest.main()

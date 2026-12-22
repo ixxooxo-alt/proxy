@@ -1,11 +1,10 @@
 """产物结构：策略组、默认值、引用完整性、安全边界、版本差异、确定性。"""
-import json
 import os
 import re
 import unittest
 from urllib.parse import urlparse
 
-from helpers import (CLIENT_FILES, FULL_CLIENTS, LOON_CLIENTS, QX_CLIENTS, ROOT, SIMPLE_OF, build, family, is_simple, load_yaml,
+from helpers import (CLIENT_FILES, FULL_CLIENTS, LOON_CLIENTS, QX_CLIENTS, ROOT, build, family, is_simple, load_yaml,
                      model_and_plan, outputs, parsed, text)
 from generator import strict as strict_mod
 from generator.util import valid_domain

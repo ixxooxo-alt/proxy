@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from helpers import build, model_and_plan
+from helpers import model_and_plan
 from generator import emit_singbox
 from generator.nodes import convert, load_clash_proxies
 
@@ -1216,3 +1216,7 @@ class Review33Draft5(unittest.TestCase):
         # 选择组、自动测速组、直连、拒绝不带端口，不查
         for t in ("selector", "urltest", "direct", "block"):
             self.assertFalse(any("server_port" in p for p in verify.node_problems({"type": t, "tag": "x"})), t)
+
+
+if __name__ == "__main__":
+    unittest.main()

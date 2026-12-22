@@ -728,10 +728,6 @@ class Verifier(unittest.TestCase):
             self.assertEqual(verify.check_mihomo(outputs()[client]), [], client)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Review28SimpleDraft3(unittest.TestCase):
     """第 28 轮审核（r22 第三份送审稿的简易版审核，docs/08 第 28 轮）：同范围冲突、跨端的广告例外、嵌套的服务文件、
     SFA 只收一个订阅、出错时不显示订阅原文、每次生成都收紧私密目录。"""
@@ -1193,7 +1189,7 @@ class Decisions1212Build(unittest.TestCase):
             # 写成大写、换个先后，mihomo 一样认（strings.EqualFold，按 | 拆开逐个比），检查也不拦
             self.assertEqual(verify.check_mihomo(text.replace(line, '    exclude-type: REMATCH|Reject|dns|DIRECT\n')), [], n)
         for n in ("stash.yaml", "stash-strict.yaml"):          # Stash 完整版随冻结不写
-            self.assertNotIn("exclude-type", outputs()["stash/" + n], n)
+            self.assertNotIn("exclude-type", yaml.safe_dump(yaml.safe_load(outputs()["stash/" + n])), n)      # 文件头的说明里提到它
         for n in ("stash-simple.yaml", "stash-simple-strict.yaml"):  # 简易版写在组上，订阅上不写
             self.assertTrue(all("exclude-type" not in pv for pv in yaml.safe_load(outputs()["stash/" + n])["proxy-providers"].values()), n)
         # 带订阅的私密产物：每个订阅都带上；节点分组报告说清 Clash 系已经排除、Stash 没有核对
@@ -1588,3 +1584,8 @@ class RunChecksToolCoverage(unittest.TestCase):
         self.assertIn("mihomo/mihomo-jiakuan-profile.yaml", want)
         self.assertEqual(sorted(check_official.MIHOMO_FILES), want, "tools/check_official.py 交给 mihomo -t 的")
         self.assertEqual(sorted(vus.MIHOMO_FILES), want, "tools/verify_with_upstream_source.py 对照字段名的")
+        self.assertEqual(sorted(check_official.FLCLASH_FILES), sorted(r for r in build.PUBLIC_OUTPUTS if r.endswith(".js")), "FlClash 的扩展脚本")
+
+
+if __name__ == "__main__":
+    unittest.main()

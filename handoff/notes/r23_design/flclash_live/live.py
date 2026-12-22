@@ -62,7 +62,10 @@
   - H2 手动在国外默认里换到台湾 → 台湾 01；它挂了只在台湾里换（台湾 家宽 01），恢复后换回；
   - H3 在国外默认里直接点一个节点（日本 01）→ 固定用它；它挂了连不上（日本没有别的节点会顶上），恢复后又是它；
   - N 国外默认选韩国（只有一个只供手选的节点）→ 每个请求都是 502，不到别的地区。
-  只测了“拒绝连接”这一种故障；超时（黑洞）、冷启动和热态分开、发布值 300 秒、订阅更新和空档在 minexp.py。"""
+  只测了“拒绝连接”这一种故障；超时（黑洞）、冷启动和热态分开、发布值 300 秒、订阅更新和空档在 minexp.py。
+2026-12-22 晚：加 SCRIPT=1，测 FlClash 的扩展脚本 dist/flclash/flclash-jiakuan.js：先由 0.9.7 的内核把“机场的配置 + 脚本”合成一份
+（flcore.compose；机场的配置就是上面那批节点，没写 dns），再照同样的办法换掉跑实验必须换的，步骤和期望一条不改。
+CORE=concord097 用 0.9.7 的内核跑。"""
 import hashlib
 import json
 import re
@@ -100,10 +103,13 @@ NODES = [("香港 蜂窝 01", 1, 10), ("香港 家宽 01", 2, 10), ("香港 01",
 NID = {n: f"n{i}" for n, i, _ in NODES}
 HOSTS = {"国外默认": "en.wikipedia.org", "Claude": "claude.ai", "OpenAI": "chatgpt.com", "PayPal": "www.paypal.com"}
 
-with open(os.path.join(REPO, "dist", "mihomo", "mihomo-jiakuan-profile.yaml"), "rb") as f:
+SCRIPT = os.environ.get("SCRIPT") == "1"
+PROFILE = os.path.join(REPO, "dist", *(("flclash", "flclash-jiakuan.js") if SCRIPT else ("mihomo", "mihomo-jiakuan-profile.yaml")))
+with open(PROFILE, "rb") as f:
     PROFILE_BYTES = f.read()
 PROFILE_SHA = hashlib.sha256(PROFILE_BYTES).hexdigest()     # 审核第 3 轮 §7：以前 live 的结果里没有公开稿的完整摘要
-conf = yaml.safe_load(PROFILE_BYTES.decode("utf-8"))
+SOCKS = [mh.socks_node(n, BASE, i, udp=True) for n, i, _ in NODES]
+conf = flcore.compose(OUT, {"proxies": SOCKS}, PROFILE) if SCRIPT else yaml.safe_load(PROFILE_BYTES.decode("utf-8"))
 dns = conf["dns"]
 FOREIGN = list(dns["nameserver"])
 assert all(u.endswith("#" + DNS_GROUP) for u in FOREIGN), FOREIGN
@@ -128,21 +134,25 @@ dns["direct-nameserver"] = D_STAND
 dns["proxy-server-nameserver"] = D_STAND
 dns["default-nameserver"] = [f"127.0.0.1:{DDNS}"]
 for key in ("nameserver-policy", "proxy-server-nameserver-policy"):
-    dns[key] = {k: stand(v) for k, v in dns[key].items()}
+    if not SCRIPT or key in dns:
+        dns[key] = {k: stand(v) for k, v in dns[key].items()}
 dns["listen"] = f"127.0.0.1:{DNSL}"
 conf.pop("tun", None)
 conf.update({"mixed-port": MIX, "allow-lan": False, "bind-address": "127.0.0.1", "external-controller": f"127.0.0.1:{API}",
              "log-level": "debug", "find-process-mode": "off", "geo-auto-update": False,
              "profile": {"store-selected": False, "store-fake-ip": False}})
-pv = conf["proxy-providers"]["订阅1"]
-hc = dict(pv["health-check"])
-assert hc["interval"] == 300 and hc["lazy"] is True, hc   # 2026-12-14 前是 480
-hc.update({"url": HURL, "interval": INTERVAL})
-conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
-                                    "exclude-type": pv["exclude-type"]}}
-# 2026-12-16 起发布的配置订阅上不写 override（使用者选的“乙”）；以前的发布值有，照原样带上
-if "override" in pv:
-    conf["proxy-providers"]["订阅1"]["override"] = pv["override"]
+if SCRIPT:
+    assert not conf.get("proxy-providers") and all(p in conf["proxies"] for p in SOCKS), "节点应当直接写在配置里、原样不动"
+else:
+    pv = conf["proxy-providers"]["订阅1"]
+    hc = dict(pv["health-check"])
+    assert hc["interval"] == 300 and hc["lazy"] is True, hc   # 2026-12-14 前是 480
+    hc.update({"url": HURL, "interval": INTERVAL})
+    conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
+                                        "exclude-type": pv["exclude-type"]}}
+    # 2026-12-16 起发布的配置订阅上不写 override（使用者选的“乙”）；以前的发布值有，照原样带上
+    if "override" in pv:
+        conf["proxy-providers"]["订阅1"]["override"] = pv["override"]
 for g in conf["proxy-groups"]:
     if "url" in g:
         assert g["interval"] == 300, g["name"]
@@ -150,8 +160,8 @@ for g in conf["proxy-groups"]:
         g["interval"] = INTERVAL
 cfg = os.path.join(OUT, "config.yaml")
 mh.write_yaml(cfg, conf)
-BLIND = os.environ.get("CORE", "mihomo") == "concord"      # 0.9.6 的内核：拨号失败的日志行不写最后一跳（flcore.Concord 的说明）
-mh.write_yaml(os.path.join(OUT, "sub1.yaml"), {"proxies": [mh.socks_node(n, BASE, i, udp=True) for n, i, _ in NODES]})
+BLIND = os.environ.get("CORE", "mihomo").startswith("concord")      # 0.9.6、0.9.7 的内核：拨号失败的日志行不写最后一跳（flcore.Concord 的说明）
+mh.write_yaml(os.path.join(OUT, "sub1.yaml"), {"proxies": SOCKS})
 mh.copy_geodata(OUT)
 rc, out = mh.check(OUT, cfg)
 print("mihomo -t：", rc, out.splitlines()[-1][:200])
@@ -164,9 +174,9 @@ with open(cfg, "rb") as f:
 report = {"内核": flcore.describe(), "公开稿 sha256": PROFILE_SHA, "实验配置 sha256": CFG_SHA, "mihomo_t": [rc, out.splitlines()[-1][:200]], "steps": []}
 if BLIND:
     report["隔离"] = ISOLATION
-    report["0.9.6 检查模式（实验配置）"] = flcore.check096(OUT, cfg)
-    if report["0.9.6 检查模式（实验配置）"]["退出码"] != 0:
-        print("0.9.6 检查模式读不进实验配置：", json.dumps(report["0.9.6 检查模式（实验配置）"], ensure_ascii=False)[:2000])
+    report["内核的检查模式（实验配置）"] = flcore.check096(OUT, cfg)
+    if report["内核的检查模式（实验配置）"]["退出码"] != 0:
+        print("内核的检查模式读不进实验配置：", json.dumps(report["内核的检查模式（实验配置）"], ensure_ascii=False)[:2000])
         sys.exit(1)
 fails = []
 
@@ -188,9 +198,13 @@ def _ts(s):
     return datetime.fromisoformat(re.sub(r"(\.\d{6})\d*", r"\1", s).replace("Z", "+00:00")).timestamp()
 
 
+def n6_history():
+    """内核记下的对“新加坡 家宽 01”的测速（含失败的）。用扩展脚本时节点直接写在配置里，在 /proxies 下。"""
+    return mi.get("/proxies/新加坡 家宽 01" if SCRIPT else "/providers/proxies/订阅1/新加坡 家宽 01").get("history") or []
+
+
 def n6_tested_since(t0):
-    """mihomo 记下的、t0 以后对“新加坡 家宽 01”的测速次数（含失败的）"""
-    return sum(1 for h in mi.get("/providers/proxies/订阅1/新加坡 家宽 01").get("history") or [] if _ts(h["time"]) >= t0)
+    return sum(1 for h in n6_history() if _ts(h["time"]) >= t0)
 
 
 def now(g):
@@ -460,7 +474,7 @@ try:
     # 这时 Claude 已经闲了好几个检查间隔。组上 lazy：没用到的组不测，组自己写的成员（新加坡家宽·手动）的状态不更新
     time.sleep(INTERVAL * 2)
     STEP[0] = "J"
-    hist0 = len(mi.get("/providers/proxies/订阅1/新加坡 家宽 01").get("history") or [])
+    hist0 = len(n6_history())
     lab.mode("n6", "refuse")
     tj = time.time()
     t = wait_now("新加坡家宽", "新加坡 星链 01", INTERVAL * 4)
@@ -468,7 +482,7 @@ try:
     # n6 是拒绝连接，测的请求到不了本机，所以从 mihomo 的 /providers/proxies/订阅1/<节点> 读 history（订阅里的节点不在 /proxies 里）（adapter.go URLTest 每测一次记一条，
     # 失败的也记，最多留 10 条）
     n6_tests = n6_tested_since(tj)
-    hist = mi.get("/providers/proxies/订阅1/新加坡 家宽 01").get("history") or []
+    hist = n6_history()
     # 家宽版审核第 2 轮 B08：读的是订阅名下这个节点的测速记录（/providers/proxies/订阅1/…），每测完一次记一条（delay 为 0 是失败），
     # 最多留 10 条；0 条不等于没有正在测的，1 条也不说明是谁触发的。这里只是每半秒采样一次“新加坡家宽”的当前选择
     ok("J1 Claude 闲着时家宽档挂了：不发请求时，采样时没见“新加坡家宽”改到星链，末次仍为手动层（lazy；只看到没换，不说明没测）",

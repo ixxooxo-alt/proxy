@@ -187,7 +187,7 @@ def evaluate(rule_kind, rule_value, lists, own, is_agg, src):
 def run(dlc_repo: str, bm7_repo: str):
     m = load(ROOT, include_local=False)
     plan = build_plan(m)
-    failures, notes = [], []
+    failures = []
 
     snaps = OrderedDict()
     for ev_id, repo, src in (("dlc", dlc_repo, "dlc"), ("bm7-snap", bm7_repo, "bm7")):

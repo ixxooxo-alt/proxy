@@ -511,7 +511,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         }
     out: List[str] = []
     out.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")
-    out.append(f"# 统一源版本 {p['project']['source_version']}；目标：{p['targets']['stash']['core']}")
+    out.append(f"# 统一源版本 {p['project']['source_version']}；目标：{p['targets']['stash']['core_simple_home' if simple or home else 'core']}")
     out.append("# 适用：iPhone / iPad / Mac 共用同一份配置。Stash 没有能在电脑上运行的内核，这份配置只按官方文档核对过，导入后请按 docs/09 验收。")
     if simple:
         out += simple_header(m, "stash-strict.yaml" if strict else "stash.yaml")

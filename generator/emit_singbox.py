@@ -9,7 +9,7 @@ import ipaddress
 import re
 from typing import Dict, List, Optional, Tuple
 
-from .groups import GroupSpec, NodeFilter, build_groups
+from .groups import NodeFilter, build_groups
 from .model import DOMAIN_KINDS, DOMESTIC_GROUP, Model, Plan
 from .util import Rule, covers, dump_json
 
@@ -343,7 +343,8 @@ def build(m: Model, plan: Plan, variant: str, nodes: Optional[List[dict]] = None
             fakeip_server,
             {"type": "local", "tag": LOCAL_DNS_TAG},
             # 只给节点的 domain_resolver 用（上面 outbounds 那一段），没有 DNS 规则指向它。sing-box 一个服务器只能写一个地址，
-            # 所以只用 node_server_dns 的第一个（223.5.5.5）；mihomo、Stash、Loon 两个都写、同时问
+            # 所以只用 node_server_dns 的第一个（223.5.5.5）。机场自带的 DNS 这里用不上（转换时只读节点），
+            # 靠它才查得到节点地址的机场用不了这一份（project.yaml 的 node_server_dns；没有在用，先不动）
             {"type": "udp", "tag": NODE_DNS_TAG, "server": dns["node_server_dns"][0]},
         ],
         "rules": [

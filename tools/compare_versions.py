@@ -191,7 +191,7 @@ def names_section(L, old, old_strict, new, new_strict, old_label, new_label):
     old_auto = old_strict if old_strict is not None else {k: v for k, v in old.items() if k in six}
 
     L += [f"## 一、节点名称：人工写期望的样本（{len(expect)} 个）", "",
-          f"样本在 `tests/node_names.yaml`。期望有两种：进哪些地区的“手动”组（宽），进哪个地区的“自动 / 故障转移 / 负载均衡”（严；"
+          "样本在 `tests/node_names.yaml`。期望有两种：进哪些地区的“手动”组（宽），进哪个地区的“自动 / 故障转移 / 负载均衡”（严；"
           "说不清落地的节点、其他地区的节点、提示行都不进）。"
           + ("" if old_strict is not None else f"{old_label} 每个地区只有一条筛选，手动组和自动类组用的是同一条，所以拿它同时和两种期望比。"), "",
           "| | 手动组：符合 | 不符合 | 自动类组：符合 | 不符合 |", "|---|---|---|---|---|"]

@@ -17,7 +17,7 @@ from urllib.parse import unquote
 
 from helpers import CLIENT_FILES, build, is_simple, model_and_plan, parsed, text
 
-from generator import model as model_mod
+from generator import model as model_mod, verify
 
 BASE = "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"
 # 这几个地址照抄自图标仓库自己公布的清单（icon-urls.json 的 url_256px；2026-10-04 的提交 0f50f8f 时抄的，到 10 月 5 日的 2d43eae 该文件没有变）：
@@ -226,10 +226,6 @@ class Icons(unittest.TestCase):
             self.assertTrue(any(needle in e for e in errors), f"{change} 应该被拒绝，得到 {errors}")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CheckIconsTool(unittest.TestCase):
     """tools/check_icons.py 不连图标仓库也能核对的部分。图标核对要图标仓库的检出目录，平时的自动测试不跑它；
     2026-12-18 全套检查才查出两处没跟上：读到 Stash 换订阅用的覆写（2026-12-13 起的公开产物，没有策略组）就报错退出，
@@ -257,8 +253,9 @@ class CheckIconsTool(unittest.TestCase):
         per = self.per_output()
         configs = {r for r in self.files
                    if (r.startswith(("mihomo/", "stash/")) and r.endswith(".yaml"))
-                   or (r.startswith(("loon/", "quantumultx/")) and r.endswith(".conf"))}
-        self.assertTrue(any(r.endswith(".stoverride") for r in self.files), "公开产物里应有 Stash 换订阅用的覆写")
+                   or (r.startswith(("loon/", "quantumultx/")) and r.endswith(".conf"))
+                   or r.endswith((".js", ".stoverride"))} - {"stash/" + verify.STASH_SUB_OVERRIDE}
+        self.assertIn("stash/" + verify.STASH_SUB_OVERRIDE, self.files, "公开产物里应有 Stash 换订阅用的覆写")
         self.assertEqual(set(per), configs)
         self.assertEqual([r for r, got in per.items() if not got], [], "每份配置都读到了带图标的组")
 
@@ -266,11 +263,15 @@ class CheckIconsTool(unittest.TestCase):
         per = self.per_output()
         lay = self.ci.layouts(per)
         self.assertEqual(sorted(r for rels in lay.values() for r in rels), sorted(per), "每份配置正好属于一种版式")
-        self.assertEqual(sorted(lay["家宽版"]), ["loon/loon-jiakuan.conf", "mihomo/mihomo-jiakuan-profile.yaml",
-                                                "quantumultx/quantumultx-jiakuan.conf", "stash/stash-jiakuan.yaml"])
+        self.assertEqual(sorted(lay["家宽版"]), ["flclash/flclash-jiakuan.js", "loon/loon-jiakuan.conf", "mihomo/mihomo-jiakuan-profile.yaml",
+                                                "quantumultx/quantumultx-jiakuan.conf", "stash/stash-jiakuan.stoverride", "stash/stash-jiakuan.yaml"])
         not_counted = {self.m.simple["foreign_dns_group"]}
         self.assertEqual(self.ci.count_mismatch(per, not_counted), [])
         # 少一个业务组的图标照样查得出来
         broken = {rel: dict(got) for rel, got in per.items()}
         del broken["loon/loon-jiakuan.conf"]["Claude"]
         self.assertEqual(len(self.ci.count_mismatch(broken, not_counted)), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

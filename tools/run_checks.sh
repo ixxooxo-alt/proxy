@@ -5,7 +5,8 @@
 # （2026-09-30 审核 F08：以前只把退出码写进日志，脚本本身总是返回 0）。
 #
 # 可选环境变量：
-#   MIHOMO_BIN / SINGBOX_BIN [/ SINGBOX112_BIN / GEODATA_DIR]   官方程序与 mihomo 地理数据（tools/check_official.py）
+#   MIHOMO_BIN / SINGBOX_BIN [/ SINGBOX112_BIN / GEODATA_DIR / FLCLASH097_CORE_BIN]
+#                                官方程序、mihomo 地理数据、FlClash 0.9.7 自带的内核（tools/check_official.py）
 #   MIHOMO_SRC / SINGBOX_SRC     上游源码检出目录（tools/verify_with_upstream_source.py）
 #   DLC_SRC / BM7_SRC            规则上游快照检出目录，必须是 source/evidence.yaml 登记的提交（tools/check_upstream_evidence.py）。
 #                                给了 DLC_SRC 时另外核对严格版的国内域名清单（source/data/cn-domains.txt）确实是按这个快照生成的、
@@ -75,6 +76,7 @@ if [ -n "${MIHOMO_BIN:-}" ] && [ -n "${SINGBOX_BIN:-}" ]; then
   args=(--mihomo "$MIHOMO_BIN" --singbox "$SINGBOX_BIN")
   [ -n "${SINGBOX112_BIN:-}" ] && args+=(--singbox-112 "$SINGBOX112_BIN")
   [ -n "${GEODATA_DIR:-}" ] && args+=(--geodata-dir "$GEODATA_DIR")
+  [ -n "${FLCLASH097_CORE_BIN:-}" ] && args+=(--flclash "$FLCLASH097_CORE_BIN")
   run_step "官方程序检查" docs/evidence/official-check.log "$PY" tools/check_official.py "${args[@]}"
 fi
 

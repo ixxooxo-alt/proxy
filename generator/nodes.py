@@ -1468,7 +1468,7 @@ def fetch_subscription(url: str) -> str:
 # 报告里显示节点名：名字里有控制字符、换行、改变文字方向的字符时，换成带引号、转义过的写法，免得终端上一行报告被拆开、
 # 前后颠倒，看起来像另一个节点（第 28 轮审核第二部分；配置里写的仍是原名，sing-box 的 JSON 本来就转义）。
 # 第 32 轮 R06：节点分组报告（regions.render_report）以前用的是原名，换行照样把一行拆成两行；两份报告现在共用 regions 里的这一个
-from .regions import UNSAFE_SHOWN as _UNSAFE_SHOWN, shown_name as _shown  # noqa: E402
+from .regions import shown_name as _shown  # noqa: E402
 
 # 名字里有换行：mihomo、Stash 等的节点筛选正则里的“.”不匹配换行，逐步分类却看整个名字，两边分到的地区不一样
 # （第 32 轮 R06：“香港\n01”逐步分类是香港，筛选正则哪个地区都不进）。哪个算对没有可靠的依据，SFA 里不收这种节点、写进报告

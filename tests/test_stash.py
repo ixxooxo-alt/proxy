@@ -425,15 +425,19 @@ class StashRuleSetInTheEmulator(unittest.TestCase):
 
 class StashHeader(unittest.TestCase):
     def test_header_says_what_was_checked(self):
-        for client in STASH_CLIENTS:
-            head = text(client).split("\n\n", 1)[0]
-            self.assertIn("iOS 3.6", head)        # 完整版：2026-12-06 起（proxy-server-nameserver）；以前是 iOS 3.4.0
-            self.assertIn("Stash 5.1", head)      # 简易版、家宽版（组上的 exclude-type；2026-12-22 起写明，问题清单 B1）
-            self.assertIn("docs/09", head)
-            self.assertIn("订阅", head)
+        """文件头写明要什么版本的 Stash、只按文档核对过。组上的 exclude-type 要 5.1（2026-12-22，问题清单 B1），用到它的是简易版、
+        家宽版；完整版不用它，要的是 iOS 3.6（proxy-server-nameserver，2026-12-06 起；以前写的是 3.4.0）。"""
+        yamls = [x for x in outputs() if x.startswith("stash/") and x.endswith(".yaml")]
+        self.assertEqual(len(yamls), 5)
+        for rel in yamls:
+            head = outputs()[rel].split("\n\n", 1)[0]
+            newer = "\n    exclude-type:" in outputs()[rel]
+            self.assertEqual(newer, rel not in ("stash/stash.yaml", "stash/stash-strict.yaml"), rel)
+            self.assertIn("目标：Stash 5.1 及以上" if newer else "目标：Stash iOS 3.6 / macOS 4.3 及以上", head, rel)
+            self.assertIn("docs/09", head, rel)
+            self.assertIn("订阅", head, rel)
         self.assertIn("严格版", text("stash-strict").split("\n\n", 1)[0])
         self.assertNotIn("严格版", text("stash"))
-        self.assertIn("stash/stash.yaml", outputs())
 
 
 def merge(base, over, marks, path=()):

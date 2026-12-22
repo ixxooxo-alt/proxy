@@ -1043,7 +1043,6 @@ class QuantumultX(unittest.TestCase):
         """写盘前检查（generator/verify.py 的 check_home_qx 等）：只在内存里改，每种改法都要报，
         而且要报出这种改法对应的那一条（审核第 5 轮 E04.3：以前只看报没报，别的检查碰巧报了也算过）。"""
         from helpers import simple_spec
-        from generator import verify
         spec = simple_spec()
         t = self.text
         rx_normal = self.groups["香港·普通档"][2]["server-tag-regex"]
@@ -1183,6 +1182,15 @@ class VerifyRound2(unittest.TestCase):
         f = dict(self.files)
         f[H] = self.changed(H, tol)
         self.assertTrue(any("tolerance" in x for x in self.probs(f, H)))
+
+    def test_mihomo_group_keys(self):
+        """FlClash 家宽版的组多写一个会改掉成员的键（exclude-filter、include-all、use），写盘前要报（审核第 1 轮 F03）。"""
+        H = "mihomo/mihomo-jiakuan-profile.yaml"
+        for key, value in (("exclude-filter", "台湾"), ("include-all", True), ("use", ["订阅1"])):
+            def put(c, key=key, value=value):
+                next(g for g in c["proxy-groups"] if g["name"] == "台湾")[key] = value
+            got = self.probs({**self.files, H: self.changed(H, put)}, H)
+            self.assertTrue(any(f"家宽版 台湾 写了不该有的键 ['{key}']" in x for x in got), (key, got[:4]))
 
     def test_region_groups_only_own_region(self):
         """使用者 2026-12-22 定的：每个地区组只放自己地区的节点，所有软件都一样；除了国外默认，它在七个地区后面放全部节点（docs/06）。

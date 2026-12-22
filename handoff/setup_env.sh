@@ -174,51 +174,32 @@ check_file "$V/bin/sing-box-1.14.1-linux-amd64/sing-box" 9334a1c1fe97234911afaed
 check_file "$V/bin/sing-box-1.12.0-linux-amd64/sing-box" 84b23a2304a6c4efa41dc027a78b7226a94ef6c63566b56a5a2721bdfe473446
 check_file "$V/bin/sing-box-1.14.3-linux-amd64/sing-box" 768d31fa7f68debc067bb4626539498a1e8751d36a7b99e1a54bee6a23815f93
 say "  mihomo v1.19.31、sing-box 1.14.1、sing-box 1.12.0、sing-box 1.14.3（只给一次性核对用）：校验值都对"
-# FlClash 0.9.5 的 Linux 安装包（2026-12-15 加）：不安装，只解开、取里面自带的内核 FlClashCore，给出版前
-# “用 FlClash 自带内核读一遍家宽版配置”这一步用（handoff/release/README.md 第 8 步；使用者 2026-12-15 定的）。
-# 两个校验值是 2026-12-14 下载、解开时记下的（安装包的和发布页对过）；flcore.py 用到内核时还会再核对一次。
-FLCLASH_CORE=""
-# 家宽版审核第 5 轮 E06：先看有没有 dpkg-deb，没有就不下载；下载失败或校验值不对只让这一项做不了、其余照常
-# （download 在校验值不对时删掉下载的文件、不用它）。做不了的这一项要在记录里写明，不能当作通过。
-if ! command -v dpkg-deb >/dev/null 2>&1; then
-  say "  ！没有 dpkg-deb，解不开 FlClash 的安装包。出版前“FlClash 自带内核读一遍家宽版配置”那一步做不了，要在记录里写明。"
-elif ! download "https://github.com/concord-net/FlClash/releases/download/v0.9.5/FlClash-0.9.5-linux-amd64.deb" \
-       "$V/bin/FlClash-0.9.5-linux-amd64.deb" 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8; then
-  say "  ！FlClash 0.9.5 的安装包没取到或校验值不对（上面写了是哪一种），没有用它。出版前那一步做不了，要在记录里写明。"
-else
-  # 审核第 6 轮 F07 ①：解不开、放不进去只让这一项做不了，其余照常
-  if [ ! -f "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" ] && ! { rm -rf "$V/bin/flclash-0.9.5.part" &&
-       mkdir -p "$V/bin/flclash-0.9.5.part" && dpkg-deb -x "$V/bin/FlClash-0.9.5-linux-amd64.deb" "$V/bin/flclash-0.9.5.part" &&
-       rm -rf "$V/bin/flclash-0.9.5" && mv "$V/bin/flclash-0.9.5.part" "$V/bin/flclash-0.9.5"; }; then
-    say "  ！FlClash 0.9.5 的安装包解不开或放不进目录（磁盘满了、没有写权限？），没有用它。出版前那一步做不了，要在记录里写明。"
-  elif check_file "$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore" 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5; then
-    FLCLASH_CORE="$V/bin/flclash-0.9.5/opt/FlClash/FlClashCore"
-    say "  FlClash 0.9.5 自带的内核 FlClashCore：校验值对"
+# FlClash 自带的内核 FlClashCore（0.9.5 是 2026-12-15 加的；0.9.6、0.9.7 换成了 Rust 写的 concord，12-18、12-22 加）：
+# 从官方的 Linux 安装包里解开取出，不安装。0.9.7 给 tools/check_official.py（扩展脚本由它跑一遍）和 flclash_live/nodedns.py 用，
+# 0.9.5、0.9.6 给 flclash_live 里的断线实验用。安装包的校验值和官方发布页列的相同（0.9.7 的那一页这台机器打不开，是下载时算的）；
+# FlClashCore 的官方没有单独列，是维护方算的，用到时 flcore.py 再核对一次。
+# 解不开、没取到、校验值不对时只是这一版的内核没有、其余照常：用到它的检查做不了，要在记录里写明，不能当作通过。
+declare -A FLCORE
+# flclash_core 版本 安装包的SHA-256 FlClashCore的SHA-256
+flclash_core() {
+  local ver="$1" deb="$V/bin/FlClash-$1-linux-amd64.deb" dir="$V/bin/flclash-$1"
+  local core="$dir/opt/FlClash/FlClashCore"
+  if ! command -v dpkg-deb >/dev/null 2>&1; then
+    say "  ！没有 dpkg-deb，解不开 FlClash $ver 的安装包，没有这一版的内核。"
+  elif ! download "https://github.com/concord-net/FlClash/releases/download/v$ver/FlClash-$ver-linux-amd64.deb" "$deb" "$2"; then
+    say "  ！FlClash $ver 的安装包没取到或校验值不对（上面写了是哪一种），没有这一版的内核。"
+  elif [ ! -f "$core" ] && ! { rm -rf "$dir.part" && mkdir -p "$dir.part" && dpkg-deb -x "$deb" "$dir.part" && rm -rf "$dir" && mv "$dir.part" "$dir"; }; then
+    say "  ！FlClash $ver 的安装包解不开或放不进目录（磁盘满了、没有写权限？），没有这一版的内核。"
+  elif ! check_file "$core" "$3"; then
+    say "  ！解出来的 FlClash $ver 的 FlClashCore 校验值不对，没有用它。"
   else
-    say "  ！解出来的 FlClashCore 校验值不对，没有用它。出版前那一步做不了，要在记录里写明。"
+    FLCORE[$ver]="$core"
+    say "  FlClash $ver 自带的内核 FlClashCore：校验值对"
   fi
-fi
-
-# FlClash 0.9.6（2026-12-18 加；0.9.6 换成 Rust 写的内核 concord 1a5fa60，家宽版审核第 6 轮 F04、6.6，第 7 轮 G01）：
-# 同样不安装，只解开、取 FlClashCore，给全套检查“FlClash 0.9.6 内核读配置、断线切换”那几项用（flclash_live/flcore.py）。
-# 安装包的校验值：维护方 2026-12-16 下载时算的，和官方发布页“Expanded assets”列的 SHA-256 相同（GPT 第 7 轮读到，G07；
-# 维护方这台机器打不开那一页）。FlClashCore 的校验值官方没有单独列，是维护方算的，和安装包里 manifest.json 的 coreSha256 相同。
-FLCLASH096_CORE=""
-if ! command -v dpkg-deb >/dev/null 2>&1; then
-  say "  ！没有 dpkg-deb，解不开 FlClash 0.9.6 的安装包。全套检查里 0.9.6 内核那几项做不了，要在记录里写明。"
-elif ! download "https://github.com/concord-net/FlClash/releases/download/v0.9.6/FlClash-0.9.6-linux-amd64.deb" \
-       "$V/bin/FlClash-0.9.6-linux-amd64.deb" e5ebe87a9132f01922796ca0c36bebc8f57a669e66c853ec2e5e50afaceed239; then
-  say "  ！FlClash 0.9.6 的安装包没取到或校验值不对（上面写了是哪一种），没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
-elif [ ! -f "$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore" ] && ! { rm -rf "$V/bin/flclash-0.9.6.part" &&
-       mkdir -p "$V/bin/flclash-0.9.6.part" && dpkg-deb -x "$V/bin/FlClash-0.9.6-linux-amd64.deb" "$V/bin/flclash-0.9.6.part" &&
-       rm -rf "$V/bin/flclash-0.9.6" && mv "$V/bin/flclash-0.9.6.part" "$V/bin/flclash-0.9.6"; }; then
-  say "  ！FlClash 0.9.6 的安装包解不开或放不进目录（磁盘满了、没有写权限？），没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
-elif check_file "$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore" 15288884d553803db751a2fbcad40c3c8b815b145f32002c3a4bb86b76a613f6; then
-  FLCLASH096_CORE="$V/bin/flclash-0.9.6/opt/FlClash/FlClashCore"
-  say "  FlClash 0.9.6 自带的内核 FlClashCore（concord）：校验值对"
-else
-  say "  ！解出来的 0.9.6 FlClashCore 校验值不对，没有用它。0.9.6 内核那几项做不了，要在记录里写明。"
-fi
+}
+flclash_core 0.9.5 360fee8e12d3434d199e773fa3494d064695bbb6b66f3d10bec503017323ffd8 000446f706e3199021736c7a82163cc619bd636faf2a3d336bd34f43c8481fd5
+flclash_core 0.9.6 e5ebe87a9132f01922796ca0c36bebc8f57a669e66c853ec2e5e50afaceed239 15288884d553803db751a2fbcad40c3c8b815b145f32002c3a4bb86b76a613f6
+flclash_core 0.9.7 e4a6f40e77fd4d8653c98675012f2290602e8af73bde0f6e3750c62de740a999 9d10f29844c47e3275500195256e649436a878eecd6d094cc4923da4800a9daa
 
 say "== 3. 上游规则快照、上游源码、图标仓库（按登记的提交）=="
 # 规则证据用的两个快照：提交号登记在 source/evidence.yaml，改这里之前先改那里
@@ -280,18 +261,16 @@ export GEODATA_ORIGIN="$GEODATA_ORIGIN"
 export SRS_ORIGIN="$SRS_ORIGIN"
 export BM7_ORIGIN="blackmatrix7/ios_rule_script 固定快照 51d2e1d（2026-09-21）"
 EOF
-if [ -n "$FLCLASH_CORE" ]; then
-  echo "export FLCLASH_CORE_BIN=\"$FLCLASH_CORE\"" >> "$V/env.sh"
-fi
-if [ -n "$FLCLASH096_CORE" ]; then
-  echo "export FLCLASH096_CORE_BIN=\"$FLCLASH096_CORE\"" >> "$V/env.sh"
-fi
+for v in "0.9.5 FLCLASH_CORE_BIN" "0.9.6 FLCLASH096_CORE_BIN" "0.9.7 FLCLASH097_CORE_BIN"; do
+  if [ -n "${FLCORE[${v% *}]:-}" ]; then echo "export ${v#* }=\"${FLCORE[${v% *}]}\"" >> "$V/env.sh"; fi
+done
 {
   echo "# $TODAY 取到的文件（handoff/setup_env.sh 生成）"
   (cd "$V" && sha256sum bin/mihomo-linux-amd64-v1.19.31 bin/sing-box-1.14.1-linux-amd64/sing-box bin/sing-box-1.12.0-linux-amd64/sing-box \
      bin/sing-box-1.14.3-linux-amd64/sing-box geodata/* srs/*)
-  if [ -n "$FLCLASH_CORE" ]; then (cd "$V" && sha256sum bin/FlClash-0.9.5-linux-amd64.deb bin/flclash-0.9.5/opt/FlClash/FlClashCore); fi
-  if [ -n "$FLCLASH096_CORE" ]; then (cd "$V" && sha256sum bin/FlClash-0.9.6-linux-amd64.deb bin/flclash-0.9.6/opt/FlClash/FlClashCore); fi
+  for v in 0.9.5 0.9.6 0.9.7; do
+    if [ -n "${FLCORE[$v]:-}" ]; then (cd "$V" && sha256sum "bin/FlClash-$v-linux-amd64.deb" "bin/flclash-$v/opt/FlClash/FlClashCore"); fi
+  done
   for d in domain-list-community bm7 mihomo sing-box icon; do echo "$(git -C "$V/src/$d" rev-parse HEAD)  src/$d"; done
 } > "$V/SOURCES.txt"
 
