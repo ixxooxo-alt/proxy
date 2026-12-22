@@ -7,7 +7,7 @@
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
   python3 clash_probe.py nodes [名字]      每个真节点测一次能不能连，按地区数一数；机场自己的配置也能用，拿来对照
-  python3 clash_probe.py look 配置文件 [名字]  组数、空组、混进直连的组、选项和顺序，和配置文件（或者覆写文件）对；每个地区组有没有别的地区的节点；Stash 还看内存
+  python3 clash_probe.py look 文件 [名字]    组数、空组、混进直连的组、选项和顺序，和我们的文件（配置、覆写、扩展脚本）对；每个地区组有没有别的地区的节点；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
   python3 clash_probe.py regions 国外默认   七个地区组各打开一次 cloudflare 的网页（不碰 Claude），看出口在哪个国家
@@ -149,10 +149,23 @@ def gap(seconds="600"):
     print("加起来：", "；".join(f"{k} {v:.0f} 秒" for k, v in total.items()))
 
 
+def script(text):
+    """FlClash 的扩展脚本：组和规则写在 DATA 里（JSON，夹着整行的 // 注释）。成员写成 {…} 的，是脚本从机场的节点里挑。"""
+    body = text[text.index("const DATA = ") + 13:text.index("\n};\n") + 2]
+    data = json.loads("\n".join(x for x in body.split("\n") if not x.strip().startswith("//")))
+    out = {g["name"]: {"proxies": [x for x in g["proxies"] if isinstance(x, str)]} for g in data["groups"]}
+    for g in data["groups"]:
+        if len(out[g["name"]]["proxies"]) != len(g["proxies"]):
+            out[g["name"]].update({"filter": "脚本里挑的", "empty-fallback": "REJECT"})
+    return out, data["rules"]
+
+
 def config(path):
     """我们自己生成的配置文件，写法固定，按行读就行。返回 ({组名: {键: 值}}, [规则])。"""
     out, rules, part, cur = {}, [], "", None
     with open(path, encoding="utf-8") as f:
+        if path.endswith(".js"):
+            return script(f.read())
         for line in f:
             s = line.rstrip("\n")
             if s and not s[0].isspace() and not s.startswith("#"):
@@ -174,19 +187,20 @@ def whose(name, word):
 
 
 def nodes(word=""):
-    """第一次没通的再测一次。有的内核里，订阅引进来的节点不能一个一个测（回答 404），就整批测。"""
+    """第一次没通的再测一次。订阅引进来的节点（备用机场）走另一个地址；也不能一个一个测的（回答 404），就整批测。"""
     memory()
     table = {k: v for k, v in call("/proxies")["proxies"].items() if v.get("all") is None}
     todo = [k for k, v in table.items() if str(v.get("type")).lower() not in NOT_NODES and HOLDER not in k]
     subs = {k: v for k, v in ((call("/providers/proxies") or {}).get("providers") or {}).items()
             if v.get("vehicleType") != "Compatible" and k not in ("default", *groups())}               # 只要订阅引进来的
-    todo += sorted({x["name"] for v in subs.values() for x in v.get("proxies") or [] if x.get("all") is None and HOLDER not in x["name"]
-                    and str(x.get("type")).lower() not in NOT_NODES} - set(table))
+    where = {x["name"]: f"/providers/proxies/{q(k)}/{q(x['name'])}/healthcheck" for k, v in subs.items() for x in v.get("proxies") or []
+             if x.get("all") is None and HOLDER not in x["name"] and str(x.get("type")).lower() not in NOT_NODES and x["name"] not in table}
+    todo += sorted(where)
 
     def one(name):
         for _ in range(2):
             try:
-                if (call(f"/proxies/{q(name)}/delay?timeout=8000&url={q(DELAY)}", timeout=15) or {}).get("delay"):
+                if (call(f"{where.get(name) or f'/proxies/{q(name)}/delay'}?timeout=8000&url={q(DELAY)}", timeout=15) or {}).get("delay"):
                     return True
             except urllib.error.HTTPError as e:
                 if e.code == 404:
