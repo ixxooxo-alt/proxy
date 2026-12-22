@@ -193,6 +193,16 @@ class MutationJudge(unittest.TestCase):
         self.assertTrue(self.mod.judge(out, 1, "test_simple.Verifier.test_generated_outputs_pass")[0])
         self.assertFalse(self.mod.judge(out, 1, "test_strict.StrictOutputs.test_generated_outputs_pass")[0])
 
+    def test_expected_test_and_text_together(self):
+        """预设写成（测试名, 一句话）：那一项失败，而且它自己的那一段里有这句话。"""
+        out = self.output([("test_a", "test_x.X.test_a", "Claude 组里有香港"), ("test_b", "test_x.X.test_b", "数量不对")])
+        self.assertTrue(self.mod.judge(out, 1, ("test_a", "香港"))[0])
+        self.assertTrue(self.mod.judge(out, 1, ("X.test_a", "香港"))[0])
+        self.assertFalse(self.mod.judge(out, 1, ("test_b", "香港"))[0], "这句话在别的失败项里")
+        self.assertFalse(self.mod.judge(out, 1, ("test_c", "香港"))[0])
+        me = "test_run_checks.MutationJudge.test_expected_test_and_text_together"
+        self.assertEqual(self.mod.deciding_tests((me.split(".")[-1], "香港")), [me])
+
     def test_only_the_tests_that_can_tell(self):
         """缺省只跑说得出预设那句话的测试（2026-12-22：整套一遍要 40 分钟）。每一类的预设都要找得到对应的测试：
         找不到的会跑整套；写成“类.方法”“模块.类.方法”而没有那一项的，是预设写错了、或者测试改了名字。"""

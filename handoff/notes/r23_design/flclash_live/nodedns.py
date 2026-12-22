@@ -20,7 +20,8 @@ MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到�
 （下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
 STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
-小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。"""
+小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。
+LEAKY=1：机场把 claude.ai、anthropic.com 写进要真实地址的名单，还指定用国内的 DNS 查。看 Claude 的网址会不会因此问到国内 DNS。"""
 import concurrent.futures
 import json
 import os
@@ -161,8 +162,9 @@ def override(kind):
 
 def stash(kind, conf):
     """机场的配置盖上 Stash 的覆写，再换成这个内核认得的写法（测速网址、代理集的地址和类型）。"""
-    from test_stash import OnAirport, merge
-    c = merge(conf, yaml.safe_load(stand_in(read(override(kind)))), OnAirport.MARKS)
+    from test_stash import marks, merge
+    text = stand_in(read(override(kind)))
+    c = merge(conf, yaml.safe_load(text), marks(text))
     for g in c["proxy-groups"]:
         if g["type"] != "select":
             g.update({"url": "http://www.gstatic.com/generate_204", "interval": INTERVAL if SECOND else g["interval"]})
@@ -433,6 +435,7 @@ def run(kind, tun, conf, nodes, evfile):
 SCRIPTS = os.environ.get("FLCLASH_SCRIPTS", os.path.join(REPO, "dist", "flclash"))
 SECOND = os.environ.get("SECOND", "")           # 1、过期：再加一个备用机场（只跑扩展脚本的两种）
 MAIN = os.environ.get("MAIN", "")               # 空：主机场的订阅是空的（只跑扩展脚本的两种）
+LEAKY = os.environ.get("LEAKY", "")             # 1：机场把 Claude 的网址写进要真实地址的名单，还给它们指定了国内的 DNS
 
 
 def main():
@@ -441,6 +444,10 @@ def main():
     conf, nodes, answers = airport(style)
     print(f"机场的写法：{style}（{STYLES[style]}）" + (f"；另有一个节点名一字不差的备用机场（SECOND={SECOND}）" if SECOND else ""), flush=True)
     write(os.path.join(OUT, "down.json"), "[]")
+    if LEAKY:
+        print("机场把 Claude 的网址写进要真实地址的名单，还给它们指定了国内的 DNS（LEAKY=1）", flush=True)
+        conf["dns"]["fake-ip-filter"] += ["+.claude.ai", "+.anthropic.com"]
+        conf["dns"].setdefault("nameserver-policy", {}).update({"+.claude.ai": ["223.5.5.5"], "+.anthropic.com": ["119.29.29.29"]})
     if MAIN:
         print("主机场的订阅里一个节点都没有（MAIN=空）", flush=True)
         conf, nodes = {"proxies": [], "proxy-groups": [], "rules": ["MATCH,DIRECT"]}, []

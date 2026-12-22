@@ -95,7 +95,7 @@ class LanDns(unittest.TestCase):
         suffixes = ",".join("+." + s for s in self.lan)
         for client in MIHOMO_CLIENTS:
             dns = parsed(client)["dns"]
-            self.assertEqual(list(dns["proxy-server-nameserver-policy"].items()), [(suffixes, ["system"]), ("*", ["system"])], client)
+            self.assertEqual(list(dns.get("proxy-server-nameserver-policy", {}).items()), [(suffixes, ["system"]), ("*", ["system"])], client)
             self.assertEqual(dns["proxy-server-nameserver"], ["223.5.5.5", "119.29.29.29"], client)
             self.assertEqual(dns["proxy-server-nameserver"], list(m.dns["node_server_dns"]), client)
             self.assertTrue(dns["proxy-server-nameserver"], client)

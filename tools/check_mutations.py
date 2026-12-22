@@ -88,10 +88,17 @@ def failure_kinds(out: str) -> dict:
     return kinds
 
 
+def expected_test_and_text(expect):
+    """预设的写法：测试名（前面可以带类、文件）；一句话；（测试名, 一句话）两样都要。返回（测试名, 一句话），没写的是空的。"""
+    if isinstance(expect, tuple):
+        return expect
+    return (expect, "") if re.fullmatch(r"(?:\w+\.)*test_\w+", expect or "") else ("", expect or "")
+
+
 def judge(out: str, returncode: int, expect=None):
     """这个变异算不算“发现”（2026-11-18 起的口径，GPT 审核 r22 送审稿 R22-F16 又收紧）：unittest 要正常跑完、汇总是 FAILED、
-    失败项不空；变异写了预设的信息时——写的是测试方法名（test_ 开头）就要有一项失败的方法名和它完全相同，写成“模块.类.方法”
-    就要完整相同；写的是别的文字，就要出现在某一项失败自己的那一段（测试名、说明、断言信息）里。
+    失败项不空；变异写了预设的信息时（expected_test_and_text）——写了测试名就要有一项失败的名字和它完全相同（写了类、文件的也要相同）；
+    写了一句话，就要出现在那一项（没写测试名就是某一项）失败自己的那一段（测试名、说明、断言信息）里。
     以前在全部输出里找子串：别的测试失败、某项通过的测试恰好打印了这几个字，也算发现；预设的名字是别的测试名字的开头，也算。
     返回 (发现, 失败项 [(方法名, 编号)], 预设的信息对上了, unittest 正常跑完, 怎么发现的)。
     怎么发现的（第 33 轮 F17）：对上预设信息的失败项里有断言失败（FAIL）时是“断言失败”；只有出错（ERROR）时是“报错”——
@@ -102,14 +109,8 @@ def judge(out: str, returncode: int, expect=None):
         bool(re.search(r"^FAILED \((?:failures|errors)=\d+", out, re.M))
     sections = failure_sections(out)
     failing = sorted(sections)
-    if not expect:
-        hit = list(failing)
-    elif re.fullmatch(r"test_\w+", expect):
-        hit = [k for k in failing if k[0] == expect]
-    elif re.fullmatch(r"test_\w+\.\w+\.test_\w+", expect):          # 模块.类.方法（域名一类的文字不会是这个样子）
-        hit = [k for k in failing if k[1] == expect]
-    else:
-        hit = [k for k, text in sections.items() if expect in text]
+    test, text = expected_test_and_text(expect)
+    hit = [k for k, section in sections.items() if ("." + k[1]).endswith("." + test if test else "") and text in section]
     expected = bool(hit)
     looks_caught = returncode != 0 and finished and bool(failing) and expected
     kinds = failure_kinds(out)
@@ -143,19 +144,20 @@ DATA_TESTS = {"cases.yaml": "test_routing", "node_names.yaml": "test_regions"}
 def deciding_tests(expect):
     """预设的那句话由哪几项测试说得出来：缺省只跑它们（2026-12-22 起）。“发现”本来就只看预设的那一项有没有断言失败（judge），
     别的测试跑不跑不改变结论；整套测试已经要 40 分钟一遍，每个变异都跑整套，全部跑完要好几天。
-      预设是测试名（前面可以带类、文件）：就是那一项；是一句话：源码里写着它的测试；没有时，它在哪个数据文件里（例如 cases.yaml 里的
+      预设写了测试名（前面可以带类、文件）：就是那一项；是一句话：源码里写着它的测试；没有时，它在哪个数据文件里（例如 cases.yaml 里的
     主机），就跑逐条核对那个文件的测试（DATA_TESTS）。都找不到、或者没写预设：返回 None，跑整套。"""
     if not expect:
         return None
     tests = _tests_here()[0]
-    if re.fullmatch(r"(?:\w+\.)*test_\w+", expect):
-        return [t for t in tests if t == expect or t.endswith("." + expect)] or None
-    hit = [t for t, code in tests.items() if expect in code]
+    test, text = expected_test_and_text(expect)
+    if test:
+        return [t for t in tests if ("." + t).endswith("." + test)] or None
+    hit = [t for t, code in tests.items() if text in code]
     if hit:
         return hit
     for name, mod in DATA_TESTS.items():
         with open(os.path.join(SRC, "tests", name), encoding="utf-8") as f:
-            if expect in f.read():
+            if text in f.read():
                 hit.append(mod)
     return list(dict.fromkeys(hit)) or None
 
@@ -271,7 +273,7 @@ cases = [
     ("M3 删掉一条 Apple AI 规则（smoot.apple.com）", [("source/services/bigtech.yaml", lambda s: re.sub(r"      - \{suffix: smoot\.apple\.com,[^\n]*\n", "", s, count=1))], "Apple AI 规则必须与上面的清单一致"),
     ("M4 从 Apple 组删掉 apple-dns.net", [("source/services/bigtech.yaml", lambda s: s.replace("      - {suffix: apple-dns.net, ev: dlc}\n", "", 1))], "apple-dns.net"),
     ("M5 Apple AI 默认又改回美国（2026-12-06 使用者定的是默认国内直连）", [("source/groups.yaml", lambda s: s.replace(
-        "{name: Apple AI,  category: AI, default: 国内直连, options: [美国,", "{name: Apple AI,  category: AI, default: 美国, options: [国内直连,", 1))], "Apple AI"),
+        "{name: Apple AI,  category: AI, default: 国内直连, options: [美国,", "{name: Apple AI,  category: AI, default: 美国, options: [国内直连,", 1))], ("LoonDomesticIsDirect.test_domestic_group_is_kept_for_apple", "Apple AI")),
     # M6、M9、M31：现在源校验会先拦下来（整个不生成）。连那一条校验一起关掉，才看得出后面的测试抓不抓得到（2026-12-22）
     ("M6 恢复关键词规则 siri（源校验里那一条也关掉）", [
         ("generator/model.py", lambda s: s.replace('            if r.kind == "keyword":\n                errors', '            if False:\n                errors', 1)),
@@ -285,12 +287,12 @@ cases = [
     # ---- 2026-09-30 审核修复（Astra r5）----
     ("M11 mihomo 去掉局域网后缀的系统 DNS（F04）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '    policy = {",".join("+." + s for s in p["lan"]["domain_suffix"]): ["system"], DOTLESS_NAME: ["system"]}\n',
-        '    policy = {DOTLESS_NAME: ["system"]}\n', 1))], "nameserver"),
+        '    policy = {DOTLESS_NAME: ["system"]}\n', 1))], "LanDns.test_mihomo_sends_lan_suffixes_to_system_dns_first"),
     ("M12 graph.instagram.com 放回自有拦截（F05）", [("source/adblock.yaml", lambda s: re.sub(
         r"  - \{suffix: graph\.instagram\.com, ev: meta-ig-api,[^\n]*\n", "", s, count=1).replace(
         "local_tracking:\n", "local_tracking:\n  - {suffix: graph.instagram.com, ev: dlc, note: x}\n", 1))], "graph.instagram.com"),
     ("M13 HTTP 出站又写 network 字段（F01）", [("generator/nodes.py", lambda s: s.replace(
-        'NETWORK_FIELD = {"shadowsocks",', 'NETWORK_FIELD = {"http", "shadowsocks",', 1))], "network"),
+        'NETWORK_FIELD = {"shadowsocks",', 'NETWORK_FIELD = {"http", "shadowsocks",', 1))], ("test_fields_exist_on_each_outbound_type", "network")),
     # 2026-11-18：mux 改成按布尔读（全项目复核 F02 的同一类），这一类跟着改写成同样的意思（写了 false 仍得到 mux=1）
     ("M14 v2ray-plugin 的 mux=false 又被省略（F03）", [("generator/nodes.py", lambda s: s.replace(
         '_bool_value(o["mux"], "plugin-opts.mux") else "0"))', '_bool_value(o["mux"], "plugin-opts.mux") else "1"))', 1))], "mux=0"),
@@ -304,8 +306,10 @@ cases = [
     ("M18 --check 又跳过 manifest（F10）", [("build.py", lambda s: s.replace(
         "            path = os.path.join(a.out, rel)\n            if not os.path.exists(path):",
         "            path = os.path.join(a.out, rel)\n            if rel == \"manifest.json\":\n                continue\n            if not os.path.exists(path):", 1))], "test_check_detects_manifest_tampering"),
-    ("M19 公开产物又带上 local.yaml（F11）", [("build.py", lambda s: s.replace(
-        "        model = load(root, include_local=False)", "        model = load(root, include_local=True)", 1))], "corp-secret"),
+    ("M19 公开产物又带上 local.yaml（F11；FlClash 脚本不认固定节点的那两道也关掉）", [("build.py", lambda s: s.replace(
+        "        model = load(root, include_local=False)", "        model = load(root, include_local=True)", 1)), ("generator/emit_flclash.py", lambda s: s.replace(
+        "    if f.pinned:\n        raise ValueError(", "    if False:\n        raise ValueError(", 1)), ("generator/verify.py", lambda s: s.replace(
+        "        if got != want:\n            diff = next(", "        if False:\n            diff = next(", 1))], ("test_local_overlay_goes_to_private_only", "corp-secret")),
     ("M20 写盘前不再做结构检查（F09，源校验与产物检查两层都关掉）", [
         ("generator/model.py", lambda s: s.replace(
             'if e.get("target") is not None and e["target"] not in names | {"DIRECT"}:', "if False:", 1).replace(
@@ -315,11 +319,11 @@ cases = [
             '    out: List[str] = []\n    return out\n    for rel, text in sorted(files.items()):\n', 1))], "test_layout_breakage_is_caught"),
     ("M21 检查脚本又总是返回 0（F08）", [("tools/run_checks.sh", lambda s: s.replace("  exit 1\nfi", "  exit 0\nfi", 1))], "test_failure_propagates"),
     ("M22 xAI 放回其他 AI（与 Cursor 合并的决定）", [("source/services/ai.yaml", lambda s: s.replace(
-        "  - id: xai\n    group: Grok", "  - id: xai\n    group: 其他 AI", 1))], "Grok"),
+        "  - id: xai\n    group: Grok", "  - id: xai\n    group: 其他 AI", 1))], ("RoutingCases.test_all_cases_all_clients", "Grok")),
     # ---- 2026-10-02 节点名称分地区 ----
-    ("M23 香港不再让位", [("source/regions.yaml", lambda s: s.replace("    yields: true\n", "", 1))], "香港"),
+    ("M23 香港不再让位", [("source/regions.yaml", lambda s: s.replace("    yields: true\n", "", 1))], ("Rules.test_yielding_region", "香港")),
     ("M24 🇨🇳 当成其他国家的国旗", [("source/regions.yaml", lambda s: s.replace(
-        "  neutral_flags: [CN, EU, UN]", "  neutral_flags: [EU, UN]", 1))], "台湾"),
+        "  neutral_flags: [CN, EU, UN]", "  neutral_flags: [EU, UN]", 1))], ("test_users_own_airport_style", "台湾")),
     ("M25 提示行又回到“名字里任何位置出现提示词就算”（2026-10-03 审核 F02；正则和逐步判断一起改回去）", [("generator/regions.py", lambda s: s.replace(
         '            out += "(?!" + _LABEL_PREFIX + _alt(labels) + _COLON + ")"', '            out += "(?!.*" + _alt(labels) + ")"', 1).replace(
         'self._label = re.compile(_LABEL_PREFIX + "(" + "|".join(labels) + ")" + _COLON, re.I) if labels else None',
@@ -327,19 +331,19 @@ cases = [
     ("M26 英文代码不再要求前后不挨字母", [("generator/regions.py", lambda s: s.replace(
         'branches.append(r"(?<![A-Za-z])" + _trie(latin, True) + r"(?![A-Za-z])")', 'branches.append(_trie(latin, True))', 1))], "RUS"),
     ("M27 不再处理中转词", [("source/regions.yaml", lambda s: re.sub(
-        r"  transit_after: \[[^\]]*\]", "  transit_after: []", s, count=1))], "中转"),
+        r"  transit_after: \[[^\]]*\]", "  transit_after: []", s, count=1))], "Rules.test_transit_positions"),
     ("M28 国旗不按成对对齐", [("generator/regions.py", lambda s: s.replace(
         'return f"(?!(?!{_RI}))" + self.before + f"(?<!{_RI})" + self.run_after + f"(?:{_RI}{_RI})*"',
         'return f"(?!(?!{_RI}))" + self.before + self.run_after', 1))], "🇨🇳🇺🇸"),
     ("M29 各地区的手动组都用了日本的正则", [("generator/groups.py", lambda s: s.replace(
         'nf = NodeFilter(label=r["id"], regex=node_rx[r["id"]])', 'nf = NodeFilter(label=r["id"], regex=node_rx["jp"])', 1))], "test_regions.GeneratedConfigs.test_singbox_groups_nodes_at_build_time"),
-    ("M30 词表里删掉“达拉斯”", [("source/regions.yaml", lambda s: s.replace("达拉斯, ", "", 1))], "达拉斯"),
+    ("M30 词表里删掉“达拉斯”", [("source/regions.yaml", lambda s: s.replace("达拉斯, ", "", 1))], ("HandWrittenExpectations.test_composed_regex", "达拉斯")),
     ("M31 正则里用回肯定前瞻（含等号；生成时那道核对也关掉）", [("generator/regions.py", lambda s: s.replace(
         'return "(?!)" if x is None else "(?!(?!.*" + x + "))"', 'return "(?!)" if x is None else "(?=.*" + x + ")"', 1).replace(
         "        if bad in rx:\n            raise ValueError(", "        if False:\n            raise ValueError(", 1))],
      "test_regions.Portability.test_no_character_with_special_meaning"),
     ("M32 其他国家的国名不再压过地区词", [("generator/regions.py", lambda s: s.replace(
-        'by_text_loose = neg_e(region_flag, other_name) + "(?:"', 'by_text_loose = neg_e(region_flag) + "(?:"', 1))], "英国"),
+        'by_text_loose = neg_e(region_flag, other_name) + "(?:"', 'by_text_loose = neg_e(region_flag) + "(?:"', 1))], ("Rules.test_other_country_wins_over_region_words", "英国")),
     ("M33 mihomo 的别名指错地区", [("generator/emit_mihomo.py", lambda s: s.replace(
         'self.name = {rx: "flt-" + labels[rx] for rx, n in count.items() if n > 1}',
         'self.name = {rx: "flt-x" for rx, n in count.items() if n > 1}', 1))], "test_groups_are_the_mihomo_groups"),
@@ -350,16 +354,16 @@ cases = [
         "工单, 工單,\n            过滤掉, 過濾掉]", "工单, 工單]", 1))], "过滤掉"),
     # ---- 2026-10-04 GPT 审核（r7）之后 ----
     ("M36 去掉 Qwen 国际版的显式规则（F01：又只剩一句说明）", [("source/services/ai.yaml", drop_service("qwen_intl"))], "chat.qwen.ai"),
-    ("M37 加回 mihomo 上整段 .ms 的规则（2026-10-04 用户决定删掉、跟随上游）", [("source/services/bigtech.yaml", add_whole_ms_rule)], "example.ms"),
+    ("M37 加回 mihomo 上整段 .ms 的规则（2026-10-04 用户决定删掉、跟随上游）", [("source/services/bigtech.yaml", add_whole_ms_rule)], ("RealRoutes.test_followed_upstream_behaviour_is_real_and_uncorrected", "whole_ms")),
     ("M38 sing-box 的 DNS 不再先看产品规则（F01 的 DNS 部分）", [("generator/emit_singbox.py", lambda s: s.replace(
-        "            *product_dns,\n", "", 1))], "chat.qwen.ai"),
+        "            *product_dns,\n", "", 1))], ("SingboxDns.test_dns_cases_with_sample_sets", "chat.qwen.ai")),
     ("M39 Loon 又只订阅 AdvertisingLite.list（漏掉三万多条域名所在的 _Domain.list）", [
-        ("source/adblock.yaml", drop_loon_domain_list)], "Domain"),
+        ("source/adblock.yaml", drop_loon_domain_list)], "test_loon_ad_list_has_its_domain_part"),
     # 2026-12-12 起 js.stripe.com 的去向是 Claude（待决第 25 项 ②），跟着改写（编号不变）
     ("M40 排除项的去向写错（js.stripe.com 的 to 写成 OpenAI）", [("source/services/ai.yaml", lambda s: s.replace(
-        "{host: js.stripe.com, ev: openai-net, to: Claude,", "{host: js.stripe.com, ev: openai-net, to: OpenAI,", 1))], "js.stripe.com"),
+        "{host: js.stripe.com, ev: openai-net, to: Claude,", "{host: js.stripe.com, ev: openai-net, to: OpenAI,", 1))], ("RealRoutes.test_expectations_hold_with_real_sets", "js.stripe.com")),
     ("M41 去掉“解锁”这类词（F03：解锁说明里的地名又算落地）", [("source/regions.yaml", lambda s: s.replace(
-        "  unlock: [解锁, 解鎖, unlock]", "  unlock: []", 1))], "解锁"),
+        "  unlock: [解锁, 解鎖, unlock]", "  unlock: []", 1))], "Rules.test_unlock_clause"),
     ("M42 六个地区的国名不再压过别国的城市词（F05）", [("generator/regions.py", lambda s: s.replace(
         'other_text = "(?:" + pos_e(other_name) + "|" + pos_e(other_city) + neg_e(region_name) + ")"',
         'other_text = "(?:" + pos_e(other_name) + "|" + pos_e(other_city) + ")"', 1).replace(
@@ -388,12 +392,12 @@ cases = [
     ("M49 写盘前不再检查规则集与 DNS 服务器的引用", [("generator/verify.py", lambda s: s.replace(
         '    for where, rules in (("路由规则", route.get("rules", [])), ("DNS 规则", dns.get("rules", []))):',
         '    for where, rules in ():', 1))], "不存在的规则集"),
-    ("M50 加了路由用例但没有重新生成真实数据快照", [("tests/cases.yaml", append_case_without_snapshot)], "重新运行"),
+    ("M50 加了路由用例但没有重新生成真实数据快照", [("tests/cases.yaml", append_case_without_snapshot)], ("SnapshotCoverage.test_every_needed_host_and_ip_is_recorded", "重新运行")),
     ("M51 Loon 的“手动优先”兜底成员用回宽的筛选", [("generator/groups.py", lambda s: s.replace(
         "                    backup_nodes=nf_auto,", "                    backup_nodes=nf,", 1))], "test_manual_first_semantics"),
     ("M52 把单个字的“港”当成国名一级（“关西空港 大阪 01”变成说不清）", [("source/regions.yaml", lambda s: s.replace(
         "      words: [香港]\n", "      words: [香港, 港]\n", 1).replace(
-        "    patterns:\n      - '(?<!香)港(?![日韩韓美台臺新坡德英法欧歐])'\n", "", 1))], "关西空港"),
+        "    patterns:\n      - '(?<!香)港(?![日韩韓美台臺新坡德英法欧歐])'\n", "", 1))], ("HandWrittenExpectations.test_composed_regex", "关西空港")),
     ("M53 sing-box 的 DNS 把走代理组的域名交给国内 DNS", [("generator/emit_singbox.py", lambda s: s.replace(
         'product_dns.append({**match, "query_type": ["A", "AAAA"], "server": "dns-fakeip"})',
         'product_dns.append({**match, "query_type": ["A", "AAAA"], "server": "dns-cn"})', 1))], "dns-fakeip"),
@@ -408,22 +412,22 @@ cases = [
         "        auto = list(groups) if len(groups) == 1 and not clash else []", 1))], "日本中转 01"),
     ("M56 sing-box：节点服务器是局域网名字时不再指定系统 DNS（审核 r9 F02）", [("generator/emit_singbox.py", lambda s: s.replace(
         '            if is_lan_name(server, lan_names):\n',
-        "            if False:\n", 1))], "gateway.lan"),
+        "            if False:\n", 1))], ("LanDns.test_singbox_dial_time_resolution_of_lan_names", "gateway.lan")),
     ("M57 sing-box：去掉“局域网后缀先用系统 DNS 解析”的路由规则（审核 r9 F02 的另一半）", [("generator/emit_singbox.py", lambda s: s.replace(
         '        {"domain_suffix": list(p["lan"]["domain_suffix"]), "action": "resolve", "server": LOCAL_DNS_TAG},\n', "", 1))], "test_singbox_unmatched_names_ask_only_dns_foreign"),
     ("M58 sing-box：不带点的主机名不算局域网里的名字", [("generator/emit_singbox.py", lambda s: s.replace(
-        '    if "." not in h:\n        return True\n', "", 1))], "homeproxy"),
+        '    if "." not in h:\n        return True\n', "", 1))], ("LanDns.test_singbox_dial_time_resolution_of_lan_names", "homeproxy")),
     ("M59 sing-box：默认解析器改成经代理的 DNS（公网域名节点的解析策略被连带改掉）", [("generator/emit_singbox.py", lambda s: s.replace(
         '        "default_domain_resolver": "dns-cn",', '        "default_domain_resolver": "dns-foreign",', 1))], "默认解析器"),
     ("M60 图标地址不做百分号编码（名字里的空格、汉字原样写进配置行）", [("generator/model.py", lambda s: s.replace(
         '        return ic["base_url"] + urllib.parse.quote(file_name + ic.get("ext", ".png"), safe="")',
-        '        return ic["base_url"] + file_name + ic.get("ext", ".png")', 1))], "img-url"),
+        '        return ic["base_url"] + file_name + ic.get("ext", ".png")', 1))], "test_urls_are_safe_inside_a_comma_separated_line"),
     ("M61 图标张冠李戴（没有改名登记的组都指向同一张图）", [("generator/model.py", lambda s: s.replace(
         '        return (ic.get("renamed") or {}).get(group_name) or group_name',
         '        return (ic.get("renamed") or {}).get(group_name) or "OpenAI"', 1))], "不是它自己的图"),
     ("M62 策略组找不到图标时不报错（公开配置悄悄少一个图标）", [("generator/model.py", lambda s: s.replace(
         "            if self.icons_strict:\n                raise SourceError(", "            if False:\n                raise SourceError(", 1))],
-     "SourceError"),
+     "test_missing_icon_fails_the_public_build_but_not_a_private_one"),
     ("M63 地名和中转词之间只认空格（“香港-中转-01”又进了自动类的组）", [("generator/regions.py", lambda s: s.replace(
         '_JOIN = r"[\\s_·・.\\x2F—–-]*"', '_JOIN = r"\\s*"', 1))], "香港-中转-01"),
     ("M64 .gitignore 不再忽略带订阅的私密产物目录", [(".gitignore", lambda s: s.replace("dist/private/\n", "", 1))],
@@ -444,17 +448,17 @@ cases = [
     ("M68 “其他地区”那条不排除带地区国旗的名字（“🇯🇵中转 01”同时进日本和其他地区）", [("generator/regions.py", lambda s: s.replace(
         "        nothing = neg(_alt([self.txt(ids), self.aflag(ids)]))\n", "        nothing = neg(self.txt(ids))\n", 1))], "🇯🇵中转 01"),
     ("M69 via / 经 后面、“解锁”前面又只认空格（“via-HK-01”“日本-解锁-01”又进自动类的组）", [("generator/regions.py", lambda s: s.replace(
-        '_GAP = r"[\\s_-]"', '_GAP = r"\\s"', 1))], "via-HK-01"),
+        '_GAP = r"[\\s_-]"', '_GAP = r"\\s"', 1))], ("HandWrittenExpectations.test_composed_strict_regex", "via-HK-01")),
     # 2026-11-18：“港”那条片段的排除条件加了台臺新坡德英法欧歐（第二份全项目复核 C5），这一类跟着改写，意思不变
     ("M70 单个字的“港”在更长的词里又单独算（“经香港 01”“港日中转 01”又进香港的自动组）", [("source/regions.yaml", lambda s: s.replace(
         "      - '(?<!香)港(?![日韩韓美台臺新坡德英法欧歐])'\n", "      - '港'\n", 1))], "经香港 01"),
     # ---- 2026-10-05 GPT 审核 r10（R10-F01 与对摘要的建议）----
     ("M71 mihomo：去掉节点服务器的解析策略（审核 r10 R10-F01：服务器是 gateway.lan 的节点又去问国内的公共 DNS）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '        "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),\n', "", 1))], "proxy-server-nameserver-policy"),
+        '        "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),\n', "", 1))], "LanDns.test_mihomo_node_servers_in_the_lan_use_system_dns"),
     ("M72 mihomo：节点服务器的解析策略里去掉不带点的名字（服务器是 homeproxy 的节点，两个内核的做法又不一样）", [("generator/emit_mihomo.py", lambda s: s.replace(
         '        DOTLESS_NAME: ["system"],\n', "", 1))], "homeproxy"),
     ("M73 mihomo：清空 proxy-server-nameserver（respect-rules 和节点的解析策略都要求它不为空，内核会拒绝加载）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '        "proxy-server-nameserver": [],\n', 1))], "不能为空"),
+        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '        "proxy-server-nameserver": [],\n', 1))], ("LanDns.test_lan_suffix_list_also_drives_node_server_resolution", "不能为空")),
     ("M74 sing-box：直连出站指定用境外 DNS 解析（审核 r10 举的例子：规则段与 DNS 段的摘要看不到这个改动）", [("generator/emit_singbox.py", lambda s: s.replace(
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG})\n',
         '    outbounds.append({"type": "direct", "tag": DIRECT_TAG, "domain_resolver": "dns-foreign"})\n', 1))], "拨号核对用的配置变了"),
@@ -464,60 +468,63 @@ cases = [
     # ---- 2026-10-06 r12：Loon / Quantumult X 严格版、“国外的连接名字不让国内 DNS 看到”的核对、Apple Push ----
     ("M76 Loon 严格版：GEOIP,CN 又没有 no-resolve（没被接住的域名又要在本机解析）", [("generator/emit_loon.py", lambda s: s.replace(
         '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")\n', '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")\n', 1))],
-     "no-resolve"),
+     ("LoonStrict.test_every_ip_rule_carries_no_resolve", "no-resolve")),
     ("M77 Loon 严格版：没有订阅国内域名清单（国内网站全部走代理）", [("generator/emit_loon.py", lambda s: s.replace(
-        '        for x in m.strict["domestic_lists"]["loon"]:\n', '        for x in []:\n', 1))], "国内域名清单"),
+        '        for x in m.strict["domestic_lists"]["loon"]:\n', '        for x in []:\n', 1))], "StrictBehaviour.test_ads_still_win_over_the_domestic_lists"),
     ("M78 Loon 严格版：国内域名清单排到广告集合前面（清单里的域名下的广告主机拦不到）", [("generator/emit_loon.py", lambda s: s.replace(
         """            L.append(f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")\n""",
         """            L.insert(L.index("[Remote Rule]") + 1, f"{url}, policy={loon_target(DOMESTIC_GROUP)}, tag={x['tag']}, enabled=true")\n""",
-        1))], "广告"),
+        1))], "LoonStrict.test_remote_rules_order"),
     ("M79 Loon 严格版：订阅的是混着关键词和 IP 规则的 ChinaMax.list，不是只含域名的那一份", [("source/strict.yaml", lambda s: s.replace(
-        "rule/Loon/ChinaMax/ChinaMax_Domain.list", "rule/Loon/ChinaMax/ChinaMax.list", 1))], "ChinaMax"),
+        "rule/Loon/ChinaMax/ChinaMax_Domain.list", "rule/Loon/ChinaMax/ChinaMax.list", 1))], ("LoonStrict.test_remote_rules_order", "ChinaMax")),
     ("M80 Quantumult X 严格版：没有域名兜底", [("generator/emit_qx.py", lambda s: s.replace(
         """        L.append(f"{strict_mod.own_url(m, fb['own'])}, tag={fb['tag']}, force-policy=国外默认, update-interval=86400, "\n"""
-        """                 "opt-parser=false, enabled=true")\n""", "", 1))], "兜底"),
+        """                 "opt-parser=false, enabled=true")\n""", "", 1))], "QuantumultXStrict.test_fallback_is_the_last_remote_resource"),
     ("M81 Quantumult X 严格版：域名兜底不是最后一条（排到了国内域名清单前面，国内网站全部走代理）", [("generator/emit_qx.py", lambda s: s.replace(
         """        L.append(f"{strict_mod.own_url(m, fb['own'])}, tag={fb['tag']}, force-policy=国外默认, update-interval=86400, "\n"""
         """                 "opt-parser=false, enabled=true")\n""",
         """        L.insert(len(L) - 3, f"{strict_mod.own_url(m, fb['own'])}, tag={fb['tag']}, force-policy=国外默认, """
-        """update-interval=86400, opt-parser=false, enabled=true")\n""", 1))], "兜底"),
+        """update-interval=86400, opt-parser=false, enabled=true")\n""", 1))], "QuantumultXStrict.test_fallback_is_the_last_remote_resource"),
     ("M82 Quantumult X 严格版：域名兜底交给了“国内直连”", [("generator/emit_qx.py", lambda s: s.replace(
-        "tag={fb['tag']}, force-policy=国外默认, update-interval=86400", "tag={fb['tag']}, force-policy=国内直连, update-interval=86400", 1))], "国外默认"),
+        "tag={fb['tag']}, force-policy=国外默认, update-interval=86400", "tag={fb['tag']}, force-policy=国内直连, update-interval=86400", 1))], ("QuantumultXStrict.test_fallback_is_the_last_remote_resource", "国外默认")),
     ("M83 域名兜底文件里的关键词不是“.”（只接住含 com 的域名）", [("generator/strict.py", lambda s: s.replace(
         'FALLBACK_KEYWORD = "."', 'FALLBACK_KEYWORD = "com"', 1))], "HOST-KEYWORD"),
     ("M84 Loon：“要真实地址的名单”不固定直连（time.apple.com 又跟着 Apple 组；2026-10-07 起标准版、严格版都有这一段）", [("generator/emit_loon.py", lambda s: s.replace(
-        "    emit(plan.real_ip_direct_for(\"loon\"), by_service=False)\n", "", 1))], "DIRECT"),
+        "    emit(plan.real_ip_direct_for(\"loon\"), by_service=False)\n", "", 1))], ("RoutingCases.test_all_cases_all_clients", "time.apple.com")),
     ("M85 Quantumult X：“要真实地址的名单”不固定直连（同上）", [("generator/emit_qx.py", lambda s: s.replace(
-        "    emit(plan.real_ip_direct_for(\"quantumultx\"), by_service=False)\n", "", 1))], "DIRECT"),
+        "    emit(plan.real_ip_direct_for(\"quantumultx\"), by_service=False)\n", "", 1))], ("RoutingCases.test_all_cases_all_clients", "time.apple.com")),
     ("M86 自有清单不去掉已被本地规则覆盖的条目（qwen.ai 又出现在国内清单里）", [("generator/strict.py", lambda s: s.replace(
-        "    kept_s = [x for x in suffix if not covered(x, False)]\n", "    kept_s = list(suffix)\n", 1))], "qwen.ai"),
+        "    kept_s = [x for x in suffix if not covered(x, False)]\n", "    kept_s = list(suffix)\n", 1))], ("StrictBehaviour.test_local_product_rules_win_over_the_domestic_lists", "qwen.ai")),
     ("M87 标准版被牵连：Loon 标准版的 GEOIP,CN 也带上了 no-resolve（标准版不再靠解析认国内网站）", [("generator/emit_loon.py", lambda s: s.replace(
         '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)}")\n', '        L.append(f"GEOIP,CN,{loon_target(DOMESTIC_GROUP)},no-resolve")\n', 1))],
      "unknown-cn.example"),
     ("M88 标准版被牵连：Quantumult X 标准版也带上了国内清单和域名兜底", [("generator/emit_qx.py", lambda s: s.replace(
         '    if strict:\n        L.append("# 6 国内域名清单（严格版）：排在广告集合之后；本地的产品规则仍然优先于它")\n',
-        '    if True:\n        L.append("# 6 国内域名清单（严格版）：排在广告集合之后；本地的产品规则仍然优先于它")\n', 1))], "标准版"),
-    ("M89 国内域名清单的数据文件被手改：加了一条已被别的后缀覆盖的条目", [("source/data/cn-domains.txt", lambda s: s.replace(
-        "\n.baidu.com\n", "\n.baidu.com\n.tieba.baidu.com\n", 1))], "覆盖"),
-    ("M90 国内域名清单的数据文件里没有整段 .cn", [("source/data/cn-domains.txt", lambda s: s.replace("\n.cn\n", "\n", 1))], "cn"),
+        '    if True:\n        L.append("# 6 国内域名清单（严格版）：排在广告集合之后；本地的产品规则仍然优先于它")\n', 1))], "StrictOutputs.test_standard_configs_do_not_use_any_strict_part"),
+    ("M89 国内域名清单的数据文件被手改：加了一条已被别的后缀覆盖的条目（读规则源时的那一道也关掉）", [("source/data/cn-domains.txt", lambda s: s.replace(
+        "\n.baidu.com\n", "\n.baidu.com\n.tieba.baidu.com\n", 1)), ("generator/model.py", lambda s: s.replace(
+        "    if redundant:\n", "    if False:\n", 1))], "test_data_file_has_no_redundant_or_malformed_entries"),
+    ("M90 国内域名清单的数据文件里没有整段 .cn（读规则源时的那一道也关掉）", [("source/data/cn-domains.txt", lambda s: s.replace("\n.cn\n", "\n", 1)),
+        ("generator/model.py", lambda s: s.replace('    if "cn" not in sset:\n', "    if False:\n", 1))],
+     ("StrictBehaviour.test_domestic_lists_cover_the_supplementary_rules_other_clients_get", "12306.cn → 国外默认")),
     ("M91 mihomo：默认的 DNS 换成国内的（没被域名规则接住的域名改问国内 DNS；官方内核的记录过期）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '        "nameserver": foreign,\n', '        "nameserver": list(dns["domestic_doh"]),\n', 1))], "重新运行"),
+        '        "nameserver": foreign,\n', '        "nameserver": list(dns["domestic_doh"]),\n', 1))], ("RealRoutes.test_recorded_official_runs_used_the_current_rules", "重新运行")),
     ("M92 sing-box：路由里的 resolve 动作改用国内 DNS（没被域名规则接住的域名改问国内 DNS）", [("generator/emit_singbox.py", lambda s: s.replace(
-        '    rules.append({"action": "resolve", "server": "dns-foreign"})', '    rules.append({"action": "resolve", "server": "dns-cn"})', 1))], "重新运行"),
+        '    rules.append({"action": "resolve", "server": "dns-foreign"})', '    rules.append({"action": "resolve", "server": "dns-cn"})', 1))], ("RealRoutes.test_recorded_official_runs_used_the_current_rules", "重新运行")),
     ("M93 “境外 DNS 不应答”那一遍不再包含没被接住的域名（那一遍等于什么也没证明）", [("tools/real_data.py", lambda s: s.replace(
-        'SILENT_KINDS = ("proxied", "unlisted")', 'SILENT_KINDS = ("proxied",)', 1))], "重新运行"),
+        'SILENT_KINDS = ("proxied", "unlisted")', 'SILENT_KINDS = ("proxied",)', 1))], ("DnsLeakChecks.test_silent_foreign_dns_changes_nothing", "重新运行")),
     # M94 r12–r14 是“把 sing-box 那一类已知的不一致从清单里拿掉”。2026-10-07 那一类处理掉了（待决事项 15、14），清单是空的，
     # 改成反方向：登记一类已经没有主机的不一致（处理掉的类别忘了从登记里删）
     ("M94 逐条扫描：登记了一类已经没有主机的不一致（处理掉的类别没从清单里删）", [("tests/cases.yaml", lambda s: s.replace(
         "  singbox: []\n", "  singbox:\n    - {kind: real_ip, why: \"已经处理掉的一类，待决事项 15\"}\n", 1))], "已知类别"),
-    ("M95 去掉 Apple Push 的规则（推送又跟着 Apple 组）", [("source/services/bigtech.yaml", drop_service("apple_push"))], "Apple Push"),
+    ("M95 去掉 Apple Push 的规则（推送又跟着 Apple 组）", [("source/services/bigtech.yaml", drop_service("apple_push"))], ("RoutingCases.test_all_cases_all_clients", "Apple Push")),
     ("M96 Apple Push 的默认出口改成国外默认（需求是默认直连，需要时手动切）", [("source/groups.yaml", lambda s: s.replace(
         "  - {name: Apple Push,     category: 大厂, default: 国内直连, options: [国外默认, 香港,",
-        "  - {name: Apple Push,     category: 大厂, default: 国外默认, options: [国内直连, 香港,", 1))], "Apple Push"),
+        "  - {name: Apple Push,     category: 大厂, default: 国外默认, options: [国内直连, 香港,", 1))], ("Structure.test_defaults", "Apple Push")),
     ("M97 图标登记里漏了 Apple Push（组加了，图没有登记）", [("source/icons.yaml", lambda s: s.replace(
         '"Apple Music／TV", "Apple Push", "Bahamut"', '"Apple Music／TV", "Bahamut"', 1))], "没有图标"),
     ("M98 上游的 Loon 广告集合里有一条 IP 规则不带 no-resolve（改的是快照里的记录：Loon 严格版会为它在本机解析）",
-     [("tests/data/real_sets.json", lambda s: s.replace('"ip_resolving": 0', '"ip_resolving": 1', 1))], "no-resolve"),
+     [("tests/data/real_sets.json", lambda s: s.replace('"ip_resolving": 0', '"ip_resolving": 1', 1))], "StrictWithRealSets.test_upstream_lists_have_no_ip_rule_that_would_make_loon_strict_resolve"),
     ("M99 sing-box：境外 DNS（dns-foreign）不再经“国外默认”发出（从本机直接连境外 DoH）", [("generator/emit_singbox.py", lambda s: s.replace(
         '"server": host_of(dns["foreign_doh"][0]), "detour": via}', '"server": host_of(dns["foreign_doh"][0])}', 1))], "test_singbox_unmatched_names_ask_only_dns_foreign"),
     ("M100 核对工具又只读 A 记录、按“没有 A 记录”判空应答（AAAA 拿到地址、HTTPS 拿到记录也记成 empty）", [("tools/check_real_routes.py", lambda s: s.replace(
@@ -583,9 +590,10 @@ cases = [
         "    if not gone and not come and ta != tb:\n", "    if False:\n", 1))], "顺序改了"),
     ("M117 docs/04 里 Quantumult X 大清单副本那一行又按自有清单的数据算条数", [("generator/audit.py", lambda s: s.replace(
         "strict_mod.max_entries(m, plan) if is_max else ", "", 1))], "test_rule_list_doc_counts_each_own_list_from_its_own_data"),
-    ("M118 “国内直连”又能切到国外默认（待决事项 17：固定直连）", [("source/groups.yaml", lambda s: s.replace(
-        "  - {name: 国内直连, category: 基础, default: DIRECT, options: [],", "  - {name: 国内直连, category: 基础, default: DIRECT, options: [国外默认],", 1))],
-     "国内直连"),
+    ("M118 “国内直连”又能切到国外默认（待决事项 17：固定直连；读规则源时的那一道也关掉）", [("source/groups.yaml", lambda s: s.replace(
+        "  - {name: 国内直连, category: 基础, default: DIRECT, options: [],", "  - {name: 国内直连, category: 基础, default: DIRECT, options: [国外默认],", 1)),
+        ("generator/model.py", lambda s: s.replace('        if not dom or dom[0].members != ["DIRECT"]:\n', "        if False:\n", 1))],
+     ("Structure.test_domestic_direct_is_fixed", "国内直连")),
     ("M119 阿里妈妈又漏了上游写成关键词的 afpapi.alimama.com（GPT 审核 r14 的 R14-F02）", [("source/adblock.yaml", lambda s: s.replace(
         "  - {suffix: afpapi.alimama.com, ev: bm7-snap,", "  # - {suffix: afpapi.alimama.com, ev: bm7-snap,", 1))], "afpapi.alimama.com"),
     ("M120 核对工具的域名树又先去掉两头的空白、不检查写法（比内核宽；GPT 审核 r14 的建议 S02）", [("tools/dns_route_consistency.py", lambda s: s.replace(
@@ -594,7 +602,7 @@ cases = [
         "        f\"GPL-2.0 原文：{GPL2_URL}\"]\n", "        \"\"]\n", 1))], "test_max_copy_says_what_was_changed_and_when"),
     ("M122 出站核对认不回节点收到的地址（SOCKS 走 UDP 时节点收到的 IP 全记成没收到；GPT 审核 r14 的建议 S01）", [("tools/check_real_routes.py", lambda s: s.replace(
         "        h = addr if kind == \"domain\" else answers.host_of.get(addr) if kind == \"ip\" else None\n",
-        "        h = addr if kind == \"domain\" else None\n", 1))], "b.example"),
+        "        h = addr if kind == \"domain\" else None\n", 1))], "Socks5RecorderTool.test_records_names_and_addresses"),
     ("M123 SOCKS5 接收端又不看客户端提供的方法，一律选“不要认证”（GPT 审核 r15 的 R15-F01）", [("tools/check_real_routes.py", lambda s: s.replace(
         "            if 0 not in methods:\n", "            if False:\n", 1))], "test_refuses_what_rfc1928_says_to_refuse"),
     ("M124 SOCKS5 接收端又收分了片的 UDP 包（FRAG 不是 0 也记成节点收到了；R15-F01）", [("tools/check_real_routes.py", lambda s: s.replace(
@@ -611,11 +619,11 @@ cases = [
         "    text = open(logp, encoding=\"utf-8\", errors=\"replace\").read()\n", 1))], "ResourceWarning"),
     # ---- Stash（2026-10-13，r16）----
     ("M129 Stash 严格版的 GEOIP,CN 又不带 no-resolve（没被域名规则接住的域名又要在本机解析）", [("generator/emit_stash.py", lambda s: s.replace(
-        '        add("GEOIP,CN,国内直连,no-resolve")\n', '        add("GEOIP,CN,国内直连")\n', 1))], "no-resolve"),
+        '        add("GEOIP,CN,国内直连,no-resolve")\n', '        add("GEOIP,CN,国内直连")\n', 1))], "StashStructure.test_strict_resolves_nothing_for_rule_matching"),
     ("M130 Stash 的占位节点连得上（端口改成 Stash 自己的代理端口）", [("generator/emit_stash.py", lambda s: s.replace(
         "PLACEHOLDER_PORT = 1\n", "PLACEHOLDER_PORT = 7890\n", 1))], "test_one_placeholder_per_region_that_cannot_connect"),
     ("M131 Stash 没有占位节点（某个地区一个节点都没有时组是空的，Stash 当作直连）", [("generator/emit_stash.py", lambda s: s.replace(
-        'm.hc["timeout_ms"] // 1000} for name in names]', 'm.hc["timeout_ms"] // 1000} for name in []]', 1))], "占位节点"),   # 2026-12-17 按家宽版以后的写法改（ph_names），12-22 改成现在的 _placeholder_nodes
+        'm.hc["timeout_ms"] // 1000} for name in names]', 'm.hc["timeout_ms"] // 1000} for name in []]', 1))], ("StashPlaceholders.test_one_placeholder_per_region_that_cannot_connect", "无可用节点")),   # 2026-12-17 按家宽版以后的写法改（ph_names），12-22 改成现在的 _placeholder_nodes
     ("M132 Stash 严格版的国内域名清单排到 GEOSITE,geolocation-!cn 前面（境外集合里的域名也被它接走）", [("generator/emit_stash.py", lambda s: s.replace(
         '    add("GEOSITE,geolocation-!cn,国外默认")\n    if strict:\n        for x in m.strict["domestic_lists"]["stash"]:\n'
         '            add(f"RULE-SET,{x[\'tag\']},国内直连")\n',
@@ -643,8 +651,9 @@ cases = [
     ("M141 模拟器不记 Stash 为了判断 IP 规则在本机解析过（严格版“不在本机解析”的检查失灵）", [("tests/emulate.py", lambda s: s.replace(
         '                if trace is not None:\n                    trace["resolved"] = True\n', "", 1))], "标准版里没被域名规则接住的域名应该要先解析"),
     # ---- GPT 审核 r16（2026-10-14，r17）----
-    ("M142 Stash 的筛选又不排除内置策略的名字（“其他地区”又会收进 DIRECT；R16-F01）", [("generator/emit_stash.py", lambda s: s.replace(
-        "    return exclude_builtins(nf.final_regex())\n", "    return nf.final_regex()\n", 1))], "内置策略"),
+    ("M142 Stash 的筛选又不排除内置策略的名字（“其他地区”又会收进 DIRECT；R16-F01；生成时的那一道也关掉）", [("generator/emit_stash.py", lambda s: s.replace(
+        "    return exclude_builtins(nf.final_regex())\n", "    return nf.final_regex()\n", 1).replace(
+        "        if builtin:\n            raise ValueError(", "        if False:\n            raise ValueError(", 1))], ("StashStructure.test_generated_outputs_pass_the_structure_check", "内置策略")),
     ("M143 生成 Stash 配置时不核对筛选会不会选中内置策略（R16-F01）", [("generator/emit_stash.py", lambda s: s.replace(
         "        if builtin:\n            raise ValueError(", "        if False:\n            raise ValueError(", 1))],
      "test_build_refuses_a_filter_that_picks_a_builtin_policy"),
@@ -1069,10 +1078,10 @@ cases = [
         "    - '(?<!香)港[德英法欧歐]'", "    - '港[德英法欧歐]'", 1))],
      "test_composed_regex"),
     ("M268 变异检查的预设文字又在全部输出里找（R22-F16）", [("tools/check_mutations.py", lambda s: s.replace(
-        '        hit = [k for k, text in sections.items() if expect in text]\n', '        hit = list(failing) if expect in out else []\n', 1))],
+        ' and text in section]\n', ' and text in out]\n', 1))],
      "test_expected_text_must_be_in_a_failure_of_its_own"),
     ("M269 变异检查的预设测试名又按开头匹配（R22-F16）", [("tools/check_mutations.py", lambda s: s.replace(
-        '        hit = [k for k in failing if k[0] == expect]\n', '        hit = [k for k in failing if k[0].startswith(expect)]\n', 1))],
+        '("." + k[1]).endswith("." + test if test else "")', '"." + test in "." + k[1]', 1))],
      "test_expected_test_name_must_match_exactly"),
     # 2026-11-19 交第二份送审稿前自查：重复键只在 mihomo 查的地方查、合并展开之前查；日期只认 0–9
     ("M270 重复键又查整份订阅（proxy-groups、不认识的键里的重复也整份不转换）", [("generator/nodes.py", lambda s: s.replace(
