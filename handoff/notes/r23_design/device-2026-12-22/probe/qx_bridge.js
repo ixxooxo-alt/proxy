@@ -7,6 +7,7 @@
  *
  * [http_backend]
  * http://<电脑的地址>:8000/qx_bridge.js, tag=真机测试, path=^/t/, enabled=true
+ * App 里还要打开“风车 → 工具&分析 → HTTP Backend”的开关，监听地址改成 0.0.0.0（BoxJs 的文档这样写，菜单名没核对过），别的设备才连得上。
  *
  * 写法照官方仓库 crossutility/Quantumult-X 的 sample-backend.js、sample-configuration-api.js、sample-fetch-opts-policy.js、
  * sample-dns-api.js。只在电脑上用仿的接口试过，没有在 App 里试过。

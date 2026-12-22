@@ -42,7 +42,9 @@ def do(cmd, args=None, timeout=45):
         with OPENER.open(PHONE + path, timeout=timeout) as r:
             got = json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, ValueError) as e:
-        sys.exit(f"手机没有正常回答（{type(e).__name__}）：圈叉连着吗？PHONE 对不对？配置里有没有加转接那一行？")
+        sys.exit(f"手机没有正常回答（{type(e).__name__}）。看这几样：圈叉连着吗；“风车 → 工具&分析 → HTTP Backend”的开关开了吗、"
+                 "监听地址是不是 0.0.0.0、列表里有没有“真机测试”；PHONE 对不对。\n"
+                 "再在手机的浏览器打开 http://127.0.0.1:9999/t/mode：手机上能开、电脑上不能，是监听地址或者 Wi-Fi 的问题。")
     if cmd == "trace":
         return got
     if "error" in got:
@@ -277,6 +279,7 @@ def serve(paths):
         files["/" + name] = t.replace("\n[http_backend]\n", "\n[http_backend]\n" + line + "\n").encode("utf-8")
         print(f"在圈叉里下载这份配置：http://{ip}:{PORT}/{name}")
     print(f"地址里的 {ip} 应该是这台电脑在 Wi-Fi 里的地址，不对就停下来换掉。电脑的防火墙问要不要允许，选允许。")
+    print("导入以后，在“风车 → 工具&分析 → HTTP Backend”里打开开关，监听地址填 0.0.0.0，端口 9999，再把圈叉关掉重开一次。")
     seen = set()
 
     class Handler(http.server.BaseHTTPRequestHandler):
