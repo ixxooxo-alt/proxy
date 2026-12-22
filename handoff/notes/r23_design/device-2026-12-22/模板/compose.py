@@ -48,7 +48,7 @@ STASH = {
     "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
 }
 STASH_FINAL = {
-    "commit": "HEAD",
+    "commit": "7cbe33fc9aebcf2803b75516e70b7e989ff2f8fc",
     "version": "2026.12.22-11",
     "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
