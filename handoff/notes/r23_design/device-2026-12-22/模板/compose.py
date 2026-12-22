@@ -3,7 +3,7 @@
 
 - {{要求}}、{{修复}}、{{绝对不要}}、{{交回}}：换成“共同.md”里同名的一节；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
-- 配置文件头的版本号对不上、还剩没换掉的占位、共同的节没用上，都直接停下。
+- 配置文件头的版本号对不上（dist/ 里的才查，小工具没有版本号）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 用法（仓库根目录）：
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py          # 全部重写
@@ -25,9 +25,18 @@ LOON = {
     "APP": "Loon", "EMITTER": "`generator/emit_loon.py`",
     "MODE": "Loon 的模式不是“自动分流”，而是全局直连或全局代理。",
 }
+STASH = {
+    "commit": "289c1fbabace594ab706e7765203a73ac6bdae69",
+    "version": "2026.12.22-2",
+    "files": {"HOME": "dist/stash/stash-jiakuan.yaml", "SIMPLE": "dist/stash/stash-simple.yaml",
+              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/clash_probe.py"},
+    "APP": "Stash", "EMITTER": "`generator/emit_stash.py`（家宽版的组在 `generator/home.py`）",
+    "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
+}
 APPS = {
     "Loon-iPhone": dict(LOON, TITLE="Loon（iPhone）", SHOT="Loon-iPhone", BRANCH="audit/loon-iphone-20261222"),
     "Loon-Mac": dict(LOON, TITLE="Loon（Mac）", SHOT="Loon-Mac", BRANCH="audit/loon-mac-20261222"),
+    "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", SHOT="Stash", BRANCH="audit/stash-iphone-20261222"),
 }
 
 
@@ -49,8 +58,8 @@ def build(name: str) -> str:
     fill.update(VERSION=app["version"], COMMIT=app["commit"], COMMIT7=app["commit"][:7])
     for tag, path in app["files"].items():
         blob = subprocess.run(["git", "show", f"{app['commit']}:{path}"], cwd=HERE, capture_output=True, check=True).stdout
-        head = blob[:4000].decode("utf-8", "ignore")
-        assert app["version"] in head, f"{path} 的文件头里没有 {app['version']}"
+        if path.startswith("dist/"):
+            assert app["version"] in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {app['version']}"
         fill["URL_" + tag] = f"{RAW}/{app['commit']}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
