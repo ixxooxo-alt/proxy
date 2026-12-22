@@ -40,12 +40,14 @@ API, KEY, PROXY = (os.environ.get(k, "").strip().rstrip("/") for k in ("API", "K
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 接口在本机或局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR"}
 HOLDER = "·无可用节点"
+BUILTIN = ("DIRECT", "REJECT", "REJECT-DROP", "COMPATIBLE", "PASS")
 KNOWN_DNS = {"223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"}
 CLAUDE = "https://claude.ai/cdn-cgi/trace"
 FIVE = ((CLAUDE, "Claude 的网址"), ("https://www.cloudflare.com/cdn-cgi/trace", "规则里没单独写的国外网址"), ("https://github.com", "写给别的组的网址"),
         ("https://www.baidu.com", "国内网址"), ("https://1.1.1.1/cdn-cgi/trace", "直接写 IP 的"))
 SRC = r"(?:(?:\[[0-9a-fA-F:.%]+\]|[\d.]+):\d+(?:\((?P<app>.*)\))?|\w+)"                 # 从哪里来（程序名）；内核自己发的只写内核的名字
 GO = re.compile(r"\[(?:TCP|UDP)\] " + SRC + r" --> (?P<to>\S+) (?:match (?P<rule>.+) |doesn't match any rule )?using (?P<path>.+)")
+CLAUDE_AT = re.compile(r"/\.local/share/claude/versions/|/Claude\.app/|\\WindowsApps\\Claude_", re.I)                      # 规则里按安装位置认的
 PLACE = re.compile(r"^(\s+url: )https://REPLACE-ME\.invalid/\S*$", re.M)                 # 公开的配置里，订阅链接是这个占位
 FAIL = re.compile(r"\[(?:TCP|UDP)\] dial (?P<path>.+?)(?: \(match (?P<rule>.+?)\))? " + SRC + r" --> (?P<to>\S+) error")
 
@@ -142,7 +144,7 @@ def first_real(g, name):
 
 def look(path):
     want, _ = config(path)
-    g, bad, note = groups(), [], []
+    g, bad, note, none = groups(), [], [], []
     ver, conf = (x if isinstance(x, dict) else {"version": x} for x in (call("/version"), call("/configs")))
     print("版本", ver.get("version"), "| 模式", conf.get("mode"), "| 组数", len(g), "| 配置文件里", len(want))
     try:
@@ -160,8 +162,10 @@ def look(path):
         nodes = "filter" in w
         if not have:
             bad.append(f"空组：{name}")
-        extra = [x for x in have if x.upper() in ("DIRECT", "REJECT", "REJECT-DROP", "COMPATIBLE", "PASS") and x not in own]
-        if extra:
+        extra = [x for x in have if x.upper() in BUILTIN and x not in own]
+        if have == ["REJECT"] and w.get("empty-fallback") == "REJECT":
+            none.append(name)
+        elif extra:
             bad.append(f"{name} 里多出了 {'、'.join(extra)}（一共 {len(have)} 个成员）")
         if not nodes and have != own:
             bad.append(f"{name} 的选项和配置文件不一样：{have}")
@@ -170,9 +174,11 @@ def look(path):
         if nodes and holder and (w.get("include-all") or holder in own) and holder not in have:
             bad.append(f"{name} 里没有占位（{len(have)} 个成员）")
         if nodes and holder and (name.endswith("手动") or "香港·手动" not in want):
-            note.append(f"  {name}：真节点 {sum(HOLDER not in x for x in have)} 个；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
+            note.append(f"  {name}：真节点 {sum(HOLDER not in x and x.upper() not in BUILTIN for x in have)} 个；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
     print("Claude 的选项：", "、".join(g["Claude"]["all"]), "| 现在：", chain("Claude", g))
     print("每个地区：", *note, sep="\n")
+    if none:
+        print("一个节点都没有、只剩“拒绝”的组（打不开，不会直连）：", "、".join(none))
     print("有问题的：" if bad else "没有发现问题", *(f"  ✗ {x}" for x in bad), sep="\n")
 
 
@@ -345,6 +351,7 @@ def apps(*programs):
     with Log() as got:
         for p in programs:
             name = os.path.basename(p)
+            claude = claude_app(name) or CLAUDE_AT.search(os.path.abspath(p))
             for url, what in FIVE:
                 start = len(got.rows)
                 try:
@@ -355,9 +362,9 @@ def apps(*programs):
                     sys.exit(f"{name} 跑不起来：{type(e).__name__}")
                 time.sleep(1)
                 mine = [r for r in got.rows[start:] if r[0].lower() == name.lower()]
-                good = mine and all(r[3].startswith("Claude") for r in mine) if claude_app(name) or url == CLAUDE \
+                good = mine and all(r[3].startswith("Claude") for r in mine) if claude or url == CLAUDE \
                     else mine and not any(r[3].startswith("Claude") for r in mine)
-                print(f"{'通过' if good else '注意'} | {name} | {what} {url.split('/')[2]} | "
+                print(f"{'通过' if good else '注意'} | {name}{'' if claude_app(name) or not claude else '（按安装位置认）'} | {what} {url.split('/')[2]} | "
                       + ("；".join(sorted({f'{r[2] or "没有规则"} → {r[3]}' for r in mine})) or "日志里没有这个程序的连接"), flush=True)
 
 

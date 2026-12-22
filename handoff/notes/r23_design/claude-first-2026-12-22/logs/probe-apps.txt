@@ -1,0 +1,22 @@
+===  apps <临时目录>/cc/lab/claude-curl <临时目录>/cc/lab/other-curl <临时目录>/cc/box/.local/share/claude/versions/2.0.0 <临时目录>/cc/box/Claude.app/Contents/MacOS/helper
+通过 | claude-curl | Claude 的网址 claude.ai | ProcessNameRegex(^claude) → Claude[新加坡 12 家宽]
+通过 | claude-curl | 规则里没单独写的国外网址 www.cloudflare.com | ProcessNameRegex(^claude) → Claude[新加坡 12 家宽]
+通过 | claude-curl | 写给别的组的网址 github.com | ProcessNameRegex(^claude) → Claude[新加坡 12 家宽]
+通过 | claude-curl | 国内网址 www.baidu.com | ProcessNameRegex(^claude) → Claude[新加坡 12 家宽]
+通过 | claude-curl | 直接写 IP 的 1.1.1.1 | ProcessNameRegex(^claude) → Claude[新加坡 12 家宽]
+通过 | other-curl | Claude 的网址 claude.ai | DomainSuffix(claude.ai) → Claude[新加坡 12 家宽]
+通过 | other-curl | 规则里没单独写的国外网址 www.cloudflare.com | GeoSite(geolocation-!cn) → 国外默认[香港 01]
+通过 | other-curl | 写给别的组的网址 github.com | DomainSuffix(github.com) → GitHub[香港 01]
+通过 | other-curl | 国内网址 www.baidu.com | DomainSuffix/baidu.com → 国内直连（没连上）
+通过 | other-curl | 直接写 IP 的 1.1.1.1 | Match → 国外默认[香港 01]
+通过 | 2.0.0（按安装位置认） | Claude 的网址 claude.ai | ProcessPathRegex(/\.local/share/claude/versions/) → Claude[新加坡 12 家宽]
+通过 | 2.0.0（按安装位置认） | 规则里没单独写的国外网址 www.cloudflare.com | ProcessPathRegex(/\.local/share/claude/versions/) → Claude[新加坡 12 家宽]
+通过 | 2.0.0（按安装位置认） | 写给别的组的网址 github.com | ProcessPathRegex(/\.local/share/claude/versions/) → Claude[新加坡 12 家宽]
+通过 | 2.0.0（按安装位置认） | 国内网址 www.baidu.com | ProcessPathRegex(/\.local/share/claude/versions/) → Claude[新加坡 12 家宽]
+通过 | 2.0.0（按安装位置认） | 直接写 IP 的 1.1.1.1 | ProcessPathRegex(/\.local/share/claude/versions/) → Claude[新加坡 12 家宽]
+通过 | helper（按安装位置认） | Claude 的网址 claude.ai | ProcessPathRegex(/Claude\.app/) → Claude[新加坡 12 家宽]
+通过 | helper（按安装位置认） | 规则里没单独写的国外网址 www.cloudflare.com | ProcessPathRegex(/Claude\.app/) → Claude[新加坡 12 家宽]
+通过 | helper（按安装位置认） | 写给别的组的网址 github.com | ProcessPathRegex(/Claude\.app/) → Claude[新加坡 12 家宽]
+通过 | helper（按安装位置认） | 国内网址 www.baidu.com | ProcessPathRegex(/Claude\.app/) → Claude[新加坡 12 家宽]
+通过 | helper（按安装位置认） | 直接写 IP 的 1.1.1.1 | ProcessPathRegex(/Claude\.app/) → Claude[新加坡 12 家宽]
+    （22 秒）
