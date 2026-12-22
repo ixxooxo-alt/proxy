@@ -1,0 +1,13 @@
+机场的写法：别名（使用者的机场：先问自己的 127.0.0.1:7874，按 hosts 换成别名，再问机场的 DNS）
+主机场的订阅里一个节点都没有（MAIN=空）
+扩展脚本简易版 / 系统代理
+  连得上的节点 0/0 ；连到错地址 0 次；内存（KiB） {'VmHWM': 38020, 'VmRSS': 29880} ； {"claude.ai": "HTTP/1.1 502 Bad Gateway", "api.anthropic.com": "HTTP/1.1 502 Bad Gateway", "console.anthropic.com": "HTTP/1.1 502 Bad Gateway", "js.stripe.com": "HTTP/1.1 502 Bad Gateway", "www.paypal.com": "HTTP/1.1 502 Bad Gateway", "chatgpt.com": "HTTP/1.1 502 Bad Gateway", "en.wikipedia.org": "HTTP/1.1 502 Bad Gateway", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "HTTP/1.1 5
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 0, "缺": []}
+  PASS 一个节点都没有：国外的都打不开，百度照常直连 | {"claude.ai": "HTTP/1.1 502 Bad Gateway", "api.anthropic.com": "HTTP/1.1 502 Bad Gateway", "console.anthropic.com": "HTTP/1.1 502 Bad Gateway", "js.stripe.com": "HTTP/1.1 502 Bad Gateway", "www.paypal.com": "HTTP/1.1 502 Bad Gateway", "chatgpt.com": "HTTP/1.1 502 Bad Gateway", "en.wikipedia.org": "H
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+扩展脚本简易版 / 虚拟网卡
+  连得上的节点 0/0 ；连到错地址 0 次；内存（KiB） {'VmHWM': 38488, 'VmRSS': 33256} ； {"claude.ai": "断开（0.0 秒）", "api.anthropic.com": "断开（0.0 秒）", "console.anthropic.com": "断开（0.0 秒）", "js.stripe.com": "断开（0.0 秒）", "www.paypal.com": "断开（0.0 秒）", "chatgpt.com": "断开（0.0 秒）", "en.wikipedia.org": "断开（0.0 秒）", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "断开（0.0 秒）"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 0, "缺": []}
+  PASS 一个节点都没有：国外的都打不开，百度照常直连 | {"claude.ai": "断开（0.0 秒）", "api.anthropic.com": "断开（0.0 秒）", "console.anthropic.com": "断开（0.0 秒）", "js.stripe.com": "断开（0.0 秒）", "www.paypal.com": "断开（0.0 秒）", "chatgpt.com": "断开（0.0 秒）", "en.wikipedia.org": "断开（0.0 秒）", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "断开（0.0 秒）"}
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+不通过： 无

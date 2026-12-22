@@ -973,9 +973,14 @@ class Socks5RecorderTool(unittest.TestCase):
                 u.sendto(udp_packet(b"\x00\x01", 0, "rsv.example"), relay)
                 time.sleep(0.5)
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
-                other.bind(("127.0.0.2", 0))           # 不是发起这个关联的那个地址
-                other.sendto(udp_packet(b"\x00\x00", 0, "stranger.example"), relay)
-                time.sleep(0.5)
+                try:
+                    other.bind(("127.0.0.2", 0))       # 不是发起这个关联的那个地址
+                    stranger = True
+                except OSError:                        # Mac 上默认只有 127.0.0.1 这一个本机地址（Errno 49）：这一种不试，别的照查
+                    stranger = False
+                if stranger:
+                    other.sendto(udp_packet(b"\x00\x00", 0, "stranger.example"), relay)
+                    time.sleep(0.5)
             c.close()
             time.sleep(0.8)
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
@@ -990,9 +995,9 @@ class Socks5RecorderTool(unittest.TestCase):
             rec.close()
         self.assertEqual(rec.seen, [("udp", "domain", "valid.example")])
         reasons = " / ".join(why for why, _ in rec.invalid)
-        for word in ("不要认证", "RSV", "FRAG", "客户端地址"):
+        for word in ("不要认证", "RSV", "FRAG") + (("客户端地址",) if stranger else ()):
             self.assertIn(word, reasons)
-        self.assertEqual(len(rec.invalid), 5, rec.invalid)
+        self.assertEqual(len(rec.invalid), 5 if stranger else 4, rec.invalid)
 
     def test_records_every_request_it_refuses(self):
         """以前拒绝了却没记下的几种请求，现在都记进 invalid（2026-10-14，GPT 审核 r16 的 R16-F02，前三个照审核报告的探针写）：

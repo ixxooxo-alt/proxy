@@ -2,6 +2,9 @@
 """分析 mihomo 系客户端（Clash Verge Rev / Clash Meta for Android / mihomo 内核）的连接记录，
 对照统一源判断每个连接是否进了应该进的组，并找出可能漏掉的域名。
 
+只认完整版和简易版的规则：拿家宽版的记录来，Copilot 会被报成分错（家宽版里它归“其他 AI”，没有单独的组）。FlClash 0.9.6 起换了内核
+（Concord），日志、控制接口的写法和 mihomo 是不是一样，没有核对过；真机测试用 handoff/notes/r23_design/device-2026-12-22/probe/ 里的小工具。
+
 用法：
   python3 tools/check_connections.py [--service 服务id或组名] [--step 1|2] [--out 报告.md] 记录文件 [记录文件 ...]
 

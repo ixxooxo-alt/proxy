@@ -7,7 +7,7 @@
 
 1. 改 `source/`（规则、分组、DNS），需要时改 `generator/`、`tests/`、`tools/`。
    - 版本号：`source/project.yaml` 的 `source_version`（改了规则数据就递增，`年.月.日-序号`）；`build.py` 的 `GENERATOR_VERSION`（改了生成器就递增）。
-   - 交付包 / 分支用 `rNN` 编号，接着上一版往下排（上一版是 r21，r22 在做）。r13 没有改规则数据和生成器，统一源版本和生成器版本都没有动——只改测试、工具、文档时不用递增；r14 改了生成器和规则数据（mihomo 的 DNS 段，加上使用者 2026-10-07 定下的各项），两个版本号都递增了（统一源 2026.10.07-2、生成器 1.7.0；只做了前一半、没有交付的那一次用过 2026.10.07-1 / 1.6.0，号不再复用），和 r11 的做法一样：产物变了就递增统一源版本，用户看配置头上的版本就知道换了一版。r16 加了 Stash（生成器 1.9.0、统一源 2026.10.13-2）。r18 只改了三份严格版配置里的注释，也照这个规矩递增了（生成器 1.10.1、统一源 2026.10.15-1）。
+   - 交付包 / 分支用 `rNN` 编号，接着上一版往下排（上一版是 r21，r22 没有出成正式版，2026-12-13 起做的是 r23）。r13 没有改规则数据和生成器，统一源版本和生成器版本都没有动——只改测试、工具、文档时不用递增；r14 改了生成器和规则数据（mihomo 的 DNS 段，加上使用者 2026-10-07 定下的各项），两个版本号都递增了（统一源 2026.10.07-2、生成器 1.7.0；只做了前一半、没有交付的那一次用过 2026.10.07-1 / 1.6.0，号不再复用），和 r11 的做法一样：产物变了就递增统一源版本，用户看配置头上的版本就知道换了一版。r16 加了 Stash（生成器 1.9.0、统一源 2026.10.13-2）。r18 只改了三份严格版配置里的注释，也照这个规矩递增了（生成器 1.10.1、统一源 2026.10.15-1）。
 2. `python3 build.py`，`python3 -m unittest discover -s tests`。
 3. 改了规则、DNS、出站，或者换了上游数据：重新生成快照
    `python3 tools/check_real_routes.py --mihomo "$MIHOMO_BIN" --singbox "$SINGBOX_BIN" --singbox-112 "$SINGBOX112_BIN" --geodata-dir "$GEODATA_DIR" --srs-dir "$SRS_DIR" --bm7 "$BM7_SRC" --dlc "$DLC_SRC" --geodata-origin "$GEODATA_ORIGIN" --srs-origin "$SRS_ORIGIN" --bm7-origin "$BM7_ORIGIN" --write-snapshot`
@@ -18,27 +18,22 @@
 
 ## 二、定稿，跑全部检查
 
-6. **定稿**：代码不再改了，记下代码状态哈希：`bash handoff/release/code_state.sh`。定稿之前先跑一遍第 9 步的版本对比、看一眼报告（有没有“未知的正则”这种认不出来的地方）——r17 是定稿以后才跑的，报告认不出 Stash 的新筛选，只好改工具、重新定稿。从这里到打包，`build.py`、`generator/`、`source/`、`tests/`、`tools/`、`.gitignore` 一个字都不能动；动了就重新定稿，后面全部重来（r12 定稿了三次）。
+6. **定稿**：代码不再改了，记下代码状态哈希：`bash handoff/release/code_state.sh`。定稿之前先跑一遍第 9 步的版本对比、看一眼报告（有没有“未知的正则”这种认不出来的地方；家宽版的筛选没有起名，它那四份里出现“未知的正则”加几位摘要是正常的）——r17 是定稿以后才跑的，报告认不出 Stash 的新筛选，只好改工具、重新定稿。从这里到打包，`build.py`、`generator/`、`source/`、`tests/`、`tools/`、`.gitignore` 一个字都不能动；动了就重新定稿，后面全部重来（r12 定稿了三次）。
 7. **变异检查**：`bash handoff/release/run_mutations.sh ~/proxy-work/mut`（后台两批并行，r12 的 98 类约 80 分钟；r14 的 118 类一类约 4 分钟，4 核的机器上用 `MUT_BATCHES=3` 分三批，约 2.5 小时；r15 是 122 类，r16 是 141 类，r17 是 154 类，r18 是 162 类，r19 是 170 类，r20 是 202 类，r21 是 210 类，r22 第一份送审稿是 248 类、第二份 272 类、第三份 302 类——测试多了简易版以后一类约 5–9 分钟，三批要六七个小时；r22 起每批开跑前先跑一遍基线，多四五分钟）。等它的时候可以写文档。
    云端机器闲置会被回收，后台进程跟着没了、日志还在：把剩下的编号再跑一段（脚本开头有说明）。
 8. 变异跑完以后：`bash tools/run_checks.sh`（7–10 分钟；重写 `docs/evidence/*.log`）。最后一行必须是“全部检查通过。”。
-   **有家宽版以后**（2026-12-15 使用者定的：“推荐放就推荐放咯”）再跑一项：用 FlClash 0.9.5 自带的内核读一遍公开的家宽版 FlClash 配置。手工做，不是自动闸门：
+   **FlClash 的内核实验**（2026-12-22 起；以前那条“用 FlClash 0.9.5 的内核读一遍家宽版”作废：使用者用的是 0.9.7，配置也换成了扩展脚本）：
    ```
-   D=~/proxy-work/flcore-read-$(date -u +%Y%m%d-%H%M%S)   # 新的空目录，名字带时间，每次不同
-   mkdir -p ~/proxy-work && mkdir "$D"
-   python3 -I handoff/notes/r23_design/flclash_live/core_checks.py read "$D" > docs/evidence/flclash-core-read.log 2>&1
-   echo "退出码 $?"                                # 紧接着上一行看，记进验收记录
+   source ~/proxy-vendor/env.sh                       # 里面有 FLCLASH097_CORE_BIN；没有这一行就是这台机器没取到，写“没做”
+   D=~/proxy-work/nodedns-$(date -u +%Y%m%d-%H%M%S); mkdir -p ~/proxy-work
+   env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY SECOND=1 \
+     python3 -I handoff/notes/r23_design/flclash_live/nodedns.py "$D" "$FLCLASH097_CORE_BIN" > "$D.txt" 2>&1
+   echo "退出码 $?"; grep -c '^  PASS' "$D.txt"; grep '^  FAIL' "$D.txt"
    ```
-   （2026-12-18 改，审核第 6 轮 F07 ②：以前写的是 `<日期>`，原样粘贴进 Bash 会被当成重定向。）
-   - 要先 `source` 过 `env.sh`（`handoff/setup_env.sh` 2026-12-15 起会取 FlClash 的安装包、解出 FlClashCore、核对两个校验值，写进 `FLCLASH_CORE_BIN`；取不到、校验值不对、没有 dpkg-deb 时不写，并说明这一项做不了）；要 root、能用 `unshare -n`；只有 Linux x86_64。几秒钟。脚本会从 `GEODATA_DIR` 复制地理数据。
-   - 三种结果分开记，只有第一种算通过（审核第 5 轮 E06）：
-     - **通过**：退出码 0，日志是一段 JSON，`"ok": true`；读得懂，没有回退到内置的默认配置，组数、规则条数和文件对得上，跑之前证明了新的网络命名空间里连不出去。
-     - **检查不通过**：退出码 1、日志是 JSON、`"ok": false`（看哪一项对不上）；或退出码 2：隔离没做成，没有跑内核。
-     - **没能执行**：退出码不是 0 而日志不是那段 JSON（例如 `unshare` 没有或没有权限、`FLCLASH_CORE_BIN` 没设、内核校验值不对、目录里已经有上次的 `accept`）。
-     做不了（没有 dpkg-deb、没有 root、不是 Linux）也写明“没做”，不能当作通过。
-   - 日志里有读的那份配置的 SHA-256、内核和安装包的 SHA-256，记录时一起抄。
-   - 它只说明 FlClash 自带的内核读得懂这份配置，不说明 FlClash App 导入、运行正常（App 启动内核前还会改端口、DNS、TUN），也不验证选路、DNS、订阅。
-   - 现在脚本还在 `handoff/notes/` 里，`tools/run_checks.sh` 不调用它（`handoff/` 不参与生成和测试）；家宽版正式出版时再定要不要挪进 `tools/`。
+   - 要 root、`ip` 命令、`/dev/net/tun`。没有的机器写“没做”，不能当作通过。
+   - 脚本开头写着能换的情形：只有一个机场、两个机场、备用机场过期、主机场没有节点、五种机场写法、改用官方 mihomo。2026-12-22 那次跑了 11 种，
+     记录在 `handoff/notes/r23_design/review-2026-12-22/实验记录/2026.12.22-12/`。
+   - 它用的是编出来的机场和假节点：说明内核照配置办，不说明 App 的界面、真的节点没问题。
 9. **版本对比**（旧版本从 git 里检出来，见 `handoff/README.md` 第 2 节）：
    - `python3 tools/compare_versions.py --old ~/proxy-work/r12 --old-label r12 --new-label r13 --write`
    - `python3 tools/compare_versions.py --old ~/proxy-work/r7 --old-label r7 --new-label r13 --write --out docs/evidence/与r7的对比.md`

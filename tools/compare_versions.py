@@ -21,12 +21,16 @@
   4. 严格版：当前这一版的严格版相对同一版的标准版改了什么（同一套拆分办法），以及它引用的自有远程规则文件的规模、
      和上一版相比有没有变。
   5. 简易版（2026-10-21 起，docs/10）：当前这一版的十份简易版相对同一版对应的完整版改了什么（同一套拆分办法）。
+  6. 家宽版（2026-12-22 加，docs/11）：四份，和上一版的家宽版逐条比（同第 3 项）；它每个组的筛选正则都不同，没有逐条起名，
+     写成“未知的正则 a1b2c3”，后面几位是正则内容的摘要，变了就是正则变了。FlClash 的扩展脚本、Stash 的覆写、认两个机场用的
+     小脚本这些文件不逐条比，只列名字、和上一版是不是一样，不让它们悄悄漏掉。
 只读取文件，不联网。r6 → r7 那一次的对比（当时的规则写在 project.yaml 里，结构不同）保留在
 docs/evidence/节点名称分组-r6与r7对比.md，不再重算。
 """
 import argparse
 import collections
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -79,7 +83,10 @@ OUTPUTS = ("loon/loon.conf", "quantumultx/quantumultx.conf", "mihomo/mihomo-prof
            "loon/loon-simple.conf", "quantumultx/quantumultx-simple.conf", "mihomo/mihomo-simple-profile.yaml",
            "mihomo/mihomo-simple-core.yaml", "sing-box/sing-box-simple-1.14.json", "sing-box/sing-box-simple-1.12.json",
            "loon/loon-simple-strict.conf", "quantumultx/quantumultx-simple-strict.conf",
-           "stash/stash-simple.yaml", "stash/stash-simple-strict.yaml")
+           "stash/stash-simple.yaml", "stash/stash-simple-strict.yaml",
+           # 家宽版（2026-12-22 加进来，docs/11）
+           "loon/loon-jiakuan.conf", "quantumultx/quantumultx-jiakuan.conf", "mihomo/mihomo-jiakuan-profile.yaml",
+           "stash/stash-jiakuan.yaml")
 # 简易版：（简易版, 同一版对应的完整版）
 SIMPLE_PAIRS = tuple((rel, rel.replace("-simple", "", 1)) for rel in OUTPUTS if "-simple" in rel)
 # 严格版（2026-10-06 起；Stash 的 2026-10-13 起）：（严格版, 同一个 App 的标准版）；以及严格版引用的自有远程规则文件
@@ -352,7 +359,8 @@ class Labels:
             bare = self.by_text.get(home_mod.PREFIX + text2[len(extra):])
             if bare:
                 return bare[:-1] + note
-        return "<筛选：未知的正则>" if len(text) > 400 else text
+        # 后面带内容的摘要：两条不同的正则都写成“未知的正则”，报告会说没有变化（家宽版每个组的筛选都没有起名）
+        return f"<筛选：未知的正则 {hashlib.sha256(text.encode('utf-8')).hexdigest()[:6]}>" if len(text) > 400 else text
 
 
 def _stash_variant(rxs):
@@ -677,6 +685,9 @@ def outputs_section(L, old_dir, labels, old_label, new_label):
         if os.path.exists(b) and not os.path.exists(a) and rel in dict(SIMPLE_PAIRS):      # 先认简易版：Stash 也有简易版
             L += [f"{old_label} 没有这个文件，是这一版新增的简易版（2026-10-21，`docs/10`）。它和同一版完整版的差别见第七节。", ""]
             continue
+        if os.path.exists(b) and not os.path.exists(a) and "-jiakuan" in rel:
+            L += [f"{old_label} 没有这个文件，是这一版新增的家宽版（`docs/11`）。", ""]
+            continue
         if os.path.exists(b) and not os.path.exists(a) and rel.startswith("stash/"):
             L += [f"{old_label} 没有这个文件：Stash 的配置是 2026-10-13 新增的（r16），和 mihomo 那份的关系见 `docs/02`“Stash”一节"
                   + ("；严格版和同一版标准版的差别见第六节。" if rel in dict(STRICT_PAIRS) else "。"), ""]
@@ -691,6 +702,40 @@ def outputs_section(L, old_dir, labels, old_label, new_label):
             ta, tb = fa.read(), fb.read()
         L.append(f"大小：{len(ta.encode('utf-8')):,} → {len(tb.encode('utf-8')):,} 字节。")
         L += output_diff_lines(ta, tb, rel, labels, seen)
+    L += other_files_lines(old_dir, old_label)
+
+
+def _dist_files(root: str) -> dict:
+    """dist/ 里全部文件：{相对路径: 内容}。不含本地的私密配置（dist/private/）和 manifest.json（每一版都变）。"""
+    top, out = os.path.join(root, "dist"), {}
+    for d, dirs, names in os.walk(top):
+        if d == top and "private" in dirs:
+            dirs.remove("private")
+        for n in names:
+            rel = os.path.relpath(os.path.join(d, n), top).replace(os.sep, "/")
+            if rel != "manifest.json":
+                with open(os.path.join(d, n), "rb") as f:
+                    out[rel] = f.read()
+    return out
+
+
+def other_files_lines(old_dir: str, old_label: str) -> list:
+    """上面没有逐条比的文件：只说和上一版是不是一样。自有远程规则文件在第六节，不重复列。"""
+    old, new = _dist_files(old_dir), _dist_files(ROOT)
+    rels = sorted((set(old) | set(new)) - set(OUTPUTS) - set(OWN_RULE_FILES))
+    if not rels:
+        return []
+    L = ["### 没有逐条比的文件", "",
+         "扩展脚本、覆写、小脚本这一类，只列和上一版是不是一样；内容要看文件本身。", ""]
+    for rel in rels:
+        a, b = old.get(rel), new.get(rel)
+        if a is None:
+            L.append(f"- `{rel}`：{old_label} 没有，这一版新增，{len(b):,} 字节。")
+        elif b is None:
+            L.append(f"- `{rel}`：{old_label} 有，这一版没有了。")
+        else:
+            L.append(f"- `{rel}`：" + ("逐字节相同。" if a == b else f"改了，{len(a):,} → {len(b):,} 字节。"))
+    return L + [""]
 
 
 def _rule_file_stats(text: str) -> str:

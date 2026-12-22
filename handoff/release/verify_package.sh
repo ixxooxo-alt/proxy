@@ -115,7 +115,7 @@ echo "含占位订阅的文件数（只应是样例和说明）：$(grep -rIl -E
 # 21 位纯数字密码（审核报告原样存档、不能改）。别处出现同样的字照样报
 TESTS_DIR='^proxy-rules/tests/'
 EXAMPLE_IN_REVIEW='^proxy-rules/docs/evidence/review-r22-draft/README\.md:[0-9]+:.*password: 123456789012345678901'
-scan "代理链接" "$TESTS_DIR" -rIn "${SELF[@]}" -E '(ss|ssr|vmess|vless|trojan|hysteria2?|tuic)://[A-Za-z0-9+/=_-]{12,}' proxy-rules
+scan "代理链接" "$TESTS_DIR" -rIn "${SELF[@]}" -E '(ss|ssr|vmess|vless|trojan|hysteria2?|hy2|tuic|anytls)://[A-Za-z0-9+/=_-]{12,}' proxy-rules
 scan "令牌、密码" "$TESTS_DIR|$EXAMPLE_IN_REVIEW" -rIn "${SELF[@]}" -E '(token|secret|passwd|password)[=:][ ]*[A-Za-z0-9+/_-]{12,}' proxy-rules
 scan "私钥、证书" '' -rIn "${SELF[@]}" -E 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|BEGIN CERTIFICATE' proxy-rules
 scan "GitHub / API 令牌" '' -rIn "${SELF[@]}" -E 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}' proxy-rules

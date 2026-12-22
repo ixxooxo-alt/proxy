@@ -135,10 +135,13 @@ say "== 1. 这台机器 =="
 say "  $(python3 --version 2>&1)；git $(git --version | cut -d' ' -f3)"
 if ! python3 -c 'import yaml' 2>/dev/null; then
   say "  没有 PyYAML，现在安装（只装这一个包）"
-  python3 -m pip install --quiet --user pyyaml 2>/dev/null \
-    || python3 -m pip install --quiet --user --break-system-packages pyyaml
+  python3 -m pip install --quiet --user 'pyyaml!=6.0.4' 2>/dev/null \
+    || python3 -m pip install --quiet --user --break-system-packages 'pyyaml!=6.0.4'
 fi
 say "  PyYAML $(python3 -c 'import yaml; print(yaml.__version__)')"
+if [ "$(python3 -c 'import yaml; print(yaml.__version__)')" = 6.0.4 ]; then
+  say "  ！PyYAML 6.0.4 读 <<: [*a, *b] 的先后和规范相反（6.0.3、6.0.5 都对）。请换一个版本：python3 -m pip install 'pyyaml!=6.0.4'"
+fi
 ICU="$(python3 -c 'import ctypes.util; print(ctypes.util.find_library("icui18n") or "")')"
 if [ -n "$ICU" ]; then
   say "  ICU 库：$ICU"

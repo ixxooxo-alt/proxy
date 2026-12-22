@@ -107,8 +107,8 @@ class Structure(unittest.TestCase):
 
     def test_manual_first_semantics(self):
         """手动优先·自动兜底 = 故障转移组，成员依次为 手动、自动（同地区）。
-        Loon 额外在末尾附带同地区节点筛选：官方示例称 fallback 只支持节点，嵌套组可能被忽略，
-        附带节点可保证那种情况下该组不为空，且仍只含同地区节点。附带的是严的那条（F-XX-AUTO）：
+        Loon 额外在末尾附带同地区节点筛选：官方旧示例称 fallback 只支持节点、嵌套组会被忽略（真机上能认，第三轮，2026-12-19 至 12-21，
+        iPhone、Mac 的请求记录里是“香港 → 香港·手动 → 香港 04”），附带节点可保证被忽略时该组不为空，且仍只含同地区节点。附带的是严的那条（F-XX-AUTO）：
         这条退路是客户端自己选节点，说不清落地的节点不能进。"""
         codes = {"香港": "HK", "日本": "JP", "韩国": "KR", "台湾": "TW", "新加坡": "SG", "美国": "US"}
         for client in ("mihomo-profile", "stash", "stash-strict") + LOON_CLIENTS + QX_CLIENTS:

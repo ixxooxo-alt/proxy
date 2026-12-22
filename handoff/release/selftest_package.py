@@ -99,7 +99,10 @@ def main():
         if rc != 0:
             return 1
         rc2, out2 = run([sys.executable, "-I", "-X", "utf8", os.path.join(HERE, "pack.py"), os.path.join(tmp, "again.zip"), "--root", clone])
-        same = rc2 == 0 and open(good, "rb").read() == open(os.path.join(tmp, "again.zip"), "rb").read()
+        same = False
+        if rc2 == 0:
+            with open(good, "rb") as a, open(os.path.join(tmp, "again.zip"), "rb") as b:
+                same = a.read() == b.read()
         check("同一个提交打两次，zip 逐字节相同", same)
         with open(os.path.join(clone, "nodes.yaml"), "w", encoding="utf-8") as f:
             f.write("proxies: []\n")
@@ -161,7 +164,8 @@ def main():
             readme = zi.read(TOP + "README.md")
         with zipfile.ZipFile(crc_bad, "a", zipfile.ZIP_STORED) as zo:
             zo.writestr(TOP + "README.md", readme)
-        raw = bytearray(open(crc_bad, "rb").read())
+        with open(crc_bad, "rb") as f:
+            raw = bytearray(f.read())
         at = raw.find(readme[:64])
         raw[at + 10] ^= 0x01
         with open(crc_bad, "wb") as f:

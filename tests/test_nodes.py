@@ -2,6 +2,8 @@
 import json
 import unittest
 
+import yaml
+
 from helpers import model_and_plan
 from generator import emit_singbox
 from generator.nodes import convert, load_clash_proxies
@@ -797,6 +799,8 @@ class GptReviewOfR22Draft2(unittest.TestCase):
     def test_duplicate_keys_only_in_the_proxies_that_take_effect(self):
         """F-N3 的合并这一半：被盖掉、mihomo 不读的那份 proxies 里有重复键时照样能读；生效的那份有重复时整份不转换
         （官方 mihomo 实测，handoff/notes/r22_gpt1206_probes.py）。"""
+        if yaml.__version__ == "6.0.4":
+            self.skipTest("PyYAML 6.0.4 自己的毛病：<<: [*a, *b] 该是排在前面的赢，它反过来了（6.0.3、6.0.5 都对）。换一个版本再跑")
         good = "{name: good, type: trojan, server: g.example.net, port: 443, password: p}"
         ok = ["base: &b\n  proxies:\n    - {name: x, name: y}\n<<: *b\nproxies:\n  - " + good + "\n",
               "a: &a\n  proxies:\n    - " + good + "\nb: &b\n  proxies:\n    - {name: x, name: y}\n<<: [*a, *b]\n"]

@@ -211,8 +211,39 @@ class AgainstItself(unittest.TestCase):
         self.assertEqual(labels.sub(exclude_builtins(strict)), "<筛选：Stash严 hk>")
         self.assertEqual(labels.sub(exclude_builtins(old_strict)), "<筛选：上一版Stash严 hk>")
         self.assertEqual(labels.sub(loose), "<筛选：上一版 hk>")
-        self.assertEqual(labels.sub("(?i)^" + "z" * 500), "<筛选：未知的正则>")
+        self.assertRegex(labels.sub("(?i)^" + "z" * 500), r"^<筛选：未知的正则 [0-9a-f]{6}>$")
         self.assertEqual(cv._stash_variant({"hk": "^old-without-icase"}), {})
+
+    def test_unnamed_filters_that_differ_do_not_look_the_same(self):
+        """没有起名的长正则（家宽版的都没有）：内容不同，标记就不同——以前都写成“未知的正则”，改了也看不出来（2026-12-22）。"""
+        labels = cv.Labels([])
+        a, b = labels.sub("甲" * 401), labels.sub("甲" * 400 + "乙")
+        self.assertRegex(a, r"^<筛选：未知的正则 [0-9a-f]{6}>$")
+        self.assertNotEqual(a, b)
+        self.assertEqual(a, labels.sub("甲" * 401))
+        self.assertEqual(labels.sub("短的"), "短的")
+
+    def test_files_not_compared_item_by_item_are_listed(self):
+        """扩展脚本、覆写这类文件不逐条比，但要列出来：新增的、没有了的、改了的、一样的（2026-12-22）。"""
+        import shutil
+        with tempfile.TemporaryDirectory() as old:
+            shutil.copytree(os.path.join(ROOT, "dist"), os.path.join(old, "dist"))
+            os.makedirs(os.path.join(old, "dist", "private"))
+            for rel, text in (("private/secret.conf", "x"), ("old/gone.txt", "x")):
+                p = os.path.join(old, "dist", rel)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w", encoding="utf-8") as f:
+                    f.write(text)
+            os.remove(os.path.join(old, "dist", "flclash", "flclash-simple.js"))
+            with open(os.path.join(old, "dist", "stash", "stash-simple.stoverride"), "a", encoding="utf-8") as f:
+                f.write("# 多一行\n")
+            text = "\n".join(cv.other_files_lines(old, "甲"))
+        self.assertIn("- `old/gone.txt`：甲 有，这一版没有了。", text)
+        self.assertIn("- `flclash/flclash-simple.js`：甲 没有，这一版新增，", text)
+        self.assertIn("- `stash/stash-simple.stoverride`：改了，", text)
+        self.assertIn("- `flclash/flclash-jiakuan.js`：逐字节相同。", text)
+        self.assertNotIn("secret", text)
+        self.assertNotIn("loon/loon.conf", text)
 
     def test_old_simple_filters_get_their_own_label(self):
         """上一版自己的简易版筛选也起名（r22 送审稿的版本对比报告里，r21b 简易版的几条写成了“未知的正则”：工具只给这一版的起名，
@@ -233,7 +264,7 @@ class AgainstItself(unittest.TestCase):
         self.assertEqual(labels.sub(loose), "<筛选：宽 hk>")
         self.assertEqual(labels.sub(keep_placeholder(with_condition(loose, NO_PLACEHOLDER), "香港·无可用节点")),
                          "<筛选：宽 hk，占位只收 香港·无可用节点>")
-        self.assertEqual(labels.sub(with_condition("(?i)^" + "z" * 500, NO_PLACEHOLDER)), "<筛选：未知的正则>")
+        self.assertRegex(labels.sub(with_condition("(?i)^" + "z" * 500, NO_PLACEHOLDER)), r"^<筛选：未知的正则 [0-9a-f]{6}>$")
 
     def test_old_rules_returns_the_old_simple_filters(self):
         """拿这个工程自己当“上一版”：old_rules 算出来的简易版筛选，和这一版 simple_label_sets 的一样。"""
@@ -242,8 +273,8 @@ class AgainstItself(unittest.TestCase):
         self.assertEqual({k: v[""] for k, v in cv.simple_label_sets(m)}, simple)
 
     def test_comparing_the_project_with_itself_reports_no_change(self):
-        """拿当前工程当“上一版”：节点分组没有任何名字变化；有 dist/ 时二十份配置（完整版十份：标准版七份、严格版三份，Stash 的两份是 r16 加的；
-        2026-10-21 起另有简易版十份）都逐字节相同，
+        """拿当前工程当“上一版”：节点分组没有任何名字变化；有 dist/ 时二十四份配置（完整版十份：标准版七份、严格版三份，Stash 的两份是 r16 加的；
+        2026-10-21 起另有简易版十份，2026-12-22 起另有家宽版四份）和没有逐条比的那些文件都逐字节相同，
         严格版一节照常列出它和标准版的差别，自有远程规则文件和“上一版”一模一样。
         顺带核对 --out：结果写到指定的文件，缺省的那份（docs/evidence/与上一版的对比.md）不动。"""
         default = os.path.join(ROOT, cv.OUT)
@@ -271,14 +302,16 @@ class AgainstItself(unittest.TestCase):
         self.assertIn("只是自动 / 故障转移 / 负载均衡的成员变了（0 个）", out)
         self.assertRegex(out, r"\| 乙 \| (\d+) \| 0 \| \1 \| 0 \|")
         if os.path.exists(os.path.join(ROOT, "dist", "loon", "loon.conf")):
-            self.assertEqual(out.count("逐字节相同。"), 20)
-            self.assertEqual(len(cv.OUTPUTS), 20)
+            others = sorted(set(cv._dist_files(ROOT)) - set(cv.OUTPUTS) - set(cv.OWN_RULE_FILES))
+            self.assertIn("flclash/flclash-jiakuan.js", others)
+            self.assertEqual(out.count("逐字节相同。"), 24 + len(others))
+            self.assertEqual(len(cv.OUTPUTS), 24)
             # 第七节（2026-10-21）：同一版的简易版对照完整版，十对都列出，而且确实有差别（策略组不同）
             self.assertIn("## 七、简易版：乙 的简易版相对同一版的完整版", out)
             self.assertEqual(len(cv.SIMPLE_PAIRS), 10)
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 self.assertIn(f"### `{simple_rel}` 对照 `{full_rel}`", out)
-            self.assertNotIn("<筛选：未知的正则>", out)
+            self.assertNotIn("<筛选：未知的正则", out)
             # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
             # （2026-12-22 起），两份 Loon 简易版各列出八条改动（六个地区、其他地区、PayPal 固定入口）、新增一条全部节点；Quantumult X 的写在 [policy] 里
             simple_part = out.split("## 七、", 1)[1]
@@ -318,6 +351,7 @@ class StrictSection(unittest.TestCase):
             self.assertEqual(text.count("Stash 的配置是 2026-10-13 新增的"), 2, "Stash 的两份写明是这一版新增的")
             # 简易版（2026-10-21）：十份都写明是这一版新增的，Stash 的两份不能被说成“Stash 是 2026-10-13 新增的”
             self.assertEqual(text.count("是这一版新增的简易版"), 10)
+            self.assertEqual(text.count("是这一版新增的家宽版"), 4)
             L = []
             cv.strict_section(L, old, labels, "甲", "乙")
             self.assertEqual("\n".join(L).count("甲 没有这个文件。"), len(cv.OWN_RULE_FILES))
