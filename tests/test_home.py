@@ -1026,9 +1026,11 @@ class QuantumultX(unittest.TestCase):
         self.assertGreater(moved, 10)
 
     def test_same_as_simple_outside_groups(self):
-        """除了 [policy]、[server_local]（占位节点）和 Copilot 的规则，其余部分和简易版逐行相同（注释不算）。"""
+        """除了 [policy] 和 Copilot 的规则，其余部分和简易版逐行相同（注释不算）。[server_local] 的七个占位节点 2026-12-22 起
+        两版一样，只有先后不同。"""
         simple = qx_sections(self.files["quantumultx/quantumultx-simple.conf"])
-        self.assertEqual(simple["server_local"], [])
+        self.assertEqual(sorted(simple["server_local"]), sorted(self.sections["server_local"]))
+        self.assertEqual(len(simple["server_local"]), 7)
         for k in set(simple) | set(self.sections):
             if k in ("policy", "server_local", "filter_local"):
                 continue

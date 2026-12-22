@@ -278,12 +278,13 @@ class AgainstItself(unittest.TestCase):
                 self.assertIn(f"### `{simple_rel}` 对照 `{full_rel}`", out)
             self.assertNotIn("<筛选：未知的正则>", out)
             # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
-            # （2026-12-22 起），两份 Loon 简易版各列出七条改动（六个地区加其他地区）、新增一条全部节点
+            # （2026-12-22 起），两份 Loon 简易版各列出七条改动（六个地区加其他地区）、新增一条全部节点；Quantumult X 的写在 [policy] 里
             simple_part = out.split("## 七、", 1)[1]
             self.assertNotIn("顺序变了", out)
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 part = simple_part.split(f"### `{simple_rel}` 对照 `{full_rel}`", 1)[1].split("\n### ", 1)[0]
-                self.assertEqual(part.count("，不收占位>"), 8 if simple_rel.startswith("loon/") else 0, simple_rel)
+                # Loon 八条筛选（六个地区、其他地区、全部节点）；Quantumult X 的正则直接写在组里，PayPal 固定入口又写了一遍美国的，是九条
+                self.assertEqual(part.count("，不收占位>"), {"loon": 8, "quantumultx": 9}.get(simple_rel.split("/")[0], 0), simple_rel)
             self.assertIn("## 六、严格版：乙 的严格版相对同一版的标准版", out)
             self.assertIn("### `loon/loon-strict.conf` 对照 `loon/loon.conf`", out)
             self.assertIn("### `stash/stash-strict.yaml` 对照 `stash/stash.yaml`", out)

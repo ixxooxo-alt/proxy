@@ -63,7 +63,7 @@ class GroupSpec:
     tiered: List[NodeFilter] = field(default_factory=list)
     region: str = ""                            # 家宽版：这个组是哪个地区的（地区组、家宽组、轮换的起点）
     # 家宽版：手动层的占位节点名（排在 tiered 后面；Loon、Stash、mihomo 写成连不上的节点）。
-    # 简易版（2026-12-22）：各地区组、PayPal 的固定入口也记着本地区的占位，Loon 写出来；mihomo 用 empty-fallback: REJECT、
+    # 简易版（2026-12-22）：各地区组、PayPal 的固定入口也记着本地区的占位，Loon、Quantumult X 写出来；mihomo 用 empty-fallback: REJECT、
     # sing-box 用 block、Stash 有自己的写法（emit_stash.placeholders），不看这一项
     placeholder: str = ""
     # 家宽版手动层（审核第 1 轮 F01，2026-12-14）：排在占位节点后面的筛选——名字说不清落地的节点，只有你点了才用；
@@ -184,7 +184,8 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
       foreign_dns 时最后加一个内部的自动测速组：六个地区的严筛选取并集（不收“其他地区”：那里可能有回国节点），
         检查间隔用 simple.health_check_interval_s，mihomo 上藏起来，只给境外 DNS 和规则数据的下载用。
     2026-12-22 使用者定的（改掉 12-17 的“不改配置”）：按节点筛选的地区组都带一个本地区的占位节点名（placeholder，连不上），
-    某个地区一个节点都没有时组里还剩它，不是空组。Loon 官方没写空组怎么办；第三轮真机（iPhone 3.5.4）上不会断开，请求从全局第一个节点出去，那次是香港 01（docs/02）。"""
+    某个地区一个节点都没有时组里还剩它，不是空组；Loon、Quantumult X 写进配置。Loon 官方没写空组怎么办；第三轮真机（iPhone 3.5.4）上
+    不会断开，请求从全局第一个节点出去，那次是香港 01（docs/02）。Quantumult X 官方也没写，早期教程说走直连，没有真机结果。"""
     from .home import placeholder_name
     sp = m.simple
     node_rx = m.node_regexes()

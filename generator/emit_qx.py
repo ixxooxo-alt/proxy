@@ -13,8 +13,10 @@
      因为官方仓库的问题单 #251（用户报告）说它放在本地时全部远程规则不再触发——广告集合和国内清单都是远程的。
      代价：这个远程文件没有加载成功时，兜底不存在，行为回到标准版（验收步骤见 docs/09）。
   2. 本地规则与标准版相同（按 IP 判断的规则全部保留，原本就是 IP 的连接照旧按它们走）。
-家宽版（2026-12-15，quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 和
-[server_local] 里的占位节点不同；写法和依据见 for_qx 和文件头。
+家宽版（2026-12-15，quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 不同；
+写法和依据见 for_qx 和文件头。
+占位节点（[server_local]，连不上）：家宽版 2026-12-15 起、简易版 2026-12-22 起都有，完整版没有。按名字筛节点的组写明一个本地区的占位，
+打算让这个地区一个节点都没有时组里还剩它、连接失败，不是空组（Quantumult X 空组怎么办官方没写，早期教程说走直连）。没在 App 上验证。
 要真实地址的名单（dns_exclusion_list）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
 （以前这里写着严格版另外补上，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
 from __future__ import annotations
@@ -47,17 +49,22 @@ def rule_line(r: Rule) -> str:
     }[r.kind]
 
 
-def _regex(nf: NodeFilter) -> str:
+def _regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
+    """写进 server-tag-regex 的正则。no_placeholder（简易版，2026-12-22）：开头另加“不收占位节点的名字”，同 Loon 简易版
+    （emit_loon._filter_regex）：官方没写 server-tag-regex 挑不挑 [server_local] 里的节点，不排除的话占位可能混进“国外默认”。
+    固定节点（完整名称相同才算）的那一条选不中占位，不用加。"""
     rx = nf.final_regex()
+    if no_placeholder and not nf.pinned:
+        rx = home_mod.with_condition(rx, home_mod.NO_PLACEHOLDER)
     check_regex_line_safe(rx)
     return rx
 
 
 def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
           home: bool = False) -> str:
-    """simple：简易版（docs/10，2026-10-21）。和完整版只差 [policy]（没有自动类的策略）和几行说明。
-    home：家宽版（2026-12-15，generator/home.py 的 for_qx）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，
-    只差 [policy]、[server_local] 里的占位节点和几行说明。家宽版只出标准版（没有严格版）。"""
+    """simple：简易版（docs/10，2026-10-21）。和完整版只差 [policy]（没有自动类的策略）、[server_local] 里的占位节点（2026-12-22 起）
+    和几行说明。home：家宽版（2026-12-15，generator/home.py 的 for_qx）。m、plan 要用 home.derived() 得到的；规则、DNS、占位节点
+    与简易版相同，只差 [policy] 和几行说明。家宽版只出标准版（没有严格版）。"""
     if home and (simple or strict):
         raise ValueError("家宽版只出标准版，不和 simple / strict 一起用")
     p = m.project
@@ -126,8 +133,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     elif simple:
         L += ["# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行）。",
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
-              "# “国外默认”把写明的七个地区和 server-tag-regex 写在同一行：官方 sample.conf 没有这样混写的例子，",
-              "# 要在设备上看它的成员里既有七个地区、也有节点（docs/09）。"]
+              "# 每个地区组在筛选前面写明了本地区的占位节点（[server_local]，连不上）：这个地区一个节点都没有时组里还剩它，",
+              "# 不是空组（Quantumult X 空组怎么办，官方没写；早期教程说走直连）。每条筛选都不收占位的名字，不会把它挑进去。",
+              "# 没点过时用的可能就是这个占位，打不开网页：导入以后，用得到的地区组里都要点一个真节点（不要点占位）。",
+              "# 地区组和“国外默认”都把写明的成员和 server-tag-regex 写在同一行：官方 sample.conf 没有这样混写的例子，",
+              "# 要在设备上看两样都在、谁排在前面（docs/09）。"]
     else:
         L += ["# 每个地区两条：“手动”用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；",
               "# “自动 / 故障转移 / 负载均衡”用严的（只收名字只指向这个地区的节点）。"]
@@ -141,12 +151,15 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                 L.append(f"# {g.name}：{g.comment}")
             if kind not in ("static", "available"):
                 raise ValueError(f"Quantumult X 家宽版只有 static、available：{g.name} 是 {kind}")
-        # 写明的成员在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一；家宽版按名字筛节点的组是占位节点 + 一条筛选）
+        # 写明的成员在前，节点筛选在后（官方示例的参数都写在名字后面）：简易版的“国外默认”是七个地区 + 一条筛选，
+        # 地区组、PayPal 固定入口和家宽版按名字筛节点的组是占位节点 + 一条筛选；完整版二选一
         parts = [_pol(x) for x in g.members]
         if home and g.tiered:
             parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]
+        if simple and g.placeholder:
+            parts.append(g.placeholder)
         if g.nodes is not None:
-            parts.append(f"server-tag-regex={_regex(g.nodes)}")
+            parts.append(f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")
         body = ", ".join(parts)
         line = f"{kind}={g.name}, {body}"
         if kind == "url-latency-benchmark":
@@ -176,15 +189,22 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                  "opt-parser=false, enabled=true")
 
     L += ["", "[rewrite_remote]", "", "[server_local]"]
-    if home:
-        # 占位节点（2026-12-13 使用者定的“Loon、Quantumult X 每个组最后放一个连不上的占位节点”）：写法照官方 sample.conf 的 http 节点，
+    if home or simple:
+        # 占位节点（2026-12-13 使用者定的“Loon、Quantumult X 每个组最后放一个连不上的占位节点”；简易版是 2026-12-22 定的“某个地区
+        # 一个节点都没有时连不上”，改掉 12-17 的“不改配置”）：写法照官方 sample.conf 的 http 节点，
         # 没有账号密码；连本机 1 号端口，没有程序在听，测试和连接都会失败（多快失败没在 App 上量过；
         # Loon iPhone 第三轮真机经过占位的请求等了约 10–50 秒，docs/08）。不转发 UDP（udp-relay=false）：规则选到它的 UDP
         # 按 [general] 的 fallback_udp_policy=reject 拒绝
         # 审核第 5 轮 E01：筛选为空时 Quantumult X 留不留写明的占位，官方没写（早期教程说走直连），不写成确定的
-        L.append("# 占位节点：连不上（本机 1 号端口）。打算让某个地区（某一档）一个节点都没有时组里只剩它、连接失败；"
-                 "Quantumult X 是不是这样处理、会不会走直连，没验证（见文件头的警告）。")
-        for ph in home_mod.placeholders(groups):
+        if home:
+            L.append("# 占位节点：连不上（本机 1 号端口）。打算让某个地区（某一档）一个节点都没有时组里只剩它、连接失败；"
+                     "Quantumult X 是不是这样处理、会不会走直连，没验证（见文件头的警告）。")
+            names = home_mod.placeholders(groups)
+        else:
+            L.append("# 占位节点：连不上（本机 1 号端口），不要点它。打算让某个地区一个节点都没有时组里只剩它、连接失败；"
+                     "Quantumult X 是不是这样处理、会不会走直连，没在 App 上验证（docs/09）。")
+            names = [g.placeholder for g in groups if g.role in ("region_simple", "other_region")]
+        for ph in names:
             L.append(f"http={home_mod.PLACEHOLDER_SERVER}:{home_mod.PLACEHOLDER_PORT}, fast-open=false, udp-relay=false, tag={ph}")
     L += ["", "[filter_local]"]
 

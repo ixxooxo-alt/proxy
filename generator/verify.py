@@ -1356,6 +1356,30 @@ QX_HOME_KINDS = {"static": "select", "available": "fallback"}
 QX_HOME_PARAMS = {"server-tag-regex", "img-url"}
 
 
+def _qx_local_nodes(lines: List[str], server: str, edition: str) -> Tuple[List[str], List[str]]:
+    """Quantumult X 的 [server_local]（家宽版 2026-12-15 起、简易版 2026-12-22 起只放占位节点）：每行都要有 tag、不重名、
+    连本机 1 号端口、不转发 UDP。返回（节点名，问题）。该有哪几个由调用的地方核对。server：“主机,端口”；edition：报错里写的版本名。"""
+    host, port = server.split(",")
+    local: Dict[str, str] = {}
+    problems: List[str] = []
+    for line in lines:
+        m = re.search(r"(?:^|,)\s*tag\s*=\s*([^,]+)$", line)
+        if not m:
+            problems.append(f"{edition} [server_local] 有一行没有 tag：{line[:80]}")
+            continue
+        tag = m.group(1).strip()
+        # 审核第 5 轮 E04.1：以前按 tag 存进字典，同名的两行只剩后一行，前面那行写成什么都查不到
+        if tag in local:
+            problems.append(f"{edition} [server_local] 里 {tag} 写了不止一行")
+            continue
+        local[tag] = line
+    for k, v in local.items():
+        if v != f"http={host}:{port}, fast-open=false, udp-relay=false, tag={k}":
+            problems.append(f"{edition}占位节点 {k} 应连本机 1 号端口、不转发 UDP（http={host}:{port}, fast-open=false, "
+                            f"udp-relay=false, tag={k}），实际 {v[:120]}")
+    return list(local), problems
+
+
 def check_home_qx(text: str, hs: dict) -> List[str]:
     """家宽版 Quantumult X（2026-12-15）：组、筛选和规则源一致（照 Stash 每档一个组，home.for_qx）；只有 static、available，
     参数只有 server-tag-regex、img-url（available 设不了间隔，官方 sample.conf）；按名字筛节点的组先写明本地区的占位节点、
@@ -1392,28 +1416,13 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
                 problems.append(f"家宽版订阅 {d['tag']} 没写 {k}=true（实际 {d.get(k)!r}）")
     if len(set(sub_tags)) != len(sub_tags):
         problems.append(f"家宽版 [server_remote] 的订阅重名：{sub_tags}")
-    local: Dict[str, str] = {}
-    for line in s.get("server_local", []):
-        m = re.search(r"(?:^|,)\s*tag\s*=\s*([^,]+)$", line)
-        if not m:
-            problems.append(f"家宽版 [server_local] 有一行没有 tag：{line[:80]}")
-            continue
-        tag = m.group(1).strip()
-        # 审核第 5 轮 E04.1：以前按 tag 存进字典，同名的两行只剩后一行，前面那行写成什么都查不到
-        if tag in local:
-            problems.append(f"家宽版 [server_local] 里 {tag} 写了不止一行")
-            continue
-        local[tag] = line
+    local, bad = _qx_local_nodes(s.get("server_local", []), hs["placeholder_server"], "家宽版")
+    problems += bad
     if len(s.get("server_local", [])) != len(hs["placeholders"]):
         problems.append(f"家宽版 [server_local] 应该正好 {len(hs['placeholders'])} 行（每个占位节点一行），"
                         f"实际 {len(s.get('server_local', []))} 行")
-    if list(local) != hs["placeholders"]:
-        problems.append(f"家宽版 [server_local] 应该正好是占位节点 {hs['placeholders']}，实际 {list(local)}")
-    host, port = hs["placeholder_server"].split(",")
-    for k, v in local.items():
-        if v != f"http={host}:{port}, fast-open=false, udp-relay=false, tag={k}":
-            problems.append(f"家宽版占位节点 {k} 应连本机 1 号端口、不转发 UDP（http={host}:{port}, fast-open=false, "
-                            f"udp-relay=false, tag={k}），实际 {v[:120]}")
+    if local != hs["placeholders"]:
+        problems.append(f"家宽版 [server_local] 应该正好是占位节点 {hs['placeholders']}，实际 {local}")
     got = []
     for i, line in enumerate(s.get("policy", []), 1):
         # 审核第 6 轮 F06：行形状坏了（没有等号）时以前直接抛异常，现在按行报
@@ -1500,13 +1509,13 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
     以前只查“读得进来”，把 claude.ai 改交给别的组、把 UDP 兜底改成直连都查不出来。另有几处固定断言（HOME_FIXED_RULES 等）。"""
     problems: List[str] = []
     if fam == "qx":
-        # Quantumult X（2026-12-15）：只差 [policy]、[server_local]（占位节点）；规则只把 Copilot 改交给其他 AI
+        # Quantumult X（2026-12-15）：只差 [policy]；规则只把 Copilot 改交给其他 AI。[server_local] 的七个占位节点 2026-12-22 起两版一样，
+        # 只有先后不同（家宽版按轮换的顺序写），不影响用法
         h, s = _sections(home_text), _sections(simple_text)
-        for sec in sorted((set(h) | set(s)) - {"policy", "server_local", "filter_local", "filter_remote"}):
-            if h.get(sec) != s.get(sec):
-                problems.append(f"家宽版的 [{sec}] 和简易版不同（家宽版只该换策略组和占位节点）")
-        if s.get("server_local"):
-            problems.append("简易版的 [server_local] 不是空的：没想到的写法")
+        for sec in sorted((set(h) | set(s)) - {"policy", "filter_local", "filter_remote"}):
+            same = sorted if sec == "server_local" else list
+            if same(h.get(sec, [])) != same(s.get(sec, [])):
+                problems.append(f"家宽版的 [{sec}] 和简易版不同（家宽版只该换策略组）")
         problems += _rules_diff(s.get("filter_remote", []), h.get("filter_remote", []), " [filter_remote]")
         problems += _rules_diff(s.get("filter_local", []), h.get("filter_local", []), " [filter_local]")
         gen = dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in h.get("general", []) if "=" in x))
@@ -1603,9 +1612,9 @@ def _check_paypal_fixed(groups: Dict[str, dict], spec: dict) -> List[str]:
 
 
 def _take_placeholders(groups: Dict[str, dict], spec: dict, local: List[str], filters: Dict[str, str]) -> List[str]:
-    """Loon 简易版的占位节点（2026-12-22 使用者定的）：六个地区、其他地区、PayPal 的固定入口各写明一个本地区的占位节点，
+    """Loon、Quantumult X 简易版的占位节点（2026-12-22 使用者定的）：六个地区、其他地区、PayPal 的固定入口各写明一个本地区的占位节点，
     别的组不直接写；筛选不收它们。核对完从写明的成员里拿掉，后面照“只按节点筛选的组”查。local：配置里写的节点名；
-    filters：{筛选名: 正则}。"""
+    filters：{筛选名: 正则}（Quantumult X 的筛选没有名字，用组名）。"""
     from .home import PLACEHOLDER_SUFFIX
     seven = spec["regions"] + [spec["other"]]
     want = {r: r + PLACEHOLDER_SUFFIX for r in seven}
@@ -1758,14 +1767,26 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
     if fam == "qx":
         kinds = {"static": "select", "available": "fallback", "url-latency-benchmark": "url-test", "dest-hash": "load-balance",
                  "round-robin": "round-robin"}
-        for line in _sections(text).get("policy", []):
+        s = _sections(text)
+        if not s.get("server_remote"):
+            # 2026-12-22 自查：Loon、Stash、mihomo 的简易版早就查了，这里漏了
+            problems.append("简易版没有订阅（[server_remote] 是空的）：按节点筛选的组都只剩占位节点或写明的成员")
+        local, bad = _qx_local_nodes(s.get("server_local", []), spec["placeholder_server"], "简易版")
+        problems += bad
+        filters = {}
+        for line in s.get("policy", []):
+            if "=" not in line:
+                continue                          # check_qx 已经按行报了
             kind, rest = line.split("=", 1)
             items = [x.strip() for x in rest.split(",")]
             regex_at = [i for i, x in enumerate(items) if x.startswith("server-tag-regex=")]
             mem = [x for x in items[1:] if "=" not in x]
             if regex_at and any("=" not in x for x in items[regex_at[0]:]):
                 problems.append(f"策略 {items[0]} 的 server-tag-regex 应该排在写明的成员后面")
+            if regex_at:
+                filters[items[0]] = items[regex_at[0]].split("=", 1)[1]
             groups[items[0]] = {"kind": kinds.get(kind.strip(), kind.strip()), "members": mem, "nodes": bool(regex_at)}
+        problems += _take_placeholders(groups, spec, local, filters)
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "stash":
         from .emit_stash import STASH_EXCLUDE_TYPE

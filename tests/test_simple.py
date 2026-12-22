@@ -88,21 +88,28 @@ def norm_groups(client):
     return out
 
 
-# 2026-12-22 使用者定的：某个地区一个节点都没有时连不上，不直连。Loon 简易版的六个地区、其他地区、PayPal 固定入口各写明一个
-# 本地区的占位节点，筛选开头都多排除占位的名字；完整版没有
+# 2026-12-22 使用者定的：某个地区一个节点都没有时连不上，不直连。Loon、Quantumult X 简易版的六个地区、其他地区、PayPal 固定入口
+# 各写明一个本地区的占位节点，筛选开头都多排除占位的名字；完整版没有
 HOLDER = "·无可用节点"
 NO_PH = "(?!.*·无可用节点$)"
+WITH_HOLDER = ("loon", "quantumultx")
 
 
 def holder_of(client, name):
     """这个组写明的占位节点（没有的端、没有的组是空的）。"""
-    if family(client) != "loon" or name not in REGIONS + [OTHER, "PayPal·美国固定"]:
+    if family(client) not in WITH_HOLDER or name not in REGIONS + [OTHER, "PayPal·美国固定"]:
         return []
     return [("美国" if name == "PayPal·美国固定" else name) + HOLDER]
 
 
 def no_holder(rx: str) -> str:
     return "(?i)^" + NO_PH + rx[len("(?i)^"):]
+
+
+def simple_filter(client, full):
+    """简易版的组应有的筛选。full：完整版同一个组的。Quantumult X 的正则直接写在组里，开头多排除占位的名字；
+    Loon 的组里写的是筛选的名字，不变（正则在 [Remote Filter]，另外核对）；别的端和完整版一样。"""
+    return no_holder(full) if family(client) == "quantumultx" else full
 
 
 def strip_simple_header(t: str) -> str:
@@ -162,9 +169,11 @@ class SameAsFullOutsideGroups(unittest.TestCase):
             b = ini_sections(text(FULL_OF[client]))
             self.assertEqual([n for n, _ in a], [n for n, _ in b], client)
             for (name, la), (_, lb) in zip(a, b):
-                if fam == "loon" and name == "Proxy":       # 简易版多七个占位节点（2026-12-22 起），完整版这一段是空的
+                if name in ("Proxy", "server_local"):       # 简易版多七个占位节点（2026-12-22 起），完整版这一段是空的
+                    line = {"loon": "{0} = HTTP,127.0.0.1,1",
+                            "quantumultx": "http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={0}"}[fam]
                     self.assertEqual([x for x in la if x and not x.startswith("#")],
-                                     [f"{r}{HOLDER} = HTTP,127.0.0.1,1" for r in REGIONS + [OTHER]], client)
+                                     [line.format(r + HOLDER) for r in REGIONS + [OTHER]], client)
                     self.assertEqual([x for x in lb if x], [], FULL_OF[client])
                 elif name not in group_sections:
                     self.assertEqual(la, lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
@@ -272,7 +281,8 @@ class GroupStructure(unittest.TestCase):
             self.assertFalse([n for n in gs if "·" in n and n != "PayPal·美国固定"], client)
 
     def test_business_groups_are_the_full_ones(self):
-        """业务组（含国外默认的写明成员）、PayPal·美国固定、其他地区：成员和完整版的完全相同；Loon 的后两个多一个占位节点。"""
+        """业务组（含国外默认的写明成员）、PayPal·美国固定、其他地区：成员和完整版的完全相同；
+        Loon、Quantumult X 的后两个多一个占位节点。"""
         m, _ = model_and_plan()
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
@@ -281,17 +291,19 @@ class GroupStructure(unittest.TestCase):
                     self.assertEqual(a[g.name]["members"], b[g.name]["members"], f"{client} {g.name}")
             for name in ("PayPal·美国固定", OTHER):
                 self.assertEqual((a[name]["members"], a[name]["filter"]),
-                                 (b[name]["members"] + holder_of(client, name), b[name]["filter"]), f"{client} {name}")
+                                 (b[name]["members"] + holder_of(client, name), simple_filter(client, b[name]["filter"])),
+                                 f"{client} {name}")
 
     def test_region_groups_are_the_full_manual_groups(self):
         """六个地区：只按节点筛选的选择组，筛选和完整版的“X·手动”是同一条（宽的那条：按名字归到这个地区的全部节点）；
-        Loon 的多一个占位节点，排在筛选后面，筛选开头多排除占位的名字。"""
+        Loon、Quantumult X 的多一个占位节点，筛选开头多排除占位的名字。Loon 的占位排在筛选后面；Quantumult X 的写在筛选前面
+        （官方示例的参数都写在名字后面，写盘前检查核对）。"""
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
             for r in REGIONS:
                 self.assertEqual(a[r]["members"], holder_of(client, r), f"{client} {r} 不该嵌套别的组")
                 self.assertIsNotNone(a[r]["filter"], f"{client} {r}")
-                self.assertEqual(a[r]["filter"], b[f"{r}·手动"]["filter"], f"{client} {r}")
+                self.assertEqual(a[r]["filter"], simple_filter(client, b[f"{r}·手动"]["filter"]), f"{client} {r}")
                 if family(client) == "loon":
                     self.assertEqual(a[r]["filter"], LOON_FILTER[r])
                     self.assertEqual(a[r]["raw"]["members"], [LOON_FILTER[r], r + HOLDER], "占位排在筛选后面：没点过时用真节点")
@@ -311,7 +323,7 @@ class GroupStructure(unittest.TestCase):
                 self.assertEqual(parsed(client)["filters"]["F-ALL"], no_holder(any_rx))
                 self.assertEqual(g["raw"]["members"][-1], "F-ALL", "筛选排在七个地区后面")
             elif fam == "quantumultx":
-                self.assertEqual(g["filter"], any_rx, client)
+                self.assertEqual(g["filter"], no_holder(any_rx), client)
             elif fam == "mihomo":
                 self.assertEqual(g["filter"], any_rx, client)
                 self.assertTrue(g["raw"]["include-all-providers"])
@@ -612,7 +624,8 @@ class Verifier(unittest.TestCase):
             # 地区组里塞进完整版的模式组 / 嵌套组
             ("loon-simple", lambda t: t.replace("日本 = select,F-JP", "日本 = select,日本·自动,F-JP\n日本·自动 = url-test,F-JP,url = http://x,interval = 300"),
              "模式组"),
-            ("quantumultx-simple", lambda t: t.replace("static=日本, server-tag-regex=", "static=日本, 香港, server-tag-regex="), "只按节点筛选"),
+            ("quantumultx-simple", lambda t: t.replace("static=日本, 日本·无可用节点, server-tag-regex=",
+                                                       "static=日本, 日本·无可用节点, 香港, server-tag-regex="), "只按节点筛选"),
             # 国外默认少了一个地区、筛选排到前面
             ("loon-simple", lambda t: t.replace("国外默认 = select,日本,香港,韩国,", "国外默认 = select,日本,香港,"), "七个地区"),
             ("loon-simple", lambda t: t.replace("国外默认 = select,日本,香港,韩国,台湾,新加坡,美国,其他地区,F-ALL",
@@ -629,6 +642,27 @@ class Verifier(unittest.TestCase):
              "筛选 F-ALL 会挑中占位节点"),
             ("loon-simple", lambda t: t.replace("日本·无可用节点 = HTTP,127.0.0.1,1", "日本·无可用节点 = HTTP,127.0.0.1,7890"), "应连本机 1 号端口"),
             ("loon-simple", lambda t: t.replace("韩国·无可用节点 = HTTP,127.0.0.1,1\n", ""), "应该正好是七个占位节点"),
+            # Quantumult X 的占位节点（2026-12-22）：同上几种，另有写到筛选后面（官方示例的参数都在名字后面）、同一行写了两遍、没有 tag
+            ("quantumultx-simple", lambda t: t.replace("static=日本, 日本·无可用节点, ", "static=日本, "), "简易版的 日本 应该写明一个占位节点"),
+            ("quantumultx-simple", lambda t: t.replace("static=PayPal·美国固定, 美国·无可用节点, ", "static=PayPal·美国固定, 日本·无可用节点, "),
+             "简易版的 PayPal·美国固定 应该写明一个占位节点"),
+            ("quantumultx-simple", lambda t: t.replace("static=国外默认, 日本, ", "static=国外默认, 日本·无可用节点, 日本, "),
+             "简易版的 国外默认 应该没有占位节点"),
+            ("quantumultx-simple", lambda t: t.replace("其他地区, server-tag-regex=(?i)^" + NO_PH, "其他地区, server-tag-regex=(?i)^"),
+             "筛选 国外默认 会挑中占位节点"),
+            ("quantumultx-simple", lambda t: re.sub(r"(static=日本), 日本·无可用节点, (server-tag-regex=[^,]*)", r"\1, \2, 日本·无可用节点", t),
+             "server-tag-regex 应该排在写明的成员后面"),
+            ("quantumultx-simple", lambda t: t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=日本·",
+                                                       "http=127.0.0.1:7890, fast-open=false, udp-relay=false, tag=日本·"), "应连本机 1 号端口"),
+            ("quantumultx-simple", lambda t: t.replace("udp-relay=false, tag=日本·", "udp-relay=true, tag=日本·"), "不转发 UDP"),
+            ("quantumultx-simple", lambda t: t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=韩国·无可用节点\n", ""),
+             "应该正好是七个占位节点"),
+            ("quantumultx-simple", lambda t: t.replace("\nhttp=127.0.0.1:1, fast-open=false, udp-relay=false, tag=韩国·无可用节点\n",
+                                                       "\nhttp=127.0.0.1:1, fast-open=false, udp-relay=false, tag=韩国·无可用节点" * 2 + "\n"),
+             "写了不止一行"),
+            ("quantumultx-simple", lambda t: t.replace("udp-relay=false, tag=韩国·无可用节点", "udp-relay=false"), "有一行没有 tag"),
+            # 没有订阅：Loon、Stash、mihomo 早就查，Quantumult X 是 2026-12-22 补的
+            ("quantumultx-simple", lambda t: re.sub(r"(?m)^https://REPLACE-ME.*\n", "", t, count=1), "[server_remote] 是空的"),
             # Claude 组（2026-12-22）：五个地区、这个先后
             ("loon-simple", lambda t: t.replace("Claude = select,新加坡,台湾,", "Claude = select,台湾,新加坡,"), "Claude 组的成员应正好是"),
             ("mihomo-simple-profile", lambda t: t.replace("proxies: [新加坡, 台湾, 日本, 美国, 韩国]", "proxies: [新加坡, 台湾, 日本, 美国, 韩国, 国外默认]"),
@@ -636,7 +670,7 @@ class Verifier(unittest.TestCase):
             ("stash-simple", lambda t: t.replace("proxies: [日本, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区]",
                                                  "proxies: [日本, 香港, 台湾, 新加坡, 美国, 其他地区]"), "七个地区"),
             # 简易版里出现自动类的组
-            ("quantumultx-simple", lambda t: t.replace("static=香港, server-tag-regex=", "url-latency-benchmark=香港, server-tag-regex="),
+            ("quantumultx-simple", lambda t: t.replace("static=香港, 香港·无可用节点, ", "url-latency-benchmark=香港, 香港·无可用节点, "),
              "应该是选择组"),
             # Stash：组上没写 interval（会按默认每 600 秒测速，R20-F01）、写成别的数（2026-10-31 起应是 3600：每小时刷新延迟）
             ("stash-simple", lambda t: t.replace("    interval: 3600\n", "", 1), "interval: 3600"),

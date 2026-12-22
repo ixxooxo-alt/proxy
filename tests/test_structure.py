@@ -172,6 +172,8 @@ class Structure(unittest.TestCase):
                 known |= {o["tag"] for o in parsed(client)["outbounds"]}
             if family(client) == "loon":        # 简易版的占位节点写在 [Proxy] 里（2026-12-22 起）；完整版这一段是空的
                 known |= {x.split(" = ", 1)[0] for x in parsed(client)["sections"].get("Proxy", [])}
+            if family(client) == "quantumultx":        # 同上，写在 [server_local] 里
+                known |= {x.split("tag=", 1)[1] for x in parsed(client)["sections"].get("server_local", [])}
             for name, g in gs.items():
                 for mem in g["members"]:
                     if family(client) == "loon" and mem.startswith("F-"):

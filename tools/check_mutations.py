@@ -720,12 +720,11 @@ cases = [
         "        if g.members:\n            if hit:\n", "        if g.members:\n            if False:\n", 1))],
      "test_generated_outputs_pass_the_structure_check"),
     ("M185 Quantumult X 把 server-tag-regex 写在写明的成员前面", [("generator/emit_qx.py", lambda s: s.replace(
-        # 2026-12-17 按家宽版以后的写法改：中间多了家宽版那两行，照留
-        '        parts = [_pol(x) for x in g.members]\n        if home and g.tiered:\n'
-        '            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]\n'
-        '        if g.nodes is not None:\n            parts.append(f"server-tag-regex={_regex(g.nodes)}")\n',
-        '        parts = ([f"server-tag-regex={_regex(g.nodes)}"] if g.nodes is not None else []) + [_pol(x) for x in g.members]\n'
-        '        if home and g.tiered:\n            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]\n', 1))],
+        # 2026-12-17 按家宽版以后的写法改：中间多了家宽版那两行；2026-12-22 又多了简易版占位那两行，照留
+        '            parts.append(g.placeholder)\n        if g.nodes is not None:\n'
+        '            parts.append(f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")\n',
+        '            parts.append(g.placeholder)\n        if g.nodes is not None:\n'
+        '            parts.insert(0, f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")\n', 1))],
      "test_simple.Verifier.test_generated_outputs_pass"),      # 写完整编号：test_strict 里有同名的方法（R22-F16）
     ("M186 Loon 的国外默认漏了 F-ALL（有写明的成员时不再接筛选）", [("generator/emit_loon.py", lambda s: s.replace(
         # 2026-12-17 按家宽版以后的写法改：这几行挪进了“不是家宽版”那一支，多缩进一层
@@ -2048,6 +2047,25 @@ cases = [
         '        return {"DIRECT": "direct_unexpected", "REJECT": "group_reject"}.get(rec.node, "by_process")\n',
         '        return "by_process"\n', 1))],
      "test_rules_by_process_and_port"),
+    # 2026-12-22 Quantumult X 简易版的占位节点（写法同 Loon 简易版的 M536–M542）
+    ("M569 Quantumult X 简易版的地区组又没有占位节点（没有节点时是空组）", [("generator/emit_qx.py", lambda s: s.replace(
+        '        if simple and g.placeholder:\n', '        if False:\n', 1))],
+     "test_region_groups_are_the_full_manual_groups"),
+    ("M570 Quantumult X 简易版的筛选又会收占位节点", [("generator/emit_qx.py", lambda s: s.replace(
+        '_regex(g.nodes, no_placeholder=simple)', '_regex(g.nodes)', 1))],
+     "test_simple.GroupStructure.test_foreign_default"),
+    ("M571 Quantumult X 简易版组里写了占位，[server_local] 却没有这几个节点", [("generator/emit_qx.py", lambda s: s.replace(
+        '    if home or simple:\n        # 占位节点', '    if home:\n        # 占位节点', 1))],
+     "SameAsFullOutsideGroups.test_loon_and_quantumultx"),
+    ("M572 写盘前检查又不查 Quantumult X 的占位节点连的是不是本机 1 号端口、转不转发 UDP", [("generator/verify.py", lambda s: s.replace(
+        '        if v != f"http={host}:{port}, fast-open=false, udp-relay=false, tag={k}":\n', '        if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M573 写盘前检查又放过 [server_local] 里同名的两行", [("generator/verify.py", lambda s: s.replace(
+        '        if tag in local:\n', '        if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M574 写盘前检查又放过没有订阅的 Quantumult X 简易版", [("generator/verify.py", lambda s: s.replace(
+        '        if not s.get("server_remote"):\n            # 2026-12-22 自查', '        if False:\n            # 2026-12-22 自查', 1))],
+     "test_layout_breakage_is_caught"),
 ]
 
 
