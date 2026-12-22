@@ -119,10 +119,11 @@ class MutationToolArguments(unittest.TestCase):
                               capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     def test_unknown_arguments_run_nothing(self):
-        for args in (["--hlep"], ["M999"], ["M1", "--all"]):
+        for args, words in ((["--hlep"], "认不出的参数"), (["M999"], "认不出的参数"), (["M1", "--all"], "认不出的参数"),
+                            (["M1", "--jobs"], "--jobs"), (["M1", "--jobs", "0"], "--jobs"), (["--jobs", "M1"], "--jobs")):
             r = self.run_tool(*args)
             self.assertEqual(r.returncode, 2, args)
-            self.assertIn("认不出的参数", r.stderr, args)
+            self.assertIn(words, r.stderr, args)
             self.assertEqual(r.stdout, "", f"{args}：不该开始跑任何变异")
         r = self.run_tool("--help")
         self.assertEqual(r.returncode, 0)
@@ -162,6 +163,18 @@ class MutationJudge(unittest.TestCase):
         self.assertTrue(self.mod.judge(out, 1, "test_generated_outputs_pass")[0])
         self.assertTrue(self.mod.judge(out, 1, "test_simple.Verifier.test_generated_outputs_pass")[0])
         self.assertFalse(self.mod.judge(out, 1, "test_strict.StrictOutputs.test_generated_outputs_pass")[0])
+
+    def test_only_the_tests_that_can_tell(self):
+        """缺省只跑说得出预设那句话的测试（2026-12-22：整套一遍要 40 分钟）。每一类的预设都要找得到对应的测试：
+        找不到的会跑整套；写成“类.方法”“模块.类.方法”而没有那一项的，是预设写错了、或者测试改了名字。"""
+        tell = self.mod.deciding_tests
+        me = "test_run_checks.MutationJudge.test_only_the_tests_that_can_tell"
+        self.assertEqual([tell(x) for x in (me, me.split(".", 1)[1], "test_only_the_tests_that_can_tell")], [[me]] * 3)
+        self.assertEqual(tell("accounts.spacex" + ".ai"), ["test_routing"])                   # 只写在 cases.yaml 里的主机（在这里也不能连着写）
+        self.assertIsNone(tell(None))
+        self.assertIsNone(tell("test_no_" + "such_test"))
+        whole = [c[0].split()[0] for c in self.mod.cases if len(c) < 4 and tell(c[2]) is None]
+        self.assertEqual(whole, [])
 
     def test_every_replace_must_hit(self):
         """一个变异里每一处 .replace() 都要命中（另一个 AI 的 F-T5：M46、M52 各有一处找的是旧代码，整体有改动就算“生效”）。"""

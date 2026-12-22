@@ -547,6 +547,7 @@ expect:
     - "Relay 01"
     - "Auto 01"
     - "多平台中转 01"
+    - "多平臺中轉 01"
     - "英国 01 | 日本中转"
     - "Den Haag 01"
     - "Las Palmas 01"
@@ -683,6 +684,7 @@ manual_only:
   - {name: "via 香港 01", groups: [hk]}
   - {name: "港日中转 01", groups: [jp]}
   - {name: "港台中转 01", groups: [hk]}        # 2026-11-18 第二份全项目复核 C5：以前进了香港的自动组
+  - {name: "港臺中繼 01", groups: [hk]}        # 繁体的（2026-12-22 补：以前只有简体的样本，繁体的词写错了测试看不出来）
   - {name: "港新中转 01", groups: [hk]}
   - {name: "港美 Relay 01", groups: [us]}
   - {name: "港韩-中转-01", groups: [kr]}

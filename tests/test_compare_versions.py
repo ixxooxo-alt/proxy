@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from helpers import ROOT
 
@@ -225,22 +226,21 @@ class AgainstItself(unittest.TestCase):
 
     def test_files_not_compared_item_by_item_are_listed(self):
         """扩展脚本、覆写这类文件不逐条比，但要列出来：新增的、没有了的、改了的、一样的（2026-12-22）。"""
-        import shutil
-        with tempfile.TemporaryDirectory() as old:
-            shutil.copytree(os.path.join(ROOT, "dist"), os.path.join(old, "dist"))
-            os.makedirs(os.path.join(old, "dist", "private"))
-            for rel, text in (("private/secret.conf", "x"), ("old/gone.txt", "x")):
-                p = os.path.join(old, "dist", rel)
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                with open(p, "w", encoding="utf-8") as f:
-                    f.write(text)
-            os.remove(os.path.join(old, "dist", "flclash", "flclash-simple.js"))
-            with open(os.path.join(old, "dist", "stash", "stash-simple.stoverride"), "a", encoding="utf-8") as f:
-                f.write("# 多一行\n")
-            text = "\n".join(cv.other_files_lines(old, "甲"))
+        same = {"flclash/flclash-jiakuan.js": "a", "loon/loon.conf": "b", "private/secret.conf": "x"}
+        dist = {"old": {**same, "stash/stash-simple.stoverride": "一行", "old/gone.txt": "x"},
+                "new": {**same, "stash/stash-simple.stoverride": "一行\n两行", "flclash/flclash-simple.js": "新的"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            for side, files in dist.items():
+                for rel, body in files.items():
+                    path = os.path.join(tmp, side, "dist", rel)
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(body)
+            with mock.patch.object(cv, "ROOT", os.path.join(tmp, "new")):
+                text = "\n".join(cv.other_files_lines(os.path.join(tmp, "old"), "甲"))
         self.assertIn("- `old/gone.txt`：甲 有，这一版没有了。", text)
-        self.assertIn("- `flclash/flclash-simple.js`：甲 没有，这一版新增，", text)
-        self.assertIn("- `stash/stash-simple.stoverride`：改了，", text)
+        self.assertIn("- `flclash/flclash-simple.js`：甲 没有，这一版新增，6 字节。", text)
+        self.assertIn("- `stash/stash-simple.stoverride`：改了，6 → 13 字节。", text)
         self.assertIn("- `flclash/flclash-jiakuan.js`：逐字节相同。", text)
         self.assertNotIn("secret", text)
         self.assertNotIn("loon/loon.conf", text)

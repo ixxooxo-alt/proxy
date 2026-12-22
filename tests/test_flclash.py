@@ -304,7 +304,7 @@ class TwoAirports(unittest.TestCase):
         nodes = [node("香港 01"), node("台湾 05 家宽", **{"dialer-proxy": "香港 01"}), node("台湾")]
         for edition in SCRIPTS:
             c = run(edition, [airport(proxies=nodes)], LINK, (" 奶昔 ", " 手动 "))[0]
-            self.assertEqual(c["proxy-providers"]["备用机场"]["override"], {"additional-suffix": "·奶昔"}, edition)
+            self.assertEqual(c["proxy-providers"]["备用机场"].get("override"), {"additional-suffix": "·奶昔"}, edition)
             got = {p["name"]: p.get("dialer-proxy") for p in c["proxies"] if not p["name"].endswith("·无可用节点")}
             third = "台湾·手动" + ("（节点）" if edition == "家宽版" else "")
             self.assertEqual(got, {"香港 01·手动": None, "台湾 05 家宽·手动": "香港 01·手动", third: None}, edition)

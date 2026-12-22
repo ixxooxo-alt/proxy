@@ -496,7 +496,7 @@ class OnAirport(unittest.TestCase):
             claude = [r.split(",") for r in c["rules"] if r.startswith("DOMAIN") and r.split(",")[2] == "Claude"]
             self.assertGreater(len(claude), 50, rel)
             for kind, name, _ in claude:
-                self.assertEqual(policy[("+." if kind == "DOMAIN-SUFFIX" else "") + name], ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"], rel)
+                self.assertEqual(policy.get(("+." if kind == "DOMAIN-SUFFIX" else "") + name), ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"], (rel, name))
             self.assertIn("+.claude.ai", policy, rel)
             self.assertEqual({k: v for k, v in policy.items() if "https://1.1.1.1/dns-query" not in v}, {
                 "geosite:cn": "223.5.5.5", **{x: "system" for x in ("+.lan", "+.local", "+.localdomain", "+.home.arpa", "+.localhost")}}, rel)

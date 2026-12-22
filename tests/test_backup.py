@@ -55,7 +55,7 @@ class Parser(unittest.TestCase):
 
     def test_loon_sections(self):
         """分段的订阅只改 [Proxy] 里的节点：机场给节点用的 [DNS]、[Host] 一个字都不动，注释、空行也不动。"""
-        text = "\n".join(["# 说明 = 不是节点", "[DNS]", "doh-server = https://doh.airport-dns.example/q", "[Host]",
+        text = "\n".join(["# 说明 = 不是节点", "[DNS]", "dns-server = system, 223.5.5.5", "doh-server = https://doh.airport-dns.example/q", "[Host]",
                           "entry1.airport.example = x1.alias.example", "[Proxy]", self.LINES[0], "", "; 停用 = trojan,a,1", self.LINES[1]])
         named = [self.LINES[0].replace("台湾 05 家宽", "台湾 05 家宽·A"), self.LINES[1].replace("🇭🇰 香港 01", "🇭🇰 香港 01·A")]
         got = loon(text, "\n".join(self.LINES), text.replace("\n", "\r\n"))
@@ -100,7 +100,7 @@ class Parser(unittest.TestCase):
 
     def test_what_it_does_not_know_stays(self):
         """认不出来的一个字都不动（节点照样能用，只是没有后缀）；规则、插件这些别的资源也不动。"""
-        odd = ["", "<html><body>404</body></html>", "vmess://%%%", "ssr://AAAA", "STATUS=剩余流量 100G", "aGVsbG8=", "ss://YWVz@a.example:443"]
+        odd = ["", "<html><body>404</body></html>", "vmess://%%%", "vmess://AAAA", "ssr://AAAA", "STATUS=剩余流量 100G", "aGVsbG8=", "ss://YWVz@a.example:443"]
         self.assertEqual(loon(*odd), odd)
         rule = "DOMAIN-SUFFIX,example.com,Claude\na = trojan,b,1"
         self.assertEqual([loon(rule, kind=k) for k in (0, 2, 3, 4, 5)], [[rule]] * 5)

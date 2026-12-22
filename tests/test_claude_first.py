@@ -371,6 +371,15 @@ class LoonIPv6(unittest.TestCase):
                 self.assertTrue(any("ipv6-vif" in p for p in verify.check_loon(t.replace(line, new, 1))), name)
 
 
+class LoonPort53(unittest.TestCase):
+    """第一目标第 3 条：程序不用系统的 DNS、自己问别的服务器时，发往任何服务器 53 端口的 UDP 查询都由 Loon 接管（官方写法 *:53）；
+    以前只写了四个地址。没接管到的由 LoonFrontRules 里查的那条规则拒绝。"""
+
+    def test_dns_queries_of_apps_are_taken_over(self):
+        for rel in LOON:
+            self.assertEqual([x for x in section(outputs()[rel], "General") if x.startswith("hijack-dns")], ["hijack-dns = *:53"], rel)
+
+
 class FrontRulesSource(unittest.TestCase):
     """project.yaml 的 front_rules 写错时，读规则源就报错。"""
 
