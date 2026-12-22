@@ -1,0 +1,137 @@
+{
+  "audited_at": "2026-12-22T16:04:50.717489+08:00",
+  "baseline_id": 533664,
+  "baseline_time_cst": "2026-12-22T16:00:58.932000+08:00",
+  "active_profile": "家宽-Mac-1222-空项对照.conf",
+  "claude_group": "台湾家宽 -> 台湾家宽·手动 -> 台湾 08 家宽",
+  "claude_procs_at_audit": [],
+  "note": "被动读取 request list/rule explain，未读取聊天内容或账号数据；审计时刻 Claude.app 进程已不在列表（可能用户已退出），以下均为 533664 之后已产生的记录。",
+  "time_range": {
+    "min_cst": "2026-12-22T16:01:14.139000+08:00",
+    "max_cst": "2026-12-22T16:01:51.479000+08:00"
+  },
+  "total_unique_after_533664": 6,
+  "domain_counts": {
+    "claude.ai": {
+      "total_20m": 30,
+      "after_533664": 3
+    },
+    "anthropic.com": {
+      "total_20m": 28,
+      "after_533664": 3
+    },
+    "claude.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "statsigapi.net": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "statsig.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "sentry.io": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "intercom.io": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "stripe.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "hcaptcha.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "challenges.cloudflare.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "segment.io": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "launchdarkly.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "datadoghq.com": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "a-cdn.claude.ai": {
+      "total_20m": 0,
+      "after_533664": 0
+    },
+    "downloads.claude.ai": {
+      "total_20m": 1,
+      "after_533664": 1
+    }
+  },
+  "rule_buckets": {
+    "PROCESS-NAME,claude*,Claude": 6
+  },
+  "final_nodes": {
+    "台湾 08 家宽": 6
+  },
+  "bad_hits_count": 0,
+  "bad_hits_sample": [],
+  "representative_combos": [
+    {
+      "sample_id": 533683,
+      "count": 3,
+      "domain": "api.anthropic.com",
+      "rule": "PROCESS-NAME,claude*,Claude",
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "statusCode": 0,
+      "sessionState": 5,
+      "dnsTime": 0,
+      "establishTime": 1797926474267,
+      "start_cst": "2026-12-22T16:01:14.139000+08:00"
+    },
+    {
+      "sample_id": 533930,
+      "count": 2,
+      "domain": "claude.ai",
+      "rule": "PROCESS-NAME,claude*,Claude",
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "statusCode": 0,
+      "sessionState": 5,
+      "dnsTime": 0,
+      "establishTime": 1797926509348,
+      "start_cst": "2026-12-22T16:01:49.326000+08:00"
+    },
+    {
+      "sample_id": 533865,
+      "count": 1,
+      "domain": "downloads.claude.ai",
+      "rule": "PROCESS-NAME,claude*,Claude",
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "statusCode": 0,
+      "sessionState": 5,
+      "dnsTime": 0,
+      "establishTime": 1797926500881,
+      "start_cst": "2026-12-22T16:01:40.609000+08:00"
+    }
+  ]
+}

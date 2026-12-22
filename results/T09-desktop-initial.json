@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-12-22T16:02:19+08:00",
+  "profile": "家宽-Mac-1222-空项对照.conf",
+  "claude_selection_during_window": "新加坡家宽 -> 新加坡家宽·手动 -> 新加坡 12 家宽",
+  "window_local": "2026-12-22 15:50:45 - 15:51:44",
+  "user_reported_ui_symptom": "打开 Claude 桌面软件提示无法连接 Claude",
+  "observed_requests": {
+    "id_range": "531875..531983",
+    "process_rule_count": 15,
+    "process_rule": "PROCESS-NAME,claude*,Claude",
+    "destinations": {
+      "claude.ai": 9,
+      "assets-proxy.anthropic.com": 5,
+      "api.anthropic.com": 1
+    },
+    "all_policy_final": "新加坡 12 家宽",
+    "direct_count": 0,
+    "hk_count": 0,
+    "wrong_region_count": 0,
+    "port_53_reject_count": 0,
+    "tcp_establish_ms_range": [
+      5,
+      381
+    ],
+    "concurrent_block_quic": {
+      "id": 531883,
+      "domain": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude(Block QUIC)",
+      "final": "新加坡 12 家宽",
+      "origin": "T11 udp443 probe in same minute"
+    }
+  },
+  "concurrent_node_health_check": {
+    "curl_tun_trace": {
+      "loc": "SG",
+      "colo": "SIN",
+      "http": 200
+    },
+    "curl_http7222_trace": {
+      "loc": "SG",
+      "colo": "SIN",
+      "http": 200
+    },
+    "curl_socks7221_trace": {
+      "loc": "SG",
+      "colo": "SIN",
+      "http": 200
+    },
+    "isolated_incognito_chrome_login_title": "登录或创建账户 | Claude.ai"
+  },
+  "action_taken": "按用户要求切换 Claude -> 台湾家宽 -> 台湾 08 家宽（匿名请求 533664 确认 loc=TW、colo=TPE、HTTP 200），交由用户复测桌面版发消息"
+}

@@ -1,0 +1,47 @@
+{"at": "2026-12-22T14:54:51.857+08:00", "group": "台湾家宽·手动", "event": "entry", "implicit": false, "old_observed": "台湾 05 家宽"}
+{"at": "2026-12-22T14:54:52.419+08:00", "group": "Claude", "chosen": "台湾家宽", "event": "region"}
+{"at": "2026-12-22T14:54:53.040+08:00", "group": "台湾家宽·手动", "chosen": "台湾 06 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:54:57.778+08:00", "group": "台湾家宽·手动", "chosen": "台湾 07 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:02.400+08:00", "group": "台湾家宽·手动", "chosen": "台湾 08 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:06.923+08:00", "group": "台湾家宽·手动", "chosen": "台湾 09 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:11.258+08:00", "group": "台湾家宽·手动", "chosen": "台湾 10 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:15.551+08:00", "group": "台湾家宽·手动", "chosen": "台湾 11 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:19.669+08:00", "group": "台湾家宽·手动", "chosen": "台湾 05 家宽", "event": "restore"}
+{"at": "2026-12-22T14:55:19.892+08:00", "group": "日本家宽·手动", "event": "entry", "implicit": true, "old_observed": "日本 08 家宽"}
+{"at": "2026-12-22T14:55:20.429+08:00", "group": "Claude", "chosen": "日本家宽", "event": "region"}
+{"at": "2026-12-22T14:55:21.063+08:00", "group": "日本家宽·手动", "chosen": "日本 09 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:32.615+08:00", "group": "日本家宽·手动", "chosen": "日本 10 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:37.000+08:00", "group": "日本家宽·手动", "chosen": "日本 11 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:42.539+08:00", "group": "日本家宽·手动", "chosen": "日本 12 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:47.228+08:00", "group": "日本家宽·手动", "chosen": "日本 08 家宽", "event": "restore_observed"}
+{"at": "2026-12-22T14:55:47.414+08:00", "group": "美国家宽·手动", "event": "entry", "implicit": true, "old_observed": "美国 10 家宽"}
+{"at": "2026-12-22T14:55:47.917+08:00", "group": "Claude", "chosen": "美国家宽", "event": "region"}
+{"at": "2026-12-22T14:55:48.580+08:00", "group": "美国家宽·手动", "chosen": "美国 11 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:53.507+08:00", "group": "美国家宽·手动", "chosen": "美国 12 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:55:59.163+08:00", "group": "美国家宽·手动", "chosen": "美国 13 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:56:15.464+08:00", "event": "unresolved_member", "requested": "美国 13 家宽"}
+{"at": "2026-12-22T14:56:16.017+08:00", "group": "美国家宽·手动", "chosen": "美国 10 家宽", "event": "restore_observed"}
+{"at": "2026-12-22T14:56:16.574+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}
+{"at": "2026-12-22T14:56:55.596+08:00", "group": "美国家宽·手动", "chosen": "美国 13 家宽", "event": "followup_member"}
+{"at": "2026-12-22T14:56:56.094+08:00", "group": "Claude", "chosen": "美国家宽", "event": "followup_region"}
+{"at": "2026-12-22T14:56:59.159+08:00", "event": "before_probe", "selected": "美国 13 家宽", "top": "美国 10 家宽"}
+{"at": "2026-12-22T14:57:01.805+08:00", "end": "2026-12-22T14:57:06.874+08:00", "event": "one_active_group_benchmark", "group": "美国家宽", "reported": 8, "returned": true, "keys": ["name", "results"]}
+{"at": "2026-12-22T14:57:06.945+08:00", "event": "after_benchmark", "selected": "美国 13 家宽", "top": "美国家宽·手动"}
+{"at": "2026-12-22T14:57:14.738+08:00", "group": "美国家宽·手动", "chosen": "美国 10 家宽", "event": "restore"}
+{"at": "2026-12-22T14:57:15.231+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}
+{"at": "2026-12-22T14:57:24.979+08:00", "group": "美国家宽·手动", "event": "entry", "implicit": false, "old_observed": "美国 10 家宽"}
+{"at": "2026-12-22T14:57:25.492+08:00", "group": "Claude", "chosen": "美国家宽", "event": "region"}
+{"at": "2026-12-22T14:57:26.111+08:00", "group": "美国家宽·手动", "chosen": "美国 14 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:57:35.938+08:00", "group": "美国家宽·手动", "chosen": "美国 15 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:57:42.482+08:00", "group": "美国家宽·手动", "chosen": "美国 10 家宽", "event": "restore"}
+{"at": "2026-12-22T14:57:42.787+08:00", "group": "韩国家宽·手动", "event": "entry", "implicit": true, "old_observed": "韩国 01 家宽"}
+{"at": "2026-12-22T14:57:43.337+08:00", "group": "Claude", "chosen": "韩国家宽", "event": "region"}
+{"at": "2026-12-22T14:57:43.963+08:00", "group": "韩国家宽·手动", "chosen": "韩国 02 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:57:50.808+08:00", "group": "韩国家宽·手动", "chosen": "韩国 04 家宽", "event": "single_member"}
+{"at": "2026-12-22T14:57:55.406+08:00", "group": "韩国家宽·手动", "chosen": "韩国 01 家宽", "event": "restore_observed"}
+{"at": "2026-12-22T14:57:56.046+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}
+{"at": "2026-12-22T14:59:01.039+08:00", "group": "Claude", "chosen": "美国家宽", "event": "replay_region"}
+{"at": "2026-12-22T14:59:01.646+08:00", "group": "美国家宽·手动", "chosen": "美国 12 家宽", "event": "replay_member"}
+{"at": "2026-12-22T14:59:07.096+08:00", "group": "美国家宽·手动", "chosen": "美国 13 家宽", "event": "replay_member"}
+{"at": "2026-12-22T14:59:18.798+08:00", "group": "美国家宽·手动", "chosen": "美国 10 家宽", "event": "restore"}
+{"at": "2026-12-22T14:59:19.368+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}

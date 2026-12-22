@@ -1,0 +1,46 @@
+{"at": "2026-12-22T14:13:10.304+08:00", "step": "before", "target": "home", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:13:11.092+08:00", "step": "switch_reply", "target": "home", "elapsed": 0.28, "rc": 1, "codes": ["mitm_disabled"]}
+{"at": "2026-12-22T14:13:13.179+08:00", "step": "waiting", "elapsed": 2.37, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174}
+{"at": "2026-12-22T14:13:16.038+08:00", "step": "unchanged", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:14:25.424+08:00", "step": "before", "target": "home_control", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:15:15.425+08:00", "step": "switch_reply", "target": "home_control", "elapsed": 49.19, "rc": 0, "codes": []}
+{"at": "2026-12-22T14:15:19.486+08:00", "step": "groups_not_ready", "count": 5}
+{"at": "2026-12-22T14:15:19.496+08:00", "step": "waiting", "elapsed": 51.67, "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:15:22.976+08:00", "step": "groups_not_ready", "count": 5}
+{"at": "2026-12-22T14:15:25.714+08:00", "step": "groups_not_ready", "count": 5}
+{"at": "2026-12-22T14:15:25.716+08:00", "step": "waiting", "elapsed": 58.84, "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:15:31.876+08:00", "step": "groups_not_ready", "count": 5}
+{"at": "2026-12-22T14:15:36.537+08:00", "step": "groups_not_ready", "count": 5}
+{"at": "2026-12-22T14:15:41.156+08:00", "step": "applied", "elapsed": 74.92, "members": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"], "selected": "新加坡家宽", "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:47:07.531+08:00", "step": "restore_cmd", "rc": 0, "codes": []}
+{"at": "2026-12-22T14:47:11.829+08:00", "step": "restored", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:48:36.201+08:00", "step": "before", "target": "simple", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:48:36.992+08:00", "step": "cache_verified", "target": "simple", "count": 174}
+{"at": "2026-12-22T14:48:37.203+08:00", "step": "switch_reply", "target": "simple", "elapsed": 0.21, "rc": 1, "codes": ["mitm_disabled"]}
+{"at": "2026-12-22T14:48:39.301+08:00", "step": "waiting", "elapsed": 2.31, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174}
+{"at": "2026-12-22T14:48:42.229+08:00", "step": "unchanged", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:49:01.459+08:00", "step": "before", "target": "simple_control", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:49:02.235+08:00", "step": "cache_verified", "target": "simple_control", "count": 174}
+{"at": "2026-12-22T14:49:07.297+08:00", "step": "switch_reply", "target": "simple_control", "elapsed": 5.06, "rc": 0, "codes": []}
+{"at": "2026-12-22T14:49:11.603+08:00", "step": "initial_unset", "target": "simple_control", "ordered_members": ["新加坡", "台湾", "日本", "美国", "韩国"]}
+{"at": "2026-12-22T14:49:12.492+08:00", "step": "applied", "elapsed": 10.26, "members": ["新加坡", "台湾", "日本", "美国", "韩国"], "selected": "新加坡", "active": "simple_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:52:43.748+08:00", "step": "restore_cmd", "rc": 0, "codes": []}
+{"at": "2026-12-22T14:52:47.470+08:00", "step": "restored", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:53:34.410+08:00", "step": "before", "target": "home_control", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T14:53:37.194+08:00", "step": "cache_verified", "target": "home_control", "count": 174}
+{"at": "2026-12-22T14:54:14.643+08:00", "step": "switch_reply", "target": "home_control", "elapsed": 37.45, "rc": 0, "codes": []}
+{"at": "2026-12-22T14:54:18.382+08:00", "step": "applied", "elapsed": 41.18, "members": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"], "selected": "新加坡家宽", "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T15:01:52.973+08:00", "step": "restore_cmd", "rc": 0, "codes": []}
+{"at": "2026-12-22T15:01:58.148+08:00", "step": "restored", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T15:07:24.473+08:00", "step": "restore_cmd", "rc": 0, "codes": []}
+{"at": "2026-12-22T15:07:28.102+08:00", "step": "restored", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T15:07:49.045+08:00", "step": "before", "target": "home_control", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T15:07:51.697+08:00", "step": "cache_verified", "target": "home_control", "count": 174}
+{"at": "2026-12-22T15:08:25.100+08:00", "step": "switch_reply", "target": "home_control", "elapsed": 33.4, "rc": 0, "codes": []}
+{"at": "2026-12-22T15:08:29.282+08:00", "step": "applied", "elapsed": 37.58, "members": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"], "selected": "新加坡家宽", "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}
+{"at": "2026-12-22T16:19:59.046+08:00", "step": "restore_cmd", "rc": 0, "codes": []}
+{"at": "2026-12-22T16:20:02.580+08:00", "step": "restored", "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T16:20:46.170+08:00", "step": "before", "target": "home_control", "flclash": {"button": "暂停", "sys_proxy": false, "tun": false}, "active": "original", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 174, "cf": true, "http_public": true}
+{"at": "2026-12-22T16:20:50.160+08:00", "step": "cache_verified", "target": "home_control", "count": 174}
+{"at": "2026-12-22T16:21:12.828+08:00", "step": "switch_reply", "target": "home_control", "elapsed": 22.67, "rc": 0, "codes": []}
+{"at": "2026-12-22T16:21:16.385+08:00", "step": "applied", "elapsed": 26.22, "members": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"], "selected": "台湾家宽", "active": "home_control", "vpn": true, "ipc": true, "proxy": true, "v4": "utun4", "v6": "utun4", "nodes": 181, "cf": true, "http_public": true}

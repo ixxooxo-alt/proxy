@@ -1,0 +1,157 @@
+{
+  "audited_at": "2026-12-22T22:08:32.659408+08:00",
+  "active_profile": "家宽-Mac-1222-空项对照.conf",
+  "notification_center_loon_items_visible": [
+    {
+      "group": "台湾",
+      "text": "Policy Group 台湾 directs to 台湾·手动. Delay:67",
+      "note": "对应 22:02:03.776 通知；22:01:30 时 live 为 台湾 05 家宽，22:02:03 切回 台湾·手动"
+    },
+    {
+      "group": "台湾·无港",
+      "text": "Policy Group 台湾·无港 directs to 台湾·手动. Delay:3728",
+      "note": "对应 21:58:42.091 通知，延迟 3728 ms 接近 5000 ms 超时阈值"
+    },
+    {
+      "group": "台湾家宽",
+      "text": "Policy Group 台湾家宽 directs to 台湾家宽·手动. Delay:65",
+      "note": "来自白天 T04 演练，16:56:29 重开后 0 次通知"
+    },
+    {
+      "group": "美国家宽",
+      "text": "Policy Group 美国家宽 directs to 美国家宽·手动. Delay:232",
+      "note": "来自白天 T16 测速，16:56:29 重开后 0 次通知"
+    },
+    {
+      "group": "韩国家宽/日本家宽/新加坡家宽",
+      "text": "各指向对应 ·手动 组",
+      "note": "来自白天 T03 演练，16:56:29 重开后 0 次通知"
+    },
+    {
+      "group": "Proxy (历史)",
+      "text": "Policy match error: Can not find policy:Proxy, use the global first node.",
+      "note": "来自 14:47:08.715 配置切换瞬间，16:56:29.log 中为 0 条"
+    },
+    {
+      "group": "其他历史/iPhone",
+      "text": "香港·故障转移/Fallback 及来自 iPhone 的 GitHub Policy match error",
+      "note": "旧版配置残留通知或 iPhone 镜像通知，非当前 Mac 1222 配置产生"
+    }
+  ],
+  "unified_log_12h_loon_delivered": {
+    "total": 73,
+    "by_group": {
+      "台湾": 36,
+      "台湾·无港": 21,
+      "台湾家宽": 3,
+      "美国家宽": 3,
+      "香港": 1,
+      "新加坡家宽": 1,
+      "日本家宽": 1,
+      "韩国家宽": 1,
+      "kMitmCAErrorNoti": 1,
+      "kPolicyMatchErrorNofi": 1,
+      "Gateway.ServicesStopped": 1,
+      "other_ts_id": 3
+    },
+    "since_1656_restart_evening_switching": {
+      "台湾": "持续出现，含多组 ~293.8–307.7s（约 5 分钟）与 18–37s 的往返间隔",
+      "台湾·无港": "持续出现，含 7 组精确 298.7–308.1s（约 5 分钟）往返间隔",
+      "Claude_and_residential_groups": 0
+    },
+    "note": "同一策略组在通知中心按固定 ident 折叠替换，因此右侧通知栏只显示最新一条文本，完整次数来自 macOS 统一日志 Delivering 记录。"
+  },
+  "tunnel_log_comparison": {
+    "evening_1656_29": {
+      "lines": 64953,
+      "size_mb": 7.06,
+      "span": "2026/12/22 16:56:29 - 22:04:08",
+      "dns_empty_total": 64043,
+      "dns_empty_claude_related": 0,
+      "policy_match_failed": 0,
+      "global_first_node": 0,
+      "cannot_find_policy": 0,
+      "doh_fail": 16,
+      "tw_placeholder_bench_fail": 543,
+      "tw_placeholder_by_hour": {
+        "16": 6,
+        "17": 86,
+        "18": 106,
+        "19": 116,
+        "20": 115,
+        "21": 101,
+        "22": 13
+      },
+      "tw_placeholder_gap_buckets_s": {
+        "<=5s": 26,
+        "5-30s": 307,
+        "30-120s": 188,
+        "120-280s": 19,
+        "280-320s": 2,
+        ">320s": 0
+      },
+      "tw01_session_draining": 2,
+      "top_other_bench_fails": {
+        "德国 02": 81,
+        "澳门 家宽": 44,
+        "俄罗斯": 13,
+        "乌拉圭 家宽": 10,
+        "英国 03 家宽": 10
+      }
+    },
+    "morning_0742_40": {
+      "lines": 21974,
+      "size_mb": 2.38,
+      "span": "2026/12/22 07:42:40 - 16:52:25",
+      "dns_empty_total": 20434,
+      "dns_empty_claude_related": 0,
+      "policy_match_failed": 15,
+      "global_first_node": 16,
+      "cannot_find_policy": 1,
+      "doh_fail": 836,
+      "tw_placeholder_bench_fail": 126,
+      "other_placeholder_fails": {
+        "香港·无可用节点": 25,
+        "新加坡·无可用节点": 8,
+        "日本·无可用节点": 3,
+        "美国·无可用节点": 5,
+        "韩国·无可用节点": 2
+      }
+    }
+  },
+  "urltest_results_220416_taiwan_snapshot": {
+    "台湾·手动": "182ms, 2895ms",
+    "台湾·无可用节点": "Failed, Failed",
+    "台湾家宽·手动": "157ms, 63ms",
+    "台湾 01 [0.3X]": "首读 69ms, 3048ms；随后复读 972ms, Timeout",
+    "台湾 02": "951ms, 2194ms",
+    "台湾 03": "172ms, 2913ms",
+    "台湾 04": "73ms, 3045ms",
+    "台湾 05 家宽": "80ms, 57ms",
+    "台湾 08 家宽": "181ms, 60ms",
+    "其他同期Timeout/Failed": [
+      "韩国 03 家宽 (131ms, Timeout)",
+      "德国 02 (Failed)"
+    ]
+  },
+  "live_policy_check_at_audit": {
+    "国外默认": "台湾",
+    "OpenAI": "None（默认首项 台湾·无港）",
+    "Claude": "台湾家宽",
+    "台湾家宽": "台湾家宽·手动",
+    "台湾家宽·手动": "台湾 08 家宽",
+    "台湾": "22:01:30 观测为 台湾 05 家宽；22:02:03 通知后观测为 台湾·手动",
+    "台湾·无港": "台湾·手动",
+    "台湾·手动": "None（默认首项 F-TW-NORMAL → 台湾 01 [0.3X]）"
+  },
+  "rule_conformance": {
+    "A1_A2_Claude_no_leak_no_switch": "符合。16:56 重开后 5 小时内 Claude 及 5 个家宽组 0 次通知、0 次切换，全程稳在 台湾 08 家宽；隧道日志 0 条 Policy match failed / global first node。",
+    "B2_B3_B4_tw_fallback_order": "符合。台湾（国外默认）与 台湾·无港（OpenAI）仅在 台湾·手动（台湾 01..04，今晚延迟 2194–3048 ms / Timeout）与 台湾 05 家宽（57 ms）间按 普通→家宽 顺序切换；未见 DIRECT，未见 台湾·无港 跳至香港。",
+    "note_limitations": "macOS 通知栏只保留同 ident 最新一条，故无法逐条还原今晚全部 57 次通知里的历史旧目标名；仅能确认可见最新通知、22:01:30→22:02:03 实测跳变（台湾 05 家宽→台湾·手动）及 5 小时内隧道日志无策略报错。"
+  },
+  "observed_side_effects_for_maintainer": [
+    "台湾·无可用节点（本机 1 号端口 占位）在 16:56–22:04 的 5 小时内被 Benchmark 失败 543 次（中位间隔 24.6 秒，远密于 interval=300），与 fallback 组对所有成员持续测速/重试有关。",
+    "台湾（36 成员）与 台湾·无港（31 成员）展开后包含全部其他地区节点，导致 德国 02（81 次）、澳门 家宽（44 次）等冷门节点高频失败测速。",
+    "All DNS server response empty 5 小时内 64,043 条（0 条含 claude/anthropic/stripe/hcaptcha/intercom），仍占 tunnelLog 绝大部分体积（7.06 MB），建议维护方关注日志噪声。"
+  ]
+}

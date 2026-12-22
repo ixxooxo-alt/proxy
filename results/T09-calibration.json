@@ -1,0 +1,11 @@
+{
+  "request_id": 516495,
+  "client": "claude-curl",
+  "test": "cloudflare_trace",
+  "code": 200,
+  "loc": "SG",
+  "rule": "PROCESS-NAME,claude*,Claude",
+  "node": "新加坡 12 家宽",
+  "confirmed_by_explain": true,
+  "programs_identical": true
+}

@@ -1,0 +1,14 @@
+======================================================================
+ERROR: test_refuses_what_rfc1928_says_to_refuse (test_real_data.Socks5RecorderTool.test_refuses_what_rfc1928_says_to_refuse)
+RFC 1928 要求拒绝或丢掉的，接收端不能记成“节点收到了”（2026-10-13，GPT 审核 r15 的 R15-F01，三个反例照审核报告的复现写）：
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_real_data.py", line 976, in test_refuses_what_rfc1928_says_to_refuse
+    other.bind(("[test-IP]", 0))           # 不是发起这个关联的那个地址
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 49] Can't assign requested address
+
+----------------------------------------------------------------------
+Ran 586 tests in 1797.902s
+
+FAILED (errors=1, skipped=3)

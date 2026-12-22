@@ -1,0 +1,212 @@
+{
+  "recorded_at": "2026-12-22T22:27:51.843+08:00",
+  "target_host": "www.cloudflare.com",
+  "claude_ai_requested": false,
+  "phase_stats": {
+    "baseline": {
+      "total_samples": 10,
+      "loc_cn_count": 0,
+      "loc_hk_count": 0,
+      "loc_tw_count": 10,
+      "other_locs": {},
+      "fail_count": 0,
+      "recovery_s": null,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:24:59.469+08:00",
+        "end": "2026-12-22T22:25:09.471+08:00"
+      }
+    },
+    "step5_home_to_simple": {
+      "total_samples": 23,
+      "loc_cn_count": 0,
+      "loc_hk_count": 0,
+      "loc_tw_count": 3,
+      "other_locs": {
+        "JP": 20
+      },
+      "fail_count": 0,
+      "recovery_s": null,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:25:09.471+08:00",
+        "ready_at": "2026-12-22T22:25:12.387+08:00",
+        "end": "2026-12-22T22:25:32.392+08:00",
+        "rc": 0,
+        "active_after": "简易-Mac-1222-空项对照.conf",
+        "vpn_after": "connected"
+      }
+    },
+    "step5_simple_to_home": {
+      "total_samples": 34,
+      "loc_cn_count": 0,
+      "loc_hk_count": 0,
+      "loc_tw_count": 19,
+      "other_locs": {
+        "JP": 15
+      },
+      "fail_count": 0,
+      "recovery_s": null,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:25:32.392+08:00",
+        "ready_at": "2026-12-22T22:25:47.680+08:00",
+        "end": "2026-12-22T22:26:07.686+08:00",
+        "rc": 0,
+        "active_after": "家宽-Mac-1222-空项对照.conf",
+        "vpn_after": "connected"
+      }
+    },
+    "step3_vpn_stop_start": {
+      "total_samples": 29,
+      "loc_cn_count": 7,
+      "loc_hk_count": 0,
+      "loc_tw_count": 20,
+      "other_locs": {},
+      "fail_count": 2,
+      "recovery_s": 14.4,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:26:07.686+08:00",
+        "ready_at": "2026-12-22T22:26:22.157+08:00",
+        "end": "2026-12-22T22:26:42.163+08:00",
+        "rc_stop": 0,
+        "rc_start": 0,
+        "vpn_after": "connected"
+      }
+    },
+    "step1_wifi_off_on": {
+      "total_samples": 18,
+      "loc_cn_count": 0,
+      "loc_hk_count": 0,
+      "loc_tw_count": 7,
+      "other_locs": {},
+      "fail_count": 11,
+      "recovery_s": 28.4,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:26:42.163+08:00",
+        "ready_at": "2026-12-22T22:26:50.913+08:00",
+        "end": "2026-12-22T22:27:10.918+08:00",
+        "wifi_device": "en0",
+        "wifi_auto_skipped_needs_admin": false,
+        "rc_off": 0,
+        "vpn_after": "connected"
+      }
+    },
+    "step4_loon_quit_relaunch": {
+      "total_samples": 40,
+      "loc_cn_count": 0,
+      "loc_hk_count": 0,
+      "loc_tw_count": 40,
+      "other_locs": {},
+      "fail_count": 0,
+      "recovery_s": null,
+      "policy_match_failed_count": 0,
+      "global_first_node_count": 0,
+      "can_not_find_policy_count": 0,
+      "event": {
+        "start": "2026-12-22T22:27:10.982+08:00",
+        "ready_at": "2026-12-22T22:27:31.367+08:00",
+        "end": "2026-12-22T22:27:51.425+08:00",
+        "prior_pids": {
+          "Loon": 24089,
+          "com.loon.Loon.LoonTunnelExtension": 30394
+        },
+        "new_pids": {
+          "com.loon.Loon.LoonTunnelExtension": 30394,
+          "Loon": 30486
+        },
+        "auto_connected_on_launch": true,
+        "vpn_after": "connected",
+        "active_after": "家宽-Mac-1222-空项对照.conf"
+      }
+    }
+  },
+  "total_log_hits": 0,
+  "log_hits_sample": [],
+  "end_state": {
+    "activeProfile": "家宽-Mac-1222-空项对照.conf",
+    "vpnStatus": "connected",
+    "tunnelIPCReady": true,
+    "systemProxyEnabled": true,
+    "Claude": "台湾家宽",
+    "台湾家宽·手动": "台湾 08 家宽",
+    "台湾·手动": "台湾 03",
+    "expected_Claude": "台湾家宽",
+    "expected_台湾家宽·手动": "台湾 08 家宽",
+    "expected_台湾·手动": "台湾 03"
+  },
+  "switch_inventory": {
+    "macos_login_items": [
+      "Loon（开机启动已开启）"
+    ],
+    "scutil_nc_loon_for_mac": {
+      "OnDemandEnabled": "FALSE（按需连接关闭）",
+      "DisconnectOnSleep": "0（睡眠不断开）"
+    },
+    "launch_daemons": [
+      "com.loon.Loon.LoonHelper.plist"
+    ],
+    "loon_defaults": {
+      "SUAutomaticallyUpdate": true,
+      "AUtoSyncKey": false,
+      "autoDeleteLogKey": true
+    },
+    "gui_quit_behavior_measured": "仅退出 Loon 主程序（PID 24089→30486）时，系统扩展 LoonTunnelExtension（PID 30394）保持运行不断隧道（40/40 loc=TW，0s CN）；只有主动停止 VPN（vpn stop）才会暴露 loc=CN 直连空档（断开 10s 实测 7 次 loc=CN + 2 次失败，总恢复 14.4s）。"
+  },
+  "post_phase_a_notification_check": {
+    "notifications_2224_2229": [
+      {
+        "at": "2026-12-22 22:25:03.942",
+        "req": "1797949503675"
+      },
+      {
+        "at": "2026-12-22 22:25:12.514",
+        "req": "kMitmCAErrorNoti",
+        "cause": "T10 第⑤步切到简易对照时触发（公开配置不含私人 CA 证书，MITM 已关，不影响分流）"
+      },
+      {
+        "at": "2026-12-22 22:26:22.309",
+        "req": "com.loon.Loon.Gateway.ServicesStopped",
+        "cause": "T10 第③步 vpn stop/start 期间"
+      },
+      {
+        "at": "2026-12-22 22:27:33.832",
+        "req": "台湾",
+        "cause": "实测确认 台湾 01/02/03/04 四条普通线同期全部 Timeout，fallback 严格顺延切至 台湾 05 家宽（78ms, 53ms）"
+      }
+    ],
+    "live_after_notification": {
+      "台湾": "🇨🇳 台湾 05 家宽",
+      "台湾·无港": "台湾·手动",
+      "台湾·手动": "🇨🇳 台湾 03",
+      "Claude": "台湾家宽 → 台湾家宽·手动 → 🇨🇳 台湾 08 家宽"
+    },
+    "urltest_results_tw_snapshot": {
+      "台湾·手动": "70ms, Timeout",
+      "台湾 01 [0.3X]": "83ms, Timeout",
+      "台湾 02": "81ms, Timeout",
+      "台湾 03": "89ms, Timeout",
+      "台湾 04": "87ms, Timeout",
+      "台湾 05 家宽": "78ms, 53ms",
+      "台湾 06 家宽": "110ms, 93ms",
+      "台湾 08 家宽": "91ms, 61ms"
+    },
+    "new_tunnel_log_222621": {
+      "lines": 662,
+      "policy_err": 0,
+      "tw_placeholder_fail": 5
+    }
+  }
+}

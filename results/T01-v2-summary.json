@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-22T15:01:51.055+08:00",
+  "commit": "112ad1722951018a7f1c0cca1fe5cf9662601b12",
+  "python": "3.12.13",
+  "v1_pyyaml": "6.0.4",
+  "v2_pyyaml": "6.0.3",
+  "v1_suite": {
+    "total": 586,
+    "fail": 3,
+    "error": 1,
+    "skip": 3
+  },
+  "cross_check": "same unmodified commit reproduced the parser and loopback failures",
+  "v2_focused": "3 passing",
+  "verified": {
+    "loon-jiakuan.conf": {
+      "only_blank_hostname_removed": true,
+      "sha256": "c41f6d87aa9339649fa7af674f74385fff27244dd1fb1b565440a8d53f876c5c",
+      "same_as_v1": true
+    },
+    "loon-simple-strict.conf": {
+      "only_blank_hostname_removed": true,
+      "sha256": "cffd676f75c4569db90d1facb94a3f06babbca39b4c7dec34cabad2fb0aa95af",
+      "same_as_v1": false
+    },
+    "loon-simple.conf": {
+      "only_blank_hostname_removed": true,
+      "sha256": "e72547bf2b1dd019cbc0a3067297cfdc59fb4868f50b80fd0862c6cbdceee5aa",
+      "same_as_v1": true
+    },
+    "loon-strict.conf": {
+      "only_blank_hostname_removed": true,
+      "sha256": "a58bd6745f744b2b1044f7f5519d3f35f0a0e072b05e4382fe489f9d03da33f3",
+      "same_as_v1": false
+    },
+    "loon.conf": {
+      "only_blank_hostname_removed": true,
+      "sha256": "c248cca7aeb329bc64432af54255993063e828115cb524fb75645d8e17f0b1ac",
+      "same_as_v1": false
+    }
+  },
+  "patch_sha256": {
+    "T01-v2-generated.patch": "c9bfd00b25251cfcb699d00887d8c17aa4d548fc56087acc3f94ab7aaeaf2868",
+    "T01-v2-source.patch": "e790c075b938813d71d029fa3e4b557943f9fb3c531f84d5e6444d5df994661e"
+  },
+  "v2_suite": {
+    "total": 586,
+    "fail": 0,
+    "error": 1,
+    "skip": 3,
+    "elapsed_s": 1797.902,
+    "error_test": "test_real_data.Socks5RecorderTool.test_refuses_what_rfc1928_says_to_refuse",
+    "error_kind": "OSError Errno 49 on secondary loopback bind (reproduced on unmodified baseline 112ad17)"
+  }
+}

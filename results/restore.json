@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-22T12:34:38+08:00",
+  "original": true,
+  "connected": true,
+  "system_proxy_loon": true,
+  "tunnel_ready": true,
+  "nodes": 174,
+  "cf_200_TUN": true,
+  "global_proxy_keys_present": false,
+  "webproxy": true,
+  "securewebproxy": true,
+  "socksfirewallproxy": true,
+  "cf_200_http": true,
+  "cf_200_socks5h": true,
+  "v4_tun": true,
+  "v6_tun": true
+}

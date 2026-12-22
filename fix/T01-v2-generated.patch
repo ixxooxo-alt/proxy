@@ -1,0 +1,80 @@
+diff --git a/dist/loon/loon-jiakuan.conf b/dist/loon/loon-jiakuan.conf
+index df69282..7593dd2 100644
+--- a/dist/loon/loon-jiakuan.conf
++++ b/dist/loon/loon-jiakuan.conf
+@@ -1357,5 +1357,4 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
+ # 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。
+ 
+ [Mitm]
+-hostname = 
+ skip-server-cert-verify = false
+diff --git a/dist/loon/loon-simple-strict.conf b/dist/loon/loon-simple-strict.conf
+index e458ce8..caf96e1 100644
+--- a/dist/loon/loon-simple-strict.conf
++++ b/dist/loon/loon-simple-strict.conf
+@@ -1277,5 +1277,4 @@ https://raw.githubusercontent.com/ixxooxo-alt/proxy/main/dist/loon/rules/cn-doma
+ # 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。
+ 
+ [Mitm]
+-hostname = 
+ skip-server-cert-verify = false
+diff --git a/dist/loon/loon-simple.conf b/dist/loon/loon-simple.conf
+index a28b0ca..2d4b523 100644
+--- a/dist/loon/loon-simple.conf
++++ b/dist/loon/loon-simple.conf
+@@ -1271,5 +1271,4 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
+ # 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。
+ 
+ [Mitm]
+-hostname = 
+ skip-server-cert-verify = false
+diff --git a/dist/loon/loon-strict.conf b/dist/loon/loon-strict.conf
+index 209063f..9892ba4 100644
+--- a/dist/loon/loon-strict.conf
++++ b/dist/loon/loon-strict.conf
+@@ -1333,5 +1333,4 @@ https://raw.githubusercontent.com/ixxooxo-alt/proxy/main/dist/loon/rules/cn-doma
+ # 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。
+ 
+ [Mitm]
+-hostname = 
+ skip-server-cert-verify = false
+diff --git a/dist/loon/loon.conf b/dist/loon/loon.conf
+index d8d421b..2ebd4c1 100644
+--- a/dist/loon/loon.conf
++++ b/dist/loon/loon.conf
+@@ -1327,5 +1327,4 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
+ # 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。
+ 
+ [Mitm]
+-hostname = 
+ skip-server-cert-verify = false
+diff --git a/dist/manifest.json b/dist/manifest.json
+index 960ba27..2c301c9 100644
+--- a/dist/manifest.json
++++ b/dist/manifest.json
+@@ -4,7 +4,7 @@
+   "simple_version": "2026.12.22-1",
+   "home_version": "2026.12.22-1",
+   "docs_checked": "2026-09-23",
+-  "source_sha256": "09dfa77dd6de2549df8c8c2be32978a3765e2434a91a055e16c37d59286820fc",
++  "source_sha256": "434ee3084ec4749342c3f72828589aa264d384a140aa2389adc57839579c30a0",
+   "rule_counts": {
+     "lan_and_system": 24,
+     "ad_exceptions": 10,
+@@ -26,11 +26,11 @@
+     "strict_qx_max_domains": 111182
+   },
+   "outputs": {
+-    "loon/loon-jiakuan.conf": "dae7dcada6428eb9a707ee3966a602bdeaf914311a116f5eabad9883d8bdbd39",
+-    "loon/loon-simple-strict.conf": "688117fcd4fd2730cda3c65fb2bf445c8c7b2791a6f96392a617d5df3da632f6",
+-    "loon/loon-simple.conf": "b4319285a65e227c4c565ee3a65c34e492995e60e9aabf9e84a979c71577927f",
+-    "loon/loon-strict.conf": "7542a9fcef6dae0c46dcb55e56ca6f76d0540001c61f4d87a5b7d02fbca44985",
+-    "loon/loon.conf": "bb8da582d8ac3038e0773bd560962badafafd6ab04d8713a0118ac93b3af15c9",
++    "loon/loon-jiakuan.conf": "c41f6d87aa9339649fa7af674f74385fff27244dd1fb1b565440a8d53f876c5c",
++    "loon/loon-simple-strict.conf": "cffd676f75c4569db90d1facb94a3f06babbca39b4c7dec34cabad2fb0aa95af",
++    "loon/loon-simple.conf": "e72547bf2b1dd019cbc0a3067297cfdc59fb4868f50b80fd0862c6cbdceee5aa",
++    "loon/loon-strict.conf": "a58bd6745f744b2b1044f7f5519d3f35f0a0e072b05e4382fe489f9d03da33f3",
++    "loon/loon.conf": "c248cca7aeb329bc64432af54255993063e828115cb524fb75645d8e17f0b1ac",
+     "loon/rules/cn-domains.list": "6eb4bb905e39cea3a8b38c05c3a136031f326c02b9dc6293c02101293afeb7bd",
+     "mihomo/mihomo-core.yaml": "6976442d9829476ca3de0beff8c02923282655c4c14343d744888abd3d94b7a4",
+     "mihomo/mihomo-jiakuan-profile.yaml": "520886375475e941790609d8f90a229fee32f5c385a36e7ddbf13435e0d580a8",

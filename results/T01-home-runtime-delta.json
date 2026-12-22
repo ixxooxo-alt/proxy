@@ -1,0 +1,34 @@
+{
+  "dns_reject": [
+    "LOOPBACKIP",
+    "LoopbackIP"
+  ],
+  "added_http_port_matches": true,
+  "added_socks_port_matches": true,
+  "disabled_placeholder": {
+    "same_address": true,
+    "enabled_false": true,
+    "before_flags": [
+      "udp",
+      "fast-open",
+      "vmess-aead",
+      "enabled"
+    ],
+    "after_flags": [
+      "udp",
+      "fast-open",
+      "vmess-aead",
+      "enabled",
+      "skip-cert-verify",
+      "block-quic"
+    ]
+  },
+  "unchanged": {
+    "Rule": true,
+    "Proxy Group": true,
+    "Remote Filter": true,
+    "Mitm": true,
+    "Host": true,
+    "Remote Rule": true
+  }
+}

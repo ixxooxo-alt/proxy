@@ -1,0 +1,235 @@
+{
+  "audited_at": "2026-12-22T16:28:39.466237+08:00",
+  "baseline_id": 538792,
+  "active_profile": "家宽-Mac-1222-空项对照.conf",
+  "claude_selection": "台湾家宽 -> 台湾家宽·手动 -> 台湾 08 家宽",
+  "watch_domain_count": 91,
+  "config_claude_domain_count": 58,
+  "unavailable_domains": [],
+  "total_unique_records": 16,
+  "first_party_count": 11,
+  "first_party_bad_count": 0,
+  "config_third_party_count": 0,
+  "config_third_party_bad_count": 0,
+  "block_quic_count": 5,
+  "other_group_hits_count": 5,
+  "stripe_intercom_hcaptcha_statsig_sentry_hits": 0,
+  "grouped_summary": [
+    {
+      "sample_id": 540075,
+      "ids": [
+        540075
+      ],
+      "count": 1,
+      "scope": "extra_third_party",
+      "safe_host": "static.cloudflareinsights.com",
+      "root": "cloudflareinsights.com",
+      "rule": "FINAL,国外默认",
+      "block_quic": false,
+      "path": [
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540211,
+      "ids": [
+        540211
+      ],
+      "count": 1,
+      "scope": "extra_third_party",
+      "safe_host": "*.posthog.com",
+      "root": "posthog.com",
+      "rule": "FINAL,国外默认",
+      "block_quic": false,
+      "path": [
+        "国外默认",
+        "台湾",
+        "台湾 05 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540199,
+      "ids": [
+        540199,
+        540209
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "*.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540208,
+      "ids": [
+        540208
+      ],
+      "count": 1,
+      "scope": "first_party",
+      "safe_host": "*.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540218,
+      "ids": [
+        540218
+      ],
+      "count": 1,
+      "scope": "first_party",
+      "safe_host": "api.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540157,
+      "ids": [
+        540157,
+        540169
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "assets-proxy.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540190,
+      "ids": [
+        540190
+      ],
+      "count": 1,
+      "scope": "first_party",
+      "safe_host": "assets-proxy.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540156,
+      "ids": [
+        540156,
+        540202
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "claude.ai",
+      "root": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 540173,
+      "ids": [
+        540173,
+        540201
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "claude.ai",
+      "root": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 539685,
+      "ids": [
+        539685,
+        540020
+      ],
+      "count": 2,
+      "scope": "shared_web_possible_other_tab",
+      "safe_host": "accounts.google.com",
+      "root": "accounts.google.com",
+      "rule": "DOMAIN-SUFFIX,google.com,Google",
+      "block_quic": false,
+      "path": [
+        "Google",
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true
+    },
+    {
+      "sample_id": 539687,
+      "ids": [
+        539687
+      ],
+      "count": 1,
+      "scope": "shared_web_possible_other_tab",
+      "safe_host": "accounts.google.com",
+      "root": "accounts.google.com",
+      "rule": "DOMAIN-SUFFIX,google.com,Google(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Google",
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true
+    }
+  ],
+  "note": "仅按域名被动读取请求记录与规则解释，未读取屏幕、聊天内容、账号标识或查询路径；保留原始 (Block QUIC) 规则文本（修复此前 cleanrule 误映射为其他成员的问题）；未知/租户子域已脱敏为 *.root。posthog.com 与 cloudflareinsights.com 出现在相同时间窗但无来源标签证据，标注为待维护方确认是否归属 Claude。"
+}

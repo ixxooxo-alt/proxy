@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-22T14:26:38.678+08:00",
+  "rule_target": "resolver A",
+  "compared_ids": [
+    {
+      "id": 517604,
+      "dest_is_A": true,
+      "rule": "Specific,DIRECT",
+      "remote_service": "HTTPS/443",
+      "delta_ms": 1531
+    },
+    {
+      "id": 517598,
+      "dest_is_A": true,
+      "rule": "Specific,DIRECT",
+      "remote_service": "HTTPS/443",
+      "delta_ms": 771
+    },
+    {
+      "id": 517596,
+      "dest_is_A": true,
+      "rule": "DEST-PORT,53,REJECT",
+      "remote_service": "none",
+      "delta_ms": 0
+    }
+  ],
+  "coincident_443_before": 22,
+  "coincident_443_later": 2
+}

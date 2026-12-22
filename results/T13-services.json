@@ -1,0 +1,272 @@
+{
+  "at": "2026-12-22T16:01:51.710+08:00",
+  "profile": "家宽-Mac-1222-空项对照.conf",
+  "sites": [
+    {
+      "host": "chatgpt.com",
+      "expected_group_or_mode": "OpenAI",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 962,
+      "hits": [
+        {
+          "id": 533686,
+          "domain": "chatgpt.com",
+          "rule": "DOMAIN-SUFFIX,chatgpt.com,OpenAI",
+          "path": [
+            "OpenAI",
+            "台湾·无港",
+            "台湾·手动",
+            "台湾 01"
+          ],
+          "final": "台湾 01",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "www.google.com",
+      "expected_group_or_mode": "Google",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 594,
+      "hits": [
+        {
+          "id": 533691,
+          "domain": "www.google.com",
+          "rule": "DOMAIN-SUFFIX,google.com,Google",
+          "path": [
+            "Google",
+            "国外默认",
+            "香港",
+            "香港·手动",
+            "香港 01"
+          ],
+          "final": "香港 01",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "www.youtube.com",
+      "expected_group_or_mode": "YouTube",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 665,
+      "hits": [
+        {
+          "id": 533695,
+          "domain": "www.youtube.com",
+          "rule": "DOMAIN-SUFFIX,youtube.com,YouTube",
+          "path": [
+            "YouTube",
+            "国外默认",
+            "香港",
+            "香港·手动",
+            "香港 01"
+          ],
+          "final": "香港 01",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "telegram.org",
+      "expected_group_or_mode": "Telegram",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 1053,
+      "hits": [
+        {
+          "id": 533697,
+          "domain": "telegram.org",
+          "rule": "DOMAIN-SUFFIX,telegram.org,Telegram",
+          "path": [
+            "Telegram",
+            "国外默认",
+            "香港",
+            "香港·手动",
+            "香港 01"
+          ],
+          "final": "香港 01",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "github.com",
+      "expected_group_or_mode": "GitHub",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 499,
+      "hits": [
+        {
+          "id": 533699,
+          "domain": "github.com",
+          "rule": "DOMAIN-SUFFIX,github.com,GitHub",
+          "path": [
+            "GitHub",
+            "国外默认",
+            "香港",
+            "香港·手动",
+            "香港 01"
+          ],
+          "final": "香港 01",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "www.paypal.com",
+      "expected_group_or_mode": "PayPal",
+      "curl_exit": 0,
+      "http_code": 302,
+      "elapsed_ms": 2020,
+      "hits": [
+        {
+          "id": 533701,
+          "domain": "www.paypal.com",
+          "rule": "DOMAIN-SUFFIX,paypal.com,PayPal",
+          "path": [
+            "PayPal",
+            "美国家宽",
+            "美国家宽·手动",
+            "美国 10 家宽"
+          ],
+          "final": "美国 10 家宽",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "www.bilibili.com",
+      "expected_group_or_mode": "DIRECT",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 323,
+      "hits": [
+        {
+          "id": 533717,
+          "domain": "www.bilibili.com",
+          "rule": "DOMAIN-SUFFIX,bilibili.com,DIRECT",
+          "path": [
+            "DIRECT"
+          ],
+          "final": "DIRECT",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    },
+    {
+      "host": "www.taobao.com",
+      "expected_group_or_mode": "DIRECT",
+      "curl_exit": 0,
+      "http_code": 200,
+      "elapsed_ms": 998,
+      "hits": [
+        {
+          "id": 533766,
+          "domain": "www.taobao.com",
+          "rule": "GEOIP,CN,DIRECT",
+          "path": [
+            "DIRECT"
+          ],
+          "final": "DIRECT",
+          "statusCode": 0,
+          "confirmed": true
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "total_reported": 72,
+    "total_fetched": 72,
+    "by_type": {
+      "select": 54,
+      "fallback": 18
+    },
+    "empty_groups": [],
+    "error_groups": [],
+    "group_names": [
+      "国外默认",
+      "OpenAI",
+      "Claude",
+      "Grok",
+      "Google AI",
+      "Apple AI",
+      "其他 AI",
+      "YouTube",
+      "Netflix",
+      "Disney+",
+      "Max",
+      "Prime Video",
+      "Hulu US",
+      "Hulu Japan",
+      "Abema",
+      "DMM",
+      "日本影音",
+      "Spotify",
+      "TikTok",
+      "Twitch",
+      "Bilibili 港澳台",
+      "Bahamut",
+      "其他流媒体",
+      "Telegram",
+      "X",
+      "Meta 社交",
+      "WhatsApp",
+      "LINE",
+      "Discord",
+      "Reddit",
+      "LinkedIn",
+      "Apple",
+      "Apple Music/TV",
+      "Apple Push",
+      "Google",
+      "Microsoft",
+      "GitHub",
+      "开发下载",
+      "远程控制",
+      "PayPal",
+      "广告拦截",
+      "国内直连",
+      "香港·手动",
+      "台湾·手动",
+      "日本·手动",
+      "新加坡·手动",
+      "韩国·手动",
+      "美国·手动",
+      "其他地区·手动",
+      "新加坡家宽·手动",
+      "台湾家宽·手动",
+      "日本家宽·手动",
+      "美国家宽·手动",
+      "韩国家宽·手动",
+      "新加坡家宽",
+      "台湾家宽",
+      "日本家宽",
+      "美国家宽",
+      "韩国家宽",
+      "香港",
+      "台湾",
+      "日本",
+      "新加坡",
+      "韩国",
+      "美国",
+      "其他地区",
+      "台湾·无港",
+      "日本·无港",
+      "新加坡·无港",
+      "韩国·无港",
+      "美国·无港",
+      "其他地区·无港"
+    ]
+  }
+}

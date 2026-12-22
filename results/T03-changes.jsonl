@@ -1,0 +1,12 @@
+{"at": "2026-12-22T14:34:33.010+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "sample"}
+{"at": "2026-12-22T14:34:36.404+08:00", "group": "Claude", "chosen": "台湾家宽", "event": "sample"}
+{"at": "2026-12-22T14:34:39.887+08:00", "group": "Claude", "chosen": "日本家宽", "event": "sample"}
+{"at": "2026-12-22T14:34:43.412+08:00", "group": "Claude", "chosen": "美国家宽", "event": "sample"}
+{"at": "2026-12-22T14:34:54.682+08:00", "group": "Claude", "chosen": "韩国家宽", "event": "sample"}
+{"at": "2026-12-22T14:34:59.451+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}
+{"at": "2026-12-22T14:50:29.125+08:00", "group": "Claude", "chosen": "新加坡", "event": "sample"}
+{"at": "2026-12-22T14:50:32.412+08:00", "group": "Claude", "chosen": "台湾", "event": "sample"}
+{"at": "2026-12-22T14:50:35.725+08:00", "group": "Claude", "chosen": "日本", "event": "sample"}
+{"at": "2026-12-22T14:50:39.053+08:00", "group": "Claude", "chosen": "美国", "event": "sample"}
+{"at": "2026-12-22T14:50:43.609+08:00", "group": "Claude", "chosen": "韩国", "event": "sample"}
+{"at": "2026-12-22T14:50:47.061+08:00", "group": "Claude", "chosen": "新加坡", "event": "restore"}

@@ -1,0 +1,4 @@
+{"at": "2026-12-22T14:46:05.324+08:00", "group": "台湾家宽·手动", "chosen": "台湾 08 家宽", "event": "hold_for_pair"}
+{"at": "2026-12-22T14:46:05.856+08:00", "group": "Claude", "chosen": "台湾家宽", "event": "set_pair"}
+{"at": "2026-12-22T14:46:28.587+08:00", "group": "台湾家宽·手动", "chosen": "台湾 05 家宽", "event": "restore"}
+{"at": "2026-12-22T14:46:29.143+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}

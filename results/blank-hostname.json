@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-22T14:14:12.079+08:00",
+  "permission_enabled": false,
+  "baseline_no_skip_cert_verify": true,
+  "profiles": {
+    "home": {
+      "only_change": "omit empty hostname line",
+      "validate": true,
+      "same_security_section_as_original": true
+    },
+    "simple": {
+      "only_change": "omit empty hostname line",
+      "validate": true,
+      "same_security_section_as_original": true
+    }
+  }
+}

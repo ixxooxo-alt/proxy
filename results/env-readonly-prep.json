@@ -1,0 +1,168 @@
+{
+  "scutil_dns_resolvers": [
+    {
+      "section": "default",
+      "id": 1,
+      "if": "utun4",
+      "domain": null,
+      "has_fake_ip_ns": true,
+      "ns_count": 2
+    },
+    {
+      "section": "default",
+      "id": 2,
+      "if": null,
+      "domain": "local",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "default",
+      "id": 3,
+      "if": null,
+      "domain": "254.169.in-addr.arpa",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "default",
+      "id": 4,
+      "if": null,
+      "domain": "8.e.f.ip6.arpa",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "default",
+      "id": 5,
+      "if": null,
+      "domain": "9.e.f.ip6.arpa",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "default",
+      "id": 6,
+      "if": null,
+      "domain": "a.e.f.ip6.arpa",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "default",
+      "id": 7,
+      "if": null,
+      "domain": "b.e.f.ip6.arpa",
+      "has_fake_ip_ns": false,
+      "ns_count": 0
+    },
+    {
+      "section": "scoped",
+      "id": 1,
+      "if": "en0",
+      "domain": null,
+      "has_fake_ip_ns": false,
+      "ns_count": 4
+    },
+    {
+      "section": "scoped",
+      "id": 2,
+      "if": "utun4",
+      "domain": null,
+      "has_fake_ip_ns": true,
+      "ns_count": 2
+    }
+  ],
+  "dig_A_classification": {
+    "claude.ai": [
+      {
+        "benchmark_198_18_15": false,
+        "rfc6598_100_64_10": false,
+        "is_private": false,
+        "is_global": true
+      }
+    ],
+    "cloudflare-quic.com": [
+      {
+        "benchmark_198_18_15": false,
+        "rfc6598_100_64_10": false,
+        "is_private": false,
+        "is_global": true
+      }
+    ]
+  },
+  "memory_baseline": [
+    {
+      "pid": 545,
+      "rss_mb": 2.5,
+      "cpu_pct": 0.0,
+      "etime": "08:09:29",
+      "name": "com.loon.Loon.LoonHelper"
+    },
+    {
+      "pid": 701,
+      "rss_mb": 30.4,
+      "cpu_pct": 4.3,
+      "etime": "08:09:25",
+      "name": "Loon"
+    },
+    {
+      "pid": 703,
+      "rss_mb": 71.4,
+      "cpu_pct": 42.8,
+      "etime": "08:09:24",
+      "name": "Loon Dashboard"
+    },
+    {
+      "pid": 1003,
+      "rss_mb": 15.4,
+      "cpu_pct": 15.8,
+      "etime": "08:09:06",
+      "name": "com.loon.Loon.LoonTunnelExtension"
+    },
+    {
+      "pid": 3356,
+      "rss_mb": 29.8,
+      "cpu_pct": 0.4,
+      "etime": "06:23:24",
+      "name": "FlClash"
+    },
+    {
+      "pid": 3391,
+      "rss_mb": 4.9,
+      "cpu_pct": 0.0,
+      "etime": "06:23:13",
+      "name": "FlClashCore"
+    }
+  ],
+  "loon_total_rss_mb": 119.7,
+  "vpn_services": [
+    {
+      "name": "Loon for Mac",
+      "bundle": "com.loon.Loon",
+      "state": "Connected"
+    },
+    {
+      "name": "Quantumult X 2",
+      "bundle": "com.crossutility.quantumult-x",
+      "state": "Disconnected"
+    },
+    {
+      "name": "Loon",
+      "bundle": "com.ruikq.decar",
+      "state": "Disconnected"
+    }
+  ],
+  "icloud_private_relay_defaults": "not_found_in_defaults",
+  "claude_procs_present": [
+    "Claude",
+    "chrome_crashpad_handler",
+    "Claude Helper",
+    "Claude Helper",
+    "Claude Helper",
+    "Claude Helper (Renderer)",
+    "Claude Helper (Renderer)"
+  ],
+  "loon_mcp_enabled": false,
+  "loon_mitm_enabled": false
+}

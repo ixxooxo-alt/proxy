@@ -1,0 +1,13 @@
+{
+  "at": "2026-12-22T14:51:22.651+08:00",
+  "commit": "112ad1722951018a7f1c0cca1fe5cf9662601b12",
+  "replayed_clean_checkout": true,
+  "patches_checked": true,
+  "applied_match_files": 5,
+  "new_test": true,
+  "build_check": true,
+  "sha256": {
+    "T01-generated.patch": "c829561e285a15245c7ba1a23b90202140af6c70d0fe17218256ac78b0d380e4",
+    "T01-loon-empty-hostname.patch": "41539a720dcbc5b2cb5fdc4a306d911511f17a862574ad60c7e2989b59460346"
+  }
+}

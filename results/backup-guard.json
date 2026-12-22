@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-22T14:53:25.258+08:00",
+  "previous_branch": "checked dashboard only",
+  "red": [
+    "FAIL: test_unreachable_never_reaches_profile_io (__main__.BackupRoute)",
+    "AssertionError: Expected 'call' to not have been called. Called 1 times.",
+    "Calls: [call('profile', 'list')].",
+    "Ran 1 test in 0.272s",
+    "FAILED (failures=1)"
+  ],
+  "after": [
+    "Ran 8 tests in 0.018s",
+    "",
+    "OK"
+  ],
+  "change": "Require TLS result on two public non-login destinations. Keep restore possible."
+}

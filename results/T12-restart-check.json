@@ -1,0 +1,130 @@
+{
+  "recorded_at": "2026-12-22T16:59:09.565678+08:00",
+  "user_reported_quit_to_relaunch_gap": "约 5 分钟（断开 Loon 后网易远程同时断开，用户重连后重新打开 Loon）",
+  "user_reported_iphone_claude": "新加坡（未随 Mac 改为台湾家宽）",
+  "user_reported_icloud_note": "用户说明 iCloud 空间已满，推断无法同步；且本机 plist AUtoSyncKey=false、两设备配置名不同",
+  "prior_pids": {
+    "Loon": 701,
+    "Loon Dashboard": 703,
+    "com.loon.Loon.LoonTunnelExtension": 1003
+  },
+  "new_pids": {
+    "com.loon.Loon.LoonTunnelExtension": {
+      "pid": 24033,
+      "etime": "06:39"
+    },
+    "Loon": {
+      "pid": 24089,
+      "etime": "02:49"
+    }
+  },
+  "all_loon_pids_changed": false,
+  "pids_changed_detail": {
+    "Loon": true,
+    "Loon Dashboard": false,
+    "com.loon.Loon.LoonTunnelExtension": true
+  },
+  "persistence": {
+    "active_profile": "家宽-Mac-1222-空项对照.conf",
+    "active_profile_persisted": true,
+    "system_proxy_enabled": true,
+    "vpn_status": "connected",
+    "tunnel_ipc_ready": true,
+    "mcp_enabled": false,
+    "mitm_enabled": false,
+    "node_count": 181,
+    "Claude_selected": "台湾家宽",
+    "台湾家宽_selected": "台湾家宽·手动",
+    "台湾家宽·手动_selected": "台湾 08 家宽",
+    "Claude_persisted_tw": true,
+    "台湾家宽_persisted_manual": true,
+    "台湾家宽·手动_persisted_tw08": true
+  },
+  "check": {
+    "active": "home_control",
+    "vpn": true,
+    "ipc": true,
+    "proxy": true,
+    "v4": "utun4",
+    "v6": "utun4",
+    "nodes": 181,
+    "cf": true,
+    "http_public": true
+  },
+  "check_ok": true,
+  "flclash": {
+    "button": "暂停",
+    "sys_proxy": false,
+    "tun": false
+  },
+  "claude_procs_closed": true,
+  "verify_trace": {
+    "exit": 0,
+    "http": 200,
+    "loc": "TW",
+    "colo": "TPE",
+    "elapsed_ms": 442,
+    "requests": []
+  },
+  "t15_memory_sample_3_fresh_restart": {
+    "sample_1_8h09m_rss_mb": 119.7,
+    "sample_2_8h39m_post_switch_rss_mb": 195.6,
+    "sample_3_fresh_restart_rss_mb": 93.9,
+    "processes": [
+      {
+        "pid": 545,
+        "name": "com.loon.Loon.LoonHelper",
+        "rss_mb": 3.3,
+        "cpu_pct": 0.0,
+        "etime": "09:17:10"
+      },
+      {
+        "pid": 3356,
+        "name": "FlClash",
+        "rss_mb": 63.4,
+        "cpu_pct": 9.8,
+        "etime": "07:31:05"
+      },
+      {
+        "pid": 3391,
+        "name": "FlClashCore",
+        "rss_mb": 6.5,
+        "cpu_pct": 0.0,
+        "etime": "07:30:54"
+      },
+      {
+        "pid": 24033,
+        "name": "com.loon.Loon.LoonTunnelExtension",
+        "rss_mb": 36.8,
+        "cpu_pct": 12.9,
+        "etime": "06:39"
+      },
+      {
+        "pid": 24089,
+        "name": "Loon",
+        "rss_mb": 53.8,
+        "cpu_pct": 9.7,
+        "etime": "02:49"
+      }
+    ]
+  },
+  "restarted_confirmed": true,
+  "restart_note": "Loon（701→24089）与 LoonTunnelExtension（1003→24033）PID 均已更换，确认完成真实退出重启；Loon Dashboard 未随重开打开（原 PID 703 已不在进程列表）；LoonHelper 为系统 Daemon（PID 545 保持运行，属正常）。",
+  "post_restart_request_recording": {
+    "cloudflare_10m_count": 0,
+    "chatgpt_10m_count": 0,
+    "claude_ai_10m_count": 0,
+    "rule_match_claude_ai": {
+      "status": "matched",
+      "policy": "Claude",
+      "type": "DOMAIN-SUFFIX",
+      "index": 153
+    },
+    "second_trace": {
+      "http": 200,
+      "loc": "TW",
+      "colo": "TPE"
+    },
+    "note": "重开后 permissions.request_records 仍为 true，但三个已成功访问的域名均返回 0 条记录；推断 Loon 重开且未打开 Dashboard 时请求记录采集未自动开启（非分流失败）。"
+  }
+}

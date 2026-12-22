@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-22T14:19:54.152+08:00",
+  "base_commit": "112ad1722951018a7f1c0cca1fe5cf9662601b12",
+  "pre_claude_checks": "14 tests OK",
+  "after_empty_hostname_test": "1 test with both editions OK",
+  "build": "已生成 30 个公开产物到 dist（订阅为占位符）",
+  "check": "产物与统一源一致（含 manifest.json）。",
+  "jiakuan": {
+    "generated_sha256": "c41f6d87aa9339649fa7af674f74385fff27244dd1fb1b565440a8d53f876c5c",
+    "only_omit_blank_hostname": true,
+    "installed_minus_local_subscription_same_bytes": false
+  },
+  "simple": {
+    "generated_sha256": "e72547bf2b1dd019cbc0a3067297cfdc59fb4868f50b80fd0862c6cbdceee5aa",
+    "only_omit_blank_hostname": true,
+    "installed_minus_local_subscription_same_bytes": true
+  }
+}

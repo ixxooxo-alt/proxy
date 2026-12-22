@@ -1,0 +1,92 @@
+{
+  "at": "2026-12-22T11:13:45+08:00",
+  "macOS": "27.0.1",
+  "macOSBuild": "26A434",
+  "Loon": {
+    "appVersion": "0.6.0",
+    "appBuild": "1030",
+    "ipcAuthenticated": true,
+    "mcpEnabled": false,
+    "permissions": {
+      "configuration": false,
+      "connections": true,
+      "mitm": false,
+      "network_testing": true,
+      "plugins_and_scripts": false,
+      "request_records": true
+    },
+    "profilePermissions": {
+      "read": false,
+      "write": false
+    },
+    "systemProxyEnabled": false,
+    "tunnelIPCReady": true,
+    "vpnStatus": "connected"
+  },
+  "original": true,
+  "policies": {
+    "AI": "台湾 08 家宽",
+    "Proxy": "台湾 08 家宽",
+    "Claude": "未读得",
+    "OpenAI": "未读得",
+    "国外默认": "未读得"
+  },
+  "FlClash": "0.9.7",
+  "en0GlobalV6Count": 2,
+  "routes": {
+    "IPv4": "utun4",
+    "IPv6": "utun4"
+  },
+  "jiakuan": {
+    "sha256": "dae7dcada6428eb9a707ee3966a602bdeaf914311a116f5eabad9883d8bdbd39",
+    "bytes": 760898,
+    "valid": true,
+    "rule_lines": [
+      [
+        266,
+        "DEST-PORT,53,REJECT"
+      ],
+      [
+        268,
+        "PROCESS-NAME,claude*,Claude"
+      ],
+      [
+        269,
+        "PROCESS-NAME,/*/Claude.app/*,Claude"
+      ],
+      [
+        270,
+        "PROCESS-NAME,/*/.local/share/claude/versions/*,Claude"
+      ]
+    ],
+    "groups": 72,
+    "expected": 72,
+    "group_line": "Claude = select,新加坡家宽,台湾家宽,日本家宽,美国家宽,韩国家宽,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Claude.png"
+  },
+  "simple": {
+    "sha256": "b4319285a65e227c4c565ee3a65c34e492995e60e9aabf9e84a979c71577927f",
+    "bytes": 167358,
+    "valid": true,
+    "rule_lines": [
+      [
+        180,
+        "DEST-PORT,53,REJECT"
+      ],
+      [
+        182,
+        "PROCESS-NAME,claude*,Claude"
+      ],
+      [
+        183,
+        "PROCESS-NAME,/*/Claude.app/*,Claude"
+      ],
+      [
+        184,
+        "PROCESS-NAME,/*/.local/share/claude/versions/*,Claude"
+      ]
+    ],
+    "groups": 51,
+    "expected": 51,
+    "group_line": "Claude = select,新加坡,台湾,日本,美国,韩国,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Claude.png"
+  }
+}

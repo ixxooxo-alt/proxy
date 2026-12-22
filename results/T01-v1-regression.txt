@@ -1,0 +1,80 @@
+======================================================================
+ERROR: test_refuses_what_rfc1928_says_to_refuse (test_real_data.Socks5RecorderTool.test_refuses_what_rfc1928_says_to_refuse)
+RFC 1928 要求拒绝或丢掉的，接收端不能记成“节点收到了”（2026-10-13，GPT 审核 r15 的 R15-F01，三个反例照审核报告的复现写）：
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_real_data.py", line 976, in test_refuses_what_rfc1928_says_to_refuse
+    other.bind(("[test-IP]", 0))           # 不是发起这个关联的那个地址
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 49] Can't assign requested address
+
+======================================================================
+FAIL: test_duplicate_keys_only_in_the_proxies_that_take_effect (test_nodes.GptReviewOfR22Draft2.test_duplicate_keys_only_in_the_proxies_that_take_effect)
+F-N3 的合并这一半：被盖掉、mihomo 不读的那份 proxies 里有重复键时照样能读；生效的那份有重复时整份不转换
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_nodes.py", line 804, in test_duplicate_keys_only_in_the_proxies_that_take_effect
+    self.assertEqual([p["name"] for p in load_clash_proxies(text)], ["good"], text)
+AssertionError: Lists differ: ['y'] != ['good']
+
+First differing element 0:
+'y'
+'good'
+
+- ['y']
++ ['good'] : a: &a
+  proxies:
+[模拟数据中含凭据字段的行已省略]
+b: &b
+  proxies:
+    - {name: x, name: y}
+<<: [*a, *b]
+
+
+======================================================================
+FAIL: test_loon_and_quantumultx (test_simple.SameAsFullOutsideGroups.test_loon_and_quantumultx)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_simple.py", line 170, in test_loon_and_quantumultx
+    self.assertEqual(la, lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
+AssertionError: Lists differ: ['skip-server-cert-verify = false'] != ['hostname = ', 'skip-server-cert-verify = false']
+
+First differing element 0:
+'skip-server-cert-verify = false'
+'hostname = '
+
+Second list contains 1 additional elements.
+First extra element 1:
+'skip-server-cert-verify = false'
+
+- ['skip-server-cert-verify = false']
++ ['hostname = ', 'skip-server-cert-verify = false']
+?  +++++++++++++++
+ : loon-simple 的 [Mitm] 应该和完整版相同
+
+======================================================================
+FAIL: test_strict_differs_from_standard_only_where_intended (test_strict.StrictOutputs.test_strict_differs_from_standard_only_where_intended)
+严格版和同一个 App 的标准版相比：策略组、节点订阅、DNS、其余设置逐行相同；规则部分只多不少。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_strict.py", line 78, in test_strict_differs_from_standard_only_where_intended
+    self.assertEqual(a[name], b[name], f"{strict} 的 [{name}] 和标准版不一样")
+AssertionError: Lists differ: ['skip-server-cert-verify = false'] != ['hostname =', 'skip-server-cert-verify = false']
+
+First differing element 0:
+'skip-server-cert-verify = false'
+'hostname ='
+
+Second list contains 1 additional elements.
+First extra element 1:
+'skip-server-cert-verify = false'
+
+- ['skip-server-cert-verify = false']
++ ['hostname =', 'skip-server-cert-verify = false']
+?  ++++++++++++++
+ : loon-simple-strict 的 [Mitm] 和标准版不一样
+
+----------------------------------------------------------------------
+Ran 586 tests in 2426.767s
+
+FAILED (failures=3, errors=1, skipped=3)

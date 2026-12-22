@@ -1,0 +1,556 @@
+{
+  "audited_at": "2026-12-22T16:40:19.714505+08:00",
+  "baseline_id": 540218,
+  "active_profile": "家宽-Mac-1222-空项对照.conf",
+  "claude_selection": "台湾家宽 -> 台湾家宽·手动 -> 台湾 08 家宽",
+  "watch_domain_count": 91,
+  "config_claude_domain_count": 58,
+  "unavailable_domains": [],
+  "time_range": {
+    "min_cst": "2026-12-22T16:37:41.377000+08:00",
+    "max_cst": "2026-12-22T16:39:17.425000+08:00"
+  },
+  "total_unique_records": 51,
+  "first_party_count": 9,
+  "first_party_bad_count": 0,
+  "config_third_party_count": 36,
+  "config_third_party_bad_count": 0,
+  "stripe_related_count": 23,
+  "block_quic_count": 11,
+  "other_group_hits_count": 6,
+  "bad_ids": {
+    "first_party": [],
+    "config_third_party": []
+  },
+  "grouped_summary": [
+    {
+      "sample_id": 543313,
+      "ids": [
+        543313,
+        543318,
+        543375,
+        543381,
+        543383
+      ],
+      "count": 5,
+      "scope": "config_third_party",
+      "safe_host": "*.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543320,
+      "ids": [
+        543320,
+        543472
+      ],
+      "count": 2,
+      "scope": "config_third_party",
+      "safe_host": "api.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543385,
+      "ids": [
+        543385,
+        543471
+      ],
+      "count": 2,
+      "scope": "config_third_party",
+      "safe_host": "api.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543373,
+      "ids": [
+        543373
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543309,
+      "ids": [
+        543309
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "js.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543315,
+      "ids": [
+        543315
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "newassets.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543331,
+      "ids": [
+        543331
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "newassets.hcaptcha.com",
+      "root": "hcaptcha.com",
+      "rule": "DOMAIN-SUFFIX,hcaptcha.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543374,
+      "ids": [
+        543374
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "m.stripe.com",
+      "root": "m.stripe.com",
+      "rule": "DOMAIN,m.stripe.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543346,
+      "ids": [
+        543346
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "m.stripe.network",
+      "root": "m.stripe.network",
+      "rule": "DOMAIN,m.stripe.network,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543366,
+      "ids": [
+        543366
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "m.stripe.network",
+      "root": "m.stripe.network",
+      "rule": "DOMAIN,m.stripe.network,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543332,
+      "ids": [
+        543332,
+        543352
+      ],
+      "count": 2,
+      "scope": "config_third_party",
+      "safe_host": "api.stripe.com",
+      "root": "stripe.com",
+      "rule": "DOMAIN-SUFFIX,stripe.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543311,
+      "ids": [
+        543311,
+        543322,
+        543324,
+        543326,
+        543327,
+        543348
+      ],
+      "count": 6,
+      "scope": "config_third_party",
+      "safe_host": "js.stripe.com",
+      "root": "stripe.com",
+      "rule": "DOMAIN-SUFFIX,stripe.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543330,
+      "ids": [
+        543330,
+        543338,
+        543443
+      ],
+      "count": 3,
+      "scope": "config_third_party",
+      "safe_host": "js.stripe.com",
+      "root": "stripe.com",
+      "rule": "DOMAIN-SUFFIX,stripe.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543334,
+      "ids": [
+        543334,
+        543339
+      ],
+      "count": 2,
+      "scope": "config_third_party",
+      "safe_host": "merchant-ui-api.stripe.com",
+      "root": "stripe.com",
+      "rule": "DOMAIN-SUFFIX,stripe.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543354,
+      "ids": [
+        543354,
+        543355,
+        543356,
+        543357,
+        543358
+      ],
+      "count": 5,
+      "scope": "config_third_party",
+      "safe_host": "r.stripe.com",
+      "root": "stripe.com",
+      "rule": "DOMAIN-SUFFIX,stripe.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543371,
+      "ids": [
+        543371
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "b.stripecdn.com",
+      "root": "stripecdn.com",
+      "rule": "DOMAIN-SUFFIX,stripecdn.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543372,
+      "ids": [
+        543372
+      ],
+      "count": 1,
+      "scope": "config_third_party",
+      "safe_host": "b.stripecdn.com",
+      "root": "stripecdn.com",
+      "rule": "DOMAIN-SUFFIX,stripecdn.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 542783,
+      "ids": [
+        542783,
+        542814
+      ],
+      "count": 2,
+      "scope": "extra_third_party",
+      "safe_host": "*.posthog.com",
+      "root": "posthog.com",
+      "rule": "FINAL,国外默认",
+      "block_quic": false,
+      "path": [
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543298,
+      "ids": [
+        543298,
+        543302
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "*.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543303,
+      "ids": [
+        543303
+      ],
+      "count": 1,
+      "scope": "first_party",
+      "safe_host": "*.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543592,
+      "ids": [
+        543592,
+        543595
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "api.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543284,
+      "ids": [
+        543284,
+        543296
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "assets-proxy.anthropic.com",
+      "root": "anthropic.com",
+      "rule": "DOMAIN-SUFFIX,anthropic.com,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543285,
+      "ids": [
+        543285,
+        543300
+      ],
+      "count": 2,
+      "scope": "first_party",
+      "safe_host": "claude.ai",
+      "root": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "block_quic": false,
+      "path": [
+        "Claude",
+        "台湾家宽",
+        "台湾家宽·手动",
+        "台湾 08 家宽"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543336,
+      "ids": [
+        543336,
+        543364
+      ],
+      "count": 2,
+      "scope": "shared_web_possible_other_tab",
+      "safe_host": "pay.google.com",
+      "root": "pay.google.com",
+      "rule": "DOMAIN-SUFFIX,google.com,Google",
+      "block_quic": false,
+      "path": [
+        "Google",
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    },
+    {
+      "sample_id": 543341,
+      "ids": [
+        543341,
+        543368
+      ],
+      "count": 2,
+      "scope": "shared_web_possible_other_tab",
+      "safe_host": "pay.google.com",
+      "root": "pay.google.com",
+      "rule": "DOMAIN-SUFFIX,google.com,Google(Block QUIC)",
+      "block_quic": true,
+      "path": [
+        "Google",
+        "国外默认",
+        "台湾",
+        "台湾·手动",
+        "台湾 01"
+      ],
+      "explain_verified": true,
+      "explained_count": 1
+    }
+  ],
+  "note": "仅按域名被动读取免费号升级/Stripe 结账预览窗口请求记录与规则解释，保留原始 (Block QUIC) 规则文本；未读取屏幕、聊天内容、账号标识、卡号或查询路径；未知/租户子域已脱敏为 *.root。"
+}

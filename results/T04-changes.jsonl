@@ -1,0 +1,12 @@
+{"at": "2026-12-22T14:35:58.250+08:00", "profile": "home_control", "group": "台湾家宽·手动", "old": "台湾 05 家宽", "implicit": true, "Claude": "新加坡家宽", "OpenAI": "台湾·无港", "event": "entry"}
+{"at": "2026-12-22T14:35:58.816+08:00", "group": "Claude", "chosen": "台湾家宽", "event": "set_region"}
+{"at": "2026-12-22T14:36:02.096+08:00", "group": "台湾家宽·手动", "chosen": "台湾·无可用节点", "event": "single_placeholder"}
+{"at": "2026-12-22T14:41:03.536+08:00", "group": "台湾家宽·手动", "chosen": "台湾 05 家宽", "event": "restore_observed"}
+{"at": "2026-12-22T14:41:04.069+08:00", "group": "Claude", "chosen": "新加坡家宽", "event": "restore"}
+{"at": "2026-12-22T14:41:04.128+08:00", "profile": "home_control", "event": "restored_readback", "Claude": "新加坡家宽", "member": "台湾 05 家宽", "now_explicit": true}
+{"at": "2026-12-22T14:50:58.873+08:00", "profile": "simple_control", "group": "台湾", "old": "台湾 01", "implicit": true, "Claude": "新加坡", "OpenAI": "日本", "event": "entry"}
+{"at": "2026-12-22T14:50:59.417+08:00", "group": "Claude", "chosen": "台湾", "event": "set_region"}
+{"at": "2026-12-22T14:51:02.790+08:00", "group": "台湾", "chosen": "台湾·无可用节点", "event": "single_placeholder"}
+{"at": "2026-12-22T14:51:06.280+08:00", "group": "台湾", "chosen": "台湾 01", "event": "restore_observed"}
+{"at": "2026-12-22T14:51:06.853+08:00", "group": "Claude", "chosen": "新加坡", "event": "restore"}
+{"at": "2026-12-22T14:51:06.933+08:00", "profile": "simple_control", "event": "restored_readback", "Claude": "新加坡", "member": "台湾 01", "now_explicit": true}

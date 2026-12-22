@@ -1,0 +1,37 @@
+diff --git a/generator/emit_loon.py b/generator/emit_loon.py
+index b154e0d..f955cf3 100644
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -346,5 +346,6 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool
+     L += ["", "[Rewrite]", "", "[Script]", "",
+           "[Plugin]",
+           "# 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。",
+-          "", "[Mitm]", "hostname = ", "skip-server-cert-verify = false", ""]
++          # 空 hostname 会触发 Loon Mac 1030 切换时的 MITM 权限检查。各版本保持相同的安全设置。
++          "", "[Mitm]", "skip-server-cert-verify = false", ""]
+     return "\n".join(L)
+diff --git a/tests/test_loon_mac_profile.py b/tests/test_loon_mac_profile.py
+new file mode 100644
+index 0000000..c16b88b
+--- /dev/null
++++ b/tests/test_loon_mac_profile.py
+@@ -0,0 +1,19 @@
++"""Mac Loon 1030. CLI switching from a profile without hostname must not add a blank MITM key."""
++import re
++import unittest
++
++from helpers import outputs
++
++
++class LoonMacProfile(unittest.TestCase):
++    def test_no_empty_mitm_hostname(self):
++        for name in (
++            "loon/loon-jiakuan.conf", "loon/loon-simple.conf", "loon/loon.conf",
++            "loon/loon-simple-strict.conf", "loon/loon-strict.conf",
++        ):
++            with self.subTest(client=name):
++                profile = outputs()[name]
++                mitm = re.split(r"(?im)^\[mitm\][ \t]*$", profile)
++                self.assertEqual(len(mitm), 2)
++                lines = [s.strip() for s in mitm[1].splitlines() if s.strip() and not s.startswith("#")]
++                self.assertEqual(lines, ["skip-server-cert-verify = false"])

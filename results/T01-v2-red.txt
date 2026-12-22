@@ -1,0 +1,67 @@
+======================================================================
+FAIL: test_no_empty_mitm_hostname (test_loon_mac_profile.LoonMacProfile.test_no_empty_mitm_hostname) (client='loon/loon.conf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_loon_mac_profile.py", line 19, in test_no_empty_mitm_hostname
+    self.assertEqual(lines, ["skip-server-cert-verify = false"])
+AssertionError: Lists differ: ['hostname =', 'skip-server-cert-verify = false'] != ['skip-server-cert-verify = false']
+
+First differing element 0:
+'hostname ='
+'skip-server-cert-verify = false'
+
+First list contains 1 additional elements.
+First extra element 1:
+'skip-server-cert-verify = false'
+
+- ['hostname =', 'skip-server-cert-verify = false']
+?  --------------
+
++ ['skip-server-cert-verify = false']
+
+======================================================================
+FAIL: test_no_empty_mitm_hostname (test_loon_mac_profile.LoonMacProfile.test_no_empty_mitm_hostname) (client='loon/loon-simple-strict.conf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_loon_mac_profile.py", line 19, in test_no_empty_mitm_hostname
+    self.assertEqual(lines, ["skip-server-cert-verify = false"])
+AssertionError: Lists differ: ['hostname =', 'skip-server-cert-verify = false'] != ['skip-server-cert-verify = false']
+
+First differing element 0:
+'hostname ='
+'skip-server-cert-verify = false'
+
+First list contains 1 additional elements.
+First extra element 1:
+'skip-server-cert-verify = false'
+
+- ['hostname =', 'skip-server-cert-verify = false']
+?  --------------
+
++ ['skip-server-cert-verify = false']
+
+======================================================================
+FAIL: test_no_empty_mitm_hostname (test_loon_mac_profile.LoonMacProfile.test_no_empty_mitm_hostname) (client='loon/loon-strict.conf')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "[repo]/tests/test_loon_mac_profile.py", line 19, in test_no_empty_mitm_hostname
+    self.assertEqual(lines, ["skip-server-cert-verify = false"])
+AssertionError: Lists differ: ['hostname =', 'skip-server-cert-verify = false'] != ['skip-server-cert-verify = false']
+
+First differing element 0:
+'hostname ='
+'skip-server-cert-verify = false'
+
+First list contains 1 additional elements.
+First extra element 1:
+'skip-server-cert-verify = false'
+
+- ['hostname =', 'skip-server-cert-verify = false']
+?  --------------
+
++ ['skip-server-cert-verify = false']
+
+----------------------------------------------------------------------
+Ran 1 test in 20.057s
+
+FAILED (failures=3)

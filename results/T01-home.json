@@ -1,0 +1,43 @@
+{
+  "at": "2026-12-22T14:15:40.270+08:00",
+  "edition": "home_control",
+  "initial_Claude": {
+    "manual": true,
+    "members": [
+      "新加坡家宽",
+      "台湾家宽",
+      "日本家宽",
+      "美国家宽",
+      "韩国家宽"
+    ],
+    "name": "Claude"
+  },
+  "groups": 72,
+  "runtime_rules": [
+    [
+      25,
+      "DEST-PORT",
+      "53",
+      "REJECT"
+    ],
+    [
+      26,
+      "PROCESS-NAME",
+      "claude*",
+      "Claude"
+    ],
+    [
+      27,
+      "PROCESS-NAME",
+      "/*/Claude.app/*",
+      "Claude"
+    ],
+    [
+      28,
+      "PROCESS-NAME",
+      "/*/.local/share/claude/versions/*",
+      "Claude"
+    ]
+  ],
+  "nodes": 181
+}
