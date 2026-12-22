@@ -12,8 +12,9 @@
   python3 qx_probe.py rule                 不指定组，按分流规则打开三个网页
   python3 qx_probe.py dead 台湾             把这个地区点的节点换成占位，看多久换走、换到哪，换回真节点以后多久回来
   python3 qx_probe.py homes 台湾 日本        这几个地区的每个家宽节点各打开一次测试网页（不改选择）
+  python3 qx_probe.py now Claude 台湾家宽    这几个组现在停在哪里（组 → … → 节点）
   python3 qx_probe.py flush                清掉圈叉的 DNS 缓存
-  python3 qx_probe.py raw state             原样看接口回了什么（state、groups、mode）
+  python3 qx_probe.py raw state             原样看接口回了什么（state、groups、mode；只显示前 3000 个字）
 
 regions、dead 做完会把选择恢复原样，按 Ctrl-C 中断也会。每次都先打开 cloudflare 的测试网页，出口不是国内才打开 claude.ai 的。
 输出里没有订阅、节点地址、IP；节点的名字会出现。维护方只在电脑上用仿的接口试过，没有在真的圈叉上试过。"""
@@ -103,7 +104,7 @@ def look(path):
     real = {n for g, (_, _, rx) in want.items() if rx for n in got.get(g, []) if n not in names and not n.endswith(HOLDER)}
     print(f"运行模式：{do('mode')}（应该是 filter，就是按规则分流）")
     print(f"策略组：配置 {len(want)} 个，App 里对得上的 {len(set(want) & set(got))} 个；认出 {len(real)} 个节点")
-    first = last = none = 0
+    first = last = twice = none = 0
     for g, (_, mem, rx) in want.items():
         have = got.get(g)
         if have is None:
@@ -122,7 +123,8 @@ def look(path):
             elif hold:
                 first += have[0] == hold[0]
                 last += have[-1] == hold[0] and len(have) > 1
-            none += not nodes
+                twice += have.count(hold[0]) > 1
+                none += not nodes
             if "direct" in [x.lower() for x in have]:
                 bad.append(f"{g}：混进了直连")
             odd = {n for n in real if re.search(rx, n)} ^ set(nodes)
@@ -133,7 +135,7 @@ def look(path):
         have = got.get(g) or []
         at = [have.index(x) for x in want[g][1] if x in have]
         print(f"{g}：{len(have)} 个成员，写明的几个" + ("排在最前面" if at and max(at) < len(at) else "没有排在最前面") + f"，头两个是 {have[:2]}")
-    print(f"带占位的组里：占位排第一的 {first} 个，排最后的 {last} 个；一个真节点都没有的组 {none} 个")
+    print(f"带占位的组里：占位排第一的 {first} 个，排最后的 {last} 个，出现两次的 {twice} 个；一个真节点都没有的组 {none} 个")
     print(f"Claude 的选项：{'、'.join(got.get('Claude', []))}")
     for g in ("Claude", "OpenAI", "国外默认"):
         print(f"现在：{chain(g, st)}")
@@ -312,7 +314,8 @@ def main(argv):
     todo = {"look": (look, 1), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, 0), "rule": (rule, 0), "dead": (dead, 1)}
     if cmd == "serve" and rest:
         return serve(rest)
-    if (cmd not in todo and cmd not in ("homes", "flush", "raw")) or (cmd in todo and len(rest) != todo[cmd][1]) or (cmd in ("homes", "raw") and not rest):
+    many = ("homes", "now", "raw")
+    if (cmd not in todo and cmd not in many + ("flush",)) or (cmd in todo and len(rest) != todo[cmd][1]) or (cmd in many and not rest):
         print(__doc__)
         return 2
     if not PHONE.startswith("http://"):
@@ -320,6 +323,9 @@ def main(argv):
         return 2
     if cmd == "homes":
         homes(rest)
+    elif cmd == "now":
+        st = state()
+        print("\n".join(chain(x, st) for x in rest))
     elif cmd == "flush":
         do("flush")
         print("清了")

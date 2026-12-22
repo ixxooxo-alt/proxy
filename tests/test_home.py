@@ -900,7 +900,8 @@ class QuantumultX(unittest.TestCase):
     """总框架第五节 4：照 Stash 每档一个组（一行只能写一个 server-tag-regex，没法在一个组里分档排）。
     X·手动、X家宽·手动是 static（一条宽筛选）；每个地区每档一个 available“X·Y档”（一条严筛选）；
     家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]，跨地区轮换照 Loon、Stash 写平、最后放第一个地区的占位；没有地区组（同 Stash）。
-    按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连本机 1 号端口、不转发 UDP）；筛选都不收占位的名字。
+    按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连本机 1 号端口、不转发 UDP），筛选也收它
+    （2026-12-22 起；官方没写混写时认哪一样，两样都有就不会是空组），别的地区的不收。
     Quantumult X 没有藏组、available 没有间隔：这两样都不写。"""
 
     @classmethod
@@ -923,14 +924,15 @@ class QuantumultX(unittest.TestCase):
         return REGION[r] + "·无可用节点"
 
     def test_placeholders(self):
-        """七个占位节点，写法照官方 sample.conf 的 http 节点；任何筛选都不挑中它们。"""
+        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个。"""
         want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in ORDER]
         self.assertEqual(self.sections["server_local"], want)
-        for name, (_, _, params) in self.groups.items():
+        for name, (_, mem, params) in self.groups.items():
             if "server-tag-regex" in params:
-                self.assertEqual([r for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], [], name)
+                self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], mem, name)
 
     def check_filter_group(self, name, kind, rx, r, icon):
+        rx = "(?i)^(?:" + self.ph(r) + "$|" + rx[len("(?i)^"):] + ")"
         k, mem, params = self.groups[name]
         self.assertEqual((k, mem), (kind, [self.ph(r)]), name)
         self.assertEqual(params.get("server-tag-regex"), rx, name)
@@ -1080,6 +1082,12 @@ class QuantumultX(unittest.TestCase):
             "占位写在筛选后面": (t.replace(f"static=香港·手动, 香港·无可用节点, server-tag-regex={rx_manual},",
                                   f"static=香港·手动, server-tag-regex={rx_manual}, 香港·无可用节点,"),
                 "香港·手动：写明的成员要写在参数前面"),
+            "筛选不收自己的占位": (t.replace("香港·普通档, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·无可用节点$|",
+                                    "香港·普通档, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·没有这个$|"),
+                "香港·普通档 的筛选收的占位节点应该正好是自己写明的 ['香港·无可用节点']，实际 []"),
+            "筛选收了别的地区的占位": (t.replace("香港·普通档, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·无可用节点$|",
+                                      "香港·普通档, 香港·无可用节点, server-tag-regex=(?i)^(?:台湾·无可用节点$|"),
+                "香港·普通档 的筛选收的占位节点应该正好是自己写明的 ['香港·无可用节点']，实际 ['台湾·无可用节点']"),
             "档组用了宽筛选": (t.replace(f"available=香港·普通档, 香港·无可用节点, server-tag-regex={rx_normal}",
                                  f"available=香港·普通档, 香港·无可用节点, server-tag-regex={rx_manual}"),
                 "香港·普通档 直接用了名字说不清落地的节点"),

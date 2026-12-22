@@ -1383,7 +1383,7 @@ def _qx_local_nodes(lines: List[str], server: str, edition: str) -> Tuple[List[s
 def check_home_qx(text: str, hs: dict) -> List[str]:
     """家宽版 Quantumult X（2026-12-15）：组、筛选和规则源一致（照 Stash 每档一个组，home.for_qx）；只有 static、available，
     参数只有 server-tag-regex、img-url（available 设不了间隔，官方 sample.conf）；按名字筛节点的组先写明本地区的占位节点、
-    再写一条筛选，筛选挑不中任何占位；没有筛选的 available 最后一个是占位（组里的组不起作用时不是空组）；
+    再写一条筛选，筛选正好也收这一个占位（2026-12-22 起）；没有筛选的 available 最后一个是占位（组里的组不起作用时不是空组）；
     [server_local] 正好是占位节点、连本机 1 号端口、不转发 UDP；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     qx = hs["qx"]
     s = _sections(text)
@@ -1458,8 +1458,9 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
                 hit = [h for h in local if re.search(rx, h)]
             except re.error:
                 hit = None
-            if hit:
-                problems.append(f"家宽版 {name} 的筛选会挑中占位节点 {hit}")
+            own = [x for x in explicit if x in local]
+            if hit is not None and hit != own:
+                problems.append(f"家宽版 {name} 的筛选收的占位节点应该正好是自己写明的 {own}，实际 {hit}")
             mem.append(label)
         got.append((name, QX_HOME_KINDS.get(kind, kind), mem))
     if [g[0] for g in got] != [g[0] for g in qx["groups"]]:
@@ -1611,10 +1612,10 @@ def _check_paypal_fixed(groups: Dict[str, dict], spec: dict) -> List[str]:
     return []
 
 
-def _take_placeholders(groups: Dict[str, dict], spec: dict, local: List[str], filters: Dict[str, str]) -> List[str]:
+def _take_placeholders(groups: Dict[str, dict], spec: dict, local: List[str], filters: Dict[str, str], own: bool = False) -> List[str]:
     """Loon、Quantumult X 简易版的占位节点（2026-12-22 使用者定的）：六个地区、其他地区、PayPal 的固定入口各写明一个本地区的占位节点，
-    别的组不直接写；筛选不收它们。核对完从写明的成员里拿掉，后面照“只按节点筛选的组”查。local：配置里写的节点名；
-    filters：{筛选名: 正则}（Quantumult X 的筛选没有名字，用组名）。"""
+    别的组不直接写；筛选不收它们（own：写明了占位的组，筛选正好也收那一个，Quantumult X）。核对完从写明的成员里拿掉，
+    后面照“只按节点筛选的组”查。local：配置里写的节点名；filters：{筛选名: 正则}（Quantumult X 的筛选没有名字，用组名）。"""
     from .home import PLACEHOLDER_SUFFIX
     seven = spec["regions"] + [spec["other"]]
     want = {r: r + PLACEHOLDER_SUFFIX for r in seven}
@@ -1629,7 +1630,10 @@ def _take_placeholders(groups: Dict[str, dict], spec: dict, local: List[str], fi
         g["members"] = [x for x in g["members"] if x not in hold]
     for name, rx in filters.items():
         hit = [x for x in local if re.search(rx, x)]
-        if hit:
+        if own and name in want:
+            if hit != [want[name]]:
+                problems.append(f"简易版的筛选 {name} 应该正好也收占位节点 {want[name]}，实际 {hit}")
+        elif hit:
             problems.append(f"简易版的筛选 {name} 会挑中占位节点 {hit}")
     return problems
 
@@ -1786,7 +1790,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
             if regex_at:
                 filters[items[0]] = items[regex_at[0]].split("=", 1)[1]
             groups[items[0]] = {"kind": kinds.get(kind.strip(), kind.strip()), "members": mem, "nodes": bool(regex_at)}
-        problems += _take_placeholders(groups, spec, local, filters)
+        problems += _take_placeholders(groups, spec, local, filters, own=True)
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "stash":
         from .emit_stash import STASH_EXCLUDE_TYPE

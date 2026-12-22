@@ -329,15 +329,21 @@ class Labels:
                 self.by_text.setdefault(v, f"<筛选：{prefix}{k}>")
 
     def sub(self, text: str) -> str:
-        """认不出的长正则写成“未知的正则”。Loon 简易版的筛选（2026-12-22 起）在同一条正则开头多排除占位节点的名字：去掉那一段再认一次，
-        标记后面注明；光多出这一段也算改动，报告里看得见。"""
+        """认不出的长正则写成“未知的正则”。Loon、Quantumult X 简易版的筛选（2026-12-22 起）在同一条正则开头多排除占位节点的名字，
+        Quantumult X 的地区组再单独收自己的那一个（home.keep_placeholder）：去掉那一段再认一次，标记后面注明；光多出这一段也算改动，
+        报告里看得见。"""
         if text in self.by_text:
             return self.by_text[text]
-        extra = home_mod.PREFIX + home_mod.NO_PLACEHOLDER
-        if text.startswith(extra):
-            bare = self.by_text.get(home_mod.PREFIX + text[len(extra):])
+        extra, note = home_mod.PREFIX + home_mod.NO_PLACEHOLDER, "，不收占位>"
+        own, sep, rest = text.partition("$|" + home_mod.NO_PLACEHOLDER)
+        if sep and own.startswith(home_mod.PREFIX + "(?:") and rest.endswith(")"):
+            text2, note = extra + rest[:-1], f"，占位只收 {own[len(home_mod.PREFIX + '(?:'):]}>"
+        else:
+            text2 = text
+        if text2.startswith(extra):
+            bare = self.by_text.get(home_mod.PREFIX + text2[len(extra):])
             if bare:
-                return bare[:-1] + "，不收占位>"
+                return bare[:-1] + note
         return "<筛选：未知的正则>" if len(text) > 400 else text
 
 

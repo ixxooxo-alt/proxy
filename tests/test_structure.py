@@ -352,7 +352,8 @@ class Structure(unittest.TestCase):
                     rest = line.split("server-tag-regex=", 1)[1]
                     rx = rest.split(", ", 1)[0]
                     re.compile(rx)
-                    self.assertTrue(rx.endswith("$"), f"QX 正则被逗号截断：{rx}")
+                    # 另外收一个占位的（2026-12-22 起）整条包在一对括号里
+                    self.assertTrue(rx.endswith("$)" if "·无可用节点$|" in rx else "$"), f"QX 正则被逗号截断：{rx}")
                     found += 1
             # 完整版：Loon 13 条筛选、Quantumult X 26 个策略各一条；简易版：Loon 8 条、Quantumult X 9 个策略（docs/10）
             self.assertEqual(found, 17 if is_simple(loon) else 39, loon)

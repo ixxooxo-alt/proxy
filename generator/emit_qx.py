@@ -16,7 +16,8 @@
 家宽版（2026-12-15，quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 不同；
 写法和依据见 for_qx 和文件头。
 占位节点（[server_local]，连不上）：家宽版 2026-12-15 起、简易版 2026-12-22 起都有，完整版没有。按名字筛节点的组写明一个本地区的占位，
-打算让这个地区一个节点都没有时组里还剩它、连接失败，不是空组（Quantumult X 空组怎么办官方没写，早期教程说走直连）。没在 App 上验证。
+筛选也收它（2026-12-22 起，home.keep_placeholder：官方没写混写时认哪一样，只认其中一样时组里也有占位）；打算让这个地区一个节点都没有时
+组里还剩它、连接失败，不是空组（Quantumult X 空组怎么办官方没写，早期教程说走直连）。没在 App 上验证。
 要真实地址的名单（dns_exclusion_list）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
 （以前这里写着严格版另外补上，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
 from __future__ import annotations
@@ -27,6 +28,7 @@ from . import home as home_mod
 from . import strict as strict_mod
 from .groups import NodeFilter, build_groups, simple_header
 from .model import Model, Plan
+from .regions import lit
 from .util import Rule, check_regex_line_safe
 
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
@@ -49,13 +51,18 @@ def rule_line(r: Rule) -> str:
     }[r.kind]
 
 
-def _regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
-    """写进 server-tag-regex 的正则。no_placeholder（简易版，2026-12-22）：开头另加“不收占位节点的名字”，同 Loon 简易版
-    （emit_loon._filter_regex）：官方没写 server-tag-regex 挑不挑 [server_local] 里的节点，不排除的话占位可能混进“国外默认”。
-    固定节点（完整名称相同才算）的那一条选不中占位，不用加。"""
+def _regex(nf: NodeFilter, simple: bool = False, holder: str = "") -> str:
+    """写进 server-tag-regex 的正则。simple（简易版，2026-12-22）：开头另加“不收占位节点的名字”，同 Loon 简易版
+    （emit_loon._filter_regex）：官方没写 server-tag-regex 挑不挑 [server_local] 里的节点，不排除的话占位可能混进“国外默认”；
+    再单独收 holder（这个组自己写明的那个占位；“国外默认”没有）。固定节点那一条是“名称完全相同”，只另外收 holder。
+    家宽版的筛选在 home.for_qx 里就写好了。"""
     rx = nf.final_regex()
-    if no_placeholder and not nf.pinned:
+    if simple and nf.pinned:
+        rx = f"^(?:{lit(nf.pinned)}|{lit(holder)})$"
+    elif simple:
         rx = home_mod.with_condition(rx, home_mod.NO_PLACEHOLDER)
+        if holder:
+            rx = home_mod.keep_placeholder(rx, holder)
     check_regex_line_safe(rx)
     return rx
 
@@ -128,13 +135,15 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# 一行只能写一个 server-tag-regex，所以每档一个组，组里的先后就是档的先后：",
               "# X家宽 = [X家宽·手动, X·家宽档, X·蜂窝档, X·星链档, 占位]（最后的占位见各组说明）。",
               "# 跨地区轮换照 Loon、Stash 写平：每个地区先 X·手动、再各档组，一个地区接一个地区，最后是第一个地区的占位。",
-              "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上）：这个地区（这一档）一个节点都没有时组里还剩它，",
-              "# 不是空组（Quantumult X 空组怎么办，官方没写）。每条筛选都不收名字以“·无可用节点”结尾的，不会把占位挑进去。"]
+              "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上），筛选也收它（别的地区的不收）：",
+              "# 这个地区（这一档）一个节点都没有时组里还剩它，不是空组（Quantumult X 空组怎么办，官方没写）。写两遍是因为官方没写",
+              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。"]
     elif simple:
         L += ["# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行）。",
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
-              "# 每个地区组在筛选前面写明了本地区的占位节点（[server_local]，连不上）：这个地区一个节点都没有时组里还剩它，",
-              "# 不是空组（Quantumult X 空组怎么办，官方没写；早期教程说走直连）。每条筛选都不收占位的名字，不会把它挑进去。",
+              "# 每个地区组在筛选前面写明了本地区的占位节点（[server_local]，连不上），筛选也收它（“国外默认”的不收）：这个地区",
+              "# 一个节点都没有时组里还剩它，不是空组（Quantumult X 空组怎么办，官方没写；早期教程说走直连）。写两遍是因为官方没写",
+              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。",
               "# 没点过时用的可能就是这个占位，打不开网页：导入以后，用得到的地区组里都要点一个真节点（不要点占位）。",
               "# 地区组和“国外默认”都把写明的成员和 server-tag-regex 写在同一行：官方 sample.conf 没有这样混写的例子，",
               "# 要在设备上看两样都在、谁排在前面（docs/09）。"]
@@ -159,7 +168,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         if simple and g.placeholder:
             parts.append(g.placeholder)
         if g.nodes is not None:
-            parts.append(f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")
+            parts.append(f"server-tag-regex={_regex(g.nodes, simple, g.placeholder)}")
         body = ", ".join(parts)
         line = f"{kind}={g.name}, {body}"
         if kind == "url-latency-benchmark":

@@ -187,6 +187,14 @@ def with_condition(base: str, cond: str) -> str:
     return PREFIX + cond + base[len(PREFIX):]
 
 
+def keep_placeholder(rx: str, name: str) -> str:
+    """一条不收任何占位的筛选（NO_PLACEHOLDER 开头），改成另外只收 name 这一个占位节点。Stash 靠它让组里有占位；Quantumult X
+    （2026-12-22 起）写明占位的同时也用它：官方没写写明的成员和筛选混写时认哪个，只认其中一样时组里也有占位，不是空组。"""
+    if not rx.startswith(PREFIX + NO_PLACEHOLDER):
+        raise ValueError(f"筛选应以 {PREFIX}{NO_PLACEHOLDER} 开头：{rx[:60]!r}")
+    return PREFIX + "(?:" + lit(name) + "$|" + rx[len(PREFIX):] + ")"
+
+
 def tier_regex(m: Model, base: str, tid: str) -> str:
     """地区正则 + 不收占位节点 + 这一档的条件。"""
     return with_condition(base, NO_PLACEHOLDER + tier_condition(m, tid))
@@ -556,7 +564,7 @@ QX_HEAD = [
     # 审核第 5 轮 E01（2026-12-15）：官方频道早期教程（1.0.10 build 291）写过“当筛选结果为空时，走直连”（GPT 查实原文在）；
     # 现在的版本（1.9.1）怎样，官方没写。这里每档一个组，空档是正常情况，所以文件头先写警告，不写“空了只剩占位、不直连”的确定说法
     "# ⚠ 没验证、后果可能严重：Quantumult X 官方频道早期的教程（1.0.10）写过“当筛选结果为空时，走直连”。这份每档一个组，"
-    "某个地区没有家宽、蜂窝、星链节点时那一档的筛选就是空的；前面写明的占位节点能不能留住、组会不会变成直连，"
+    "某个地区没有家宽、蜂窝、星链节点时那一档就没有真节点；占位节点（写明了，筛选也收它）能不能留住、组会不会变成直连，"
     "现在的版本官方没写。在 iPhone 上照真机步骤确认以前，请不要日常使用这一份。",
     "# 依据：官方 sample.conf（v1.9.0 build 973 那一版）；App 现在是 1.9.1，这份没在任何版本的 App 上导入过。",
     "# Quantumult X：自动换的组都是“可用”（available）类型。官方 sample.conf 说它用排在前面、第一个能用的；"
@@ -582,8 +590,8 @@ MANUAL_HEAD = {
              "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
     # 一行只能写一个 server-tag-regex（官方示例每行一个），没法像 Loon、FlClash 那样分档排；写明的成员和筛选混写在一行，
     # 官方示例里没有（简易版的“国外默认”、2026-12-22 起的地区组也是这样混写的，同样没验证）
-    "qx": "# X·手动 只写一条筛选（一行只能写一个 server-tag-regex），前面写明一个占位节点（连不上）："
-          "写明的成员和筛选混写，官方示例里没有，两者谁排在前面、没点过时用哪个，都没在 App 上看过；"
+    "qx": "# X·手动 只写一条筛选（一行只能写一个 server-tag-regex），前面写明一个占位节点（连不上），筛选也收它："
+          "写明的成员和筛选混写，官方示例里没有，两样都写，只要有一样起作用组里就有占位；谁排在前面、没点过时用哪个，都没在 App 上看过；"
           "订阅的节点按 Quantumult X 自己的先后、不分档。请在里面点一个真节点。",
 }
 
@@ -657,9 +665,9 @@ def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     server-tag-regex（按节点名筛，一行一个）。一行只能写一个筛选，没法像 Loon、FlClash 那样在一个组里分档排，所以照 Stash 的写法
     （with_tier_pools）：每个地区每档一个“X·Y档”小组，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，
     跨地区轮换照 Loon、Stash 写平（每个地区 [X·手动, 各档小组]，没有“X·故障转移”这一层）。和 Stash 不同的几处：
-      写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），不像 Stash
-        把占位的名字并进筛选——Quantumult X 的筛选挑不挑本地写的节点，官方没写；写明的成员和筛选混写在一行，官方示例里也没有
-        （简易版的“国外默认”、2026-12-22 起的地区组同样这样混写），两种都要在 App 上看（docs/09）。筛选本身都不收占位的名字（NO_PLACEHOLDER）；
+      写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），2026-12-22 起筛选
+        也收这一个占位（keep_placeholder，同 Stash；别的地区的不收）。写明的成员和筛选混写在一行，官方示例里没有；Quantumult X 的筛选
+        挑不挑本地写的节点，官方也没写。两样都写，只要有一样起作用，组里就有占位，不是空组；列表里可能出现两次。要在 App 上看（docs/09）；
       没有筛选的 available（家宽组、轮换）最后再放一个本地区（轮换放第一个地区）的占位：组里放的组不起作用时
         （官方示例没有组里放组的写法），组里还剩它，连接失败而不是空组（同 Loon，审核第 1 轮 F06 的理由）；
       Quantumult X 没有藏组的写法：hidden 只是标记，不写出来，组都看得到；
@@ -670,6 +678,8 @@ def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         if g.tiered:
             if len(g.tiered) != 1 or g.members or not g.placeholder:
                 raise ValueError(f"Quantumult X 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有别的成员")
+            g = dataclasses.replace(g, tiered=[dataclasses.replace(
+                g.tiered[0], regex=keep_placeholder(g.tiered[0].final_regex(), g.placeholder))])
             if g.role in ("home_region_manual", "home_manual"):
                 what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
                         else "家宽组的手动层：这个地区名字带家宽、蜂窝、星链的节点")

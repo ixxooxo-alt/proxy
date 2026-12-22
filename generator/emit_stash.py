@@ -257,14 +257,10 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
 
 def home_filter_regex(g: GroupSpec) -> str:
     """家宽版一个筛选组的正则：(?i)^ + 不选内置策略 + （本地区的占位节点 | 家宽版那条正则的其余部分）。
-    家宽版的那条（home.tier_filters / manual_filter）本身不收任何占位节点（NO_PLACEHOLDER），这里只把本地区的那个加回来。"""
+    家宽版的那条（home.tier_filters / manual_filter）本身不收任何占位节点，这里只把本地区的那个加回来（home.keep_placeholder）。"""
     if len(g.tiered) != 1 or not g.placeholder or g.members:
         raise ValueError(f"Stash 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有写明的成员")
-    rx = g.tiered[0].final_regex()
-    head = home_mod.PREFIX
-    if not rx.startswith(head + home_mod.NO_PLACEHOLDER):
-        raise ValueError(f"Stash 家宽版：{g.name} 的筛选应以 {head}{home_mod.NO_PLACEHOLDER} 开头")
-    return exclude_builtins(head + "(?:" + lit(g.placeholder) + "$|" + rx[len(head):] + ")")
+    return exclude_builtins(home_mod.keep_placeholder(g.tiered[0].final_regex(), g.placeholder))
 
 
 def check_home_placeholders(groups: List[GroupSpec], names: List[str]) -> None:

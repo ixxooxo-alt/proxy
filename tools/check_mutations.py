@@ -722,9 +722,9 @@ cases = [
     ("M185 Quantumult X 把 server-tag-regex 写在写明的成员前面", [("generator/emit_qx.py", lambda s: s.replace(
         # 2026-12-17 按家宽版以后的写法改：中间多了家宽版那两行；2026-12-22 又多了简易版占位那两行，照留
         '            parts.append(g.placeholder)\n        if g.nodes is not None:\n'
-        '            parts.append(f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")\n',
+        '            parts.append(f"server-tag-regex={_regex(g.nodes, simple, g.placeholder)}")\n',
         '            parts.append(g.placeholder)\n        if g.nodes is not None:\n'
-        '            parts.insert(0, f"server-tag-regex={_regex(g.nodes, no_placeholder=simple)}")\n', 1))],
+        '            parts.insert(0, f"server-tag-regex={_regex(g.nodes, simple, g.placeholder)}")\n', 1))],
      "test_simple.Verifier.test_generated_outputs_pass"),      # 写完整编号：test_strict 里有同名的方法（R22-F16）
     ("M186 Loon 的国外默认漏了 F-ALL（有写明的成员时不再接筛选）", [("generator/emit_loon.py", lambda s: s.replace(
         # 2026-12-17 按家宽版以后的写法改：这几行挪进了“不是家宽版”那一支，多缩进一层
@@ -1951,8 +1951,8 @@ cases = [
         '        if hold != ([want[name]] if name in want else []):\n', '        if False:\n', 1))],
      "test_layout_breakage_is_caught"),
     ("M540 写盘前检查又不查简易版的筛选会不会收占位节点", [("generator/verify.py", lambda s: s.replace(
-        '        hit = [x for x in local if re.search(rx, x)]\n        if hit:\n            problems.append(f"简易版的筛选',
-        '        hit = []\n        if hit:\n            problems.append(f"简易版的筛选', 1))],
+        '        elif hit:\n            problems.append(f"简易版的筛选',
+        '        elif False:\n            problems.append(f"简易版的筛选', 1))],
      "test_layout_breakage_is_caught"),
     ("M541 写盘前检查又不查简易版 写明的组、节点筛选、占位节点 的先后", [("generator/verify.py", lambda s: s.replace(
         '            if rank != sorted(rank):\n', '            if False:\n', 1))],
@@ -1976,7 +1976,7 @@ cases = [
         '    if m.project["front_rules"]["process_group"] not in names:\n', '    if False:\n', 1))],
      "FrontRulesSource.test_bad_settings"),
     ("M548 版本对比又认不出多排除占位的那几条筛选", [("tools/compare_versions.py", lambda s: s.replace(
-        '        if text.startswith(extra):\n', '        if False:\n', 1))],
+        '        if text2.startswith(extra):\n', '        if False:\n', 1))],
      "test_placeholder_condition_keeps_the_label"),
     ("M549 图标核对又把只有 mihomo 才有的“X·故障转移”算进数量", [("tools/check_icons.py", lambda s: s.replace(
         '        counts = {rel: len([n for n in per_output[rel] if n not in not_counted]) for rel in rels}\n',
@@ -2052,7 +2052,7 @@ cases = [
         '        if simple and g.placeholder:\n', '        if False:\n', 1))],
      "test_region_groups_are_the_full_manual_groups"),
     ("M570 Quantumult X 简易版的筛选又会收占位节点", [("generator/emit_qx.py", lambda s: s.replace(
-        '_regex(g.nodes, no_placeholder=simple)', '_regex(g.nodes)', 1))],
+        '_regex(g.nodes, simple, g.placeholder)', '_regex(g.nodes)', 1))],
      "test_simple.GroupStructure.test_foreign_default"),
     ("M571 Quantumult X 简易版组里写了占位，[server_local] 却没有这几个节点", [("generator/emit_qx.py", lambda s: s.replace(
         '    if home or simple:\n        # 占位节点', '    if home:\n        # 占位节点', 1))],
@@ -2066,6 +2066,26 @@ cases = [
     ("M574 写盘前检查又放过没有订阅的 Quantumult X 简易版", [("generator/verify.py", lambda s: s.replace(
         '        if not s.get("server_remote"):\n            # 2026-12-22 自查', '        if False:\n            # 2026-12-22 自查', 1))],
      "test_layout_breakage_is_caught"),
+    # 同一天：Quantumult X 的筛选另外收自己写明的那个占位（官方没写混写时认哪一样）
+    ("M575 Quantumult X 简易版的筛选又不收自己的占位", [("generator/emit_qx.py", lambda s: s.replace(
+        '        if holder:\n', '        if False:\n', 1))],
+     "test_region_groups_are_the_full_manual_groups"),
+    ("M576 Quantumult X 家宽版的筛选又不收自己的占位", [("generator/home.py", lambda s: s.replace(
+        'regex=keep_placeholder(g.tiered[0].final_regex(), g.placeholder)', 'regex=g.tiered[0].final_regex()', 1))],
+     "test_home.QuantumultX.test_placeholders"),
+    ("M577 写盘前检查又不查 Quantumult X 简易版的筛选收不收自己的占位", [("generator/verify.py", lambda s: s.replace(
+        '            if hit != [want[name]]:\n', '            if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M578 写盘前检查又不查 Quantumult X 家宽版的筛选收了哪几个占位", [("generator/verify.py", lambda s: s.replace(
+        '            if hit is not None and hit != own:\n', '            if False:\n', 1))],
+     "test_home.QuantumultX.test_verify_catches_breakage"),
+    ("M579 版本对比又认不出另外收一个占位的筛选", [("tools/compare_versions.py", lambda s: s.replace(
+        '        if sep and own.startswith(', '        if False and own.startswith(', 1))],
+     "test_placeholder_condition_keeps_the_label"),
+    ("M580 Quantumult X 简易版固定了 PayPal 节点时又不收占位", [("generator/emit_qx.py", lambda s: s.replace(
+        '    if simple and nf.pinned:\n        rx = f"^(?:{lit(nf.pinned)}|{lit(holder)})$"\n    elif simple:\n',
+        '    if simple and not nf.pinned:\n', 1))],
+     "QuantumultXPinnedNode.test_pinned_paypal_node_keeps_its_placeholder"),
 ]
 
 

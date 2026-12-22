@@ -21,7 +21,7 @@ import yaml
 
 from helpers import (CLIENT_FILES, FULL_CLIENTS, FULL_OF, ROOT, SIMPLE_CLIENTS, SIMPLE_FILES, build, family, load_yaml,
                      model_and_plan, outputs, parsed, simple_spec, text)
-from generator import emit_singbox, emit_stash, regions, verify
+from generator import emit_qx, emit_singbox, emit_stash, regions, verify
 from generator.groups import NodeFilter
 from generator.model import SourceError, _check_simple
 from generator.nodes import convert
@@ -89,7 +89,7 @@ def norm_groups(client):
 
 
 # 2026-12-22 使用者定的：某个地区一个节点都没有时连不上，不直连。Loon、Quantumult X 简易版的六个地区、其他地区、PayPal 固定入口
-# 各写明一个本地区的占位节点，筛选开头都多排除占位的名字；完整版没有
+# 各写明一个本地区的占位节点，筛选开头都多排除占位的名字，Quantumult X 的再单独收自己写明的那一个；完整版没有
 HOLDER = "·无可用节点"
 NO_PH = "(?!.*·无可用节点$)"
 WITH_HOLDER = ("loon", "quantumultx")
@@ -106,10 +106,13 @@ def no_holder(rx: str) -> str:
     return "(?i)^" + NO_PH + rx[len("(?i)^"):]
 
 
-def simple_filter(client, full):
-    """简易版的组应有的筛选。full：完整版同一个组的。Quantumult X 的正则直接写在组里，开头多排除占位的名字；
-    Loon 的组里写的是筛选的名字，不变（正则在 [Remote Filter]，另外核对）；别的端和完整版一样。"""
-    return no_holder(full) if family(client) == "quantumultx" else full
+def simple_filter(client, name, full):
+    """简易版的组应有的筛选。full：完整版同一个组的。Quantumult X 的正则直接写在组里，开头多排除占位的名字，写明了占位的组
+    另外收那一个；Loon 的组里写的是筛选的名字，不变（正则在 [Remote Filter]，另外核对）；别的端和完整版一样。"""
+    if family(client) != "quantumultx":
+        return full
+    own = "".join("(?:" + x + "$|" for x in holder_of(client, name))
+    return "(?i)^" + own + no_holder(full)[len("(?i)^"):] + (")" if own else "")
 
 
 def strip_simple_header(t: str) -> str:
@@ -291,19 +294,19 @@ class GroupStructure(unittest.TestCase):
                     self.assertEqual(a[g.name]["members"], b[g.name]["members"], f"{client} {g.name}")
             for name in ("PayPal·美国固定", OTHER):
                 self.assertEqual((a[name]["members"], a[name]["filter"]),
-                                 (b[name]["members"] + holder_of(client, name), simple_filter(client, b[name]["filter"])),
+                                 (b[name]["members"] + holder_of(client, name), simple_filter(client, name, b[name]["filter"])),
                                  f"{client} {name}")
 
     def test_region_groups_are_the_full_manual_groups(self):
         """六个地区：只按节点筛选的选择组，筛选和完整版的“X·手动”是同一条（宽的那条：按名字归到这个地区的全部节点）；
         Loon、Quantumult X 的多一个占位节点，筛选开头多排除占位的名字。Loon 的占位排在筛选后面；Quantumult X 的写在筛选前面
-        （官方示例的参数都写在名字后面，写盘前检查核对）。"""
+        （官方示例的参数都写在名字后面，写盘前检查核对），筛选另外也收它：官方没写混写时认哪一样，两样都有就不会是空组。"""
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
             for r in REGIONS:
                 self.assertEqual(a[r]["members"], holder_of(client, r), f"{client} {r} 不该嵌套别的组")
                 self.assertIsNotNone(a[r]["filter"], f"{client} {r}")
-                self.assertEqual(a[r]["filter"], simple_filter(client, b[f"{r}·手动"]["filter"]), f"{client} {r}")
+                self.assertEqual(a[r]["filter"], simple_filter(client, r, b[f"{r}·手动"]["filter"]), f"{client} {r}")
                 if family(client) == "loon":
                     self.assertEqual(a[r]["filter"], LOON_FILTER[r])
                     self.assertEqual(a[r]["raw"]["members"], [LOON_FILTER[r], r + HOLDER], "占位排在筛选后面：没点过时用真节点")
@@ -596,6 +599,20 @@ class AllNodesRegex(unittest.TestCase):
         self.assertLess(len(rx.encode("utf-8")), 16000)
 
 
+class QuantumultXPinnedNode(unittest.TestCase):
+    def test_pinned_paypal_node_keeps_its_placeholder(self):
+        """local.yaml 指定了 PayPal 固定节点时：筛选是“名称完全相同”，另外收美国的占位（那个节点被删掉以后不是空组），别的都不收。"""
+        m, plan = model_and_plan()
+        m = copy.deepcopy(m)
+        m.special_entries["paypal_fixed"]["pinned_node_name"] = "🇺🇸 美国 PayPal, 专用 01"
+        t = emit_qx.build(m, plan, simple=True)
+        line = next(x for x in t.splitlines() if x.startswith("static=PayPal·美国固定, "))
+        self.assertTrue(line.startswith("static=PayPal·美国固定, 美国·无可用节点, server-tag-regex="), line[:80])
+        rx = re.compile(line.split("server-tag-regex=", 1)[1].split(",", 1)[0])
+        names = ["🇺🇸 美国 PayPal, 专用 01", "🇺🇸 美国 PayPal, 专用 02", "美国·无可用节点", "香港·无可用节点", "美国 01"]
+        self.assertEqual([x for x in names if rx.search(x)], [names[0], names[2]])
+
+
 class Verifier(unittest.TestCase):
     """写盘前检查（generator/verify.py）对简易版：现在的产物没有问题；几种坏写法都拦得住。"""
 
@@ -650,6 +667,11 @@ class Verifier(unittest.TestCase):
              "简易版的 国外默认 应该没有占位节点"),
             ("quantumultx-simple", lambda t: t.replace("其他地区, server-tag-regex=(?i)^" + NO_PH, "其他地区, server-tag-regex=(?i)^"),
              "筛选 国外默认 会挑中占位节点"),
+            # 筛选不收自己的占位（只认筛选时又是空组）、收成了别的地区的
+            ("quantumultx-simple", lambda t: t.replace("server-tag-regex=(?i)^(?:日本·无可用节点$|", "server-tag-regex=(?i)^(?:日本·没有这个$|"),
+             "简易版的筛选 日本 应该正好也收占位节点 日本·无可用节点，实际 []"),
+            ("quantumultx-simple", lambda t: t.replace("server-tag-regex=(?i)^(?:日本·无可用节点$|", "server-tag-regex=(?i)^(?:韩国·无可用节点$|"),
+             "简易版的筛选 日本 应该正好也收占位节点 日本·无可用节点，实际 ['韩国·无可用节点']"),
             ("quantumultx-simple", lambda t: re.sub(r"(static=日本), 日本·无可用节点, (server-tag-regex=[^,]*)", r"\1, \2, 日本·无可用节点", t),
              "server-tag-regex 应该排在写明的成员后面"),
             ("quantumultx-simple", lambda t: t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=日本·",
