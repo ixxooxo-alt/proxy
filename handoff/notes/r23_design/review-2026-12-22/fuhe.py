@@ -127,14 +127,14 @@ def overlay(t):
     """Stash 文档“覆写文件”：文字、数字、开关盖掉原值；字典逐项合并；数组默认插在原数组前面；键后面写 #!replace 的整个换掉。"""
     marks, path = set(), []
     for line in t.splitlines():
-        m = re.match(r"^( *)([\w-]+):(.*)$", line)
+        m = re.match(r"^( *)(?:'([^']+)'|([\w.+-]+)):(.*)$", line)
         if m:
             depth = len(m.group(1)) // 2
-            path = path[:depth] + [m.group(2)]
-            if m.group(3).strip() == "#!replace":
+            path = path[:depth] + [m.group(2) or m.group(3)]
+            if m.group(4).strip() == "#!replace":
                 marks.add(tuple(path))
-            elif "#!" in m.group(3):
-                raise SystemExit("不认识的标记：" + line)
+        if "#!" in line and tuple(path) not in marks:
+            raise SystemExit("不认识的标记：" + line)
 
     def merge(base, over, at=()):
         if at in marks or type(base) is not type(over):
@@ -321,10 +321,15 @@ for a in apps:
         print(f"  {a.label}（{a.edition}）：查节点照机场的 {d['proxy-server-nameserver']}；查网站 {d['nameserver']}；"
               f"IPv6：虚拟网卡一起接管（{conf['ipv6']}），不给程序 IPv6 地址（{d['ipv6']}）；hosts 只剩 {list(conf['hosts'])}")
     elif a.label == "Stash 覆写":
+        # -8 起机场“要真实地址”的名单也原样留着（有的机场把节点域名写在里面，换掉就查不到节点）。名单里就算有 Claude，本机去查时
+        # 也按 nameserver-policy 问国外的 DNS：机场给同一个网址写的国内 DNS 被我们的盖掉
         d = conf["dns"]
+        asked = {k: v for k, v in d["nameserver-policy"].items() if "claude" in k or "anthropic" in k}
         ok = (all(d[k] == AIRPORT["dns"][k] for k in ("nameserver", "default-nameserver", "proxy-server-nameserver")) and conf["hosts"] == AIRPORT["hosts"]
-              and d["ipv6"] is False and d["follow-rule"] is False and not any("claude" in x for x in d["fake-ip-filter"]))
-        print(f"  {a.label}（{a.edition}）：机场的 nameserver、hosts 原样；dns.ipv6 {d['ipv6']}；要真实地址的名单里没有 Claude")
+              and d["ipv6"] is False and d["follow-rule"] is False and set(AIRPORT["dns"]["fake-ip-filter"]) <= set(d["fake-ip-filter"])
+              and len(asked) > 5 and all(v == ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"] for v in asked.values()))
+        print(f"  {a.label}（{a.edition}）：机场的 nameserver、hosts、要真实地址的名单原样；dns.ipv6 {d['ipv6']}；归 Claude 的网址（名字里带 claude、"
+              f"anthropic 的 {len(asked)} 条）本机要查时只问 1.1.1.1、8.8.8.8")
     else:
         continue
     if not ok:

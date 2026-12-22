@@ -169,29 +169,17 @@ def copy_project(dst):
 
 
 def run_baseline(jobs):
-    """不改代码，把全部测试跑一遍，每个测试文件一个进程、同时跑 jobs 个。返回是不是全部通过。"""
+    """不改代码，把全部测试跑一遍（tools/run_tests.py）。返回是不是全部通过。"""
     tmp = tempfile.mkdtemp(prefix="mut-")
     dst = os.path.join(tmp, "p")
     copy_project(dst)
-
-    def one(mod):
-        try:
-            r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", mod + ".py"], cwd=dst, capture_output=True,
-                               text=True, encoding="utf-8", errors="replace", timeout=2 * TIMEOUT)
-        except subprocess.TimeoutExpired:
-            return mod, 0, False
-        ran = re.search(r"^Ran (\d+) tests? in ", r.stderr, re.M)
-        n = int(ran.group(1)) if ran else 0
-        return mod, n, r.returncode == 0 and n > 0
     try:
-        with ThreadPoolExecutor(jobs) as pool:
-            res = list(pool.map(one, _tests_here()[1]))
+        r = subprocess.run([sys.executable, os.path.join(dst, "tools", "run_tests.py"), "--jobs", str(jobs)],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    bad = [mod for mod, _, ok in res if not ok]
-    print(f"[{'没有通过' if bad else '通过'}] 基线（不改动任何代码）：{len(res)} 个测试文件，{sum(n for _, n, _ in res)} 项"
-          + (f"；没有通过的：{'、'.join(bad)}" if bad else ""), flush=True)
-    return not bad
+    print(f"[{'没有通过' if r.returncode else '通过'}] 基线（不改动任何代码）：{(r.stdout.strip() or r.stderr.strip()).splitlines()[-1]}", flush=True)
+    return r.returncode == 0
 
 
 def run_case(name, edits, expect_in_output=None, tests=None):
@@ -2339,6 +2327,13 @@ cases = [
     ('M644 版本对比又不提上一版有、这一版没有了的脚本和覆写', [('tools/compare_versions.py', lambda s: s.replace(
         'rels = sorted((set(old) | set(new)) - ', 'rels = sorted(set(new) - ', 1))],
      'test_files_not_compared_item_by_item_are_listed'),
+    # ---- Stash 覆写：机场给 Claude 的网址写过国内 DNS，2026-12-22 夜里 ----
+    ('M645 Stash 覆写给 Claude 的网址指定的国外 DNS 又没写“整个换掉”（机场写的国内 DNS 接在后面）', [('generator/emit_stash.py', lambda s: s.replace(
+        'r"\\1 #!replace", _y({"dns"', 'r"\\1", _y({"dns"', 1))],
+     'test_claude_names_never_go_to_the_airport_dns'),
+    ('M646 写盘前检查又不看覆写里哪些地方写了“整个换掉”', [('generator/verify.py', lambda s: s.replace(
+        '    if marked != [f"    {name}: #!replace" for name in claude] + STASH_REPLACED:\n', '    if False:\n', 1))],
+     'test_stash.OnAirport.test_verify_catches'),
 ]
 
 

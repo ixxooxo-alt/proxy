@@ -1,4 +1,4 @@
-# Stash 覆写【简易版】（2026.12.22-12）。统一源版本 2026.12.22-12；由统一源生成，请勿手工修改。
+# Stash 覆写【简易版】（2026.12.22-13）。统一源版本 2026.12.22-13；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
 #   2. 装上这份覆写，启用；
@@ -12,8 +12,8 @@ desc: 盖在机场配置上用。每个地区一个组，点哪个节点用哪�
 mode: rule
 log-level: warning
 
-# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，
-# 也不会拿去问国内的 DNS
+# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（机场给同一个网址写过的
+# 整个换掉）：机场的名单里就算有它们，也不会拿去问国内的 DNS
 dns:
   follow-rule: false
   ipv6: false
@@ -23,64 +23,180 @@ dns:
     '+.localdomain': system
     '+.home.arpa': system
     '+.localhost': system
-    m.stripe.network: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    m.stripe.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.hcaptcha.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.anthropic.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudeusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudemcpclient.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudemcpcontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.app': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.clau.de': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.ant.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.anthropic.team': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.antspace.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.chatbotclaude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.new': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claude.site': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudeacademy.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudepages.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.claudestudio.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    http-intake.logs.us5.datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    browser-intake-us5-datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    storage.googleapis.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.stripe.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.stripe.network': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.stripecdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.link.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom.io': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercomcdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercomcdn.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercomassets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercomassets.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercomusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-messenger.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-chat.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-1.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-2.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-3.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-4.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-5.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-6.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-7.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-8.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments-9.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-attachments.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-sheets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom-reporting.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.intercom.help': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.sift.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.siftscience.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.arkoselabs.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.withpersona.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.yoti.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.workos.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.bun.sh': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
-    '+.bun.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+    m.stripe.network: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    m.stripe.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.hcaptcha.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.anthropic.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.ai': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudeusercontent.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudemcpclient.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudemcpcontent.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.app': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.clau.de': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.ant.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.anthropic.team': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.antspace.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.chatbotclaude.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.new': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claude.site': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudeacademy.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudepages.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.claudestudio.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    http-intake.logs.us5.datadoghq.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    browser-intake-us5-datadoghq.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    storage.googleapis.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.stripe.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.stripe.network': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.stripecdn.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.link.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom.io': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercomcdn.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercomcdn.eu': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercomassets.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercomassets.eu': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercomusercontent.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-messenger.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-chat.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-1.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-2.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-3.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-4.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-5.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-6.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-7.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-8.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments-9.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments.eu': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-attachments.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-sheets.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom-reporting.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.intercom.help': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.sift.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.siftscience.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.arkoselabs.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.withpersona.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.yoti.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.workos.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.bun.sh': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    '+.bun.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
   fake-ip-filter: ['+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
 
 # 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连

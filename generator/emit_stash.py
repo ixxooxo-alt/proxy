@@ -85,7 +85,10 @@ BUILTIN_POLICIES = ("DIRECT", "REJECT", "REJECT-DROP")
 
 class _QuotedWildcards(_Dumper):
     """dns 段：以 + 或 * 开头的域名写法、rule-set: 加单引号，和文档的例子（'+.internal.crop.com'、'*.example.com'、'rule-set:real-ip-domains'）一样。
-    不加引号也是合法的 YAML（mihomo 那份就没加），这里只是不让 Stash 的解析器去猜。"""
+    不加引号也是合法的 YAML（mihomo 那份就没加），这里只是不让 Stash 的解析器去猜。另起几行的数组比键多缩进两格，也和文档的例子一样。"""
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
 
 
 def _repr_str(dumper, data):
@@ -94,6 +97,13 @@ def _repr_str(dumper, data):
 
 
 _QuotedWildcards.add_representer(str, _repr_str)
+
+
+class _Whole(list):
+    """覆写里要把机场的整个换掉的数组：注释跟在键后面、内容另起几行，和文档“完全覆盖（#!replace）”的例子一样（注释由 _dns_text 加）。"""
+
+
+_QuotedWildcards.add_representer(_Whole, lambda dumper, data: dumper.represent_sequence("tag:yaml.org,2002:seq", data, flow_style=False))
 
 
 def placeholder_name(region_name: str) -> str:
@@ -606,7 +616,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
 # 要真实地址的名单（fake-ip-filter）不能换掉：有的机场把节点域名写进去、经自己的 DNS 改成别的名字再查，换掉以后一个节点都连不上
 # （官方 mihomo 1.19.31 上试出来的，handoff/notes/r23_design/flclash_live/nodedns.py）。
 # 机场的名单里万一有 Claude 的网址，本机就会先去查它的地址：给规则里归 Claude 的每个网址指定国外 DNS（claude_dns），
-# 查也查不到国内去。别的网站照机场的来（使用者 2026-12-22 放宽的）。
+# 查也查不到国内去；每一条都写 #!replace，不然机场给同一个网址写的国内 DNS 会接在我们的后面。别的网站照机场的来（使用者 2026-12-22 放宽的）。
 # 查网站：TCP 把域名交给节点，UDP 由 Stash 经节点去查（文件开头第 1 条），都不用本机的 nameserver。
 # 改不了的：机场写在 hosts 里的别的域名、没用到的 rule-providers（覆写删不掉键）。
 ON_AIRPORT_DNS = ("follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter")
@@ -631,7 +641,12 @@ def claude_dns(m: Model, rules: List[str]) -> dict:
     """规则里归 Claude 的每个网址 → 国外 DNS（文档“内置 DNS 服务”的 nameserver-policy：写明的域名最优先，其次是通配符，最后是集合）。
     从写好的规则里取，不管是哪一段的，一条都不会漏。"""
     found = [re.fullmatch(r"\s*- DOMAIN(-SUFFIX)?,([^,]+),Claude", ln) for ln in rules]
-    return {("+." if x.group(1) else "") + x.group(2): list(m.dns["foreign_doh"]) for x in found if x}
+    return {("+." if x.group(1) else "") + x.group(2): _Whole(m.dns["foreign_doh"]) for x in found if x}
+
+
+def _dns_text(dns: dict) -> str:
+    """只写 ON_AIRPORT_DNS 那几项。另起几行写的数组（_Whole）都在键后面加上 #!replace。"""
+    return re.sub(r"^(    \S+:)$", r"\1 #!replace", _y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS}}, _QuotedWildcards), flags=re.M).rstrip()
 
 
 def _second_airport(m: Model) -> List[str]:
@@ -709,9 +724,9 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
     if two:
         out += _second_airport(m)
     out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())
-    out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，",
-            "# 也不会拿去问国内的 DNS" + ("。备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点" if two else "")]
-    out.append(_y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS}}, _QuotedWildcards).rstrip())
+    out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（机场给同一个网址写过的",
+            "# 整个换掉）：机场的名单里就算有它们，也不会拿去问国内的 DNS",
+            *(["# 备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点"] if two else []), _dns_text(dns)]
     out += ["", "# 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连",
             "# （文档“策略组”：一个代理都没有的组当作直连）。会插在机场的节点前面，不影响机场的节点。"]
     out.append(_y({"proxies": _placeholder_nodes(m, names)}).rstrip())

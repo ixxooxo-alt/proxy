@@ -13,6 +13,9 @@ sing-box 的出站标签不能重名。以前这些只在单独运行测试时�
 Stash（stash.yaml、stash-strict.yaml，2026-10-13）另查的几条见 check_stash。
 简易版（文件名带 -simple，2026-10-21）另查策略组的结构，见 check_simple；按文件名认格式（check_outputs），
 认不出的配置文件算错，不再悄悄跳过（以前按完整文件名认，新文件名会被跳过，handoff/notes/simple_generator 的演示）。
+家宽版（文件名带 -jiakuan）另查 check_home_loon 等四个和 check_home_vs_simple（除了策略组，和同一次的简易版一样）。
+盖在机场配置上用的（Stash 覆写、FlClash 扩展脚本）和同一次生成的 YAML 对着查：check_stash_on_airport、check_flclash；
+给备用机场的节点名加后缀的解析器和 Loon 插件：check_backup。
 """
 from __future__ import annotations
 
@@ -2022,8 +2025,8 @@ def _check_two_airports(c: dict) -> List[str]:
 
 def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]:
     """覆写和同一版的完整配置（按 check_stash、check_home_stash、check_simple 查过）说的是同一件事；只写说好的几项——
-    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则两处，写错了就变成插在机场的前面。
-    要真实地址的名单不能整个换掉（机场的节点可能靠它才查得到地址），所以多一条：归 Claude 的网址都指定国外 DNS。
+    多写一项就可能盖掉机场查节点用的 DNS、hosts。要真实地址的名单不能整个换掉（机场的节点可能靠它才查得到地址），所以多一条：
+    归 Claude 的网址都指定国外 DNS。整个换掉的正好是这些网址、策略组、规则：少写一处，机场写的就接在我们的后面。
     two：两个机场同时开用的那一份，多出备用机场的参数、订阅和改名的脚本，别的一个字都不差。"""
     try:
         c, y = yaml.safe_load(text), yaml.safe_load(twin)
@@ -2033,14 +2036,16 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
     if not isinstance(c, dict) or list(c) != keys:
         return [f"覆写应该正好写这几项 {keys}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
     problems = _check_two_airports(c) if two else []
-    if [ln for ln in text.splitlines() if "#!" in ln] != STASH_REPLACED:
-        problems.append(f"覆写里整个换掉的应该正好是这两处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
     if list(c["dns"]) != STASH_ON_AIRPORT_DNS:
         problems.append(f"覆写的 dns 只该写 {STASH_ON_AIRPORT_DNS}（机场的 DNS 服务器要原样留着，查节点靠它们），实际 {list(c['dns'])}")
     claude = {}
     for kind, value, target in (x.split(",")[:3] for x in y["rules"] if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))):
         if target == CLAUDE_GROUP:
             claude[("+." if kind == "DOMAIN-SUFFIX" else "") + value] = STASH_CLAUDE_DNS
+    marked = [ln.replace("'", "") for ln in text.splitlines() if "#!" in ln]
+    if marked != [f"    {name}: #!replace" for name in claude] + STASH_REPLACED:
+        problems.append("覆写里整个换掉的应该正好是归 Claude 的每个网址（dns.nameserver-policy）、proxy-groups、rules"
+                        f"（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面，机场写的还留着），实际 {len(marked)} 处：{marked[:2]} … {marked[-3:]}")
     want_dns = {**y["dns"], "nameserver-policy": {**y["dns"]["nameserver-policy"], **claude}}
     if two:         # 备用机场的节点域名：给真实地址、用普通的 DNS 查（主机场的 DNS 可能只认自己的节点）
         want_dns["nameserver-policy"]["rule-set:backup-airport-domains"] = y["dns"]["proxy-server-nameserver"]

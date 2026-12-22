@@ -442,6 +442,18 @@ class StashHeader(unittest.TestCase):
         self.assertNotIn("严格版", text("stash"))
 
 
+def marks(text):
+    """覆写里写了 #!replace 的键：每个一条路径。注释读成 YAML 就没了，所以从文字里按缩进找。"""
+    found, path = [], []
+    for ln in text.splitlines():
+        m = re.match(r"^((?:  )*)('[^']+'|[^\s:#'-][^:]*):(?: (.*))?$", ln)
+        if m:
+            path = path[:len(m.group(1)) // 2] + [m.group(2).strip("'")]
+            if m.group(3) == "#!replace":
+                found.append(tuple(path))
+    return found
+
+
 def merge(base, over, marks, path=()):
     """官方文档“覆写文件”的合并规则（2026-12-22 读）：文字、数字、开关盖掉原值；字典逐项合并；数组默认插在原数组前面；
     键后面写了 #!replace 的整个换掉（marks：这些键的路径）。"""
@@ -455,13 +467,12 @@ def merge(base, over, marks, path=()):
 class OnAirport(unittest.TestCase):
     """盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，查节点用的那几段一个字都不动，策略组和规则换成我们的。"""
     FILES = {"stash/stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash/stash-simple.stoverride": "stash/stash-simple.yaml"}
-    MARKS = {("proxy-groups",), ("rules",)}
     NAMES = ["香港 01", "台湾 01", "台湾 05 家宽", "日本 01", "日本 08 家宽", "新加坡 01", "新加坡 12 家宽", "韩国 01 家宽", "美国 01", "美国 10 家宽", "英国 01"]
     AIRPORT = {
         "mode": "global", "ipv6": False,
         "dns": {"default-nameserver": ["223.5.5.5"], "nameserver": ["223.5.5.5", "119.29.29.29"], "enhanced-mode": "fake-ip",
                 "proxy-server-nameserver": ["https://doh.airport-dns.example/q"], "proxy-server-nameserver-policy": {"+.airport.example": "203.0.113.53"},
-                "nameserver-policy": {"geosite:cn": "223.5.5.5"}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
+                "nameserver-policy": {"geosite:cn": "223.5.5.5", "+.claude.ai": ["223.5.5.5"]}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
         "hosts": {"entry1.airport.example": "x1.alias.example"},
         "proxies": [{"name": n, "type": "anytls", "server": "entry1.airport.example", "port": 443} for n in NAMES],
         "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": ["香港 01"]}], "rules": ["DOMAIN-SUFFIX,claude.ai,DIRECT", "MATCH,Proxy"],
@@ -474,9 +485,13 @@ class OnAirport(unittest.TestCase):
                     {("dict", "k4")})
         self.assertEqual(got, {"key": "value", "dict": {"k1": True, "k2": 2, "k3": [0, 1, 2, 3], "k4": [1], "k6": None}})
 
+    def on_airport(self, rel):
+        """装上这份覆写以后的配置：照文档合并，整个换掉的地方从文件里读。"""
+        return merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), marks(outputs()[rel]))
+
     def test_nodes_dns_and_hosts_of_the_airport_survive(self):
         for rel in self.FILES:
-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            c = self.on_airport(rel)
             for key in ("default-nameserver", "nameserver", "proxy-server-nameserver", "proxy-server-nameserver-policy"):
                 self.assertEqual(c["dns"][key], self.AIRPORT["dns"][key], f"{rel} {key}")
             self.assertEqual(c["hosts"], self.AIRPORT["hosts"], rel)
@@ -489,9 +504,10 @@ class OnAirport(unittest.TestCase):
             self.assertEqual(c["mode"], "rule", rel)
 
     def test_claude_names_never_go_to_the_airport_dns(self):
-        """机场的名单里就算有 Claude 的网址（上面的 +.claude.ai），本机去查它的地址时也只问国外的 DNS；别的网站照机场的来。"""
+        """机场的名单里就算有 Claude 的网址，还给它指定了国内的 DNS（上面的 +.claude.ai），本机去查它的地址时也只问国外的 DNS；
+        别的网站照机场的来。"""
         for rel in self.FILES:
-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            c = self.on_airport(rel)
             policy = c["dns"]["nameserver-policy"]
             claude = [r.split(",") for r in c["rules"] if r.startswith("DOMAIN") and r.split(",")[2] == "Claude"]
             self.assertGreater(len(claude), 50, rel)
@@ -506,7 +522,7 @@ class OnAirport(unittest.TestCase):
         """照文档“组装与过滤顺序”算每个组有谁（组里写明的在前，后面是按名字排序、过了筛选的节点）：Claude 碰不到直连和香港，
         PayPal 只有美国家宽，OpenAI 没有香港节点，国外默认是七个地区加全部节点。"""
         for rel in self.FILES:
-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            c = self.on_airport(rel)
             names = sorted(p["name"] for p in c["proxies"])
             groups = {}
             for g in c["proxy-groups"]:
@@ -543,11 +559,14 @@ class OnAirport(unittest.TestCase):
         for rel, twin in self.FILES.items():
             self.assertEqual(verify.check_stash_on_airport(outputs()[rel], outputs()[twin]), [], rel)
             self.assertTrue(verify.check_stash_on_airport(outputs()[rel.replace(".", "-2.")], outputs()[twin]), rel)      # 两个机场的那份不能顶替
+            claude = "    '+.claude.ai': #!replace\n"
+            servers = "      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n"
             for what, change, words in (
                     ("规则没写整个换掉", swap("rules: #!replace", "rules:"), "整个换掉"),
                     ("换掉了机场的名单", swap("  fake-ip-filter:", "  fake-ip-filter: #!replace"), "整个换掉"),
-                    ("Claude 的网址没指定国外 DNS", swap("    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']\n", ""), "nameserver-policy"),
-                    ("别的网站也指定了 DNS", swap("    '+.claude.ai': [", "    '+.taobao.com': [223.5.5.5]\n    '+.claude.ai': ["), "nameserver-policy"),
+                    ("Claude 的网址会接上机场写的 DNS", swap(claude, claude.replace(" #!replace", "")), "整个换掉"),
+                    ("Claude 的网址没指定国外 DNS", swap(claude + servers, ""), "nameserver-policy"),
+                    ("别的网站也指定了 DNS", swap(claude, "    '+.taobao.com': [223.5.5.5]\n" + claude), "nameserver-policy"),
                     ("改了机场的 DNS", swap("  ipv6: false\n", "  ipv6: false\n  nameserver: [223.5.5.5]\n"), "dns"),
                     ("盖掉 hosts", lambda t: t + "hosts: {}\n", "正好写这几项"),
                     ("Claude 直连", swap("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,claude.ai,DIRECT"), "rules"),
@@ -606,7 +625,7 @@ class TwoAirports(unittest.TestCase):
 
     def merged(self, rel, theirs):
         """照文档合并，再照“组装与过滤顺序”算每个组有谁：写明的、主机场的（按名字排序）、备用机场的。"""
-        c = merge(OnAirport.AIRPORT, self.over(rel), OnAirport.MARKS)
+        c = merge(OnAirport.AIRPORT, self.over(rel), marks(outputs()[rel]))
         mine, groups = sorted(p["name"] for p in c["proxies"]), {}
         for g in c["proxy-groups"]:
             rx = re.compile(g.get("filter", ""))

@@ -16,9 +16,9 @@
    39 个（简易版多一个 Copilot）： OpenAI、Claude、Grok、Google AI、Apple AI、其他 AI、YouTube、Netflix、Disney+、Max、Prime Video、Hulu US、Hulu Japan、Abema、DMM、日本影音、Spotify、TikTok、Twitch、Bilibili 港澳台、Bahamut、其他流媒体、Telegram、X、Meta 社交、WhatsApp、LINE、Discord、Reddit、LinkedIn、Apple、Apple Music/TV、Apple Push、Google、Microsoft、GitHub、开发下载、远程控制、PayPal
 
 三、机场的 DNS 和我们的 DNS（假机场自己的写法里故意放了会漏 Claude 的几条）
-  Stash 覆写（家宽版）：机场的 nameserver、hosts 原样；dns.ipv6 False；要真实地址的名单里没有 Claude
+  Stash 覆写（家宽版）：机场的 nameserver、hosts、要真实地址的名单原样；dns.ipv6 False；归 Claude 的网址（名字里带 claude、anthropic 的 15 条）本机要查时只问 1.1.1.1、8.8.8.8
   FlClash 扩展脚本（家宽版）：查节点照机场的 ['127.0.0.1:7874']；查网站 ['https://1.1.1.1/dns-query#境外DNS', 'https://8.8.8.8/dns-query#境外DNS']；IPv6：虚拟网卡一起接管（True），不给程序 IPv6 地址（False）；hosts 只剩 ['entry.airport.example']
-  Stash 覆写（简易版）：机场的 nameserver、hosts 原样；dns.ipv6 False；要真实地址的名单里没有 Claude
+  Stash 覆写（简易版）：机场的 nameserver、hosts、要真实地址的名单原样；dns.ipv6 False；归 Claude 的网址（名字里带 claude、anthropic 的 15 条）本机要查时只问 1.1.1.1、8.8.8.8
   FlClash 扩展脚本（简易版）：查节点照机场的 ['127.0.0.1:7874']；查网站 ['https://1.1.1.1/dns-query#境外DNS', 'https://8.8.8.8/dns-query#境外DNS']；IPv6：虚拟网卡一起接管（True），不给程序 IPv6 地址（False）；hosts 只剩 ['entry.airport.example']
   Loon（家宽版）：ip-mode = v4-only；ipv6-vif = auto；hijack-dns = *:53；doh-server = https://223.5.5.5/dns-query,https://1.12.12.12/dns-query；dns-server = 223.5.5.5,119.29.29.29；udp-fallback-mode = REJECT
   圈叉（家宽版）：[dns] 里实际生效的行 no-ipv6；server=223.5.5.5；server=119.29.29.29；doh-server=https://223.5.5.5/dns-query, https://1.12.12.12/dns-query；server=/*.lan/system；server=/*.local/system；server=/*.localdomain/system；server=/*.home.arpa/system；server=/*.localhost/system
