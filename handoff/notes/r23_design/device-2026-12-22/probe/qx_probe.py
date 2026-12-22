@@ -309,7 +309,8 @@ def serve(paths):
 
 def main(argv):
     if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")       # Windows 的窗口默认写不了中文
+        # Windows 的窗口默认写不了中文；放到后台、输出写进文件时也要一行一行马上写出来
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
     todo = {"look": (look, 1), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, 0), "rule": (rule, 0), "dead": (dead, 1)}
     if cmd == "serve" and rest:
