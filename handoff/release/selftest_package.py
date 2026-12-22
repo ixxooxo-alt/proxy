@@ -190,7 +190,8 @@ def main():
                 ("测试目录只剩一个会失败的测试", replace_tests({"test_fail.py": failing}), [], 1, ["不通过：测试（退出码 1）"]),
                 ("一个测试也没有", replace_tests({"test_nothing.py": "import unittest\n"}), [], 1, ["不通过：测试"]),
                 # R22-F02：标准输出有缓冲时，测试自己打印的字排在 unittest 的汇总后面；以前按“最后一行是 OK”判，正确的包也不通过
-                ("测试会在汇总以后打印文字的正确包", replace_tests({"test_prints.py": prints}), [], 0, ["核对通过", "测试自己打印的一行字"])):
+                # （2026-12-22 起由 tools/run_tests.py 跑，看退出码和它自己的合计；验包只显示合计那一行）
+                ("测试会在汇总以后打印文字的正确包", replace_tests({"test_prints.py": prints}), [], 0, ["核对通过", "合计：1 份，1 项"])):
             sha = fixture_commit(clone, label, edit)
             zpath = os.path.join(tmp, f"fixture-{sha[:7]}.zip")
             rc, out = run([sys.executable, "-I", "-X", "utf8", os.path.join(clone, "handoff", "release", "pack.py"), zpath, "--root", clone])
