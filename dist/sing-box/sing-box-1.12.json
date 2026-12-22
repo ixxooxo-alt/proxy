@@ -162,15 +162,13 @@
       "type": "selector",
       "tag": "Claude",
       "outbounds": [
-        "日本",
-        "国外默认",
-        "韩国",
-        "台湾",
         "新加坡",
+        "台湾",
+        "日本",
         "美国",
-        "其他地区"
+        "韩国"
       ],
-      "default": "日本"
+      "default": "新加坡"
     },
     {
       "type": "selector",

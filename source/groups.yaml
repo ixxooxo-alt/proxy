@@ -18,8 +18,10 @@ groups:
 
   # ---------- AI ----------
   - {name: OpenAI,    category: AI, default: 日本, options: standard}
-  - {name: Claude,    category: AI, default: 日本, options: [国外默认, 韩国, 台湾, 新加坡, 美国, 其他地区],
-     note: 2026-12-13 使用者定的：Claude 组没有 DIRECT、没有香港；国外默认、其他地区留着（docs/00）。国外默认选了香港时 Claude 也走香港}
+  # Claude 是第一目标（使用者 2026-12-22，docs/00）：没有 DIRECT、没有香港；国外默认（选了香港时会跟着走香港）、其他地区（认不出
+  # 地区的节点都在里面）也去掉了，改掉 12-13 的“国外默认、其他地区留着”。先后和默认是使用者给的
+  - {name: Claude,    category: AI, default: 新加坡, options: [台湾, 日本, 美国, 韩国],
+     note: 2026-12-22 使用者定的：第一目标。只有这五个地区（没有直连、香港、国外默认、其他地区），首次默认新加坡；选的地区连不上就是连不上，要换自己点}
   - {name: Grok,      category: AI, default: 日本, options: standard,
      note: 2026-09-30 用户决定 Grok / xAI 与 Cursor 合并为一组（Cursor 已改用 xAI 账号登录）；X 应用里的 Grok 与 x.com 共用主机，仍归 X}
   - {name: Google AI, category: AI, default: 日本, options: standard, note: 原 Gemini 策略组改名}

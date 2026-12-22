@@ -675,14 +675,17 @@ class Verifier(unittest.TestCase):
         """第二份复核 C1、C7：Loon 的 ip-mode 以前写成官方取值里没有的 ipv4-only，dns-reject-mode 写成 LoopbackIP，
         还写着已弃用的 switch-node-after-failure-times（官方“通用配置”页，2026-11-18 读取）。"""
         def probs(general):
-            # 规则写成合格的最小样子（2026-12-13 起写盘前检查也查“正好有一条 GEOIP,CN 交给 DIRECT”，第 36 轮 D8-03），只看 [General] 的问题
-            return "\n".join(verify.check_loon("[General]\n" + "\n".join(general) + "\n[Rule]\nGEOIP,CN,DIRECT\nFINAL,DIRECT\n"))
+            # 规则写成合格的最小样子（2026-12-13 起写盘前检查也查“正好有一条 GEOIP,CN 交给 DIRECT”，第 36 轮 D8-03；2026-12-22 起也查
+            # 局域网后面拦 53 端口、按程序分流的几条），只看 [General] 的问题
+            rules = [f"IP-CIDR,{x},DIRECT,no-resolve" for x in verify.LAN_BEFORE_PORT] + verify.LOON_FRONT_RULES
+            return "\n".join(p for p in verify.check_loon(
+                "\n".join(["[General]", *general, "[Proxy Group]", "Claude = select,DIRECT", "[Rule]", *rules, "GEOIP,CN,DIRECT", "FINAL,DIRECT", ""])))
         self.assertIn("ip-mode = ipv4-only 不是 Loon 认的取值", probs(["ip-mode = ipv4-only"]))
         self.assertIn("dns-reject-mode = LoopbackIP 不是 Loon 认的取值", probs(["dns-reject-mode = LoopbackIP"]))
         for key in ("switch-node-after-failure-times = 3", "ipv6 = false", "force-http-engine-hosts = a.example.com",
                     "skip-first-packet = true"):
             self.assertIn("已弃用的参数", probs([key]), key)
-        self.assertEqual(probs(["ip-mode = v4-only", "dns-reject-mode = LOOPBACKIP", "udp-fallback-mode = REJECT"]), "")
+        self.assertEqual(probs(["ip-mode = v4-only", "ipv6-vif = auto", "dns-reject-mode = LOOPBACKIP", "udp-fallback-mode = REJECT"]), "")
         for name in ("loon/loon.conf", "loon/loon-strict.conf", "loon/loon-simple.conf", "loon/loon-simple-strict.conf"):
             general = [x for x in verify._sections(outputs()[name])["General"] if "=" in x]
             self.assertIn("ip-mode = v4-only", general, name)
@@ -1280,26 +1283,29 @@ class Decisions1212Build(unittest.TestCase):
         for n in ("loon.conf", "loon-strict.conf", "loon-simple.conf", "loon-simple-strict.conf"):
             text = files["loon/" + n]
             strict = "strict" in n
-            self.assertEqual(verify.check_loon(text, strict=strict, own=own), [], n)
+
+            def check(t):
+                return verify.check_loon(t, strict=strict, own=own, simple="-simple" in n)
+            self.assertEqual(check(text), [], n)
             geo = "GEOIP,CN,DIRECT,no-resolve" if strict else "GEOIP,CN,DIRECT"
             self.assertIn(geo + "\n", text, n)
             for bad in (text.replace(geo + "\n", geo.replace("DIRECT", "国外默认") + "\n", 1),
                         text.replace(geo + "\n", "", 1),
                         text.replace("国内直连 = select,DIRECT,", "国内直连 = select,国外默认,", 1)):
-                self.assertNotEqual(verify.check_loon(bad, strict=strict, own=own), [], n)
+                self.assertNotEqual(check(bad), [], n)
             if strict:
                 cm = re.search(r"^.*ChinaMax_Domain\.list.*\n", text, re.M).group(0)
                 for bad in (text.replace(cm, cm.replace("policy=DIRECT", "policy=国外默认"), 1),
                             text.replace(cm, "", 1)):
-                    self.assertNotEqual(verify.check_loon(bad, strict=True, own=own), [], n)
+                    self.assertNotEqual(check(bad), [], n)
                 # 广告集合交给了别的组（不是“广告拦截”）也报
                 ad = "AdvertisingLite.list, policy=广告拦截"
                 self.assertIn(ad, text, n)
-                self.assertNotEqual(verify.check_loon(text.replace(ad, "AdvertisingLite.list, policy=国外默认", 1), strict=True, own=own), [], n)
+                self.assertNotEqual(check(text.replace(ad, "AdvertisingLite.list, policy=国外默认", 1)), [], n)
                 # 两条国内清单换了先后也报
                 own_line = re.search(r"^.*cn-domains\.list.*\n", text, re.M).group(0)
                 swapped = text.replace(cm, "@@", 1).replace(own_line, cm, 1).replace("@@", own_line, 1)
-                self.assertNotEqual(verify.check_loon(swapped, strict=True, own=own), [], n)
+                self.assertNotEqual(check(swapped), [], n)
 
     def test_mihomo_simple_checks_before_writing(self):
         """第 36 轮 D8-14：mihomo 简易版写盘前，以前删掉整个 proxy-providers、删掉 PayPal·美国固定的筛选、删掉或改坏
@@ -1353,11 +1359,12 @@ class Decisions1212Build(unittest.TestCase):
             self.assertIn("顶层 ipv6", " ".join(verify.check_stash("ipv6: false\n" + text, strict=strict, simple=simple)), n)
 
     def test_claude_group_has_no_direct_or_hong_kong(self):
-        """使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT、没有香港；国外默认、其他地区留着；别的 AI 组不变。
-        五端的配置里都查；规则源里加回去，读规则源时就报错；简易版的配置里加回去、或让 Claude 组直接收订阅节点，写盘前报错。"""
+        """使用者 2026-12-13、12-22（docs/00）：Claude 组没有 DIRECT、没有香港，12-22 起也没有国外默认、其他地区，正好是五个地区、
+        默认新加坡；别的 AI 组不变。五端的配置里都查；规则源里加回去，读规则源时就报错；简易版的配置里加回去、换先后、
+        或让 Claude 组直接收订阅节点，写盘前报错。"""
         from generator.model import SourceError, load
         files = outputs()
-        want = ["日本", "国外默认", "韩国", "台湾", "新加坡", "美国", "其他地区"]
+        want = ["新加坡", "台湾", "日本", "美国", "韩国"]
         for rel, text in sorted(files.items()):
             if "-jiakuan" in rel:
                 continue            # 家宽版（2026-12-13）的 Claude 组是另一套（家宽组），在 tests/test_home.py 里查
@@ -1387,10 +1394,11 @@ class Decisions1212Build(unittest.TestCase):
             c = yaml.safe_load(files[rel])
             self.assertEqual([p for p in verify.check_simple(fam, files[rel], spec) if "Claude" in p], [], rel)
             g = next(x for x in c["proxy-groups"] if x["name"] == "Claude")
-            for extra in ("DIRECT", "香港", "国内直连"):
-                g["proxies"] = want + [extra]
+            for bad in (want + ["DIRECT"], want + ["香港"], want + ["国内直连"], want + ["国外默认"], want + ["其他地区"],
+                        want[1:] + want[:1], want[:-1]):
+                g["proxies"] = bad
                 probs = verify.check_simple(fam, yaml.safe_dump(c, allow_unicode=True, sort_keys=False), spec)
-                self.assertTrue(any("Claude 组不能有" in p and extra in p for p in probs), (rel, extra, probs))
+                self.assertTrue(any("Claude 组的成员应正好是" in p for p in probs), (rel, bad, probs))
             g["proxies"] = list(want)
             g["include-all-providers" if fam == "mihomo" else "include-all"] = True
             g["filter"] = ".*"
@@ -1398,11 +1406,11 @@ class Decisions1212Build(unittest.TestCase):
             self.assertTrue(any("Claude 组不该直接收订阅节点" in p for p in probs), (rel, probs))
         for rel in ("loon/loon-simple.conf", "loon/loon-simple-strict.conf"):
             text = files[rel]
-            head = "Claude = select,日本,国外默认,"
+            head = "Claude = select,新加坡,台湾,"
             self.assertEqual(text.count(head), 1, rel)
-            for extra in ("DIRECT", "香港"):
+            for extra in ("DIRECT", "香港", "国外默认"):
                 probs = verify.check_simple("loon", text.replace(head, head + extra + ",", 1), spec)
-                self.assertTrue(any("Claude 组不能有" in p and extra in p for p in probs), (rel, extra, probs))
+                self.assertTrue(any("Claude 组的成员应正好是" in p for p in probs), (rel, extra, probs))
             # 订阅整段删掉也要报（家宽版审核第 1 轮 F02 的同一类，2026-12-14）
             self.assertFalse(any("没有订阅" in p for p in verify.check_simple("loon", text, spec)), rel)
             a = text.index("[Remote Proxy]\n") + len("[Remote Proxy]\n")
@@ -1411,9 +1419,10 @@ class Decisions1212Build(unittest.TestCase):
             self.assertNotEqual(empty, text, rel)
             probs = verify.check_simple("loon", empty, spec)
             self.assertTrue(any("没有订阅" in p for p in probs), (rel, probs))
-        # 读规则源时：加回 DIRECT、香港、国内直连，改回 standard，首选改成 DIRECT，都报错
+        # 读规则源时：加回 DIRECT、香港、国内直连、国外默认、其他地区，改回 standard，首选改成 DIRECT，都报错
         for change in (lambda g: g["options"].append("DIRECT"), lambda g: g["options"].insert(1, "香港"),
-                       lambda g: g["options"].append("国内直连"), lambda g: g.update(options="standard"),
+                       lambda g: g["options"].append("国内直连"), lambda g: g["options"].append("国外默认"),
+                       lambda g: g["options"].append("其他地区"), lambda g: g.update(options="standard"),
                        lambda g: g.update(default="DIRECT", options=["日本"] + g["options"])):
             d = tempfile.mkdtemp()
             try:

@@ -175,6 +175,16 @@ class Model:
         return self._node_rx_any
 
     @property
+    def plain_dns_port(self) -> int:
+        """程序自己直接连别的 DNS 服务器用的端口，规则里拒绝它（project.yaml 的 front_rules，2026-12-22）。"""
+        return self.project["front_rules"]["plain_dns_port"]
+
+    def process_rules(self, family: str) -> List[Tuple[str, str, str]]:
+        """按程序分流的规则：[(规则类型, 表达式, 组名)]，这一端没有就是空的（同一节）。"""
+        fr = self.project["front_rules"]
+        return [(x["type"], x["value"], fr["process_group"]) for x in fr["process"].get(family) or []]
+
+    @property
     def simple(self) -> dict:
         """简易版的设定（project.yaml 的 simple 一节，2026-10-21）。"""
         return self.project["simple"]
@@ -317,6 +327,44 @@ def _check_simple(sp) -> List[str]:
     return errors
 
 
+# front_rules（2026-12-22）：每一端认的进程规则类型。只登记写出来的那几端；Stash 只有 Mac 版认进程规则（使用者只在 iPhone 上用），
+# Quantumult X 没有进程规则，sing-box 没有写
+FRONT_KEYS = {"plain_dns_port", "process_group", "process"}
+PROCESS_TYPES = {"loon": {"PROCESS-NAME"}}
+
+
+def _check_front_rules(fr) -> List[str]:
+    """project.yaml 的 front_rules 一节。表达式要原样写进用逗号分隔的一行（mihomo 还要放进逻辑规则的括号里），
+    所以逗号、括号、引号、空白都不能有；交给的组是不是已有的组在 validate 里查。"""
+    if not isinstance(fr, dict):
+        return ["project.yaml：缺少 front_rules 一节（拦 53 端口、按程序分流）"]
+    errors = _unknown("project.yaml front_rules", fr, FRONT_KEYS)
+    missing = sorted(FRONT_KEYS - set(fr))
+    if missing:
+        return errors + [f"project.yaml front_rules：缺少 {'、'.join(missing)}"]
+    port = fr["plain_dns_port"]
+    if not isinstance(port, int) or isinstance(port, bool) or not 0 < port < 65536:
+        errors.append(f"project.yaml front_rules.plain_dns_port 应是 1 到 65535 的整数：{port!r}")
+    proc = fr["process"]
+    if not isinstance(proc, dict) or set(proc) != set(PROCESS_TYPES):
+        return errors + [f"project.yaml front_rules.process 要给 {'、'.join(sorted(PROCESS_TYPES))} 各写一份"]
+    for fam, items in proc.items():
+        if not isinstance(items, list) or not items:
+            errors.append(f"project.yaml front_rules.process.{fam} 应是非空的列表")
+            continue
+        for x in items:
+            if not isinstance(x, dict) or set(x) != {"type", "value", "note"}:
+                errors.append(f"project.yaml front_rules.process.{fam} 的每一项要有且只有 type、value、note：{x!r}")
+            elif x["type"] not in PROCESS_TYPES[fam]:
+                errors.append(f"project.yaml front_rules.process.{fam} 的 type 只能是 {sorted(PROCESS_TYPES[fam])}：{x['type']!r}")
+            elif not isinstance(x["value"], str) or not x["value"] or re.search(r"[\s,()\"'`]", x["value"]):
+                errors.append(f"project.yaml front_rules.process.{fam} 的 value 应是不含空白、逗号、括号、引号的表达式：{x['value']!r}")
+        values = [(x["type"], x["value"]) for x in items if isinstance(x, dict) and "type" in x and "value" in x]
+        if len(set(values)) != len(values):
+            errors.append(f"project.yaml front_rules.process.{fam} 里有重复的规则")
+    return errors
+
+
 def _check_strict(st: dict, evidence: dict) -> List[str]:
     """source/strict.yaml 的 strict 一节。地址和标签要原样写进 Loon / Quantumult X 用逗号分隔参数的一行。"""
     errors: List[str] = []
@@ -444,6 +492,7 @@ def load(root: str, include_local: bool = True) -> Model:
     for e in g["groups"]:
         schema_errors += _unknown(f"groups.yaml {e.get('name', e)}", e, GROUP_KEYS)
     schema_errors += _check_simple(project.get("simple"))
+    schema_errors += _check_front_rules(project.get("front_rules"))
     hc = project.get("health_check") or {}
     if "stash_select_interval_s" not in hc:
         schema_errors.append("project.yaml health_check：缺少 stash_select_interval_s（Stash 完整版选择组上的 interval）")
@@ -618,12 +667,14 @@ def validate(m: Model) -> None:
                 errors.append(f"组 {grp.name} 的成员 {mem} 不是地区入口 / 国外默认 / 专用入口 / 国内直连 / DIRECT / REJECT")
         if grp.name == "PayPal" and "国外默认" in grp.members:
             errors.append("PayPal 不得跟随国外默认")
-        # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT（等于直连的“国内直连”也不行），也不能有香港
+        # 使用者 2026-12-13、12-22（docs/00）：Claude 组只能选香港以外的五个地区。没有 DIRECT（等于直连的“国内直连”也不行）、
+        # 没有香港；国外默认（选了香港时会跟着走香港）、其他地区（认不出地区的节点）12-22 起也不行。
+        # 家宽版的列表在 home.yaml，另由 home.validate 查
         if grp.name == "Claude":
-            hk = {r["name"] for r in m.regions if r["id"] == "hk"}
-            bad = [x for x in grp.members if x in DIRECT_LIKE or x in hk]
+            fine = {r["name"] for r in m.regions if r["id"] != "hk"}
+            bad = [x for x in grp.members if x not in fine]
             if bad:
-                errors.append(f"Claude 组不能有 {bad}：使用者 2026-12-13 定的，Claude 不走直连、不走香港")
+                errors.append(f"Claude 组不能有 {bad}：使用者 2026-12-22 定的，Claude 不走直连、不走香港，也不放国外默认和其他地区")
         if grp.name in grp.members:
             errors.append(f"组 {grp.name} 引用了自己（会形成循环）")
     # 别的组把“国内直连”当成员，是把它当 DIRECT 用（DIRECT_LIKE）：它自己就得是只有 DIRECT 的固定直连组
@@ -633,6 +684,8 @@ def validate(m: Model) -> None:
             errors.append(f"有组把 {DOMESTIC_GROUP} 当成员，它自己却不是只有 DIRECT 的固定直连组（选它就不等于直连了）")
     if len(names) != len(m.groups):
         errors.append("存在重名策略组")
+    if m.project["front_rules"]["process_group"] not in names:
+        errors.append(f"project.yaml front_rules.process_group 的 {m.project['front_rules']['process_group']!r} 不是已有的业务组")
     # 简易版的内部组（“境外DNS”）不能和已有的组、地区、专用入口重名
     dns_group = m.simple["foreign_dns_group"]
     if dns_group in referable:

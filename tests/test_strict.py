@@ -560,8 +560,8 @@ class LoonDomesticIsDirect(unittest.TestCase):
         own = verify.own_files(model_and_plan()[0], outputs())
         for client in LOON_CLIENTS:
             t = text(client)
-            strict = is_strict(client)
-            self.assertEqual(verify.check_loon(t, strict=strict, own=own), [], client)
+            strict, simple = is_strict(client), "-simple" in client
+            self.assertEqual(verify.check_loon(t, strict=strict, own=own, simple=simple), [], client)
             geo = "GEOIP,CN,DIRECT,no-resolve" if strict else "GEOIP,CN,DIRECT"
             breaks = [t.replace(geo, geo.replace("DIRECT", "国内直连")),
                       t.replace("DOMAIN-SUFFIX,deepseek.com,DIRECT", "DOMAIN-SUFFIX,deepseek.com,国内直连")]
@@ -569,7 +569,7 @@ class LoonDomesticIsDirect(unittest.TestCase):
                 breaks.append(t.replace("policy=DIRECT", "policy=国内直连", 1))
             for b in breaks:
                 self.assertNotEqual(b, t, client)
-                probs = verify.check_loon(b, strict=strict, own=own)
+                probs = verify.check_loon(b, strict=strict, own=own, simple=simple)
                 self.assertTrue(any("交给了“国内直连”组" in p for p in probs), f"{client}：{probs}")
 
 

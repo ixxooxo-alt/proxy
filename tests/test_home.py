@@ -31,7 +31,7 @@ NO_DIRECT = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国"
 EXPECT_MEMBERS = {
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
     "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
-    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],   # 12-19 去掉国外默认（docs/06 第 35 项 ①）
+    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认，12-22 去掉其他地区、定下先后（docs/06）
     "Grok": NO_DIRECT, "Google AI": NO_DIRECT, "其他 AI": NO_DIRECT,
     "PayPal": ["美国家宽"],
     "广告拦截": ["REJECT", "DIRECT"], "国内直连": ["DIRECT"],
@@ -63,6 +63,14 @@ def setup_model():
     m = model_and_plan()[0]
     hm = home.derive(m)
     return m, hm, groups.build_groups(hm, [], "home")
+
+
+def problems_of(files, rel, spec):
+    """写盘前检查对 rel 这一份报的问题。只交给它这一份和对应的简易版：check_outputs 查一份家宽版只看这两份
+    （generator/verify.py），把三十份都交给它、每个用例重查一遍要多花几分钟（2026-12-22 对过，报的一字不差）。"""
+    from generator import verify
+    twin = rel.replace("-jiakuan", "-simple")
+    return [x for x in verify.check_outputs({r: files[r] for r in {rel, twin}}, None, spec) if x.startswith(rel)]
 
 
 class Tiers(unittest.TestCase):
@@ -326,7 +334,8 @@ class Loon(unittest.TestCase):
     def test_groups_in_order_with_icons(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         self.assertEqual(self.order[:len(biz)], biz)
-        self.assertEqual(len(self.order), 79)
+        self.assertEqual(len(self.order), 72)       # 2026-12-22 起没有七个“X·故障转移”（没有组用到，docs/06 第 36 项）
+        self.assertEqual([x for x in self.order if x.endswith("·故障转移")], [])
         for name, (_, _, params) in self.groups.items():
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
 
@@ -358,11 +367,9 @@ class Loon(unittest.TestCase):
                          (str(INTERVAL), "5000", "http://www.gstatic.com/generate_204"), name)
 
     def test_fallback_groups_are_flat(self):
-        """地区组、家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）；最后再放一个本地区的占位节点
+        """家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）；最后再放一个本地区的占位节点
         （轮换放第一个地区的；审核第 1 轮 F06，2026-12-14：Loon 若忽略组里的 X·手动、筛选又都空，组里还剩它，不是空组）。"""
         ph = {r: REGION[r] + "·无可用节点" for r in ORDER}
-        for r in ORDER:
-            self.check_fallback(REGION[r] + "·故障转移", self.pool(r) + [ph[r]])
         for r in HOME_REGIONS:
             self.check_fallback(REGION[r] + "家宽", self.pool(r, TIER_ORDER[1:], REGION[r] + "家宽·手动") + [ph[r]])
         for i, r in enumerate(ORDER):
@@ -1068,9 +1075,7 @@ class QuantumultX(unittest.TestCase):
         rx_manual = self.groups["香港·手动"][2]["server-tag-regex"]
 
         def probs(text):
-            f = dict(self.files)
-            f[QX] = text
-            return [x for x in verify.check_outputs(f, None, spec) if x.startswith(QX)]
+            return problems_of({**self.files, QX: text}, QX, spec)
         self.assertEqual(probs(t), [])
         bad = {
             "PayPal 加 direct": (t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
@@ -1078,7 +1083,7 @@ class QuantumultX(unittest.TestCase):
             "轮换里加 direct": (t.replace("available=台湾·无港, 台湾·手动,", "available=台湾·无港, direct, 台湾·手动,"),
                 "自动换的组 台湾·无港 碰得到 ['DIRECT']"),
             "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
-                "家宽版 Claude 碰得到hk的节点"),
+                "家宽版 Claude 碰得到 hk、other 的节点"),
             "档组去掉占位": (t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
                 "香港·星链档 里没有占位节点"),
             "地区组去掉最后的占位": (t.replace("香港·星链档, 香港·无可用节点, img-url", "香港·星链档, img-url"),
@@ -1153,8 +1158,7 @@ class VerifyRound2(unittest.TestCase):
         cls.spec = simple_spec()
 
     def probs(self, files, rel, spec=None):
-        from generator import verify
-        return [x for x in verify.check_outputs(files, None, spec or self.spec) if x.startswith(rel)]
+        return problems_of(files, rel, spec or self.spec)
 
     def changed(self, rel, change):
         import yaml
@@ -1259,7 +1263,8 @@ class VerifyRound2(unittest.TestCase):
         t = self.files[LOON]
         pp = next(x for x in t.split("\n") if x.startswith("PayPal = select,"))
         sub = next(x for x in t.split("\n") if x.startswith("订阅1 = "))
-        hkf = next(x for x in t.split("\n") if x.startswith("香港·故障转移 = fallback,"))
+        sgh = next(x for x in t.split("\n") if x.startswith("新加坡家宽 = fallback,"))
+        ad = next(x for x in t.split("\n") if x.startswith("Claude = select,"))
         bad = {
             "PayPal 加日本家宽": (t.replace(pp, pp.replace("select,美国家宽,", "select,美国家宽,日本家宽,")),
                              "家宽版 PayPal 只能碰到美国的节点"),
@@ -1268,8 +1273,12 @@ class VerifyRound2(unittest.TestCase):
             "占位前面混进别的组": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,香港·手动,韩国·无可用节点,F-KR-UNSURE,"),
                              "家宽版 韩国·手动：占位节点前面只能是名字只指向这个地区的节点"),
             "订阅删掉": (t.replace(sub + "\n", ""), "家宽版没有订阅（[Remote Proxy] 是空的）"),
-            "故障转移组最后不是占位": (t.replace(hkf, hkf.replace(",香港·无可用节点,url = ", ",url = ")),
-                              "家宽版 香港·故障转移 的最后一个应是占位节点"),
+            "故障转移组最后不是占位": (t.replace(sgh, sgh.replace(",新加坡·无可用节点,url = ", ",url = ")),
+                              "家宽版 新加坡家宽 的最后一个应是占位节点"),
+            "又写出没有组用到的": (t.replace(sgh, sgh + "\n" + sgh.replace("新加坡家宽 = ", "新加坡·故障转移 = ", 1)),
+                           "家宽版的 新加坡·故障转移 没有任何组用到"),
+            "Claude 两项对调": (t.replace(ad, ad.replace("新加坡家宽,台湾家宽", "台湾家宽,新加坡家宽")),
+                            "家宽版 Claude 的成员应是"),
             "多一个 Copilot 组": (t.replace(pp, pp + "\nCopilot = select,国外默认"), "家宽版不该有 Copilot 组"),
         }
         for label, (text, expect) in bad.items():
@@ -1281,19 +1290,20 @@ class VerifyRound2(unittest.TestCase):
 
 
     def test_claude_stays_in_one_region(self):
-        """使用者 2026-12-13、12-19（docs/06 第 35 项 ①）：Claude 选哪一项就只在那一个地区里换，全挂了连不上，不到香港、不跨地区。
-        四端各在 Claude 组里加回“国外默认”（会跨地区轮到香港），或者换进一条不经香港的跨地区轮换“台湾·无港”，都要报：
-        成员不对、碰得到香港、某一项往下碰得到不止一个地区——三条各自要报出来（只靠成员名单那一条的话，名单写错时就漏了）。"""
-        old6 = ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"]
+        """使用者 2026-12-13、12-19、12-22（docs/06）：Claude 选哪一项就只在那一个地区里换，全挂了连不上，不到香港、不到其他地区、不跨地区。
+        四端各在 Claude 组里加回“国外默认”（会跨地区轮到香港）、加回只有其他地区节点的组，或者把韩国家宽换成一条不经香港的跨地区轮换
+        “台湾·无港”，都要报：成员不对、碰得到香港或其他地区、某一项往下碰得到不止一个地区——三条各自要报出来
+        （只靠成员名单那一条的话，名单写错时就漏了）。"""
+        old5 = ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"]
 
         def edits(rel, t, extra, replace_last):
-            new6 = old6[:-1] + [extra] if replace_last else old6 + [extra]
+            new = old5[:-1] + [extra] if replace_last else old5 + [extra]
             if rel.startswith("loon/"):
-                a, b = "Claude = select," + ",".join(old6) + ",", "Claude = select," + ",".join(new6) + ","
+                a, b = "Claude = select," + ",".join(old5) + ",", "Claude = select," + ",".join(new) + ","
             elif rel.startswith("quantumultx/"):
-                a, b = "static=Claude, " + ", ".join(old6) + ",", "static=Claude, " + ", ".join(new6) + ","
+                a, b = "static=Claude, " + ", ".join(old5) + ",", "static=Claude, " + ", ".join(new) + ","
             else:
-                a, b = "proxies: [" + ", ".join(old6) + "]", "proxies: [" + ", ".join(new6) + "]"
+                a, b = "proxies: [" + ", ".join(old5) + "]", "proxies: [" + ", ".join(new) + "]"
             self.assertEqual(t.count(a), 1, rel)
             return t.replace(a, b)
 
@@ -1302,8 +1312,10 @@ class VerifyRound2(unittest.TestCase):
             self.assertEqual(self.probs(self.files, rel), [], rel)
             for label, extra, replace_last, expects in (
                     ("加回国外默认", "国外默认", False,
-                     ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到hk的节点", "家宽版 Claude 的选项 国外默认 往下碰得到")),
-                    ("其他地区换成台湾·无港", "台湾·无港", True,
+                     ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到 hk、other 的节点", "家宽版 Claude 的选项 国外默认 往下碰得到")),
+                    ("加回其他地区", "其他地区·手动", False,
+                     ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到 other 的节点")),
+                    ("韩国家宽换成台湾·无港", "台湾·无港", True,
                      ("家宽版 Claude 的成员应是", "家宽版 Claude 的选项 台湾·无港 往下碰得到"))):
                 f = dict(self.files)
                 f[rel] = edits(rel, t, extra, replace_last)
@@ -1311,7 +1323,7 @@ class VerifyRound2(unittest.TestCase):
                 for e in expects:
                     self.assertTrue(any(e in x for x in got), f"{rel} {label}：没报“{e}”，报的是 {got[:5]}")
                 if replace_last:
-                    self.assertFalse(any("碰得到hk" in x for x in got), f"{rel} {label}：台湾·无港 不经香港，不该报香港 {got[:5]}")
+                    self.assertFalse(any("碰得到 hk" in x for x in got), f"{rel} {label}：台湾·无港 不经香港，不该报香港 {got[:5]}")
 
 
 HOME_FILES_HERE = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml",

@@ -79,7 +79,7 @@ _MIHOMO_BUILTIN_OUT = {"DIRECT", "REJECT", "REJECT-DROP"}
 MIHOMO_EXCLUDE_TYPES = "direct|dns|reject|rematch"   # 和 generator/emit_mihomo.py 的同名常量一致（这里另写一份，免得两边一起改错）
 # 使用者 2026-12-13（docs/00）：Claude 组不能有 DIRECT、香港。这里写死，不从规则源取（规则源改错了也拦得住）
 CLAUDE_GROUP = "Claude"
-HK_NAME = "香港"
+CLAUDE_REGIONS = ["新加坡", "台湾", "日本", "美国", "韩国"]      # 使用者 2026-12-22 定的先后，第一个是默认；家宽版见 HOME_FIXED_MEMBERS
 
 
 def _check_mihomo_udp(c: dict) -> List[str]:
@@ -572,6 +572,7 @@ def _check_domestic_after_ads(entries: List[dict], what: str, domestic: str = "�
 
 # Loon [General] 里取值有限的参数和已弃用的参数（官方“通用配置”页，2026-11-18 读取；第二份全项目复核 C1、C7）
 LOON_ENUMS = {"ip-mode": {"v4-only", "dual", "prefer-v4", "prefer-v6", "v6-only"},
+              "ipv6-vif": {"off", "auto", "always"},
               "dns-reject-mode": {"LOOPBACKIP", "NOANSWER", "NXDOMAIN"},
               "domain-reject-mode": {"DNS", "Request"},
               "udp-fallback-mode": {"DIRECT", "REJECT"},
@@ -613,13 +614,42 @@ def _loon_subscription_problems(lines: List[str]) -> List[str]:
     return problems
 
 
-def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home: bool = False) -> List[str]:
-    s = _sections(text)
+# 局域网规则后面、别的规则前面的几条（2026-12-22 使用者定的，docs/06）。单独写一份、不从模型取（理由同 HOME_FIXED_MEMBERS）：
+# 改这里要和 source/project.yaml 的 front_rules、tests/test_claude_first.py 一起改
+LOON_FRONT_RULES = ["DEST-PORT,53,REJECT", "PROCESS-NAME,claude*,Claude", "PROCESS-NAME,/*/Claude.app/*,Claude",
+                    "PROCESS-NAME,/*/.local/share/claude/versions/*,Claude"]
+LOON_FRONT_TYPES = {"DEST-PORT", "SRC-PORT", "PROCESS-NAME"}
+# 必须排在 53 端口那条前面的局域网段（漏了的话，路由器上的 DNS 也被拦掉）
+LAN_BEFORE_PORT = ("10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+
+def _front_problems(rules: List[List[str]], want: List[str], types: Set[str], where: str) -> List[str]:
+    """rules：拆开的规则（按书写顺序）。拦 53 端口、按程序分流的几条要正好是 want、挨在一起、这个顺序；前面只有固定直连、
+    而且局域网的几段都在；这几种类型的规则别处不能再有。"""
+    got = [i for i, r in enumerate(rules) if r[0].upper() in types]
+    if [",".join(rules[i]) for i in got] != want:
+        return [f"{where}：拦 53 端口、按程序分流的规则应正好是 {want}，实际 {[','.join(rules[i]) for i in got]}"]
     problems = []
-    for line in s.get("General", []):
-        if "=" not in line:
-            continue
-        key, value = (x.strip() for x in line.split("=", 1))
+    if got != list(range(got[0], got[0] + len(want))):
+        problems.append(f"{where}：拦 53 端口、按程序分流的规则没有挨在一起")
+    before = rules[:got[0]]
+    bad = [",".join(r) for r in before if len(r) < 3 or r[2] != "DIRECT"]
+    if bad:
+        problems.append(f"{where}：拦 53 端口的规则前面只该有固定直连的局域网规则，实际还有 {bad[:3]}")
+    miss = [c for c in LAN_BEFORE_PORT if not any(len(r) > 1 and r[1] == c for r in before)]
+    if miss:
+        problems.append(f"{where}：局域网 {miss} 要排在拦 53 端口的规则前面（不然路由器上的 DNS 也被拦）")
+    return problems
+
+
+def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home: bool = False, simple: bool = False) -> List[str]:
+    s = _sections(text)
+    problems = _front_problems([[x.strip() for x in line.split(",")] for line in s.get("Rule", [])],
+                               LOON_FRONT_RULES, LOON_FRONT_TYPES, "[Rule]")
+    general = [tuple(x.strip() for x in line.split("=", 1)) for line in s.get("General", []) if "=" in line]
+    if [v for k, v in general if k == "ipv6-vif"] not in (["auto"], ["always"]):
+        problems.append("[General] 要正好写一行 ipv6-vif = auto（或 always）：不写、写 off 时，直接连 IPv6 地址的可能不进 Loon、直连出去")
+    for key, value in general:
         if key in LOON_DEPRECATED:
             problems.append(f"[General] 写了 Loon 已弃用的参数 {key}")
         if key in LOON_ENUMS and value not in LOON_ENUMS[key]:
@@ -632,9 +662,9 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home
         if name in graph:
             problems.append(f"策略组重名 {name}")
         graph[name] = [x for x in items[1:] if "=" not in x]
-    # 家宽版的占位节点（[Proxy] 里写的本地节点）只在家宽版里算已知的成员；别的版本没有本地节点，组引用它们算错
+    # 占位节点（[Proxy] 里写的本地节点）只在家宽版、简易版（2026-12-22 起）里算已知的成员；完整版没有本地节点，组引用它们算错
     # （审核第 1 轮第 4 节，2026-12-14：以前对所有 Loon 文件都放宽）
-    local_nodes = {line.split("=", 1)[0].strip() for line in s.get("Proxy", []) if "=" in line} if home else set()
+    local_nodes = {line.split("=", 1)[0].strip() for line in s.get("Proxy", []) if "=" in line} if home or simple else set()
     known = set(graph) | filters | local_nodes | {"DIRECT", "REJECT"}
     for name, mem in graph.items():
         for x in mem:
@@ -806,7 +836,7 @@ def is_home(base: str) -> bool:
 # 生成和核对都从同一个模型算，模型错了两边一起错、仍然相等。改这里要和 source/home.yaml、tests/test_home.py 一起改。
 HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal")     # 一路往下都碰不到直连
 HOME_FIXED_MEMBERS = {
-    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],   # 12-19 去掉国外默认（第 35 项 ①）
+    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认（第 35 项 ①），12-22 去掉其他地区
     "PayPal": ["美国家宽"],
     "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
@@ -843,7 +873,8 @@ def home_spec(model) -> dict:
     for f in (f for g in gs for f in list(g.tiered) + list(g.after_placeholder)):
         filters.setdefault(f.final_regex(), f.label)
     flat = home_mod.flat_members(gs)
-    groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in gs]
+    groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]])
+              for g in home_mod.without_unused_pools(gs, flat)]
     h = hm.home
     n = home_mod.Names(hm)
     # Stash（2026-12-13）：组套组（各档一个藏起来的小组，home.with_tier_pools），不写平；筛选组的成员记成它那条筛选的标签
@@ -888,7 +919,7 @@ def home_spec(model) -> dict:
         "qx": qx,
         "placeholder_of": {r: home_mod.placeholder_name(hm, r) for r in h["region_order"]},
         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
-        "no_hk": h["no_hk_region"], "us": "us",
+        "no_hk": h["no_hk_region"], "us": "us", "other": hm.other_region["id"],
         "claude": "Claude", "openai": "OpenAI", "paypal": "PayPal",
         "business": [g.name for g in hm.groups],
         "foreign_default": next(g.name for g in hm.groups if g.special == "foreign_default"),
@@ -984,7 +1015,14 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
                 problems.append(f"家宽版 {name} 的最后一个应是占位节点（Loon 忽略组里的 X·手动 时也不是空组）")
         if extra:
             problems.append(f"家宽版 {name} 写了不该有的参数 {sorted(extra)}")
-    return problems + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
+    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
+
+
+def _unused_group_problems(graph: Dict[str, List[str]], kinds: Dict[str, str]) -> List[str]:
+    """家宽版每个自动换的组都要有别的组用到（docs/06 第 36 项，2026-12-22 使用者定的：没用到的删掉）。"""
+    used = {x for name, mem in graph.items() for x in mem if x != name}
+    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used]
+    return [f"家宽版的 {'、'.join(extra)} 没有任何组用到（docs/06 第 36 项：没用到的组不写出来）"] if extra else []
 
 
 def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
@@ -1010,7 +1048,7 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
     业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
-    Claude 的每一项往下只碰得到一个地区的节点、不是香港，没有例外（使用者 2026-12-19，docs/06 第 35 项 ①）；
+    Claude 的每一项往下只碰得到一个地区的节点、不是香港也不是其他地区，没有例外（使用者 2026-12-19、12-22，docs/06）；
     PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
 
@@ -1041,7 +1079,7 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
             problems.append(f"家宽版 {name} 碰得到直连：{sorted(hit)}")
     for name, want in HOME_FIXED_MEMBERS.items():
         if name in graph and graph[name] != want:
-            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），实际 {graph[name]}")
+            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者定的，docs/06），实际 {graph[name]}")
     # 其余业务组（B10）：默认选别的那几个是 [默认] + 标准顺序去掉它，别的都是标准顺序。业务组的名单从模型来（规则交给哪些组），
     # 成员和先后不从模型来
     for name in list(HOME_FIXED_MEMBERS) + list(HOME_DEFAULT_FIRST):
@@ -1065,8 +1103,8 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
             continue
         r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])
         regions = {_label_region(x, hs, labels) for x in r} - {None}
-        if name == hs["claude"] and hs["no_hk"] in regions:
-            problems.append(f"家宽版 {name} 碰得到{hs['no_hk']}的节点")
+        if name == hs["claude"] and regions & {hs["no_hk"], hs["other"]}:
+            problems.append(f"家宽版 {name} 碰得到 {'、'.join(sorted(regions & {hs['no_hk'], hs['other']}))} 的节点（香港、其他地区都不行）")
         if name == hs["openai"] and hs["no_hk"] in regions:
             problems.append(f"家宽版 {name}（不算业务组里直接写的{fd}）碰得到{hs['no_hk']}的节点")
         if name == hs["paypal"] and regions != {hs["us"]}:
@@ -1519,6 +1557,7 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
 def simple_spec(model) -> dict:
     """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
     2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
+    from . import home as home_mod
     return {
         "home": home_spec(model),
         "regions": [r["name"] for r in model.regions],
@@ -1533,6 +1572,7 @@ def simple_spec(model) -> dict:
         "paypal_fixed": model.special_entries["paypal_fixed"]["name"],
         "paypal_region": next(r["name"] for r in model.regions if r["id"] == model.special_entries["paypal_fixed"]["region"]),
         "paypal_pinned": model.special_entries["paypal_fixed"].get("pinned_node_name") or "",
+        "placeholder_server": f"{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}",
     }
 
 
@@ -1558,6 +1598,29 @@ def _check_paypal_fixed(groups: Dict[str, dict], spec: dict) -> List[str]:
     if not ok or (r is not None and flt == r.get("filter")):
         return [f"{name} 固定了节点 {spec['paypal_pinned']!r}，筛选应该只认这个名字"]
     return []
+
+
+def _take_placeholders(groups: Dict[str, dict], spec: dict, local: List[str], filters: Dict[str, str]) -> List[str]:
+    """Loon 简易版的占位节点（2026-12-22 使用者定的）：六个地区、其他地区、PayPal 的固定入口各写明一个本地区的占位节点，
+    别的组不直接写；筛选不收它们。核对完从写明的成员里拿掉，后面照“只按节点筛选的组”查。local：配置里写的节点名；
+    filters：{筛选名: 正则}。"""
+    from .home import PLACEHOLDER_SUFFIX
+    seven = spec["regions"] + [spec["other"]]
+    want = {r: r + PLACEHOLDER_SUFFIX for r in seven}
+    problems = []
+    if local != [want[r] for r in seven]:
+        problems.append(f"简易版配置里写的节点应该正好是七个占位节点 {[want[r] for r in seven]}，实际 {local}")
+    want[spec["paypal_fixed"]] = spec["paypal_region"] + PLACEHOLDER_SUFFIX
+    for name, g in groups.items():
+        hold = [x for x in g["members"] if x in local or x.endswith(PLACEHOLDER_SUFFIX)]
+        if hold != ([want[name]] if name in want else []):
+            problems.append(f"简易版的 {name} 应该" + (f"写明一个占位节点 {want[name]}" if name in want else "没有占位节点") + f"，实际 {hold}")
+        g["members"] = [x for x in g["members"] if x not in hold]
+    for name, rx in filters.items():
+        hit = [x for x in local if re.search(rx, x)]
+        if hit:
+            problems.append(f"简易版的筛选 {name} 会挑中占位节点 {hit}")
+    return problems
 
 
 def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[str]:
@@ -1592,15 +1655,15 @@ def _simple_common(groups: Dict[str, dict], spec: dict, with_dns: bool) -> List[
     for name, g in groups.items():
         if g["kind"] != "select" and name != spec["dns_group"]:
             problems.append(f"简易版的 {name} 应该是选择组（简易版不自动换节点），实际是 {g['kind']}")
-    # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT（“国内直连”也不行；Quantumult X 写小写 direct）、没有香港，
-    # 也不直接收订阅节点（会收进香港节点）。国外默认、其他地区是使用者选了保留的
+    # 使用者 2026-12-13、12-22（docs/00）：Claude 组正好是五个地区、这个先后（第一个是默认）。没有 DIRECT（“国内直连”也不行）、
+    # 没有香港、没有国外默认和其他地区，也不直接收订阅节点（会收进香港节点）
     cg = groups.get(CLAUDE_GROUP)
     if cg is None:
         problems.append(f"简易版缺少 {CLAUDE_GROUP} 组")
     else:
-        bad = [x for x in cg["members"] if x.upper() == "DIRECT" or x in (DOMESTIC_GROUP, HK_NAME)]
-        if bad:
-            problems.append(f"{CLAUDE_GROUP} 组不能有 {bad}（使用者 2026-12-13 定的：Claude 不走直连、不走香港）")
+        if cg["members"] != CLAUDE_REGIONS:
+            problems.append(f"{CLAUDE_GROUP} 组的成员应正好是 {CLAUDE_REGIONS}（使用者 2026-12-22 定的：不走直连、不走香港，"
+                            f"也不放国外默认和其他地区），实际 {cg['members']}")
         if cg["nodes"]:
             problems.append(f"{CLAUDE_GROUP} 组不该直接收订阅节点（会收进香港节点）")
     return problems
@@ -1665,15 +1728,30 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
         if not s.get("Remote Proxy"):
             # 家宽版审核第 1 轮 F02 的同一类（2026-12-14 自查）：以前 [Remote Proxy] 整段删掉也是 0 个错误
             problems.append("简易版没有订阅（[Remote Proxy] 是空的）：按节点筛选的组都只剩写明的成员")
-        filters = {line.split("=", 1)[0].strip() for line in s.get("Remote Filter", [])}
+        filters = {}
+        for line in s.get("Remote Filter", []):
+            m = re.fullmatch(r'([^=]+?)\s*=\s*NameRegex,\s*FilterKey\s*=\s*"(.*)"', line)
+            if not m:
+                problems.append(f"筛选不是 NameRegex 写法：{line[:60]}")
+                continue
+            filters[m.group(1)] = m.group(2)
+        local = {}
+        for line in s.get("Proxy", []):
+            k, _, v = line.partition("=")
+            local[k.strip()] = v.strip()
+            if v.strip() != "HTTP," + spec["placeholder_server"]:
+                problems.append(f"占位节点 {k.strip()} 应连本机 1 号端口（HTTP,{spec['placeholder_server']}），实际 {v.strip()}")
         for line in s.get("Proxy Group", []):
             name, rest = [x.strip() for x in line.split("=", 1)]
             items = [x.strip() for x in rest.split(",")]
             mem = [x for x in items[1:] if "=" not in x]
             flt = [x for x in mem if x in filters]
-            if flt and mem[-len(flt):] != flt:
-                problems.append(f"组 {name} 的节点筛选应该排在写明的成员后面")
+            # 先后：写明的组、节点筛选、占位节点。占位要在筛选后面：没点过时用排第一的，平时要是真节点
+            rank = [1 if x in filters else 2 if x in local else 0 for x in mem]
+            if rank != sorted(rank):
+                problems.append(f"组 {name} 的成员应该是 写明的组、节点筛选、占位节点 这个先后，实际 {mem}")
             groups[name] = {"kind": items[0], "members": [x for x in mem if x not in filters], "nodes": bool(flt)}
+        problems += _take_placeholders(groups, spec, list(local), filters)
         return problems + _simple_common(groups, spec, with_dns=False)
     if fam == "qx":
         kinds = {"static": "select", "available": "fallback", "url-latency-benchmark": "url-test", "dest-hash": "load-balance",
@@ -1882,7 +1960,7 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
         elif fam == "singbox":
             probs = check_singbox(text)
         elif fam == "loon":
-            probs = check_loon(text, strict=strict, own=own, home=is_home(base))
+            probs = check_loon(text, strict=strict, own=own, home=is_home(base), simple=simple)
         elif fam == "qx":
             probs = check_qx(text, strict=strict, own=own)
         else:

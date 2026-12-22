@@ -594,7 +594,7 @@ exception_consistency:
 defaults:
   国外默认: 日本
   OpenAI: 日本
-  Claude: 日本
+  Claude: 新加坡          # 2026-12-22 使用者定的（以前是日本）；五个选项的先后见 tests/test_claude_first.py
   Grok: 日本
   Google AI: 日本
   Copilot: 日本

@@ -763,9 +763,11 @@ cases = [
         '    groups = build_groups(m, MODES, "simple", foreign_dns=True) if simple else build_groups(m, MODES)\n',
         "    groups = build_groups(m, MODES)\n", 1))],
      "test_reserved_tags_per_layout"),
-    ("M196 简易版的地区组嵌套了组（不再只按节点筛选）", [("generator/groups.py", lambda s: s.replace(
-        '            name=r["name"], kind="select", role="region_simple",\n',
-        '            name=r["name"], kind="select", role="region_simple", members=["DIRECT"],\n', 1))],
+    # 2026-12-22 改到 Loon 上：mihomo 的生成器碰到这种组直接报错，测试只会“出错”、不是断言失败，不算发现
+    ("M196 简易版的地区组嵌套了组（不再只按节点筛选；Loon）", [("generator/emit_loon.py", lambda s: s.replace(
+        '            if simple and g.placeholder:\n',
+        '            if simple and g.role == "region_simple":\n                members.append("PayPal·美国固定")\n'
+        '            if simple and g.placeholder:\n', 1))],
      "test_region_groups_are_the_full_manual_groups"),
     # ---- 2026-10-23：处理 GPT 对简易版送审稿的审核（R20-F01、R20-F02，docs/08 第 17 轮）----
     ("M197 完整版的节点转换也避开简易版的组名（送审稿的写法：节点叫“境外DNS”时完整版改名，R20-F02）", [("generator/emit_singbox.py", lambda s: s.replace(
@@ -1659,19 +1661,18 @@ cases = [
         '把开头的摘要发回来排查（细节留在本机）。', '把这份报告发回来排查。', 1))],
      "test_report_summary_has_no_hosts_or_nodes"),
     # 使用者 2026-12-13（docs/00）：Claude 组必须没有 DIRECT、没有香港（交出第九份送审稿的审核提示词以后加的）
-    ("M461 读规则源时又不查 Claude 组有没有 DIRECT、香港", [("generator/model.py", lambda s: s.replace(
-        '        if grp.name == "Claude":\n            hk = ', '        if False:\n            hk = ', 1))],
+    ("M461 读规则源时又不查 Claude 组有没有 DIRECT、香港、国外默认、其他地区", [("generator/model.py", lambda s: s.replace(
+        '        if grp.name == "Claude":\n            fine = ', '        if False:\n            fine = ', 1))],
      "test_claude_group_has_no_direct_or_hong_kong"),
-    ("M462 写盘前检查又不查简易版 Claude 组里的 DIRECT、香港", [("generator/verify.py", lambda s: s.replace(
-        '        bad = [x for x in cg["members"] if x.upper() == "DIRECT" or x in (DOMESTIC_GROUP, HK_NAME)]\n',
-        '        bad = []\n', 1))],
+    ("M462 写盘前检查又不查简易版 Claude 组有哪几项、什么先后", [("generator/verify.py", lambda s: s.replace(
+        '        if cg["members"] != CLAUDE_REGIONS:\n', '        if False:\n', 1))],
      "test_claude_group_has_no_direct_or_hong_kong"),
     ("M463 写盘前检查又不查 Claude 组直接收订阅节点（会收进香港节点）", [("generator/verify.py", lambda s: s.replace(
         '        if cg["nodes"]:\n', '        if False:\n', 1))],
      "test_claude_group_has_no_direct_or_hong_kong"),
-    ("M464 读规则源时又只查 DIRECT、不查“国内直连”（选它就是直连）", [("generator/model.py", lambda s: s.replace(
-        '            bad = [x for x in grp.members if x in DIRECT_LIKE or x in hk]\n',
-        '            bad = [x for x in grp.members if x == "DIRECT" or x in hk]\n', 1))],
+    ("M464 读规则源时又放过 Claude 组里的“国内直连”（选它就是直连）", [("generator/model.py", lambda s: s.replace(
+        '            bad = [x for x in grp.members if x not in fine]\n',
+        '            bad = [x for x in grp.members if x not in fine and x != "国内直连"]\n', 1))],
      "test_claude_group_has_no_direct_or_hong_kong"),
     # ---- 2026-12-13 使用者选的待决第 31 项 ②：FlClash（mihomo 简易版）直接用订阅的组在组上也写 exclude-type ----
     ("M465 mihomo 简易版又不在组上写 exclude-type（FlClash“自定义配置”导入丢了订阅那一层时，direct 条目进地区组）", [("generator/emit_mihomo.py", lambda s: s.replace(
@@ -1745,15 +1746,15 @@ cases = [
         '            hit = set()\n            if hit:\n                problems.append(f"家宽版自动换的组 {name} 碰得到', 1))],
      "test_verify_catches_breakage"),
     ("M482 写盘前检查又放过 Claude、OpenAI 碰得到香港的节点", [("generator/verify.py", lambda s: s.replace(
-        '        if name == hs["claude"] and hs["no_hk"] in regions:\n', '        if False:\n', 1).replace(
+        '        if name == hs["claude"] and regions & {hs["no_hk"], hs["other"]}:\n', '        if False:\n', 1).replace(
         '        if name == hs["openai"] and hs["no_hk"] in regions:\n', '        if False:\n', 1))],   # 12-19 起两条分开写
      "test_verify_catches_breakage"),
     ("M483 写盘前检查又放过 PayPal 碰得到美国以外的节点", [("generator/verify.py", lambda s: s.replace(
         '        if name == hs["paypal"] and regions != {hs["us"]}:\n', '        if False:\n', 1))],
      "test_route_guards_loon"),
     ("M484 写盘前检查又不按写死的表查 Claude、PayPal、OpenAI、国外默认、Grok 等组的成员", [("generator/verify.py", lambda s: s.replace(
-        '        if name in graph and graph[name] != want:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），',
-        '        if False:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的），', 1))],
+        '        if name in graph and graph[name] != want:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者定的，docs/06），',
+        '        if False:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者定的，docs/06），', 1))],
      "test_business_order_is_fixed"),
     ("M485 写盘前检查又不查其余业务组的成员和第一次导入默认选哪个", [("generator/verify.py", lambda s: s.replace(
         '        if graph[name] != want:\n            problems.append(f"家宽版 {name} 的成员应是 {want}（使用者 2026-12-13 定的"\n',
@@ -1862,8 +1863,8 @@ cases = [
      "test_official_and_field_checks_cover_every_mihomo_output"),
     # 2026-12-19 使用者定第 35 项 ①（docs/06）：家宽版 Claude 组去掉国外默认，每一项只在一个地区里换、碰不到香港
     ("M515 读规则源时又允许家宽版 Claude 组有国外默认", [("generator/home.py", lambda s: s.replace(
-        '    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}\n',
-        '    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}\n', 1))],
+        '    if "Claude" in by and not set(by["Claude"]) <= homes:\n',
+        '    if "Claude" in by and not set(by["Claude"]) <= homes | {"国外默认"}:\n', 1))],
      "test_user_requirements_are_enforced"),
     ("M516 写盘前检查又把家宽版 Claude 组里直接写的国外默认当例外（查香港时跳过它）", [("generator/verify.py", lambda s: s.replace(
         '        r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])\n',
@@ -1875,15 +1876,15 @@ cases = [
      "test_claude_stays_in_one_region"),
     ("M518 规则源和读规则源的检查又一起把国外默认放回家宽版 Claude 组", [
         ("source/home.yaml", lambda s: s.replace(
-            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 其他地区·故障转移]\n',
-            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 其他地区·故障转移, 国外默认]\n', 1)),
+            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽]\n',
+            '      members: [新加坡家宽, 台湾家宽, 日本家宽, 美国家宽, 韩国家宽, 国外默认]\n', 1)),
         ("generator/home.py", lambda s: s.replace(
-            '    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}\n',
-            '    allowed_claude = homes | {n.of("pool", hm.other_region["id"]), "国外默认"}\n', 1))],
+            '    if "Claude" in by and not set(by["Claude"]) <= homes:\n',
+            '    if "Claude" in by and not set(by["Claude"]) <= homes | {"国外默认"}:\n', 1))],
      "test_business_members"),
     ("M519 写盘前检查的家宽版 Claude 成员名单又写回国外默认", [("generator/verify.py", lambda s: s.replace(
-        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移"],',
-        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "其他地区·故障转移", "国外默认"],', 1))],
+        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],',
+        '    "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "国外默认"],', 1))],
      "test_claude_stays_in_one_region"),
     # 2026-12-21 第三轮真机（docs/08）：Loon 占位订阅默认停用（J17）、写盘前检查订阅行（L-DNS-01、J17、D06）、Loon 家宽文件头的实测三件事
     ("M520 Loon 占位订阅又默认启用（另外加了订阅时，每次回到前台都去下载不存在的网址）", [("generator/emit_loon.py", lambda s: s.replace(
@@ -1907,6 +1908,86 @@ cases = [
     ("M526 Loon 订阅那一段又不提醒关掉托管导入的“全覆盖更新”", [("generator/emit_loon.py", lambda s: s.replace(
         '        L.append("# 用链接导入、勾了“托管”的：先在这份配置的“更新策略”里关掉“全覆盖更新”，', '        L.append("# ', 1))],
      "test_loon_subscription_lines"),
+    # ---- 2026-12-22 使用者定的“Claude 组是第一目标”（docs/06）：Loon 和各端共用的 ----
+    ("M527 Loon 又不拦程序自己直连的 53 端口", [("generator/emit_loon.py", lambda s: s.replace(
+        '    L.append(f"DEST-PORT,{m.plain_dns_port},REJECT")\n', '', 1))],
+     "LoonFrontRules.test_position"),
+    ("M528 Loon 拦 53 端口的规则写到局域网前面（路由器上的 DNS 也被拦）", [("generator/emit_loon.py", lambda s: s.replace(
+        '    emit(plan.lan_for("loon"))\n', '    L.append("DEST-PORT,53,REJECT")\n    emit(plan.lan_for("loon"))\n', 1).replace(
+        '    L.append(f"DEST-PORT,{m.plain_dns_port},REJECT")\n', '', 1))],
+     "LoonFrontRules.test_what_they_catch"),
+    ("M529 Loon 又不写 Claude 程序的规则", [("generator/emit_loon.py", lambda s: s.replace(
+        '    for kind, value, target in m.process_rules("loon"):\n', '    for kind, value, target in []:\n', 1))],
+     "LoonFrontRules.test_position"),
+    ("M530 Claude Code 只认正好叫 claude 的（npm 装的叫 claude.exe，漏掉）", [("source/project.yaml", lambda s: s.replace(
+        '      - {type: PROCESS-NAME, value: "claude*", note:', '      - {type: PROCESS-NAME, value: "claude", note:', 1))],
+     "LoonFrontRules.test_what_they_catch"),
+    ("M531 Claude 的程序交给了“国外默认”（默认走香港）", [("source/project.yaml", lambda s: s.replace(
+        '  process_group: Claude\n', '  process_group: 国外默认\n', 1))],
+     "LoonFrontRules.test_what_they_catch"),
+    ("M532 写盘前检查又不查 Loon 拦 53 端口、按程序分流的几条", [("generator/verify.py", lambda s: s.replace(
+        '    problems = _front_problems([[x.strip() for x in line.split(",")] for line in s.get("Rule", [])],\n'
+        '                               LOON_FRONT_RULES, LOON_FRONT_TYPES, "[Rule]")\n', '    problems = []\n', 1))],
+     "LoonFrontRules.test_checked_before_writing"),
+    ("M533 写盘前检查又不查这几条挨不挨在一起", [("generator/verify.py", lambda s: s.replace(
+        '    if got != list(range(got[0], got[0] + len(want))):\n', '    if False:\n', 1))],
+     "LoonFrontRules.test_checked_before_writing"),
+    ("M534 写盘前检查又不查局域网是不是排在拦 53 端口前面", [("generator/verify.py", lambda s: s.replace(
+        '    miss = [c for c in LAN_BEFORE_PORT if not any(len(r) > 1 and r[1] == c for r in before)]\n', '    miss = []\n', 1))],
+     "LoonFrontRules.test_checked_before_writing"),
+    ("M535 写盘前检查又放过拦 53 端口前面混进的别的去向", [("generator/verify.py", lambda s: s.replace(
+        '    bad = [",".join(r) for r in before if len(r) < 3 or r[2] != "DIRECT"]\n', '    bad = []\n', 1))],
+     "LoonFrontRules.test_checked_before_writing"),
+    ("M536 Loon 简易版的地区组又没有占位节点（没有节点时是空组）", [("generator/emit_loon.py", lambda s: s.replace(
+        '            if simple and g.placeholder:\n', '            if False:\n', 1))],
+     "LoonSimplePlaceholders.test_groups_end_with_their_own"),
+    ("M537 Loon 简易版的筛选又会收占位节点", [("generator/emit_loon.py", lambda s: s.replace(
+        '_filter_regex(nf, no_placeholder=simple)', '_filter_regex(nf)', 1))],
+     "LoonSimplePlaceholders.test_no_filter_picks_them"),
+    ("M538 Loon 简易版的占位节点排到真节点前面（没点过就连不上）", [("generator/emit_loon.py", lambda s: s.replace(
+        '                members.append(g.placeholder)\n', '                members.insert(0, g.placeholder)\n', 1))],
+     "LoonSimplePlaceholders.test_groups_end_with_their_own"),
+    ("M539 写盘前检查又不查简易版哪些组有占位节点、是不是本地区的", [("generator/verify.py", lambda s: s.replace(
+        '        if hold != ([want[name]] if name in want else []):\n', '        if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M540 写盘前检查又不查简易版的筛选会不会收占位节点", [("generator/verify.py", lambda s: s.replace(
+        '        hit = [x for x in local if re.search(rx, x)]\n        if hit:\n            problems.append(f"简易版的筛选',
+        '        hit = []\n        if hit:\n            problems.append(f"简易版的筛选', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M541 写盘前检查又不查简易版 写明的组、节点筛选、占位节点 的先后", [("generator/verify.py", lambda s: s.replace(
+        '            if rank != sorted(rank):\n', '            if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M542 写盘前检查又不查占位节点连的是不是本机 1 号端口", [("generator/verify.py", lambda s: s.replace(
+        '            if v.strip() != "HTTP," + spec["placeholder_server"]:\n', '            if False:\n', 1))],
+     "test_layout_breakage_is_caught"),
+    ("M543 家宽版又写出没有任何组用到的“X·故障转移”", [("generator/home.py", lambda s: s.replace(
+        '    return [g for g in groups if g.role != "home_pool" or g.name in used]\n', '    return groups\n', 1))],
+     "UnusedHomeGroups.test_loon"),
+    ("M544 写盘前检查又不查家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
+        '    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used]\n', '    extra = []\n', 1))],
+     "test_route_guards_loon"),
+    ("M545 Claude 组的默认改成了台湾", [("source/groups.yaml", lambda s: s.replace(
+        '{name: Claude,    category: AI, default: 新加坡, options: [台湾, ', '{name: Claude,    category: AI, default: 台湾, options: [新加坡, ', 1))],
+     "ClaudeOptions.test_every_client"),
+    ("M546 读规则源时又不查进程规则的表达式有没有空白、逗号", [("generator/model.py", lambda s: s.replace(
+        ' or re.search(r"[\\s,()\\"\'`]", x["value"]):\n', ':\n', 1))],
+     "FrontRulesSource.test_bad_settings"),
+    ("M547 读规则源时又不查 Claude 程序交给的是不是已有的组", [("generator/model.py", lambda s: s.replace(
+        '    if m.project["front_rules"]["process_group"] not in names:\n', '    if False:\n', 1))],
+     "FrontRulesSource.test_bad_settings"),
+    ("M548 版本对比又认不出多排除占位的那几条筛选", [("tools/compare_versions.py", lambda s: s.replace(
+        '        if text.startswith(extra):\n', '        if False:\n', 1))],
+     "test_placeholder_condition_keeps_the_label"),
+    ("M549 图标核对又把只有 mihomo 才有的“X·故障转移”算进数量", [("tools/check_icons.py", lambda s: s.replace(
+        '        counts = {rel: len([n for n in per_output[rel] if n not in not_counted]) for rel in rels}\n',
+        '        counts = {rel: len(per_output[rel]) for rel in rels}\n', 1))],
+     "test_each_layout_has_the_same_number_of_icons_on_every_client"),
+    ("M550 Loon 又不写 ipv6-vif（Mac 上直接连 IPv6 地址的不进 Loon）", [("generator/emit_loon.py", lambda s: s.replace(
+        '        "ipv6-vif = auto",\n', '', 1))],
+     "LoonIPv6.test_written_and_checked"),
+    ("M551 写盘前检查又不查 Loon 的 ipv6-vif", [("generator/verify.py", lambda s: s.replace(
+        '    if [v for k, v in general if k == "ipv6-vif"] not in (["auto"], ["always"]):\n', '    if False:\n', 1))],
+     "LoonIPv6.test_written_and_checked"),
 ]
 
 

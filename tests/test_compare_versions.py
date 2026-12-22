@@ -224,6 +224,15 @@ class AgainstItself(unittest.TestCase):
         self.assertEqual(labels.sub(new_any), "<筛选：全部节点>")
         self.assertEqual(cv.old_simple_label_sets(None), [])
 
+    def test_placeholder_condition_keeps_the_label(self):
+        """Loon 简易版的筛选（2026-12-22 起）只比原来多一段“不收占位”：标记照旧、后面注明，不写成“未知的正则”，也不和原来的混成一样。"""
+        from generator.home import NO_PLACEHOLDER, with_condition
+        loose = "(?i)^" + "x" * 500
+        labels = cv.Labels([("宽 ", {"hk": loose})])
+        self.assertEqual(labels.sub(with_condition(loose, NO_PLACEHOLDER)), "<筛选：宽 hk，不收占位>")
+        self.assertEqual(labels.sub(loose), "<筛选：宽 hk>")
+        self.assertEqual(labels.sub(with_condition("(?i)^" + "z" * 500, NO_PLACEHOLDER)), "<筛选：未知的正则>")
+
     def test_old_rules_returns_the_old_simple_filters(self):
         """拿这个工程自己当“上一版”：old_rules 算出来的简易版筛选，和这一版 simple_label_sets 的一样。"""
         _loose, _strict, _version, simple = cv.old_rules(cv.ROOT)
@@ -268,13 +277,13 @@ class AgainstItself(unittest.TestCase):
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 self.assertIn(f"### `{simple_rel}` 对照 `{full_rel}`", out)
             self.assertNotIn("<筛选：未知的正则>", out)
-            # 和自己比：第一到六节没有任何顺序变化。第七节（简易版对照完整版）只有 Loon 的 [Remote Filter] 顺序不同——
-            # 简易版里 F-OTHER 的定义排在几个地区后面（跟着组的先后）；这些是按名字引用的筛选定义，先后不影响分流
-            before_simple, simple_part = out.split("## 七、", 1)
-            self.assertNotIn("顺序变了", before_simple)
-            moved = re.findall(r"^### `([^`]+)` 对照[^\n]*\n(?:(?!^### )[\s\S])*?^\*\*([^*]+)\*\*：[^\n]*顺序变了", simple_part, re.M)
-            self.assertEqual(sorted(moved), [("loon/loon-simple-strict.conf", "Remote Filter"), ("loon/loon-simple.conf", "Remote Filter")])
-            self.assertEqual(simple_part.count("顺序变了"), 2)
+            # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
+            # （2026-12-22 起），两份 Loon 简易版各列出七条改动（六个地区加其他地区）、新增一条全部节点
+            simple_part = out.split("## 七、", 1)[1]
+            self.assertNotIn("顺序变了", out)
+            for simple_rel, full_rel in cv.SIMPLE_PAIRS:
+                part = simple_part.split(f"### `{simple_rel}` 对照 `{full_rel}`", 1)[1].split("\n### ", 1)[0]
+                self.assertEqual(part.count("，不收占位>"), 8 if simple_rel.startswith("loon/") else 0, simple_rel)
             self.assertIn("## 六、严格版：乙 的严格版相对同一版的标准版", out)
             self.assertIn("### `loon/loon-strict.conf` 对照 `loon/loon.conf`", out)
             self.assertIn("### `stash/stash-strict.yaml` 对照 `stash/stash.yaml`", out)

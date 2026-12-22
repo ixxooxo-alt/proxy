@@ -88,6 +88,23 @@ def norm_groups(client):
     return out
 
 
+# 2026-12-22 使用者定的：某个地区一个节点都没有时连不上，不直连。Loon 简易版的六个地区、其他地区、PayPal 固定入口各写明一个
+# 本地区的占位节点，筛选开头都多排除占位的名字；完整版没有
+HOLDER = "·无可用节点"
+NO_PH = "(?!.*·无可用节点$)"
+
+
+def holder_of(client, name):
+    """这个组写明的占位节点（没有的端、没有的组是空的）。"""
+    if family(client) != "loon" or name not in REGIONS + [OTHER, "PayPal·美国固定"]:
+        return []
+    return [("美国" if name == "PayPal·美国固定" else name) + HOLDER]
+
+
+def no_holder(rx: str) -> str:
+    return "(?i)^" + NO_PH + rx[len("(?i)^"):]
+
+
 def strip_simple_header(t: str) -> str:
     """去掉简易版文件头多出的几行，并把“切回标准版 xxx-simple”换成完整版的文件名：剩下的应该和完整版逐字相同。"""
     lines = [ln for ln in t.splitlines() if not ln.startswith(("# 这是【简易版】", "# “国外默认”是七个地区", "# 境外 DNS 和规则数据的下载走"))]
@@ -145,7 +162,11 @@ class SameAsFullOutsideGroups(unittest.TestCase):
             b = ini_sections(text(FULL_OF[client]))
             self.assertEqual([n for n, _ in a], [n for n, _ in b], client)
             for (name, la), (_, lb) in zip(a, b):
-                if name not in group_sections:
+                if fam == "loon" and name == "Proxy":       # 简易版多七个占位节点（2026-12-22 起），完整版这一段是空的
+                    self.assertEqual([x for x in la if x and not x.startswith("#")],
+                                     [f"{r}{HOLDER} = HTTP,127.0.0.1,1" for r in REGIONS + [OTHER]], client)
+                    self.assertEqual([x for x in lb if x], [], FULL_OF[client])
+                elif name not in group_sections:
                     self.assertEqual(la, lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
 
     def test_stash(self):
@@ -251,7 +272,7 @@ class GroupStructure(unittest.TestCase):
             self.assertFalse([n for n in gs if "·" in n and n != "PayPal·美国固定"], client)
 
     def test_business_groups_are_the_full_ones(self):
-        """业务组（含国外默认的写明成员）、PayPal·美国固定、其他地区：成员和完整版的完全相同。"""
+        """业务组（含国外默认的写明成员）、PayPal·美国固定、其他地区：成员和完整版的完全相同；Loon 的后两个多一个占位节点。"""
         m, _ = model_and_plan()
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
@@ -259,20 +280,23 @@ class GroupStructure(unittest.TestCase):
                 if g.name in a:
                     self.assertEqual(a[g.name]["members"], b[g.name]["members"], f"{client} {g.name}")
             for name in ("PayPal·美国固定", OTHER):
-                self.assertEqual((a[name]["members"], a[name]["filter"]), (b[name]["members"], b[name]["filter"]),
-                                 f"{client} {name}")
+                self.assertEqual((a[name]["members"], a[name]["filter"]),
+                                 (b[name]["members"] + holder_of(client, name), b[name]["filter"]), f"{client} {name}")
 
     def test_region_groups_are_the_full_manual_groups(self):
-        """六个地区：只按节点筛选的选择组，筛选和完整版的“X·手动”是同一条（宽的那条：按名字归到这个地区的全部节点）。"""
+        """六个地区：只按节点筛选的选择组，筛选和完整版的“X·手动”是同一条（宽的那条：按名字归到这个地区的全部节点）；
+        Loon 的多一个占位节点，排在筛选后面，筛选开头多排除占位的名字。"""
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
             for r in REGIONS:
-                self.assertEqual(a[r]["members"], [], f"{client} {r} 不该嵌套别的组")
+                self.assertEqual(a[r]["members"], holder_of(client, r), f"{client} {r} 不该嵌套别的组")
                 self.assertIsNotNone(a[r]["filter"], f"{client} {r}")
                 self.assertEqual(a[r]["filter"], b[f"{r}·手动"]["filter"], f"{client} {r}")
                 if family(client) == "loon":
                     self.assertEqual(a[r]["filter"], LOON_FILTER[r])
-                    self.assertEqual(parsed(client)["filters"][LOON_FILTER[r]], parsed(FULL_OF[client])["filters"][LOON_FILTER[r]])
+                    self.assertEqual(a[r]["raw"]["members"], [LOON_FILTER[r], r + HOLDER], "占位排在筛选后面：没点过时用真节点")
+                    self.assertEqual(parsed(client)["filters"][LOON_FILTER[r]],
+                                     no_holder(parsed(FULL_OF[client])["filters"][LOON_FILTER[r]]))
 
     def test_foreign_default(self):
         """国外默认：写明的成员正好是七个地区、日本在第一个（首次默认日本），后面接全部节点那条筛选。"""
@@ -284,7 +308,7 @@ class GroupStructure(unittest.TestCase):
             fam = family(client)
             if fam == "loon":
                 self.assertEqual(g["filter"], "F-ALL")
-                self.assertEqual(parsed(client)["filters"]["F-ALL"], any_rx)
+                self.assertEqual(parsed(client)["filters"]["F-ALL"], no_holder(any_rx))
                 self.assertEqual(g["raw"]["members"][-1], "F-ALL", "筛选排在七个地区后面")
             elif fam == "quantumultx":
                 self.assertEqual(g["filter"], any_rx, client)
@@ -592,7 +616,23 @@ class Verifier(unittest.TestCase):
             # 国外默认少了一个地区、筛选排到前面
             ("loon-simple", lambda t: t.replace("国外默认 = select,日本,香港,韩国,", "国外默认 = select,日本,香港,"), "七个地区"),
             ("loon-simple", lambda t: t.replace("国外默认 = select,日本,香港,韩国,台湾,新加坡,美国,其他地区,F-ALL",
-                                                "国外默认 = select,F-ALL,日本,香港,韩国,台湾,新加坡,美国,其他地区"), "排在写明的成员后面"),
+                                                "国外默认 = select,F-ALL,日本,香港,韩国,台湾,新加坡,美国,其他地区"), "写明的组、节点筛选、占位节点"),
+            # Loon 的占位节点（2026-12-22）：少了（空组可能直连）、排到真节点前面（没点过就连不上）、放错地区、放进国外默认、
+            # 筛选会收它、连到别的地址
+            ("loon-simple", lambda t: t.replace("日本 = select,F-JP,日本·无可用节点,", "日本 = select,F-JP,"), "简易版的 日本 应该写明一个占位节点"),
+            ("loon-simple", lambda t: t.replace("日本 = select,F-JP,日本·无可用节点,", "日本 = select,日本·无可用节点,F-JP,"),
+             "写明的组、节点筛选、占位节点"),
+            ("loon-simple", lambda t: t.replace("PayPal·美国固定 = select,F-US,美国·无可用节点,", "PayPal·美国固定 = select,F-US,日本·无可用节点,"),
+             "简易版的 PayPal·美国固定 应该写明一个占位节点"),
+            ("loon-simple", lambda t: t.replace("美国,其他地区,F-ALL,", "美国,其他地区,F-ALL,日本·无可用节点,"), "简易版的 国外默认 应该没有占位节点"),
+            ("loon-simple", lambda t: t.replace('F-ALL = NameRegex, FilterKey = "(?i)^' + NO_PH, 'F-ALL = NameRegex, FilterKey = "(?i)^'),
+             "筛选 F-ALL 会挑中占位节点"),
+            ("loon-simple", lambda t: t.replace("日本·无可用节点 = HTTP,127.0.0.1,1", "日本·无可用节点 = HTTP,127.0.0.1,7890"), "应连本机 1 号端口"),
+            ("loon-simple", lambda t: t.replace("韩国·无可用节点 = HTTP,127.0.0.1,1\n", ""), "应该正好是七个占位节点"),
+            # Claude 组（2026-12-22）：五个地区、这个先后
+            ("loon-simple", lambda t: t.replace("Claude = select,新加坡,台湾,", "Claude = select,台湾,新加坡,"), "Claude 组的成员应正好是"),
+            ("mihomo-simple-profile", lambda t: t.replace("proxies: [新加坡, 台湾, 日本, 美国, 韩国]", "proxies: [新加坡, 台湾, 日本, 美国, 韩国, 国外默认]"),
+             "Claude 组的成员应正好是"),
             ("stash-simple", lambda t: t.replace("proxies: [日本, 香港, 韩国, 台湾, 新加坡, 美国, 其他地区]",
                                                  "proxies: [日本, 香港, 台湾, 新加坡, 美国, 其他地区]"), "七个地区"),
             # 简易版里出现自动类的组

@@ -2,6 +2,8 @@
 语法依据：https://nsloon.app/docs/（规则优先级：本地 > 插件 > 订阅；域名规则先于 IP 规则，Loon 3.0.3+）。
 [General] 用到的参数里要求最高的是 hijack-dns（3.2.5 (789) 起）；ip-mode 3.2.3 (754) 起，domain-reject-mode、udp-fallback-mode
 3.2.0 (702) 起（官方“通用配置”页 https://nsloon.app/docs/General/，2026-11-18 读取）。所以这份配置要 Loon 3.2.5 (789) 及以上。
+规则里的 DEST-PORT 要 3.1.7；PROCESS-NAME 只在 Mac 上起作用，iPhone、iPad 忽略它（官方“进程规则”页
+https://nsloon.app/docs/Rule/process_rule，2026-12-22 读取；从哪一版起能写，页面没说，要在 iPhone 上确认能导入）。
 策略组：select / url-test / fallback / load-balance，支持嵌套；节点筛选用 [Remote Filter] NameRegex
 （官方“节点筛选”页 https://nsloon.app/docs/Node/nodefilter 的常用正则里有否定前瞻 ^(?!.*A)，没有说明用的是什么正则引擎；
 地区正则由 source/regions.yaml 的词表拼出，见 generator/regions.py）。
@@ -48,8 +50,13 @@ def rule_line(r: Rule) -> str:
     }[r.kind]
 
 
-def _filter_regex(nf: NodeFilter) -> str:
+def _filter_regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
+    """写进 [Remote Filter] 的正则。no_placeholder（简易版）：开头另加“不收占位节点的名字”，和家宽版一样——占位是配置里写的节点，
+    官方“节点筛选”页说筛选从本地节点和订阅节点中建立分类，不排除的话占位可能混进“国外默认”、或者排到真节点前面。
+    固定节点（完整名称相同才算）的那一条选不中占位，不用加。"""
     rx = nf.final_regex()
+    if no_placeholder and not nf.pinned:
+        rx = home_mod.with_condition(rx, home_mod.NO_PLACEHOLDER)
     check_regex_line_safe(rx)
     return rx
 
@@ -88,6 +95,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     if home:
         labels = home_filter_names(groups)
         flat = home_mod.flat_members(groups)
+        groups = home_mod.without_unused_pools(groups, flat)
     else:
         labels = shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
 
@@ -124,6 +132,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 官方取值是 v4-only、dual、prefer-v4、prefer-v6、v6-only（通用配置页“IP 模式”）。以前写的 ipv4-only 不在里面
         # （第二份全项目复核 C1），App 照样导入，但不按“只用 IPv4”办；v4-only：不查 AAAA，并拒绝 IPv6 连接
         "ip-mode = " + ("dual" if dns["ipv6_answers"] else "v4-only"),
+        # 虚拟网卡要不要配 IPv6 地址（官方“通用配置”页：off / auto / always，没写默认值；官方示例配置写的是 auto）。2026-12-22 加：
+        # 不写时第三轮真机的 Mac 界面显示“TUN IPv6 配置 关闭”，那样在有 IPv6 的网络里，程序直接连的 IPv6 地址不进 Loon、直接出去
+        # （推断；那次 Mac 的网络没有 IPv6 出口，没验证到）。iPhone 上不写也进了 Loon（事实，同一轮，香港节点出去的）。
+        # 使用者定的第一目标里有“IPv6 不泄露”（docs/06 2026-12-22）
+        "ipv6-vif = auto",
         "dns-server = " + ",".join(dns["domestic_plain"]),
         "doh-server = " + ",".join(dns["domestic_doh"]),
         "sni-sniffing = true",
@@ -159,11 +172,20 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     # 排在全局 DNS 前面（订阅自带的 [Host] 写了同一个名字时它优先）。只管 [Host] 里写了的那几个后缀（project.yaml 的
     # lan.domain_suffix），不带点的主机名不在内；没有在 App 里验证（docs/03）。
     L += ["", "[Proxy]"]
+    if simple:
+        # 2026-12-22 使用者定的（和家宽版一样，12-13）：某个地区一个节点都没有时组里还剩一个连不上的，不是空组。
+        # 空组在 Loon 上不会断开：第三轮真机（iPhone 3.5.4）请求从全局第一个节点出去，那次是香港 01（docs/02）。
+        # 写法、为什么不是“马上失败”见下面家宽版那一段
+        L.append("# 占位节点：连不上（本机 1 号端口）。排在每个地区组的最后：这个地区一个节点都没有时组里只剩它，连接失败而不是直连；"
+                 "平时没点过用排第一的，是真节点。不要点它")
+        for g in groups:
+            if g.role in ("region_simple", "other_region"):
+                L.append(f"{g.placeholder} = HTTP,{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}")
     if home:
         # 占位节点（2026-12-13 使用者定的）：连本机 1 号端口，没有程序在听，测试和连接都会失败。“马上失败”是以前的推断，
         # 第三轮真机（2026-12-20 iPhone）业务请求经过它时等了约 10 秒、另一次约 50 秒才失败（docs/08、docs/11）。放在每个地区手动层里
         # 名字只指向这个地区的节点后面（2026-12-14 起后面还有名字说不清落地的），每个故障转移组的最后也放一个：
-        # 这个地区一个节点都没有时组里只剩它，连接失败而不是直连（Loon 官方没写空组怎么办）。写法照官方示例配置的 HTTP 节点，
+        # 这个地区一个节点都没有时组里只剩它，连接失败，不会从香港 01 出去（空组的实测见上面简易版那一段）。写法照官方示例配置的 HTTP 节点，
         # 没有账号密码；导入、测试是否如上，要在设备上看（docs/09）
         L.append("# 占位节点：连不上（本机 1 号端口）。某个地区一个节点都没有时，那个地区的组里只剩它，连接失败而不是直连；"
                  "X·手动 里名字说不清落地的节点排在它后面，按文档没点过时不会被用上（没在 App 上验证）")
@@ -195,7 +217,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# 其他地区只有一套（F-OTHER-档）。"]
     elif simple:
         L += ["# 每个地区一条：F-XX 是按名字归到这个地区的全部节点（含名字说不清落地的）；",
-              "# F-ALL 是全部节点（去掉“剩余流量”这类提示行），给“国外默认”用。"]
+              "# F-ALL 是全部节点（去掉“剩余流量”这类提示行），给“国外默认”用。每条开头都先排除占位节点的名字。"]
     else:
         L += ["# 每个地区两条：F-XX 是按名字归到这个地区的全部节点（手动组用，含名字说不清落地的）；",
               "# F-XX-AUTO 只收名字只指向这个地区的节点（自动 / 故障转移 / 负载均衡用）。"]
@@ -208,21 +230,21 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
             if name in seen:
                 continue
             seen.add(name)
-            L.append(f'{name} = NameRegex, FilterKey = "{_filter_regex(nf)}"')
+            L.append(f'{name} = NameRegex, FilterKey = "{_filter_regex(nf, no_placeholder=simple)}"')
 
     L += ["", "[Proxy Group]",
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
     if home:
-        L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；X·故障转移、X家宽、跨地区轮换（香港、台湾……、X·无港）",
+        L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；X家宽、跨地区轮换（香港、台湾……、X·无港）",
               "# 都是故障转移组（fallback：官方策略组页“定期测试节点，并选择列表中第一个可用节点”）。",
               "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区；",
               "# 每个故障转移组最后再放一个本地区（轮换放第一个地区）的占位节点。官方以前的示例配置（LoonExampleConfig 的 example.conf）",
               "# 在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
-              "# 也只是少了“先用你固定的”：地区组、家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处（轮换组本来就按顺序轮到下一个地区）；",
+              "# 也只是少了“先用你固定的”：家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处（轮换组本来就按顺序轮到下一个地区）；",
               "# 筛选都是空的时还剩占位（连不上），不是空组。实际是哪一种、筛选能不能被接受、多条筛选的结果怎么排，都要在设备上看（docs/09）。",
               "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
     elif simple:
-        L += ["# 简易版只有选择组（select）：地区组里直接是节点，点哪个用哪个，挂了不会自动换。",
+        L += ["# 简易版只有选择组（select）：地区组里直接是节点，最后一个是占位（连不上），点哪个用哪个，挂了不会自动换。",
               "# “国外默认”在七个地区后面接 F-ALL（全部节点）：官方示例配置里一个 select 组可以混放策略组、节点和订阅",
               "# （PROXY = select,Auto,1,2,3,4,Subs），“策略组 + 节点筛选”混放没有官方例子，要在设备上看成员列表确认（docs/09）。"]
     else:
@@ -253,6 +275,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                 members.append(_filter_name(g.nodes))
             if g.backup_nodes is not None:
                 members.append(_filter_name(g.backup_nodes))
+            if simple and g.placeholder:
+                members.append(g.placeholder)
         head = f"{g.name} = {g.kind}," + ",".join(members)
         interval = g.interval_s or hc["interval_s"]
         if g.kind == "url-test":
@@ -278,6 +302,13 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
 
     L.append("# ==== 2 局域网、内网与系统联网检测（固定直连） ====")
     emit(plan.lan_for("loon"))
+    # 2026-12-22 使用者定的（docs/06，Claude 组是第一目标）：紧跟在局域网后面、别的规则前面（project.yaml 的 front_rules）
+    L.append(f"# ==== 2a-1 程序不用系统的 DNS、自己指定服务器直接连它的 {m.plain_dns_port} 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；"
+             "局域网里的（路由器）上面已经放行 ====")
+    L.append(f"DEST-PORT,{m.plain_dns_port},REJECT")
+    L.append("# ==== 2a-2 Claude 的程序发出的连接都走 Claude 组：只在 Mac 上起作用，iPhone、iPad 忽略这几条；浏览器里的 Claude 按下面的网址分流 ====")
+    for kind, value, target in m.process_rules("loon"):
+        L.append(f"{kind},{value},{target}")
     L.append("# ==== 2b 要真实地址的名单（[General] 的 real-ip）：这些名字先在本机由国内 DNS 解析、再选出口，所以固定直连 ====")
     emit(plan.real_ip_direct_for("loon"), by_service=False)
     L.append("# ==== 3a 广告误杀例外：按业务目标放行（本地规则优先于订阅的广告集合） ====")

@@ -14,6 +14,7 @@ Stash（2026-10-13 加的）没有能运行的内核，和 Loon / Quantumult X �
 这是自制模拟器，不能替代官方解析器与真机验证；mihomo / sing-box 另用官方内核实际跑一遍（tools/check_real_routes.py）。"""
 from __future__ import annotations
 
+import fnmatch
 import ipaddress
 import json
 import re
@@ -27,6 +28,8 @@ import yaml
 class Conn:
     host: Optional[str] = None
     ip: Optional[str] = None
+    port: Optional[int] = None             # 目标端口；不写就当作没有规则会按端口拦它（2026-12-22）
+    process: Optional[str] = None          # 发起连接的程序的完整路径；不写就是不知道（iPhone、iPad 上一直是这样）
 
 
 def suffix_match(host: str, sfx: str) -> bool:
@@ -412,6 +415,25 @@ def parse_loon(text: str) -> dict:
 
 LOON_DOMAIN = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"}
 LOON_IP = {"IP-CIDR", "IP-CIDR6", "GEOIP"}
+LOON_OTHER = {"DEST-PORT", "PROCESS-NAME"}
+
+
+def loon_process_hit(pattern: str, path: str) -> bool:
+    """Loon 的 PROCESS-NAME（官方“进程规则”页，2026-12-22 读取）：不以 / 开头的按可执行文件名比，不分大小写，可以用通配符；
+    以 / 开头、不以 / 结尾的按完整路径比，分大小写，* 可以跨 /；以 / 开头又以 / 结尾的是目录前缀，按字面比。"""
+    if not pattern.startswith("/"):
+        return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1].lower(), pattern.lower())
+    if pattern.endswith("/"):
+        return path.startswith(pattern)
+    return fnmatch.fnmatchcase(path, pattern)
+
+
+def _loon_other_hit(p: List[str], c: Conn) -> bool:
+    """端口、进程规则命不命中这个连接。"""
+    t = p[0].upper()
+    if t == "DEST-PORT":
+        return c.port is not None and str(c.port) == p[1]
+    return c.process is not None and loon_process_hit(p[1], c.process)
 
 
 def _loon_like_route(local, remote, final, c: Conn, fx: Fixtures, dom_types, ip_types, norm, remote_ip_resolves=False,
@@ -438,6 +460,20 @@ def _loon_like_route(local, remote, final, c: Conn, fx: Fixtures, dom_types, ip_
         local = [p for i, p in enumerate(local)
                  if p[2] != "广告拦截" and not (i < first_ad and p[1] in fx.exception_values)]
         remote = [r for r in remote if r["policy"] != "广告拦截"]
+    # 端口、进程规则（2026-12-22，只有 Loon 有）。官方“规则”页：目标是域名时先匹配域名规则，没命中再解析、匹配 IP 规则，
+    # “其他规则按配置顺序匹配，越靠前优先级越高”——它们和后面的域名规则谁先，没有说死。这里按“配置里写在前面的先”算：
+    # 写在它们前面的局域网规则先看，再看它们，最后才是别的规则。真机上是不是这样，写进 Loon Mac 的真机步骤
+    first = next((i for i, p in enumerate(local) if norm(p[0]).upper() in LOON_OTHER), None)
+    if first is not None:
+        for p in local[:first]:
+            t = norm(p[0])
+            if t in dom_types and c.host and dom_ok(p[0], p[1].lower(), c.host):
+                return p[2]
+            if t in ip_types and t != "GEOIP" and c.ip and in_cidrs(c.ip, [p[1]]):
+                return p[2]
+        for p in local:
+            if norm(p[0]).upper() in LOON_OTHER and _loon_other_hit(p, c):
+                return p[2]
     if c.host:
         for p in local:
             if norm(p[0]) in dom_types and dom_ok(p[0], p[1].lower(), c.host):

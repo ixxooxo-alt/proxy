@@ -3,7 +3,8 @@
 和简易版、完整版并存。规则、DNS、IPv6、UDP 与简易版相同，只有策略组不同：
   X·手动（选择组）                    使用者在这里固定节点；先按档放严筛选的节点，再放本地区的占位，最后放名字说不清落地的
                                      （宽有严无，只供手选；审核第 1 轮 F01，2026-12-14）
-  X·故障转移（地区组）               先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选），不跨地区
+  X·故障转移（地区组）               先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选），不跨地区。只是拼轮换用的一层：
+                                     Loon 把轮换写平以后没有组用到它，不写出来（docs/06 第 36 项，without_unused_pools）
   X（跨地区轮换）                    从 X 开始按统一顺序轮每个地区组，到最后回到开头；业务组里选的就是它
   X·无港                             同上，跳过香港（只给 OpenAI）
   X家宽·手动 / X家宽                 家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
@@ -274,12 +275,18 @@ def derive(m: Model) -> Model:
     return out
 
 
+def pool_names(m: Model) -> List[str]:
+    """“X·故障转移”这七个组名。轮换写平的几端没有组用到它们，不写（without_unused_pools）；mihomo 里还在。"""
+    n = Names(m)
+    return [n.of("pool", r) for r in m.home["region_order"]]
+
+
 def home_group_names(m: Model) -> List[str]:
     """家宽版里除业务组以外的组名（手动层、地区组、轮换、家宽组；Stash 的分档小组不算）。"""
     n = Names(m)
     h = m.home
     order = h["region_order"]
-    out = [n.of("manual", r) for r in order] + [n.of("pool", r) for r in order] + [n.of("chain", r) for r in order]
+    out = [n.of("manual", r) for r in order] + pool_names(m) + [n.of("chain", r) for r in order]
     out += [n.of("chain_no_hk", r) for r in order if r != h["no_hk_region"]]
     out += [n.of("home_manual", r) for r in h["home_regions"]] + [n.of("home", r) for r in h["home_regions"]]
     return out
@@ -311,11 +318,10 @@ def validate(hm: Model) -> None:
         if g.name in mem:
             errs.append(f"家宽版 {g.name} 引用了自己")
     by = {g.name: g.members for g in hm.groups}
-    # Claude：只能是家宽组、其他地区的地区组；没有直连、没有香港。2026-12-19 使用者定的（docs/06 第 35 项 ①）：不要国外默认——
-    # 家宽版的国外默认下面全是跨地区轮换，会轮到香港，违反“只在选的地区里轮、全挂了连不上”
-    allowed_claude = homes | {n.of("pool", hm.other_region["id"])}
-    if "Claude" in by and not set(by["Claude"]) <= allowed_claude:
-        errs.append(f"家宽版 Claude 只能选家宽组、{n.of('pool', hm.other_region['id'])}：{by['Claude']}")
+    # Claude：只能是家宽组（每个只在自己那个地区里换），没有直连、没有香港。2026-12-19 使用者定的（docs/06 第 35 项 ①）：不要国外默认——
+    # 家宽版的国外默认下面全是跨地区轮换，会轮到香港；2026-12-22 又去掉“其他地区·故障转移”（认不出地区的节点，说不准从哪里出去）
+    if "Claude" in by and not set(by["Claude"]) <= homes:
+        errs.append(f"家宽版 Claude 只能选家宽组：{by['Claude']}")
     # OpenAI：不轮香港的那套 + 国外默认
     if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk | {"国外默认"}:
         errs.append(f"家宽版 OpenAI 只能选不轮香港的轮换和国外默认：{by['OpenAI']}")
@@ -471,6 +477,14 @@ def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
     return {g.name: (flat(g) + [holder[g.region]] if g.kind == "fallback" else own_items(g)) for g in groups}
 
 
+def without_unused_pools(groups: List[GroupSpec], members: Dict[str, List[Item]]) -> List[GroupSpec]:
+    """去掉没有任何组用到的“X·故障转移”（role home_pool；docs/06 第 36 项，2026-12-20、12-22 使用者定的）：轮换写平以后没有组引用它们，
+    留着只是多出几个点了也没用的组。members：这一端实际写出的 {组名: 成员}。只去掉这一种组，而且真的没人引用才去；
+    mihomo 的轮换要引用它们，不用这个函数。"""
+    used = {x for g in groups for x in members[g.name] if isinstance(x, str) and x != g.name}
+    return [g for g in groups if g.role != "home_pool" or g.name in used]
+
+
 def header(hm: Model, simple_file: str, client: str) -> List[str]:
     """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash、qx。
     家宽版审核第 2 轮 B11（2026-12-14）：手动层没点过时用哪个，三端写法不同、证据也不同，按端分开写
@@ -531,8 +545,8 @@ H2_FIRST_502 = 3
 
 # Loon 家宽版文件头另加的几行（2026-12-21，第三轮真机 L-HK-02、R04、占位等待；docs/08）。只写 Loon 上实测到的，别的端没测
 LOON_DEVICE_HEAD = [
-    "# Loon 上实测到的（2026-12-20、21 iPhone）：“X·手动”里点的节点挂了、地区组换到别的以后，你再在“X·手动”里点一个能用的，"
-    "地区组不会马上跟回来，要等它下一次检查（每 5 分钟一次）；想马上回来，在策略页对那个地区组点一下测速。",
+    "# Loon 上实测到的（2026-12-20、21 iPhone）：“X·手动”里点的节点挂了、自动换的组（“台湾”“台湾家宽”这些）换到别的以后，"
+    "你再在“X·手动”里点一个能用的，它不会马上跟回来，要等它下一次检查（每 5 分钟一次）；想马上回来，在策略页对那个组点一下测速。",
     "# 换了业务组的选择以后，已经开着的连接不断（disconnect-on-policy-change = false，你定的），浏览器复用旧连接时"
     "几分钟内可能还从原来的节点出去（实测超过 2 分钟）；要马上生效就关掉 VPN 再打开。请求碰到占位节点时要等约 10–50 秒才报失败，不是马上。",
 ]

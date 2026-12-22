@@ -62,7 +62,10 @@ class GroupSpec:
     # Loon 逐条列出，Stash 每条一个小组。完整版、简易版不用它
     tiered: List[NodeFilter] = field(default_factory=list)
     region: str = ""                            # 家宽版：这个组是哪个地区的（地区组、家宽组、轮换的起点）
-    placeholder: str = ""                       # 家宽版：手动层的占位节点名（排在 tiered 后面；Loon、Stash、mihomo 写成连不上的节点）
+    # 家宽版：手动层的占位节点名（排在 tiered 后面；Loon、Stash、mihomo 写成连不上的节点）。
+    # 简易版（2026-12-22）：各地区组、PayPal 的固定入口也记着本地区的占位，Loon 写出来；mihomo 用 empty-fallback: REJECT、
+    # sing-box 用 block、Stash 有自己的写法（emit_stash.placeholders），不看这一项
+    placeholder: str = ""
     # 家宽版手动层（审核第 1 轮 F01，2026-12-14）：排在占位节点后面的筛选——名字说不清落地的节点，只有你点了才用；
     # 没点过时用排第一的，排第一的要么是名字只指向这个地区的节点，要么是占位（连不上）
     after_placeholder: List[NodeFilter] = field(default_factory=list)
@@ -182,7 +185,10 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
       PayPal·美国固定、其他地区：和完整版一样；
       六个地区：选择组，里面直接是这个地区的全部节点（宽筛选，和完整版的“X·手动”是同一条），没有模式组，不自动换；
       foreign_dns 时最后加一个内部的自动测速组：六个地区的严筛选取并集（不收“其他地区”：那里可能有回国节点），
-        检查间隔用 simple.health_check_interval_s，mihomo 上藏起来，只给境外 DNS 和规则数据的下载用。"""
+        检查间隔用 simple.health_check_interval_s，mihomo 上藏起来，只给境外 DNS 和规则数据的下载用。
+    2026-12-22 使用者定的（改掉 12-17 的“不改配置”）：按节点筛选的地区组都带一个本地区的占位节点名（placeholder，连不上），
+    某个地区一个节点都没有时组里还剩它，不是空组。Loon 官方没写空组怎么办；第三轮真机（iPhone 3.5.4）上不会断开，请求从全局第一个节点出去，那次是香港 01（docs/02）。"""
+    from .home import placeholder_name
     sp = m.simple
     node_rx = m.node_regexes()
     node_rx_strict = m.node_regexes_strict()
@@ -198,16 +204,17 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
         name=paypal["name"], kind="select", role="paypal_fixed",
         nodes=NodeFilter(label="paypal", regex=None if paypal.get("pinned_node_name") else node_rx[paypal["region"]],
                          pinned=paypal.get("pinned_node_name") or None),
+        region=paypal["region"], placeholder=placeholder_name(m, paypal["region"]),
         comment=("固定节点：" + paypal["pinned_node_name"]) if paypal.get("pinned_node_name") else
                 "尚未指定固定节点：在美国节点中手动选一个；被选节点删除后会回到本组第一个美国节点（见已知限制）"))
     for r in m.regions:
         out.append(GroupSpec(
-            name=r["name"], kind="select", role="region_simple",
+            name=r["name"], kind="select", role="region_simple", region=r["id"], placeholder=placeholder_name(m, r["id"]),
             nodes=NodeFilter(label=r["id"], regex=node_rx[r["id"]]),
             comment="手选：本地区的全部节点（含名字说不清落地的）；选中的节点挂了不会自动换，要换回这里点别的"))
     other = m.other_region
     out.append(GroupSpec(
-        name=other["name"], kind="select", role="other_region",
+        name=other["name"], kind="select", role="other_region", region=other["id"], placeholder=placeholder_name(m, other["id"]),
         nodes=NodeFilter(label=other["id"], regex=node_rx[other["id"]]),
         comment="纯手动；不提供跨国自动模式。名称里认不出六个地区的节点、落地在其他国家的节点都在这里"))
     if foreign_dns:

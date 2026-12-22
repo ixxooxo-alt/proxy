@@ -3,7 +3,7 @@
 
 project:
   name: unified-proxy-rules
-  source_version: 2026.12.21-1        # 统一源版本，修改规则数据后递增（12-21：Loon 订阅行不写 server-dns、Loon 的目标说明改了）
+  source_version: 2026.12.22-1        # 统一源版本，修改规则数据后递增（12-22：Claude 组只剩五个地区、拦 53 端口、Claude 的程序整个走 Claude 组，见 front_rules）
   docs_checked: 2026-09-23             # 官方语法与服务端点文档查阅日期
 
 # 目标客户端与语法依据（详见 docs/02-语法依据与能力矩阵.md）
@@ -23,7 +23,7 @@ targets:
     clients:
       - SFA（Android）
   loon:
-    core: "Loon 3.5.2 (996) 及以上（2026-12-06 到 12-20 订阅行上写过 server-dns，从这一版起；12-21 起不写了，更低的版本没有重新核对，仍按这一版；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
+    core: "Loon 3.5.2 (996) 及以上（2026-12-06 到 12-20 订阅行上写过 server-dns，从这一版起；12-21 起不写了，更低的版本没有重新核对，仍按这一版；[General] 的 hijack-dns 要 3.2.5 (789)，ip-mode 要 3.2.3 (754)，domain-reject-mode、udp-fallback-mode 要 3.2.0 (702)；拦 53 端口的 DEST-PORT 规则要 3.1.7；PROCESS-NAME 规则只在 Mac 上起作用，iPhone、iPad 忽略它；规则匹配顺序依据官方文档：本地 > 插件 > 订阅，域名规则先于 IP 规则，3.0.3 起）"
     clients: [iPhone / iOS, iPad / iPadOS, Mac（Apple 芯片，官方支持的版本）]
   quantumultx:
     core: "Quantumult X 1.x（依据官方 sample.conf）"
@@ -81,7 +81,7 @@ health_check:
 # 每个地区一个组，里面是这个地区的全部节点，自己选，选中的节点挂了不会自动换；“国外默认”是七个地区再接全部节点。
 # 另存为文件名带 -simple 的几份（例如 loon-simple.conf），和完整版并存。完整版不受这一节影响。
 simple:
-  version: 2026.12.16-1      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
+  version: 2026.12.22-1      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
   # mihomo、sing-box 的简易版：境外 DNS 和规则数据的下载另走这个内部的自动测速组，不跟着“国外默认”里手选的节点走
   # （docs/10 第六节的方案 2）。它只用六个明确地区的节点（各地区的严筛选），不用“其他地区”的（那里可能有回国节点）。
   # mihomo 上藏起来；sing-box 没有隐藏的写法，SFA 上能看到它（点不动）。Loon、Quantumult X、Stash 的 DNS 不经代理，没有这个组。
@@ -134,6 +134,25 @@ lan:
   domain_suffix: [lan, local, localdomain, home.arpa, localhost]
   ipv4: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 255.255.255.255/32]
   ipv6: ['::1/128', 'fc00::/7', 'fe80::/10', 'ff00::/8']
+
+# 紧跟在局域网规则后面、别的规则前面的两段（2026-12-22 使用者定的：Claude 组是第一目标，docs/00、docs/06）
+front_rules:
+  # 一、docs/06 第 37 项 ③：有的程序不用系统的 DNS，自己指定服务器、直接连它的 53 端口。这种查询按 IP 判断，指定的是国内服务器时
+  # 直连发出去——Claude 的网址就交给了国内 DNS（第三轮真机，Mac Loon，docs/08）。目标是这个端口的连接一律拒绝；
+  # 局域网规则排在前面，所以局域网里的 DNS 服务器（路由器）不拦。代价：自己指定 DNS 服务器的程序可能打不开（使用者接受，不算 bug）。
+  # Quantumult X 没有按端口写的规则，写不了
+  plain_dns_port: 53
+  # 二、按程序分流：Claude 的程序发出的连接不管去哪里都交给这个组（局域网和上面的 53 端口除外）。浏览器里的 Claude 不算程序，仍按网址分流。
+  # Loon 只在 Mac 上起作用（官方“进程规则”页 https://nsloon.app/docs/Rule/process_rule：iOS 和 tvOS 忽略进程规则）；
+  # Stash 只有 Mac 版认进程规则，使用者只在 iPhone 上用，不写；Quantumult X、sing-box（SFA）没有写
+  process_group: Claude
+  process:
+    # PROCESS-NAME 的表达式（同一页）：不以 / 开头的按可执行文件名比，不分大小写，可以用 * 通配；以 / 开头、不以 / 结尾的按完整路径比，
+    # 分大小写，* 可以跨 /。软链接不解析，所以按官方安装器实际放可执行文件的目录再写一条
+    loon:
+      - {type: PROCESS-NAME, value: "claude*", note: "命令行的 Claude Code：Homebrew、VS Code 扩展里的可执行文件叫 claude，npm 装的叫 claude.exe（Mac 上也是）"}
+      - {type: PROCESS-NAME, value: "/*/Claude.app/*", note: "Claude 桌面版：主程序和 Claude.app 里面的各个小程序（Claude Helper 等）"}
+      - {type: PROCESS-NAME, value: "/*/.local/share/claude/versions/*", note: "官方安装器装的 Claude Code：可执行文件用版本号当名字"}
 
 # 控制面安全（mihomo 内核通用产物）
 control:

@@ -38,6 +38,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+from generator import home as home_mod  # noqa: E402
 from generator.emit_stash import exclude_builtins, exclude_placeholders  # noqa: E402
 from generator.model import load  # noqa: E402
 from generator.regions import flag  # noqa: E402
@@ -328,7 +329,16 @@ class Labels:
                 self.by_text.setdefault(v, f"<筛选：{prefix}{k}>")
 
     def sub(self, text: str) -> str:
-        return self.by_text.get(text, "<筛选：未知的正则>" if len(text) > 400 else text)
+        """认不出的长正则写成“未知的正则”。Loon 简易版的筛选（2026-12-22 起）在同一条正则开头多排除占位节点的名字：去掉那一段再认一次，
+        标记后面注明；光多出这一段也算改动，报告里看得见。"""
+        if text in self.by_text:
+            return self.by_text[text]
+        extra = home_mod.PREFIX + home_mod.NO_PLACEHOLDER
+        if text.startswith(extra):
+            bare = self.by_text.get(home_mod.PREFIX + text[len(extra):])
+            if bare:
+                return bare[:-1] + "，不收占位>"
+        return "<筛选：未知的正则>" if len(text) > 400 else text
 
 
 def _stash_variant(rxs):

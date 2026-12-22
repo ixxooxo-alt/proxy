@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import build as builder  # noqa: E402
+from generator import home as home_mod  # noqa: E402
 from generator.model import build_plan, load  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
 
@@ -83,11 +84,12 @@ def layouts(per_output: dict) -> dict:
             "家宽版": [r for r in per_output if "-jiakuan" in r]}
 
 
-def count_mismatch(per_output: dict, dns_group: str) -> list:
-    """同一版式各端带图标的策略组数量相同；简易版、家宽版的 mihomo 另多一个藏起来的内部组（simple.foreign_dns_group，境外DNS），不算。"""
+def count_mismatch(per_output: dict, not_counted) -> list:
+    """同一版式各端带图标的策略组数量相同。not_counted：只有几端有的组，不算——mihomo 简易版、家宽版藏起来的内部组
+    （simple.foreign_dns_group，境外DNS），和家宽版的“X·故障转移”（2026-12-22 起轮换写平的几端不写它们，home.pool_names）。"""
     out = []
     for layout, rels in layouts(per_output).items():
-        counts = {rel: len([n for n in per_output[rel] if n != dns_group]) for rel in rels}
+        counts = {rel: len([n for n in per_output[rel] if n not in not_counted]) for rel in rels}
         if len(set(counts.values())) > 1:
             out.append(f"{layout}各端带图标的策略组数量不一样：{counts}")
     return out
@@ -170,7 +172,7 @@ def main(argv=None) -> int:
         for x in bad[:20]:
             print("      " + x)
         failures += [f"{rel}：{x}" for x in bad]
-    failures += count_mismatch(per_output, model.simple["foreign_dns_group"])
+    failures += count_mismatch(per_output, {model.simple["foreign_dns_group"], *home_mod.pool_names(model)})
     # 地址：同一个组名在每份产物里都用同一个地址（借用别的组的图时，地址和那个组的相同，见 icons.yaml 的 renamed）
     by_name = {}
     for got in per_output.values():
