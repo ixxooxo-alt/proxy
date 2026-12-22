@@ -30,7 +30,7 @@ LOON = {
     "APP": "Loon", "EMITTER": "`generator/emit_loon.py`",
     "MODE": "Loon 的模式不是“自动分流”，而是全局直连或全局代理。",
 }
-PLUGINS = "0" * 40  # 放着 ../loon-two/ 那两份副本的提交
+PLUGINS = "399c2d21a0959e4fca12ae400db1cf1c0ef4efc5"  # 放着 ../loon-two/ 那两份副本的提交
 LOON_FINAL = {
     "commit": "8a93fe00a6fbf6ecfa6414f319d918fb620c5902",
     "version": "2026.12.22-10",
