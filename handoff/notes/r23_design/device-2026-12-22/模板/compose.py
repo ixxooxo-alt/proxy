@@ -44,6 +44,15 @@ FLCLASH = {
     "MODE": "FlClash 的出站模式不是“规则”（`look` 第一行会显示）。",
     "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
+QX = {
+    "commit": "b6119b5b07fb13726d02412a59c28c3a2a2529f8",
+    "version": "2026.12.22-5",
+    "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
+              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/qx_probe.py",
+              "BRIDGE": "handoff/notes/r23_design/device-2026-12-22/probe/qx_bridge.js"},
+    "APP": "Quantumult X", "EMITTER": "`generator/emit_qx.py`（家宽版的组在 `generator/home.py`）",
+    "MODE": "圈叉的模式不是“规则分流”（`look` 第一行会显示）。",
+}
 COMPUTER = dict(
     FLCLASH, shared=FLCLASH["shared"] + ["FlClash-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）", SOFTWARE="软件",
     T03REAL="选其中一个地区，运行 `pages`，再用浏览器的无痕窗口打开一次，看 `loc`。`regions` 走的是 7890 端口，这里看的是虚拟网卡。做完恢复原来的选择。",
@@ -52,6 +61,7 @@ APPS = {
     "Loon-iPhone": dict(LOON, TITLE="Loon（iPhone）", SHOT="Loon-iPhone", BRANCH="audit/loon-iphone-20261222"),
     "Loon-Mac": dict(LOON, TITLE="Loon（Mac）", SHOT="Loon-Mac", BRANCH="audit/loon-mac-20261222"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", SHOT="Stash", BRANCH="audit/stash-iphone-20261222"),
+    "QX-iPhone": dict(QX, TITLE="Quantumult X（iPhone）", SHOT="QX", BRANCH="audit/quantumultx-iphone-20261222"),
     "FlClash-Windows": dict(
         COMPUTER, TITLE="FlClash（Windows）", SHOT="FlClash-Windows", BRANCH="audit/flclash-windows-20261222", PY="python",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”会把 IPv6 整个挡住，见 T07",
