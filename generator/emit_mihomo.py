@@ -559,7 +559,6 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。
     home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（source/home.yaml）和几行说明。"""
     p = m.project
-    hc = m.hc
     groups = edition_groups(m, simple, home)
     interval_s = edition_interval(m, simple, home)
     dns_group = dns_group_name(m, simple, home)
