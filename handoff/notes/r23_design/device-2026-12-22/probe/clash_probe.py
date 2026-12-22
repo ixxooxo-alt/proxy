@@ -110,8 +110,22 @@ def plain(url, wait=15):
     return "loc=" + loc.group(1).decode() if loc else "打不开" if not code or code.group(1) == b"000" else "打开了（" + code.group(1).decode() + "）"
 
 
+def taken_over():
+    """FlClash 接管了没有：系统查网址，得到的应该是它给的假地址。拿 cloudflare 的网址问，不碰 Claude。"""
+    try:
+        return any(x[4][0].startswith(("198.18.", "198.19.")) for x in socket.getaddrinfo("www.cloudflare.com", 443, socket.AF_INET, socket.SOCK_STREAM))
+    except OSError:
+        return False
+
+
+NOT_YET = "FlClash 现在没有接管这台电脑（系统查到的不是它给的假地址）。先看它启动没有、虚拟网卡开了没有"
+
+
 def pages(*urls):
     for url in urls or (CLAUDE, "https://chatgpt.com/cdn-cgi/trace", "https://www.cloudflare.com/cdn-cgi/trace", "https://www.baidu.com"):
+        if re.search(r"claude|anthropic", url) and not taken_over():
+            print(f"没有打开 | {url} | {NOT_YET}；这时候打开就是直连 Claude", flush=True)
+            continue
         print(f"{plain(url)} | {url}", flush=True)
 
 
@@ -380,6 +394,8 @@ def log(seconds="60", word=""):
 
 def apps(*programs):
     """程序要能像 curl 那样用，最后一个参数是网址。"""
+    if not taken_over():
+        sys.exit(NOT_YET + "。什么都没做，免得直连 Claude")
     env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
     with Log() as got:
         for p in programs:
@@ -426,6 +442,8 @@ def ask(*servers):
             data, at = raw[at + 10:at + 10 + size], at + 10 + size
             found.append(mask(socket.inet_ntoa(data)) if t == 1 else "真地址（IPv6）" if t == 28 else f"类型 {t} 的内容")
         return "、".join(dict.fromkeys(found)) or f"空的（代码 {raw[3] & 15}）"
+    if not taken_over():
+        sys.exit(NOT_YET + "。什么都没问，免得把 Claude 的网址交给国内 DNS")
     for name in ("claude.ai", "api.anthropic.com"):
         try:
             got = {mask(x[4][0]) for x in socket.getaddrinfo(name, 443, proto=socket.IPPROTO_TCP)}
