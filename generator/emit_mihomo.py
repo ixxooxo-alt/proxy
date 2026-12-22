@@ -217,7 +217,7 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False) -> dict:
     if g.members:
         d["proxies"] = list(g.members)
     if g.tiered:
-        # 家宽版（2026-12-13）：几条筛选用反引号连成一条（_tiered_filter），写法和下面按一条筛选的组相同
+        # 家宽版（2026-12-13）：几条筛选用反引号连成一条（_tiered_text），写法和下面按一条筛选的组相同
         if g.nodes is not None:
             raise ValueError(f"mihomo：组 {g.name} 不能同时有 nodes 和 tiered")
         d["include-all-providers"] = True
@@ -274,33 +274,7 @@ class _Filters:
                 count[rx] = count.get(rx, 0) + 1
         labels = shared_filter_labels(groups, region_ids)
         self.name = {rx: "flt-" + labels[rx] for rx, n in count.items() if n > 1}
-        # 家宽版：几个组用同一串分档筛选时也只写一次：不轮香港的轮换和同起点的轮换（锚点名 chain-地区，如 chain-tw）
-        tcount: dict = {}
-        tname: dict = {}
-        for g in groups:
-            if g.tiered:
-                rx = _tiered_text(g)
-                tcount[rx] = tcount.get(rx, 0) + 1
-                tname.setdefault(rx, ("chain-" + g.region) if g.role in ("home_chain", "home_chain_no_hk")
-                                 else "tier-" + g.tiered[0].label)
-        self.tier_name = {rx: tname[rx] for rx, n in tcount.items() if n > 1}
-        if len(set(self.tier_name.values())) != len(self.tier_name):
-            raise ValueError(f"mihomo 家宽版：分档筛选的锚点名重复 {sorted(self.tier_name.values())}")
-        if set(self.tier_name.values()) & set(self.name.values()):
-            raise ValueError("mihomo：分档筛选和单条筛选的锚点名重复")
         self.defined: set = set()
-
-    def tiered_line(self, g: GroupSpec) -> str:
-        return self._anchored(_tiered_text(g), self.tier_name)
-
-    def _anchored(self, rx: str, names: dict) -> str:
-        anchor = names.get(rx)
-        if anchor is None:
-            return "filter: " + _scalar(rx)
-        if anchor in self.defined:
-            return f"filter: *{anchor}"
-        self.defined.add(anchor)
-        return f"filter: &{anchor} " + _scalar(rx)
 
     def line(self, nf) -> str:
         if nf.any_of:
@@ -309,7 +283,14 @@ class _Filters:
             for rx in nf.any_of:
                 check_regex_line_safe(rx)
             return "filter: " + _scalar("`".join(nf.any_of))
-        return self._anchored(nf.final_regex(), self.name)
+        rx = nf.final_regex()
+        anchor = self.name.get(rx)
+        if anchor is None:
+            return "filter: " + _scalar(rx)
+        if anchor in self.defined:
+            return f"filter: *{anchor}"
+        self.defined.add(anchor)
+        return f"filter: &{anchor} " + _scalar(rx)
 
 
 def _tiered_text(g: GroupSpec) -> str:
@@ -594,10 +575,8 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out.append("# X·手动、X家宽·手动：先是名字只指向这个地区的节点（严的，按档排），再是占位节点（组自己写的成员，筛选里另有一条")
         out.append("# 只选中它的名字，mihomo 按筛选的先后整体重排后它就排在这里），最后是名字说不清落地的（宽有严无，你点了才用）。")
         out.append("# 藏起来的地区组、家宽组只用严的，写明的成员（手动层）排在最前。故障转移组按顺序用第一个能用的；全挂了用第一个（手动层选的那个），连接失败。")
-        out.append("# 跨地区轮换（香港、台湾……、X·无港）：第一个地区组后面直接排上这个地区的节点（名字只指向这个地区的，普通档在前），"
-                   "再接其余的地区组：第一个地区里正在用的节点刚挂、地区组还没换好时，先用同地区排着的，不先跳到下一个地区。")
-        out.append("# 只有第一个地区这样排（2026-12-22 起；12-16 到 12-22 每个地区都这样排，内核读进来太占内存），见文件头“例外”。"
-                   "X·无港 的筛选和同起点的轮换相同（*chain-xx），写明的成员里没有香港组。")
+        out.append("# 每个组只有自己地区的节点。“国外默认”例外：写明的七个地区组排在前面，后面用一条筛选接全部节点（去掉提示行），同简易版；"
+                   "它只有一条筛选，mihomo 不重排，写明的成员也不过筛选（v1.19.31 adapter/outboundgroup/parser.go、groupbase.go）。")
         out.append("# 按名字筛节点的组都写了 empty-fallback: REJECT：一个节点都筛不到时是“拒绝”，不会直连（手动层有占位，不会是空的）。")
         out.append(f"# 订阅上的健康检查 {interval_text(interval_s)}一次（lazy）：组上写的测试地址和订阅的相同，订阅里的节点不会为每个组"
                    "再注册一份检查，按订阅上的这一份测（v1.19.31 adapter/provider/healthcheck.go）；组里写明的成员（手动层、地区组这些组）"
@@ -626,7 +605,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         block = _y([d]).rstrip().splitlines()
         if g.tiered:
             i = block.index(f"  filter: {FILTER_MARK}")
-            block[i] = "  " + filters.tiered_line(g)
+            block[i] = "  filter: " + _scalar(_tiered_text(g))     # 家宽版：每个组的这一串都不一样，不用锚点
         if g.nodes is not None:
             i = block.index(f"  filter: {FILTER_MARK}")
             block[i] = "  " + filters.line(g.nodes)

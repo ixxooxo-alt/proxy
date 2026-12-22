@@ -10,7 +10,8 @@
 每份配置每个内核：启动后每 0.5 秒读一次控制口 /proxies（全部组的成员数之和）和 /proc/<pid>/status 的 VmRSS，到设定秒数为止；
 “就绪”= YAML 里的组都读得到、类型对，且成员数之和已经等于最后一次读到的值；最后记 VmHWM。
 “正则段”：组的 filter、exclude-filter 按反引号分开的段数之和（mihomo 的写法，一段一个正则）。
-合成配置：只有一个订阅和 N 个 select 组，每组 filter 都是现在家宽版“香港”组 filter 的第 5 段（约 9 KB），量每段的代价。
+合成配置：只有一个订阅和 N 个 select 组，每组 filter 都是家宽版“台湾”组 filter 的第 1 段（台湾普通档，约 9 KB），量每段的代价
+（2026-12-22 以前取的是“香港”组的第 5 段，同一条正则；这一天起地区组只有自己地区的 4 段）。
 只说明这台 Linux 电脑上这两个内核的相对代价（单位 KiB，/proc 写的 kB 实际是 KiB）；手机（安卓的 FlClash 0.9.6）没量，
 CPU 同时被别的实验占用时就绪秒会偏大。
 用法（在仓库根目录，source ~/proxy-vendor/env.sh 以后，要 root）：
@@ -56,7 +57,7 @@ def git_show(rev, path):
 
 def synthetic(n):
     y = yaml.safe_load(open(os.path.join(REPO, "dist/mihomo/mihomo-jiakuan-profile.yaml"), encoding="utf-8"))
-    part = next(g for g in y["proxy-groups"] if g["name"] == "香港")["filter"].split("`")[4]
+    part = next(g for g in y["proxy-groups"] if g["name"] == "台湾")["filter"].split("`")[0]
     cfg = {"mode": "rule", "log-level": "info",
            "proxy-providers": {"订阅1": {"type": "file", "path": "./proxy_providers/sub1.yaml",
                                         "health-check": {"enable": False, "url": "https://www.gstatic.com/generate_204", "interval": 300}}},

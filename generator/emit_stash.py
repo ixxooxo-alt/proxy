@@ -254,39 +254,53 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
 # 写法照简易版的地区组：按名字筛节点的组用 include-all + filter，筛选另外选中这个地区的占位节点（配置里的代理），
 # 组里永远至少有它——不用 proxies 写占位节点再 use 订阅：GPT 在 5.0.0 上看到 proxies + include-all 丢了写明的成员，
 # proxies + use 在 5.0.0 上没人看过；include-all + filter 是简易版、完整版一直用、审过的写法。
+# 例外是“国外默认”（2026-12-22 使用者定的：七个地区组后面接全部节点）：写法照简易版的“国外默认”，proxies 写明七个地区组、
+# use 引用订阅再按一条筛选收全部节点，不收占位节点。
 
 def home_filter_regex(g: GroupSpec) -> str:
     """家宽版一个筛选组的正则：(?i)^ + 不选内置策略 + （本地区的占位节点 | 家宽版那条正则的其余部分）。
-    家宽版的那条（home.tier_filters / manual_filter）本身不收任何占位节点，这里只把本地区的那个加回来（home.keep_placeholder）。"""
+    家宽版的那条（home.tier_filters / manual_filter）本身不收任何占位节点，这里只把本地区的那个加回来（home.keep_placeholder）。
+    国外默认（有写明的七个地区组，不会是空组）的全部节点那条不加：一个占位节点都不收。"""
+    if g.nodes is not None:
+        if g.tiered or g.placeholder or not g.members:
+            raise ValueError(f"Stash 家宽版：{g.name} 接全部节点，应该有写明的成员，没有别的筛选和占位节点")
+        return exclude_builtins(g.nodes.final_regex())
     if len(g.tiered) != 1 or not g.placeholder or g.members:
         raise ValueError(f"Stash 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有写明的成员")
     return exclude_builtins(home_mod.keep_placeholder(g.tiered[0].final_regex(), g.placeholder))
 
 
 def check_home_placeholders(groups: List[GroupSpec], names: List[str]) -> None:
-    """生成前核对：每个筛选组的筛选正好选中一个占位节点（它自己地区的），不选内置策略；没有筛选的组要有写明的成员。"""
+    """生成前核对：每个筛选组的筛选正好选中一个占位节点（它自己地区的；国外默认一个都不选），不选内置策略；
+    没有筛选的组要有写明的成员。"""
     for g in groups:
-        if not g.tiered:
+        if not g.tiered and g.nodes is None:
             if not g.members:
                 raise ValueError(f"Stash 家宽版：组 {g.name} 没有成员（Stash 当作直连）")
             continue
         rx = re.compile(home_filter_regex(g))
         hit = [n for n in names if rx.search(n)]
-        if hit != [g.placeholder]:
-            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选应该只选中占位节点 {g.placeholder}，实际选中 {hit}")
+        want = [g.placeholder] if g.placeholder else []
+        if hit != want:
+            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选应该只选中占位节点 {want}，实际选中 {hit}")
         builtin = [x for name in BUILTIN_POLICIES for x in (name, name.lower(), name.title()) if rx.search(x)]
         if builtin:
             raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选会选中内置策略 {builtin}")
 
 
-def _home_group_dict(m: Model, g: GroupSpec) -> dict:
+def _home_group_dict(m: Model, g: GroupSpec, providers: List[str]) -> dict:
     d = {"name": g.name, "type": g.kind}
     if g.hidden:
         d["hidden"] = True                    # 文档“策略组”的“隐藏策略组”：不出现在列表里，仍可被规则和其他组引用
     if g.members:
         d["proxies"] = list(g.members)
-    if g.tiered:
+    if g.nodes is not None:
+        if not providers:
+            raise ValueError(f"Stash 家宽版：组 {g.name} 要引用订阅，可是没有订阅")
+        d["use"] = list(providers)            # 有写明的成员又要接节点：用 use，不用 include-all（见 _group_dict 的说明）
+    elif g.tiered:
         d["include-all"] = True
+    if g.tiered or g.nodes is not None:
         d["filter"] = FILTER_MARK
         d["exclude-type"] = STASH_EXCLUDE_TYPE  # 同简易版（使用者 12-13 选的 ②）：订阅里直连类型的条目不进组
     if g.kind == "select":
@@ -303,13 +317,13 @@ def _home_group_dict(m: Model, g: GroupSpec) -> dict:
     return d
 
 
-def _home_groups_text(m: Model, groups: List[GroupSpec]) -> List[str]:
+def _home_groups_text(m: Model, groups: List[GroupSpec], providers: List[str]) -> List[str]:
     out: List[str] = []
     for g in groups:
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
-        block = _y([_home_group_dict(m, g)]).rstrip().splitlines()
-        if g.tiered:
+        block = _y([_home_group_dict(m, g, providers)]).rstrip().splitlines()
+        if g.tiered or g.nodes is not None:
             rx = home_filter_regex(g)
             check_regex_line_safe(rx)
             i = block.index(f"  filter: {FILTER_MARK}")
@@ -327,7 +341,7 @@ def _home_notes(m: Model) -> List[str]:
         "# 文档还说远程代理集为空时以 DIRECT 替代：每条筛选的开头都排除了 DIRECT、REJECT、REJECT-DROP 这几个名字。",
         "# 文档“策略组”的成员组装：配置里的代理（占位节点）排在订阅的节点前面。故障转移组按顺序用第一个能用的，占位节点连不上，",
         "# 按文档应被跳过（测过以后会不会马上跳过、导入后第一次用时要等多久，没在 App 上验证）；还没跳过的那一会儿选到它，",
-        "# 连接失败（不会直连）。“X·手动”里请点一个真节点。",
+        "# 连接失败（不会直连）。“X·手动”里请点一个真节点。“国外默认”里没有占位节点（它有写明的七个地区组，不会是空组）。",
         f"# 选择组写 interval: {m.simple['stash_group_interval_s']}（同简易版：每小时测一次、刷新显示的延迟）；"
         f"故障转移组每 {iv} 秒测一次（lazy：一段时间没用到的组跳过）。",
     ]
@@ -340,6 +354,9 @@ def _home_filter_notes() -> List[str]:
         "# ·无可用节点结尾、落在这个地区（这一档）的节点”。",
         "# X·手动：这个地区的全部节点（宽：含名字说不清落地的）；X家宽·手动：其中名字带家宽、蜂窝、星链的（繁体也认）；",
         "# 藏起来的“X·Y档”：名字只指向这个地区、落在这一档的（严）。名字里有几档的词时按更贵的那档算（普通 → 家宽 → 蜂窝 → 星链）。",
+        "# “香港”“台湾”等地区组 = X·手动 → 这个地区的四个档，X家宽 = X家宽·手动 → 家宽、蜂窝、星链三个档，都不含别的地区的。",
+        "# “国外默认”写明七个地区组（proxies），全部节点（去掉提示行）用 use 引用订阅再按一条筛选收，同简易版；",
+        "# 不用 include-all：Stash 早期版本开了它会丢掉组里写明的成员。写明的成员排在前面、不经 filter 是按文档写的，没在 App 上看过（docs/09）。",
         "# 按名字筛节点的组写了 exclude-type: " + STASH_EXCLUDE_TYPE + "（同简易版）：订阅里直连类型的条目不进组。文档标 Stash 5.1 起；",
         "# 协议名写 Direct 是推断，5.0 及更早的版本遇到这个字段是略过还是报错没有核对（docs/09）。",
         "# 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。",
@@ -511,7 +528,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     if home:
         out += _home_filter_notes()
         out.append("proxy-groups:")
-        out += _home_groups_text(m, groups)
+        out += _home_groups_text(m, groups, list(providers))
         out.append("")
         out.append("rules:")
         out.extend(build_rules_text(m, plan, strict))

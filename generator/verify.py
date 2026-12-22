@@ -861,9 +861,13 @@ HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal"
 HOME_FIXED_MEMBERS = {
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认（第 35 项 ①），12-22 去掉其他地区
     "PayPal": ["美国家宽"],
-    "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
-    "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
+    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "国外默认"],
+    "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "all"],     # 最后的 all：全部节点那条筛选（12-22）
 }
+# 每个地区组（X、X·手动、X家宽、X家宽·手动、X·Y档）只放自己地区的节点，所有软件都一样；除了国外默认（使用者 2026-12-22 定的，docs/06）。
+# 名字对地区也单独写一份，不从模型取
+HOME_REGION_IDS = {"香港": "hk", "台湾": "tw", "日本": "jp", "新加坡": "sg", "韩国": "kr", "美国": "us", "其他地区": "other"}
+HOME_REGION_GROUP = re.compile("(" + "|".join(HOME_REGION_IDS) + ")(?:家宽)?(?:·手动|·[^·]+档)?")
 # 业务组的成员（家宽版审核第 2 轮 B10，2026-12-14）：以前只锁了上面四个组，别的业务组的先后、默认选哪个都从模型算，
 # 模型改错了生成和核对一起错。这里按使用者 12-13 定的写死：大多数业务组是“国外默认、七个地区、国内直连”；
 # 几个组第一次导入时默认选别的（排在第一个，其余照标准顺序）；Grok、Google AI、其他 AI 不能直连（没有国内直连这一项）。
@@ -887,25 +891,24 @@ HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "ht
 def home_spec(model) -> dict:
     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
     filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、u-hk-all / u-hk-home（名字说不清落地的，
-    只在手动层排在占位后面）；同一条正则只给一个标签。
-    groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签；故障转移组里的故障转移组已经展开（Loon 的写法，home.flat_members）。"""
+    只在手动层排在占位后面）、all（全部节点，只给国外默认）；同一条正则只给一个标签。
+    groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签（Loon 的写法，home.loon_members）。"""
     from . import groups as groups_mod, home as home_mod
     hm = home_mod.derive(model)
     gs = groups_mod.build_groups(hm, [], "home")
     filters: Dict[str, str] = {}
-    for f in (f for g in gs for f in list(g.tiered) + list(g.after_placeholder)):
+    for f in (f for g in gs for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
         filters.setdefault(f.final_regex(), f.label)
-    flat = home_mod.flat_members(gs)
-    groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]])
-              for g in home_mod.without_unused_pools(gs, flat)]
+    flat = home_mod.loon_members(gs)
+    groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in gs]
     h = hm.home
     n = home_mod.Names(hm)
-    # Stash（2026-12-13）：组套组（各档一个藏起来的小组，home.with_tier_pools），不写平；筛选组的成员记成它那条筛选的标签
+    # Stash（2026-12-13）：每档一个藏起来的小组（home.with_tier_pools）；筛选组的成员记成它那条筛选的标签
     from .emit_stash import home_filter_regex
     sg = home_mod.with_tier_pools(hm, gs)
     stash = {
-        "filters": {home_filter_regex(g): g.tiered[0].label for g in sg if g.tiered},
-        "groups": [(g.name, g.kind, list(g.members) or [g.tiered[0].label], g.hidden) for g in sg],
+        "filters": {home_filter_regex(g): (g.nodes or g.tiered[0]).label for g in sg if g.tiered or g.nodes},
+        "groups": [(g.name, g.kind, list(g.members) + [f.label for f in ([g.nodes] if g.nodes else []) + list(g.tiered)], g.hidden) for g in sg],
         "tier_pools": [g.name for g in sg if g.role == "home_tier_pool"],
         "select_interval_s": hm.simple["stash_group_interval_s"],
         "lazy": bool(hm.hc["lazy"]),
@@ -916,21 +919,21 @@ def home_spec(model) -> dict:
     mfilters = dict(filters)
     for f in (f for g in mg for f in g.tiered):
         mfilters.setdefault(f.final_regex(), f.label)
-    dns = next(g for g in mg if g.nodes is not None)
+    dns = next(g for g in mg if g.name == hm.simple["foreign_dns_group"])
     mihomo = {
         "filters": mfilters,
-        "groups": [(g.name, g.kind, list(g.members) + [mfilters[f.final_regex()] for f in g.tiered]
-                    + (["境外DNS筛选"] if g.nodes is not None else []), g.hidden) for g in mg],
+        "groups": [(g.name, g.kind, list(g.members) + [mfilters[f.final_regex()] for f in list(g.tiered) + ([g.nodes] if g.nodes and g is not dns else [])]
+                    + (["境外DNS筛选"] if g is dns else []), g.hidden) for g in mg],
         "dns_group": dns.name, "dns_filter": "`".join(dns.nodes.any_of),
         "max_failed_times": hm.hc["max_failed_times"],
-        "pool_region": {g.name: g.region for g in mg if g.role == "home_pool"},
     }
     # Quantumult X（2026-12-15）：照 Stash 每档一个小组（home.for_qx）；按名字筛节点的组 = [写明的占位节点, 那条筛选的标签]，
-    # 没有筛选的 available 最后多一个占位
+    # 没有筛选的 available 最后多一个占位；国外默认 = [七个地区组, 全部节点那条的标签]
     qg = home_mod.for_qx(hm, gs)
     qx = {
-        "filters": {g.tiered[0].final_regex(): g.tiered[0].label for g in qg if g.tiered},
-        "groups": [(g.name, g.kind, ([g.placeholder, g.tiered[0].label] if g.tiered else list(g.members))) for g in qg],
+        "filters": {(g.nodes or g.tiered[0]).final_regex(): (g.nodes or g.tiered[0]).label for g in qg if g.tiered or g.nodes},
+        "groups": [(g.name, g.kind, ([g.placeholder, g.tiered[0].label] if g.tiered
+                                     else list(g.members) + ([g.nodes.label] if g.nodes else []))) for g in qg],
         "tier_pools": [g.name for g in qg if g.role == "home_tier_pool"],
     }
     return {
@@ -1038,11 +1041,11 @@ def check_home_loon(text: str, hs: dict) -> List[str]:
     return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
 
 
-def _unused_group_problems(graph: Dict[str, List[str]], kinds: Dict[str, str]) -> List[str]:
-    """家宽版每个自动换的组都要有别的组用到（docs/06 第 36 项，2026-12-22 使用者定的：没用到的删掉）。Loon、Stash、Quantumult X 用；
-    mihomo 不用：它的轮换引用每个“X·故障转移”，另有一个只给 DNS 用的“境外DNS”。"""
+def _unused_group_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], dns_group: str = "") -> List[str]:
+    """家宽版每个自动换的组都要有别的组用到（docs/06 第 36 项，2026-12-22 使用者定的：没用到的删掉）。
+    dns_group：mihomo 的“境外DNS”，只给 DNS 和规则数据的下载用，不算。"""
     used = {x for name, mem in graph.items() for x in mem if x != name}
-    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used]
+    extra = [g for g, kind in kinds.items() if kind != "select" and g not in used and g != dns_group]
     return [f"家宽版的 {'、'.join(extra)} 没有任何组用到（docs/06 第 36 项：没用到的组不写出来）"] if extra else []
 
 
@@ -1068,6 +1071,7 @@ def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
 def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
+    每个地区组（按名字认，HOME_REGION_GROUP）一路往下只碰得到自己地区的节点（使用者 2026-12-22：所有软件都一样，除了国外默认）；
     业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 除了业务组里直接写的“国外默认”这一项以外碰不到香港的节点；
     Claude 的每一项往下只碰得到一个地区的节点、不是香港也不是其他地区，没有例外（使用者 2026-12-19、12-22，docs/06）；
     PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
@@ -1090,6 +1094,15 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
             hit = reach([name]) & bad_direct
             if hit:
                 problems.append(f"家宽版自动换的组 {name} 碰得到 {sorted(hit)}：自动换不能换成直连或拒绝")
+    for name, kind in kinds.items():
+        m = HOME_REGION_GROUP.fullmatch(name)
+        if m is None:
+            if kind == "fallback":
+                problems.append(f"家宽版自动换的组 {name} 从名字看不出是哪个地区的：自动换的只该有地区组")
+            continue
+        other = {_label_region(x, hs, labels) for x in reach([name])} - {None, HOME_REGION_IDS[m.group(1)]}
+        if other:
+            problems.append(f"家宽版 {name} 碰得到 {'、'.join(sorted(other))} 的节点：这个组只能有自己地区的（使用者 2026-12-22，docs/06）")
     fd = hs["foreign_default"]
     for name in HOME_NO_DIRECT + (fd,):
         if name not in graph:
@@ -1124,13 +1137,15 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
             continue
         r = reach([x for x in graph[name] if not (x == fd and name == hs["openai"])])
         regions = {_label_region(x, hs, labels) for x in r} - {None}
+        if "all" in regions:                            # 全部节点那条筛选：哪个地区的都有
+            regions = set(HOME_REGION_IDS.values())
         if name == hs["claude"] and regions & {hs["no_hk"], hs["other"]}:
             problems.append(f"家宽版 {name} 碰得到 {'、'.join(sorted(regions & {hs['no_hk'], hs['other']}))} 的节点（香港、其他地区都不行）")
         if name == hs["openai"] and hs["no_hk"] in regions:
             problems.append(f"家宽版 {name}（不算业务组里直接写的{fd}）碰得到{hs['no_hk']}的节点")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
-    # Claude 的每一项往下只碰得到一个地区（不跨地区轮换）
+    # Claude 的每一项往下只碰得到一个地区
     for x in graph.get(hs["claude"], []):
         regions = {_label_region(y, hs, labels) for y in reach([x])} - {None}
         if len(regions) != 1:
@@ -1181,12 +1196,11 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
     """家宽版 mihomo（FlClash，2026-12-13）：组、筛选和规则源一致（几条筛选用反引号连成一条，按先后就是档的先后）；
     订阅上的健康检查间隔是规则源定的间隔（source/home.yaml；组上写的测试地址和订阅的一样时，不另起测速任务，按订阅的间隔测，
     v1.19.31 adapter/provider/healthcheck.go 的 registerHealthCheckTask——家宽版审核第 2 轮 B11：以前写“组上的不起作用”，说宽了）；按名字筛节点的组写了 empty-fallback: REJECT、
-    exclude-type，写明的第一个成员被第一条筛选选中、其余的哪条都不选中（mihomo 按筛选整体重排后，先后仍是写的那样；
-    轮换只排第一个地区的节点，2026-12-22）；手动层写明的占位节点最先被“只选中它名字的”那条选中（排在严的后面、
-    说不清落地的前面）；组上只有认得的键（审核第 1 轮 F03）；自动组的测试地址、状态码、超时、间隔、lazy、max-failed-times；
+    exclude-type；地区组、家宽组写明的手动层被第一条筛选选中（mihomo 按筛选整体重排后仍排在最前）；手动层写明的占位节点最先被
+    “只选中它名字的”那条选中（排在严的后面、说不清落地的前面）；国外默认只有一条筛选，七个地区组排在节点前面；
+    组上只有认得的键（审核第 1 轮 F03）；自动组的测试地址、状态码、超时、间隔、lazy、max-failed-times；
     自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     from .emit_mihomo import MIHOMO_GROUP_EXCLUDE_TYPES
-    from .home import NORMAL as home_normal
     mh = hs["mihomo"]
     problems: List[str] = []
     c = yaml.safe_load(text)
@@ -1247,14 +1261,7 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
                 eff[name] = _mihomo_effective(own, parts, labels)
                 if own:
                     e = eff[name]
-                    if all(x in mh["pool_region"] for x in own):
-                        # 轮换（2026-12-22）：重排以后应是 第一个地区组 → 这个地区的普通档、其余的节点 → 其余的地区组（按写的先后）
-                        r = mh["pool_region"][own[0]]
-                        want = [own[0], f"{r}-{home_normal}", f"{r}-any"] + own[1:]
-                        if e != want:
-                            problems.append(f"家宽版 {name}：按筛选重排以后应是第一个地区组后面跟着这个地区的节点、再接其余的地区组 {want}，"
-                                            f"实际 {e}")
-                    elif name in hs["manual_region"] or name in hs["manual_home"]:
+                    if name in hs["manual_region"] or name in hs["manual_home"]:
                         ph = next((x for x in labels if x.startswith("ph-")), None)
                         if ph is None or e.index(own[0]) + 1 != e.index(ph):
                             problems.append(f"家宽版 {name} 写明的占位节点 {own[0]} 应该最先被只选中它名字的那条筛选选中"
@@ -1281,7 +1288,7 @@ def check_home_mihomo(text: str, hs: dict) -> List[str]:
             problems.append(f"家宽版 {g[0]} 应为 {w[1]}{'（藏起来）' if w[3] else ''}：{','.join(w[2])}，"
                             f"实际 {g[1]}{'（藏起来）' if g[3] else ''}：{','.join(g[2])}")
     kinds = {g[0]: g[1] for g in got}
-    return problems + _home_route_problems(eff, kinds, hs, set(mh["filters"].values()))
+    return problems + _unused_group_problems(eff, kinds, mh["dns_group"]) + _home_route_problems(eff, kinds, hs, set(mh["filters"].values()))
 
 
 STASH_HOME_KEYS = {"name", "type", "hidden", "icon", "interval", "lazy"}
@@ -1289,7 +1296,8 @@ STASH_HOME_KEYS = {"name", "type", "hidden", "icon", "interval", "lazy"}
 
 def check_home_stash(text: str, hs: dict) -> List[str]:
     """家宽版 Stash（2026-12-13）：组、筛选和规则源一致（组套组，各档一个藏起来的小组）；每个筛选组用 include-all + filter、
-    排除直连类型，筛选只多选中本地区的占位节点；组上只有认得的键（审核第 1 轮 F03）；选择组、故障转移组的测试间隔；
+    排除直连类型，筛选只多选中本地区的占位节点；国外默认写明七个地区组，全部节点用 use 引用订阅再筛，不收占位（2026-12-22 起，同简易版）；
+    组上只有认得的键（审核第 1 轮 F03）；选择组、故障转移组的测试间隔；
     自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。占位节点的写法、筛选正好选中一个占位节点、
     不选内置策略，check_stash 已经查过。"""
     from .emit_stash import STASH_EXCLUDE_TYPE
@@ -1304,7 +1312,9 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
     got = []
     for g in c.get("proxy-groups") or []:
         name = g.get("name")
-        allowed = STASH_HOME_KEYS | ({"include-all", "filter", "exclude-type"} if "filter" in g else {"proxies"})
+        everything = "filter" in g and name == hs["foreign_default"]
+        allowed = STASH_HOME_KEYS | ({"proxies", "use", "filter", "exclude-type"} if everything else
+                                     {"include-all", "filter", "exclude-type"} if "filter" in g else {"proxies"})
         extra = set(g) - allowed
         if extra:
             problems.append(f"家宽版 {name} 写了不该有的键 {sorted(extra)}（会多出成员或排掉占位，审核第 1 轮 F03）")
@@ -1314,19 +1324,22 @@ def check_home_stash(text: str, hs: dict) -> List[str]:
             if label is None:
                 problems.append(f"家宽版 {name} 的筛选不是家宽版的任何一条")
                 label = "?"
-            if g.get("proxies") or g.get("include-all") is not True:
+            if everything:
+                if g.get("use") != list(c.get("proxy-providers") or {}):
+                    problems.append(f"家宽版 {name} 应该用 use 引用全部订阅（Stash 早期版本开了 include-all 会丢掉写明的七个地区），实际 {g.get('use')}")
+            elif g.get("proxies") or g.get("include-all") is not True:
                 problems.append(f"家宽版 {name} 应该只用 include-all + filter（不写 proxies）")
             if g.get("exclude-type") != STASH_EXCLUDE_TYPE:
                 problems.append(f"家宽版 {name} 应该写 exclude-type: {STASH_EXCLUDE_TYPE}（订阅里直连类型的条目不进组）")
             region = _label_region(label, hs, set(st["filters"].values()))
-            want_ph = hs["placeholder_of"].get(region)
+            want_ph = [] if everything else [hs["placeholder_of"].get(region)]
             try:
                 hit = [h for h in holders if re.search(g["filter"], h)]
             except re.error:
                 hit = None
-            if hit != [want_ph]:
+            if hit != want_ph:
                 problems.append(f"家宽版 {name} 的筛选应该只选中本地区的占位节点 {want_ph}，实际 {hit}")
-            mem = [label]
+            mem = list(g.get("proxies") or []) + [label]
         else:
             mem = list(g.get("proxies") or [])
         got.append((name, g.get("type"), mem, g.get("hidden") is True))
@@ -1383,7 +1396,8 @@ def _qx_local_nodes(lines: List[str], server: str, edition: str) -> Tuple[List[s
 def check_home_qx(text: str, hs: dict) -> List[str]:
     """家宽版 Quantumult X（2026-12-15）：组、筛选和规则源一致（照 Stash 每档一个组，home.for_qx）；只有 static、available，
     参数只有 server-tag-regex、img-url（available 设不了间隔，官方 sample.conf）；按名字筛节点的组先写明本地区的占位节点、
-    再写一条筛选，筛选正好也收这一个占位（2026-12-22 起）；没有筛选的 available 最后一个是占位（组里的组不起作用时不是空组）；
+    再写一条筛选，筛选正好也收这一个占位（2026-12-22 起）；国外默认写明七个地区组，再用一条筛选接全部节点，不收占位（同一天起，同简易版）；
+    没有筛选的 available 最后一个是占位（组里的组不起作用时不是空组）；
     [server_local] 正好是占位节点、连本机 1 号端口、不转发 UDP；自动换的组碰不到直连；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
     qx = hs["qx"]
     s = _sections(text)
@@ -1511,7 +1525,7 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
     problems: List[str] = []
     if fam == "qx":
         # Quantumult X（2026-12-15）：只差 [policy]；规则只把 Copilot 改交给其他 AI。[server_local] 的七个占位节点 2026-12-22 起两版一样，
-        # 只有先后不同（家宽版按轮换的顺序写），不影响用法
+        # 只有先后不同（家宽版按 source/home.yaml 的地区先后写），不影响用法
         h, s = _sections(home_text), _sections(simple_text)
         for sec in sorted((set(h) | set(s)) - {"policy", "filter_local", "filter_remote"}):
             same = sorted if sec == "server_local" else list

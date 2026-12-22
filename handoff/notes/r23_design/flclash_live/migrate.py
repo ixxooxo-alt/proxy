@@ -10,13 +10,14 @@
   - 按上游 v1.19.31 adapter/outboundgroup/fallback.go findAliveProxy 推断：固定值是组里一个活着的成员时优先用它（不管
     台湾·手动 选了谁）；固定值是组里没有的名字时，一个都对不上，直接用第一个成员、不看死活（这个地区全挂也不轮到下一个地区）；
     固定值对上了但测成不通时清掉固定值。FlClashCore 用的是 FlClash 自己维护的分支，这里实际跑一下看是不是这样。
+2026-12-22 起地区组只有自己地区的节点（“台湾”不再轮到日本），下面“台湾全挂以后”该是每个请求都连不上、不到别的地区。
 
 做法：每一种情况都重新启动 FlClashCore，把“上次的选择”随 config.setup 交给它（flcore.py selected_map），本机假节点、
 检查间隔用实验值。所有请求都经“国外默认”（规则让 en.wikipedia.org 走它），带序号（reqtrace.py）对账。
   情况                 交给内核的选择表                                  然后
-  家宽条目自己         国外默认→台湾，台湾·手动→台湾 02                    API 把 台湾·手动 点成 台湾 01；再把台湾全挂
+  家宽条目自己         国外默认→台湾，台湾·手动→台湾 02                    API 把 台湾·手动 点成 台湾 01；挂掉它；再把台湾全挂
   简易版原条目，旧节点还在 国外默认→台湾，台湾→台湾 02                     API 把 台湾·手动 点成 台湾 01；挂掉 台湾 02；再恢复它
-  简易版原条目，旧节点没了 国外默认→台湾，台湾→台湾 99（订阅里没有）        把台湾全挂（看会不会轮到日本）
+  简易版原条目，旧节点没了 国外默认→台湾，台湾→台湾 99（订阅里没有）        挂掉 台湾 01（看会不会自动换）；再把台湾全挂
   简易版原条目，旧节点不通 国外默认→台湾，台湾→台湾 02（一开始就挂着）
   简易版原条目，旧的是家宽节点 国外默认→台湾，台湾→台湾 家宽 01         把台湾全挂（简易版“台湾”不分档；家宽版轮换“台湾”写平了台湾四档的严筛选，家宽节点也在里面）
 每一步记：请求的出口、请求完成后读到的 台湾·手动 当前选择、“台湾” 当前用的、“台湾” 的固定值（控制口 fixed 字段）。
@@ -128,15 +129,21 @@ class Run:
         return self.rec
 
 
+def all_down(r):
+    for n in TW:
+        r.lab.mode(n, "refuse")
+    r.step("台湾全挂以后（该一直连不上，不到日本、香港）", n=12)
+
+
 def body_home(r):
     r.rec["订阅装进来（秒）"] = r.wait_ready()
     time.sleep(1)
     r.step("刚启动")
     r.rec["API 点 台湾·手动 → 台湾 01"] = r.mi.select("台湾·手动", "台湾 01")[0]
     r.step("点了 台湾 01 以后", settle_on="node=n1", limit=INTERVAL * 2)
-    for n in TW:
-        r.lab.mode(n, "refuse")
-    r.step("台湾全挂以后", settle_on="node=n4", limit=INTERVAL * 6)
+    r.lab.mode("n1", "refuse")
+    r.step("只挂 台湾 01 以后（该换到 台湾 02）", settle_on="node=n2", limit=INTERVAL * 6)
+    all_down(r)
 
 
 def body_carry_present(r):
@@ -156,9 +163,9 @@ def body_carry_missing(r):
     r.rec["订阅装进来（秒）"] = r.wait_ready()
     time.sleep(1)
     r.step("刚启动")
-    for n in TW:
-        r.lab.mode(n, "refuse")
-    r.step("台湾全挂以后（不带旧选择时应轮到 日本 01）", settle_on="node=n4", limit=INTERVAL * 6)
+    r.lab.mode("n1", "refuse")
+    r.step("只挂 台湾 01 以后（固定的名字对不上时不会自动换；对得上时用固定的那个）", n=12)
+    all_down(r)
 
 
 def body_carry_dead(r):
@@ -172,7 +179,7 @@ CASES = [("家宽条目自己", {"国外默认": "台湾", "台湾·手动": "�
          ("简易版原条目，旧节点一开始就不通", {"国外默认": "台湾", "台湾": "台湾 02"}, ("n2",), body_carry_dead),
          # 简易版的“台湾”不分档，家宽节点也在里面；家宽版的轮换“台湾”写平了台湾四档的严筛选（普通、家宽、蜂窝、星链），
          # 家宽节点也在里面，固定值对得上。2026-12-15 第一次跑以前这里写的是“家宽节点不在里面、和‘没了’是同一条路”，
-         # 写错了（实测固定值对上了）；步骤照旧借用 body_carry_missing（刚启动、再把台湾全挂）。
+         # 写错了（实测固定值对上了）；步骤照旧借用 body_carry_missing。
          ("简易版原条目，旧的是家宽节点", {"国外默认": "台湾", "台湾": "台湾 家宽 01"}, (), body_carry_missing)]
 cases, errors = [], 0
 for k, (name, smap, dead, body) in enumerate(CASES):

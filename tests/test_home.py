@@ -24,13 +24,13 @@ TIER_SAMPLES = [
 ]
 TIER_ORDER = ["normal", "home", "cell", "sat"]
 REGION = {"hk": "香港", "tw": "台湾", "jp": "日本", "sg": "新加坡", "kr": "韩国", "us": "美国", "other": "其他地区"}
-ORDER = ["hk", "tw", "jp", "sg", "kr", "us", "other"]                  # 统一顺序（轮到最后回到开头）
+ORDER = ["hk", "tw", "jp", "sg", "kr", "us", "other"]                  # 地区的统一先后（国外默认列表的先后）
 HOME_REGIONS = ["sg", "tw", "jp", "us", "kr"]                          # Claude 列表里的顺序
 STANDARD = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "国内直连"]
 NO_DIRECT = ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]
 EXPECT_MEMBERS = {
-    "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],
-    "OpenAI": ["台湾·无港", "日本·无港", "新加坡·无港", "韩国·无港", "美国·无港", "其他地区·无港", "国外默认"],
+    "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],          # 后面另接全部节点（12-22 使用者定的）
+    "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "国外默认"],         # 12-22 起地区组只有自己地区的节点，不用“X·无港”
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认，12-22 去掉其他地区、定下先后（docs/06）
     "Grok": NO_DIRECT, "Google AI": NO_DIRECT, "其他 AI": NO_DIRECT,
     "PayPal": ["美国家宽"],
@@ -78,6 +78,7 @@ class Tiers(unittest.TestCase):
     def setUpClass(cls):
         cls.m, cls.hm, cls.gs = setup_model()
         cls.rx = {f.label: re.compile(f.regex) for g in cls.gs for f in list(g.tiered) + list(g.after_placeholder)}
+        cls.all_rx = [(g.name, re.compile(g.nodes.regex)) for g in cls.gs if g.nodes is not None]
 
     def test_hand_written_samples(self):
         for name, want in TIER_SAMPLES:
@@ -90,6 +91,15 @@ class Tiers(unittest.TestCase):
         want = ({f"{r}-{t}" for r in ORDER for t in TIER_ORDER} | {f"u-{r}-all" for r in ORDER if r != "other"}
                 | {f"u-{r}-home" for r in HOME_REGIONS})
         self.assertEqual(set(self.rx), want)
+
+    def test_all_nodes_filter(self):
+        """全部节点那一条（2026-12-22 使用者定的）：只有国外默认有；提示行和占位节点不收，别的都收（说不清落地的也收）。"""
+        self.assertEqual([name for name, _ in self.all_rx], ["国外默认"])
+        rx = self.all_rx[0][1]
+        for name in ("香港 01", "台湾 05 家宽", "英国 01", "香港-台湾 中继 家宽", "美国 星链 01", "Test Node"):
+            self.assertTrue(rx.search(name), name)
+        for name in ("剩余流量：99.5 GB", "套餐到期：2027-01-01") + tuple(v + "·无可用节点" for v in REGION.values()):
+            self.assertFalse(rx.search(name), name)
 
     def matches(self, name, unsure):
         return sorted(k for k, v in self.rx.items() if k.startswith("u-") == unsure and v.search(name))
@@ -125,8 +135,7 @@ class Groups(unittest.TestCase):
     def test_names_and_order(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [f"{REGION[r]}·手动" for r in ORDER] + [f"{REGION[r]}家宽·手动" for r in HOME_REGIONS]
-        hidden = ([f"{REGION[r]}·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-                  + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        hidden = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
         self.assertEqual([g.name for g in self.gs if not g.hidden], biz + manual)
         self.assertEqual([g.name for g in self.gs if g.hidden], hidden)
         self.assertEqual(len(biz), 42)
@@ -143,10 +152,11 @@ class Groups(unittest.TestCase):
             if name not in special:
                 self.assertEqual(self.by[name].members, STANDARD, name)
 
-    def test_region_pools(self):
-        """地区组：先用手动层固定的节点；挂了按 普通 → 家宽 → 蜂窝 → 星链 从上往下取第一个能用的；不跨地区。"""
+    def test_region_groups(self):
+        """地区组：先用手动层固定的节点；挂了按 普通 → 家宽 → 蜂窝 → 星链 从上往下取第一个能用的；不跨地区
+        （2026-12-22 使用者定的：每个地区组只放自己地区的节点，所有软件都一样）。"""
         for r in ORDER:
-            man, pool = self.by[f"{REGION[r]}·手动"], self.by[f"{REGION[r]}·故障转移"]
+            man, pool = self.by[f"{REGION[r]}·手动"], self.by[REGION[r]]
             # 手动层（2026-12-14 起）：严的按档 → 占位 → 说不清落地的（没点过时不会用上它们）
             self.assertEqual((man.kind, man.members, [f.label for f in man.tiered], man.placeholder,
                               [f.label for f in man.after_placeholder]),
@@ -165,20 +175,21 @@ class Groups(unittest.TestCase):
             self.assertEqual((g.kind, g.members, [f.label for f in g.tiered], g.interval_s),
                              ("fallback", [f"{REGION[r]}家宽·手动"], [f"{r}-{t}" for t in TIER_ORDER[1:]], INTERVAL), r)
 
-    def test_chains(self):
-        """跨地区轮换：从选中的地区开始按统一顺序往下，到最后回到开头；不轮香港的那套跳过香港。"""
-        for i, r in enumerate(ORDER):
-            want = [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]]
-            g = self.by[REGION[r]]
-            self.assertEqual((g.kind, g.members, g.tiered, g.interval_s), ("fallback", want, [], INTERVAL), r)
-        no_hk = [x for x in ORDER if x != "hk"]
-        for i, r in enumerate(no_hk):
-            want = [REGION[x] + "·故障转移" for x in no_hk[i:] + no_hk[:i]]
-            g = self.by[REGION[r] + "·无港"]
-            self.assertEqual((g.kind, g.members, g.interval_s), ("fallback", want, INTERVAL), r)
-        self.assertNotIn("香港·无港", self.by)
-        # 例：选日本，日本整个挂了轮到新加坡……最后是台湾
-        self.assertEqual(self.by["日本"].members[-1], "台湾·故障转移")
+    def test_foreign_default_has_all_nodes(self):
+        """国外默认（2026-12-22 使用者定的，同简易版）：七个地区组，后面接全部节点；别的业务组不直接放节点。"""
+        g = self.by["国外默认"]
+        self.assertEqual((g.kind, g.members, g.nodes.label), ("select", [REGION[r] for r in ORDER], "all"))
+        self.assertEqual([x.name for x in self.gs if x.nodes is not None], ["国外默认"])
+        for x in self.gs:
+            if not x.hidden and not x.name.endswith("·手动"):
+                self.assertEqual((x.tiered, x.placeholder, x.after_placeholder), ([], "", []), x.name)
+
+    def test_nothing_crosses_regions(self):
+        """自动换的组里没有别的组，只有自己的手动层：从一个地区换到另一个地区的组不再有（2026-12-22）。"""
+        for g in self.gs:
+            if g.kind != "select":
+                self.assertEqual(g.members, [g.name + "·手动"], g.name)
+                self.assertEqual({f.label.rsplit("-", 1)[0] for f in g.tiered}, {g.region}, g.name)
 
     def test_auto_groups_never_go_direct(self):
         for g in self.gs:
@@ -245,9 +256,9 @@ class BadSettings(unittest.TestCase):
         cases = {
             "Claude with direct": lambda h: h["groups"]["Claude"]["members"].append("国内直连"),
             "Claude with Hong Kong": lambda h: h["groups"]["Claude"]["members"].append("香港"),
-            # 2026-12-19 使用者（docs/06 第 35 项 ①）：家宽版的国外默认下面全是跨地区轮换，Claude 不能有它
+            # 2026-12-19 使用者（docs/06 第 35 项 ①）：国外默认里有香港和全部节点，Claude 不能有它
             "Claude with foreign default": lambda h: h["groups"]["Claude"]["members"].append("国外默认"),
-            "Claude with a cross-region chain": lambda h: h["groups"]["Claude"]["members"].append("台湾·无港"),
+            "Claude with a region group": lambda h: h["groups"]["Claude"]["members"].append("台湾"),
             "OpenAI with Hong Kong": lambda h: h["groups"]["OpenAI"]["members"].append("香港"),
             "PayPal with others": lambda h: h["groups"]["PayPal"]["members"].append("美国"),
             "Google AI with direct": lambda h: h["groups"]["Google AI"]["members"].append("国内直连"),
@@ -273,6 +284,11 @@ COND = {"normal": "(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))",
         "cell": "(?!(?!.*(?:蜂窝|蜂窩)))(?!.*(?:星链|星鏈))",
         "sat": "(?!(?!.*(?:星链|星鏈)))"}
 ANY_HOME = "(?!(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈)))"
+
+
+def all_rx(m):
+    """国外默认用的全部节点（2026-12-22）：简易版同一条，开头排除占位节点。"""
+    return "(?i)^" + NO_PH + m.node_regex_any()[len("(?i)^"):]
 
 
 def loon_filter(r, t):
@@ -313,7 +329,8 @@ class Loon(unittest.TestCase):
             cls.filters[name] = re.fullmatch(r'NameRegex, FilterKey = "(.*)"', rest).group(1)
 
     def test_filters(self):
-        """39 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加六个地区说不清落地的、五个家宽地区说不清落地的家宽类。
+        """40 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加六个地区说不清落地的、五个家宽地区说不清落地的家宽类、
+        国外默认用的全部节点（F-ALL，2026-12-22 起）。
         正则 = 地区正则开头插上档的条件；说不清落地的 = 宽的地区正则开头插上“严的不成立”。都没有等号（F07）。"""
         want = {}
         strict, wide = self.m.node_regexes_strict(), self.m.node_regexes()
@@ -326,7 +343,8 @@ class Loon(unittest.TestCase):
                 want[loon_unsure(r)] = "(?i)^" + NO_PH + tail
                 if r in HOME_REGIONS:
                     want[loon_unsure(r, True)] = "(?i)^" + NO_PH + ANY_HOME + tail
-        self.assertEqual(len(want), 39)
+        want["F-ALL"] = all_rx(self.m)
+        self.assertEqual(len(want), 40)
         self.assertEqual(self.filters, want)
         for name, rx in self.filters.items():
             self.assertNotIn("=", rx, name)
@@ -334,8 +352,9 @@ class Loon(unittest.TestCase):
     def test_groups_in_order_with_icons(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         self.assertEqual(self.order[:len(biz)], biz)
-        self.assertEqual(len(self.order), 72)       # 2026-12-22 起没有七个“X·故障转移”（没有组用到，docs/06 第 36 项）
-        self.assertEqual([x for x in self.order if x.endswith("·故障转移")], [])
+        self.assertEqual(self.order[len(biz):], [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
+                         + [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS])
+        self.assertEqual(len(self.order), 66)       # 2026-12-22 起地区组只有自己地区的节点，没有“X·无港”
         for name, (_, _, params) in self.groups.items():
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
 
@@ -366,29 +385,26 @@ class Loon(unittest.TestCase):
         self.assertEqual((params["interval"], params["max-timeout"], params["url"]),
                          (str(INTERVAL), "5000", "http://www.gstatic.com/generate_204"), name)
 
-    def test_fallback_groups_are_flat(self):
-        """家宽组、跨地区轮换：故障转移组，成员全部写平（总框架第五节 Loon）；最后再放一个本地区的占位节点
-        （轮换放第一个地区的；审核第 1 轮 F06，2026-12-14：Loon 若忽略组里的 X·手动、筛选又都空，组里还剩它，不是空组）。"""
+    def test_fallback_groups(self):
+        """地区组、家宽组：故障转移组，先是自己的手动层，再是本地区按档的筛选（别的地区的一项都没有，2026-12-22 使用者定的）；
+        最后再放一个本地区的占位节点（审核第 1 轮 F06，2026-12-14：Loon 若忽略组里的 X·手动、筛选又都空，组里还剩它，不是空组）。"""
         ph = {r: REGION[r] + "·无可用节点" for r in ORDER}
         for r in HOME_REGIONS:
             self.check_fallback(REGION[r] + "家宽", self.pool(r, TIER_ORDER[1:], REGION[r] + "家宽·手动") + [ph[r]])
-        for i, r in enumerate(ORDER):
-            self.check_fallback(REGION[r], sum((self.pool(x) for x in ORDER[i:] + ORDER[:i]), []) + [ph[r]])
-        nh = [x for x in ORDER if x != "hk"]
-        for i, r in enumerate(nh):
-            self.check_fallback(REGION[r] + "·无港", sum((self.pool(x) for x in nh[i:] + nh[:i]), []) + [ph[r]])
-        # 例：日本这条从日本开始，最后是台湾，再是日本的占位
-        self.assertEqual(self.groups["日本"][1][:2], ["日本·手动", "F-JP-NORMAL"])
-        self.assertEqual(self.groups["日本"][1][-6:], self.pool("tw") + ["日本·无可用节点"])
+        for r in ORDER:
+            self.check_fallback(REGION[r], self.pool(r) + [ph[r]])
+        # 例（使用者 12-22 看的就是这一组）：台湾组里只有台湾的
+        self.assertEqual(self.groups["台湾"][1], ["台湾·手动", "F-TW-NORMAL", "F-TW-HOME", "F-TW-CELL", "F-TW-SAT", "台湾·无可用节点"])
         for name, (kind, mem, _) in self.groups.items():
             if kind == "fallback":
                 self.assertFalse([x for x in mem if "UNSURE" in x], name)     # 说不清落地的不进自动换的组
 
     def test_business_groups(self):
         for name, want in EXPECT_MEMBERS.items():
-            self.assertEqual(self.groups[name][:2], ("select", want), name)
+            self.assertEqual(self.groups[name][:2], ("select", want + (["F-ALL"] if name == "国外默认" else [])), name)
         for name, first in DEFAULT_FIRST.items():
             self.assertEqual(self.groups[name][1], [first] + [x for x in STANDARD if x != first], name)
+        self.assertEqual([name for name, (_, mem, _) in self.groups.items() if "F-ALL" in mem], ["国外默认"])
 
     def test_routing_same_as_simple(self):
         """规则和简易版一样：用例和每条产品规则的主机，在两份 Loon 配置里去向相同；只有 Copilot 的变成其他 AI。"""
@@ -450,8 +466,8 @@ class LoonDeviceNotes(unittest.TestCase):
 
 class Stash(unittest.TestCase):
     """组套组：X·手动、X家宽·手动是选择组（一条宽筛选）；每个地区每档一个藏起来的故障转移小组（一条严筛选）；
-    家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；跨地区轮换照 Loon 写平（2026-12-14 起）：
-    成员是每个地区的 [手动层, 各档小组]。地区组（X·故障转移）没有组用到，不写（2026-12-22 起，docs/06 第 36 项）。
+    地区组 = [X·手动, 自己地区的四个小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]；没有跨地区的组（2026-12-22 起）。
+    国外默认写明七个地区组，再用 use 引用订阅接全部节点（同简易版）。
     每个筛选组用 include-all + filter，另外选中本地区的占位节点（Stash 文档：空组当直连）。手动层只一条宽筛选，
     按文档占位排在订阅的节点前面。"""
 
@@ -499,7 +515,7 @@ class Stash(unittest.TestCase):
         """“地区名 + 档的词 + 01”只进本地区的手动层和它那一档的小组（家宽、蜂窝、星链的还进家宽手动层）；占位节点只进本地区的。"""
         words = {"normal": "", "home": "家宽", "cell": "蜂窩", "sat": "星链"}
         sample_region = dict(REGION, other="英国")
-        flt = {n: g["filter"] for n, g in self.groups.items() if "filter" in g}
+        flt = {n: g["filter"] for n, g in self.groups.items() if "filter" in g and n != "国外默认"}
         for r in ORDER:
             for t in TIER_ORDER:
                 name = f"{sample_region[r]} {words[t]} 01".replace("  ", " ")
@@ -517,24 +533,29 @@ class Stash(unittest.TestCase):
     def test_nested_groups(self):
         for r in HOME_REGIONS:
             self.check_fallback(REGION[r] + "家宽", [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]])
-        # 跨地区轮换照 Loon 写平（2026-12-14 使用者定）：每个地区先手动层、再各档小组，一个地区接一个地区，不再套地区组
-        def flat(regions):
-            return [y for x in regions for y in [REGION[x] + "·手动"] + [tier_pool(x, t) for t in TIER_ORDER]]
-        for i, r in enumerate(ORDER):
-            self.check_fallback(REGION[r], flat(ORDER[i:] + ORDER[:i]))
-        nh = [x for x in ORDER if x != "hk"]
-        for i, r in enumerate(nh):
-            self.check_fallback(REGION[r] + "·无港", flat(nh[i:] + nh[:i]))
+        for r in ORDER:
+            self.check_fallback(REGION[r], [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER])
+
+    def test_foreign_default(self):
+        """国外默认（2026-12-22 使用者定的，同简易版）：写明七个地区组，节点用 use 引用订阅再按 filter 筛（不用 include-all：
+        GPT 在 5.0.0 上看到 proxies + include-all 丢了写明的成员）；不收占位节点、内置策略。"""
+        g = dict(self.groups["国外默认"])
+        self.assertTrue(g.pop("icon").startswith(ICON))
+        rx = "(?i)^" + BUILTIN + all_rx(self.m)[len("(?i)^"):]
+        self.assertEqual(g, {"name": "国外默认", "type": "select", "proxies": EXPECT_MEMBERS["国外默认"], "use": ["订阅1"],
+                             "filter": rx, "exclude-type": "Direct", "interval": 3600})
+        for name in ("DIRECT", "reject", "剩余流量：99.5 GB") + tuple(p["name"] for p in self.conf["proxies"]):
+            self.assertFalse(re.search(rx, name), name)
+        self.assertEqual([x["name"] for x in self.conf["proxy-groups"] if "use" in x], ["国外默认"])
 
     def test_order_counts_and_business_groups(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
-        auto = ([REGION[r] + "家宽" for r in HOME_REGIONS]
-                + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
         self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (100, 54, 46))
-        for name in biz:
+        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (94, 54, 40))
+        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
             g = dict(self.groups[name])
             self.assertTrue(g.pop("icon").startswith(ICON), name)
             self.assertEqual((g["type"], g["interval"], set(g) - {"name", "type", "proxies", "interval"}), ("select", 3600, set()), name)
@@ -592,11 +613,6 @@ def tier_rx(base, t):
     return "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
 
 
-def any_rx(base):
-    """这个地区的节点，不分档（只去掉占位）：FlClash 轮换的第二条筛选（2026-12-22）。"""
-    return "(?i)^" + NO_PH + base[len("(?i)^"):]
-
-
 def ph_rx(r):
     """占位节点自己的那条筛选：照字面整名匹配（名字里没有正则的特殊字符）。"""
     return "^" + REGION[r] + "·无可用节点$"
@@ -610,11 +626,11 @@ def unsure_rx(strict, wide, r, home_only=False):
 
 class Mihomo(unittest.TestCase):
     """手动层（2026-12-14 审核第 1 轮 F01 起）：选择组，写明的成员只有这个地区的占位节点；筛选（反引号连成一条）
-    = 严的按档 → 占位节点自己的整名 → 说不清落地的，mihomo 按筛选的先后重排后，占位排在严的节点后面、说不清落地的前面；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
-    跨地区轮换的成员是地区组，第一个地区组后面直接排着这个地区的节点（两条筛选：普通档、其余的），其余的地区组排在最后
-    （2026-12-22 起；12-16 到 12-22 每个地区都这样排过，审核第 5 轮 A′，读配置占的内存是现在的三倍多）；
+    = 严的按档 → 占位节点自己的整名 → 说不清落地的，mihomo 按筛选的先后重排后，占位排在严的节点后面、说不清落地的前面；
+    地区组 = [X·手动] + 自己地区的严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；没有跨地区的组（2026-12-22 起）；
+    国外默认写明七个地区组，后面用一条筛选接全部节点（同简易版）；
     按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝）；
-    占位节点只写在手动层（地区组、家宽组、轮换不写）；另有藏起来的“境外DNS”。
+    占位节点只写在手动层（地区组、家宽组不写）；另有藏起来的“境外DNS”。
     订阅上的健康检查 5 分钟（组上写的测试地址和订阅的相同，不另起测速任务）。"""
 
     @classmethod
@@ -648,21 +664,16 @@ class Mihomo(unittest.TestCase):
         self.check(name, want)
 
     def test_header_migration_and_exceptions(self):
-        """审核第 4 轮 D08、D01，第 5 轮 E03（2026-12-15）：文件头的迁移说明不能再说“家宽、蜂窝、星链节点不在轮换里”（各档节点
-        都直接排在轮换里，migrate.py 第 5 种情况）；要写出实验里看到的例外：启动、恢复时手选的暂时被跳过。
-        2026-12-22 起轮换只排第一个地区的节点（省内存）：文件头要写出代价——已经轮到后面的地区以后，那里正在用的节点又挂了，
-        可能先跳到再下一个地区；不能再留着“每个地区组后面都直接排着”“没有一回先跳”的旧话。"""
+        """审核第 4 轮 D08、D01，第 5 轮 E03（2026-12-15）：文件头要写清楚从简易版换过来为什么要新建配置、实验里看到的例外
+        （启动、恢复时手选的暂时被跳过）。2026-12-22 起没有跨地区的组：不能再留着“轮到下一个地区”的旧话。"""
         head = self.text.split("\nproxy-groups:")[0]
-        self.assertNotIn("或是家宽、蜂窝、星链节点", head)
         for phrase in ("新建一个配置导入", "可能被带过来", "这个组直接排着的", "名字说不清落地的", "例外", "刚启动时",
-                       "只有第一个地区组后面直接排着这个地区的节点", "可能先跳到再下一个地区", "内存"):
+                       "不会自动换到别的地区", "内存"):
             self.assertIn(phrase, head, phrase)
-        for phrase in ("最长约 5 分钟", "每个地区组后面都直接排着", "没有一回先跳到再下一个地区", "约 4.4 MB"):
+        for phrase in ("最长约 5 分钟", "轮到下一个地区", "再下一个地区", "跨地区轮换", "约 4.4 MB"):
             self.assertNotIn(phrase, head, phrase)
-        chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "后面直接排着" in x]
-        self.assertEqual(len(chain_notes), 13)
-        for line in chain_notes:
-            self.assertIn("后面的地区没有这样排，见文件头“例外”", line)
+        self.assertNotIn("无港", self.text)
+        self.assertNotIn("轮换", self.text)
 
     def test_providers(self):
         """订阅和简易版一样，只是健康检查 5 分钟一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
@@ -706,69 +717,39 @@ class Mihomo(unittest.TestCase):
                     for r in ORDER:
                         self.assertFalse(re.search(f, REGION[r] + "·无可用节点"), (g["name"], r))
 
-    def test_pools_and_home_groups(self):
+    def test_region_and_home_groups(self):
         for r in ORDER:
             base = self.strict.get(r) or self.wide[r]
-            self.filter_group(REGION[r] + "·故障转移", "fallback", [tier_rx(base, t) for t in TIER_ORDER], [REGION[r] + "·手动"])
+            self.filter_group(REGION[r], "fallback", [tier_rx(base, t) for t in TIER_ORDER], [REGION[r] + "·手动"])
         for r in HOME_REGIONS:
             self.filter_group(REGION[r] + "家宽", "fallback", [tier_rx(self.strict[r], t) for t in TIER_ORDER[1:]],
                               [REGION[r] + "家宽·手动"])
-
-    def first_region(self, r):
-        base = self.strict.get(r) or self.wide[r]
-        return [tier_rx(base, "normal"), any_rx(base)]
-
-    def test_chains(self):
-        """跨地区轮换：成员是各地区组；筛选只有第一个地区的两条（普通档、其余的），那个地区的节点直接排在它的地区组后面、
-        其余的地区组前面（2026-12-14 使用者定第一个地区这样排；2026-12-16 到 12-22 每个地区都这样排过，见类的说明）。
-        不轮香港的：筛选和同起点的轮换相同，写明的成员里没有香港组。"""
-        for i, r in enumerate(ORDER):
-            self.filter_group(REGION[r], "fallback", self.first_region(r), [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
-        nh = [x for x in ORDER if x != "hk"]
-        for i, r in enumerate(nh):
-            self.filter_group(REGION[r] + "·无港", "fallback", self.first_region(r),
-                              [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
         self.assertFalse([g["name"] for g in self.conf["proxy-groups"] if "exclude-filter" in g])
+        self.assertNotIn("filter: &", self.text)          # 没有两个组用同一串筛选，不写锚点
 
-    def test_chain_filters_written_once(self):
-        """同起点的两条轮换（不轮香港的、轮香港的）筛选相同，只写一次（&chain-地区），另一条用别名引用。
-        地区组的筛选只用一次，不写锚点。"""
-        text = self.text
-        lines = text.splitlines()
-
-        def keys(name):
-            i = lines.index(f"  - name: {name}")
-            j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("  - name: ")), len(lines))
-            return [x for x in lines[i:j] if x.startswith("    filter: ")]
-        self.assertTrue(keys("香港")[0].startswith("    filter: (?i)^"))          # 香港开头的主链没有别的组用同一串
-        nh = [r for r in ORDER if r != "hk"]
-        for r in nh:
-            self.assertTrue(keys(REGION[r])[0].startswith(f"    filter: &chain-{r} (?i)^"), r)
-            self.assertEqual(keys(REGION[r] + "·无港"), [f"    filter: *chain-{r}"], r)
-        for r in ORDER:
-            self.assertTrue(keys(REGION[r] + "·故障转移")[0].startswith("    filter: (?i)^"), r)
-        self.assertEqual(sum(x.startswith("    filter: &") for x in lines), 6)
+    def test_foreign_default(self):
+        """国外默认（2026-12-22 使用者定的，同简易版）：写明七个地区组，后面用一条筛选接全部节点。"""
+        self.filter_group("国外默认", "select", [all_rx(self.m)], EXPECT_MEMBERS["国外默认"])
 
     def test_filters_stay_small(self):
         """按名字筛节点的正则每一段都很长（一段约 1 万字，里面有一百多个前后断言）。FlClash 0.9.6 自带的内核每一段都单独编译、
         一直占着内存（2026-12-22 量的：485 段约 861 MB、141 段约 272 MB，handoff/notes/r23_design/claude-first-2026-12-22/）。
-        这里守住段数和文件大小：再改回“每个地区都排”是 485 段、约 4.4 MB。"""
+        这里守住段数和文件大小。"""
         segments = sum(len(g["filter"].split("`")) for g in self.conf["proxy-groups"] if "filter" in g)
-        self.assertEqual(segments, 141)
-        self.assertLess(len(self.text.encode()), 2_000_000)
+        self.assertEqual(segments, 116)
+        self.assertLess(len(self.text.encode()), 1_800_000)
 
-    def test_chain_order_with_sample_nodes(self):
+    def test_order_with_sample_nodes(self):
         """照 mihomo v1.19.31 GetProxies（groupbase.go）在测试里自己排一遍，用一批人工写的节点名、打乱先后：
-        每条轮换按筛选重排以后 = 第一个地区组 → 这个地区的普通档 → 这个地区其余的（都按订阅里的先后）→ 其余的地区组；
-        不轮香港的那 6 条 = 同起点的主链去掉香港组，其余先后不变。别的地区的节点一个都不直接排在轮换里。"""
+        每个地区组按筛选重排以后 = X·手动 → 自己地区的普通、家宽、蜂窝、星链（各档里按订阅的先后），没有别的地区的节点；
+        国外默认 = 七个地区组 → 订阅里的全部节点（按订阅的先后；提示行和占位节点不在里面）。"""
         word = {"normal": "", "home": " 家宽", "cell": " 蜂窝", "sat": " 星链"}
         place = dict(REGION, other="德国")
         nodes = [f"{place[r]}{word[t]} {i:02d}" for i in (1, 2) for t in TIER_ORDER for r in ORDER]
         nodes += ["美国 IPLC 03", "香港·无可用节点", "剩余流量：10 GB"]
         nodes = nodes[::3] + nodes[1::3] + nodes[2::3]          # 打乱：不按地区、不按档
-        mine = {r: [n for n in nodes if n.startswith(place[r] + " ") or n.startswith(place[r] + word["home"])
-                    or any(n.startswith(place[r] + w) for w in word.values() if w)] for r in ORDER}
-        mine = {r: [n for n in v if "·" not in n] for r, v in mine.items()}
+        real = [n for n in nodes if "·" not in n and "流量" not in n]
+        mine = {r: [n for n in real if n.startswith(place[r])] for r in ORDER}
 
         def get_proxies(g):
             own = list(g.get("proxies", []))
@@ -790,14 +771,11 @@ class Mihomo(unittest.TestCase):
                 allp = out + [n for n in allp if n not in seen]
             return allp
 
-        for i, r in enumerate(ORDER):
-            seq = [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]]
-            normal = [n for n in mine[r] if my_tier(n) == "normal"]
-            main = get_proxies(self.groups[REGION[r]])
-            self.assertEqual(main, [seq[0]] + normal + [n for n in mine[r] if n not in normal] + seq[1:], r)
-            if r != "hk":
-                self.assertEqual(get_proxies(self.groups[REGION[r] + "·无港"]), [x for x in main if x != "香港·故障转移"], r)
+        for r in ORDER:
+            tiers = [[n for n in mine[r] if my_tier(n) == t] for t in TIER_ORDER]
+            self.assertEqual(get_proxies(self.groups[REGION[r]]), [REGION[r] + "·手动"] + sum(tiers, []), r)
         self.assertEqual({r: len(v) for r, v in mine.items()}, {r: 8 + (r == "us") for r in ORDER})
+        self.assertEqual(get_proxies(self.groups["国外默认"]), [REGION[r] for r in ORDER] + real)
 
     def test_foreign_dns_group(self):
         """“境外DNS”和简易版的一样（六个地区严筛选的并集，自动测速），只是检查间隔 5 分钟。"""
@@ -808,11 +786,10 @@ class Mihomo(unittest.TestCase):
     def test_order_counts_and_business_groups(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
-        auto = ([REGION[r] + "·故障转移" for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-                + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
         self.assertEqual(self.order, biz + manual + auto + ["境外DNS"])
-        self.assertEqual((len(self.order), sum(1 for g in self.conf["proxy-groups"] if not g.get("hidden"))), (80, 54))
-        for name in biz:
+        self.assertEqual((len(self.order), sum(1 for g in self.conf["proxy-groups"] if not g.get("hidden"))), (67, 54))
+        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
             g = dict(self.groups[name])
             self.assertTrue(g.pop("icon").startswith(ICON), name)
             self.assertEqual(set(g), {"name", "type", "proxies"}, name)
@@ -856,29 +833,29 @@ class Mihomo(unittest.TestCase):
 
     def test_own_members_match_first_filter(self):
         """mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的按原来的先后排到最后；v1.19.31 groupbase.go 的 GetProxies）：
-        写明的第一个成员（地区组、家宽组的手动层）要被第一条筛选选中，才仍排在最前；
+        地区组、家宽组写明的手动层要被第一条筛选选中，才仍排在最前；
         手动层写明的占位节点第一个选中它的要是它自己那条整名筛选，才排在严的节点后面、说不清落地的前面；
-        轮换（2026-12-22 起）：第一个地区组被第一条（普通档）选中，其余的地区组哪条都不选中，才仍按写的先后排在最后。"""
-        seen = manual = 0
+        国外默认只有一条筛选，不重排，写明的七个地区组照写的先后排在节点前面。"""
+        auto = manual = 0
         for name, g in self.groups.items():
             if g.get("proxies") and "filter" in g:
                 rx = g["filter"].split("`")
                 first = g["proxies"][0]
                 hits = [i for i, f in enumerate(rx) if re.search(f, first)]
+                if name == "国外默认":
+                    self.assertEqual(len(rx), 1)
+                    continue
+                self.assertEqual(g["proxies"], [first], name)
                 if name.endswith("·手动"):
-                    self.assertEqual(g["proxies"], [first], name)
                     self.assertTrue(first.endswith("·无可用节点"), name)
                     self.assertEqual(hits, [rx.index("^" + first + "$")], name)
                     self.assertGreater(hits[0], 0, name)
                     manual += 1
-                elif len(g["proxies"]) > 1:
-                    self.assertEqual(len(rx), 2, name)
-                    self.assertEqual(hits[:1], [0], (name, first))
-                    self.assertEqual([x for x in g["proxies"][1:] for f in rx if re.search(f, x)], [], name)
                 else:
+                    self.assertEqual(first, name + "·手动")
                     self.assertEqual(hits[:1], [0], (name, first))
-                seen += len(g["proxies"]) > 1
-        self.assertEqual((seen, manual), (13, 12))
+                    auto += 1
+        self.assertEqual((auto, manual), (12, 12))
 
 
 # ---- Quantumult X（第 5 步，2026-12-15） ----
@@ -899,7 +876,8 @@ def qx_sections(text):
 class QuantumultX(unittest.TestCase):
     """总框架第五节 4：照 Stash 每档一个组（一行只能写一个 server-tag-regex，没法在一个组里分档排）。
     X·手动、X家宽·手动是 static（一条宽筛选）；每个地区每档一个 available“X·Y档”（一条严筛选）；
-    家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]，跨地区轮换照 Loon、Stash 写平、最后放第一个地区的占位；没有地区组（同 Stash）。
+    地区组 = [X·手动, 自己地区的四个档组, 占位]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]；没有跨地区的组（2026-12-22 起）。
+    国外默认写明七个地区组，再用一条筛选接全部节点（同简易版，不收占位）。
     按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连本机 1 号端口、不转发 UDP），筛选也收它
     （2026-12-22 起；官方没写混写时认哪一样，两样都有就不会是空组），别的地区的不收。
     Quantumult X 没有藏组、available 没有间隔：这两样都不写。"""
@@ -924,11 +902,13 @@ class QuantumultX(unittest.TestCase):
         return REGION[r] + "·无可用节点"
 
     def test_placeholders(self):
-        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个。"""
+        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个（国外默认的一个都不收）。"""
         want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in ORDER]
         self.assertEqual(self.sections["server_local"], want)
         for name, (_, mem, params) in self.groups.items():
-            if "server-tag-regex" in params:
+            if name == "国外默认":
+                self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], [])
+            elif "server-tag-regex" in params:
                 self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], mem, name)
 
     def check_filter_group(self, name, kind, rx, r, icon):
@@ -956,7 +936,7 @@ class QuantumultX(unittest.TestCase):
         """“地区名 + 档的词 + 01”只进本地区的手动层和它那一档的组（家宽、蜂窝、星链的还进家宽手动层）。"""
         words = {"normal": "", "home": "家宽", "cell": "蜂窩", "sat": "星链"}
         sample_region = dict(REGION, other="英国")
-        flt = {n: p["server-tag-regex"] for n, (_, _, p) in self.groups.items() if "server-tag-regex" in p}
+        flt = {n: p["server-tag-regex"] for n, (_, _, p) in self.groups.items() if "server-tag-regex" in p and n != "国外默认"}
         for r in ORDER:
             for t in TIER_ORDER:
                 name = f"{sample_region[r]} {words[t]} 01".replace("  ", " ")
@@ -976,25 +956,27 @@ class QuantumultX(unittest.TestCase):
             self.check_available(REGION[r] + "家宽",
                                  [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]] + [self.ph(r)])
 
-        def flat(regions):
-            return [y for x in regions for y in [REGION[x] + "·手动"] + [tier_pool(x, t) for t in TIER_ORDER]]
-        for i, r in enumerate(ORDER):
-            self.check_available(REGION[r], flat(ORDER[i:] + ORDER[:i]) + [self.ph(r)])
-        nh = [x for x in ORDER if x != "hk"]
-        for i, r in enumerate(nh):
-            self.check_available(REGION[r] + "·无港", flat(nh[i:] + nh[:i]) + [self.ph(r)])
+        for r in ORDER:
+            self.check_available(REGION[r], [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER] + [self.ph(r)])
+
+    def test_foreign_default(self):
+        """国外默认（2026-12-22 使用者定的，同简易版）：static，写明七个地区组，再用一条筛选接全部节点。"""
+        kind, mem, params = self.groups["国外默认"]
+        self.assertEqual((kind, mem, params["server-tag-regex"]), ("static", EXPECT_MEMBERS["国外默认"], all_rx(self.m)))
+        self.assertEqual(set(params), {"server-tag-regex", "img-url"})
+        line = next(x for x in self.sections["policy"] if x.startswith("static=国外默认,"))
+        self.assertLess(line.index("其他地区"), line.index("server-tag-regex="))
 
     def test_order_counts_and_business_groups(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
         manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
-        auto = ([REGION[r] + "家宽" for r in HOME_REGIONS]
-                + [REGION[r] for r in ORDER] + [REGION[r] + "·无港" for r in ORDER if r != "hk"])
+        auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
         self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz), len(manual), len(pools), len(auto)), (100, 42, 12, 28, 18))
+        self.assertEqual((len(self.order), len(biz), len(manual), len(pools), len(auto)), (94, 42, 12, 28, 12))
         self.assertEqual(biz, BUSINESS)
         builtin = {"DIRECT": "direct", "REJECT": "reject"}
-        for name in biz:
+        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
             kind, mem, params = self.groups[name]
             self.assertEqual((kind, set(params)), ("static", {"img-url"}), name)
             self.assertTrue(params["img-url"].startswith(ICON), name)
@@ -1071,10 +1053,10 @@ class QuantumultX(unittest.TestCase):
         bad = {
             "PayPal 加 direct": (t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
                 "PayPal 碰得到直连"),
-            "轮换里加 direct": (t.replace("available=台湾·无港, 台湾·手动,", "available=台湾·无港, direct, 台湾·手动,"),
-                "自动换的组 台湾·无港 碰得到 ['DIRECT']"),
+            "地区组里加 direct": (t.replace("available=台湾, 台湾·手动,", "available=台湾, direct, 台湾·手动,"),
+                "自动换的组 台湾 碰得到 ['DIRECT']"),
             "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
-                "家宽版 Claude 碰得到 hk、other 的节点"),
+                "家宽版 Claude 碰得到 hk 的节点"),
             "档组去掉占位": (t.replace("available=香港·星链档, 香港·无可用节点, ", "available=香港·星链档, "),
                 "香港·星链档 里没有占位节点"),
             "家宽组去掉最后的占位": (t.replace("新加坡·星链档, 新加坡·无可用节点, img-url", "新加坡·星链档, img-url"),
@@ -1200,43 +1182,55 @@ class VerifyRound2(unittest.TestCase):
         f[H] = self.changed(H, tol)
         self.assertTrue(any("tolerance" in x for x in self.probs(f, H)))
 
-    def test_mihomo_chain_checked(self):
-        """轮换（2026-12-22 起）：第一个地区组 → 这个地区的普通档、其余的节点 → 其余的地区组；不轮香港的里没有香港。
-        下面几种改法写盘前检查都要报（只在内存里改；yaml 写回时锚点展开，内容不变）。"""
-        H = "mihomo/mihomo-jiakuan-profile.yaml"
-
+    def test_region_groups_only_own_region(self):
+        """使用者 2026-12-22 定的：每个地区组只放自己地区的节点，所有软件都一样；除了国外默认，它在七个地区后面放全部节点（docs/06）。
+        四端各改坏几处，写盘前检查都要报出对应的那一条（只在内存里改；yaml 写回时内容不变）。"""
         def grp(c, name):
             return next(g for g in c["proxy-groups"] if g["name"] == name)
 
-        def exclude(c):                                 # 12-16 到 12-22 用过的键，现在哪个组都不该有
-            grp(c, "台湾·无港")["exclude-filter"] = "香港"
+        def member(name, x):
+            return lambda c: grp(c, name)["proxies"].append(x)
 
-        def no_flat(c):                                 # 只剩一条筛选：mihomo 不会整体重排，地区组全排在节点前面
-            g = grp(c, "台湾")
-            g["filter"] = g["filter"].split("`")[0]
+        def other_filter(name, src):
+            return lambda c: grp(c, name).__setitem__("filter", grp(c, src)["filter"])
 
-        def every_region(c):                            # 退回 12-16 的写法：第二个地区也排上节点
-            g = grp(c, "台湾")
-            g["filter"] += "`" + grp(c, "日本·故障转移")["filter"]
+        def no_nodes(c):
+            g = grp(c, "国外默认")
+            for k in set(g) - {"name", "type", "proxies", "icon", "interval"}:
+                del g[k]
 
-        def other_region(c):                            # 直接排着的是别的地区的节点
-            grp(c, "台湾")["filter"] = grp(c, "日本")["filter"]
-
-        def swap_regions(c):
-            m = grp(c, "香港")["proxies"]
-            m[1], m[2] = m[2], m[1]
-
-        def hk_member(c):
-            grp(c, "日本·无港")["proxies"].append("香港·故障转移")
-        order = "应是第一个地区组后面跟着这个地区的节点"
-        cases = {"又写了排除筛选": (exclude, "写了不该有的键 ['exclude-filter']"), "少了第二条筛选": (no_flat, order),
-                 "每个地区都排": (every_region, order), "排了别的地区的节点": (other_region, order),
-                 "地区组对调": (swap_regions, "香港 应为 fallback"), "无港链加香港组": (hk_member, "碰得到hk")}
-        for label, (change, expect) in cases.items():
-            f = dict(self.files)
-            f[H] = self.changed(H, change)
-            got = self.probs(f, H)
-            self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got[:3]}")
+        def drop_manual(c):                             # 不先用手动层里点的
+            del grp(c, "台湾")["proxies"][0]
+        own = "家宽版 台湾 碰得到 {} 的节点：这个组只能有自己地区的"
+        fd = "家宽版 国外默认 的成员应是"
+        loon, qx = self.files[LOON], self.files[QX]
+        ST, MI = "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml"
+        qx_all = next(x for x in qx.split("\n") if x.startswith("static=国外默认,"))
+        cases = [
+            (LOON, loon.replace("台湾 = fallback,台湾·手动,", "台湾 = fallback,台湾·手动,日本·手动,"), own.format("jp")),
+            (LOON, loon.replace("台湾 = fallback,台湾·手动,F-TW-NORMAL,", "台湾 = fallback,台湾·手动,F-TW-NORMAL,F-HK-NORMAL,"), own.format("hk")),
+            (LOON, loon.replace("台湾家宽 = fallback,台湾家宽·手动,", "台湾家宽 = fallback,台湾家宽·手动,F-US-HOME,"),
+             "家宽版 台湾家宽 碰得到 us 的节点：这个组只能有自己地区的"),
+            (LOON, loon.replace("台湾·手动 = select,", "台湾·手动 = select,F-ALL,"), "家宽版 台湾·手动 碰得到 all 的节点：这个组只能有自己地区的"),
+            (LOON, loon.replace(",美国,其他地区,F-ALL,img-url", ",美国,其他地区,img-url"), fd),
+            (LOON, loon.replace("国外默认 = select,香港,", "国外默认 = select,F-ALL,香港,").replace(",其他地区,F-ALL,img-url", ",其他地区,img-url"), fd),
+            (LOON, loon.replace("Netflix = select,国外默认,", "Netflix = select,国外默认,F-ALL,"), "家宽版 Netflix 的成员应是"),
+            (QX, qx.replace("available=台湾, 台湾·手动,", "available=台湾, 台湾·手动, 日本·手动,"), own.format("jp")),
+            (QX, qx.replace("available=台湾, 台湾·手动, 台湾·普通档,", "available=台湾, 台湾·手动, 香港·普通档, 台湾·普通档,"), own.format("hk")),
+            (QX, qx.replace(qx_all, re.sub(r", server-tag-regex=.*(, img-url=)", r"\1", qx_all)), fd),
+            (ST, self.changed(ST, member("台湾", "日本·手动")), own.format("jp")),
+            (ST, self.changed(ST, member("台湾", "香港·普通档")), own.format("hk")),
+            (ST, self.changed(ST, no_nodes), fd),
+            (ST, self.changed(ST, drop_manual), "家宽版 台湾 应为 fallback"),
+            (MI, self.changed(MI, member("台湾", "日本")), own.format("jp")),
+            (MI, self.changed(MI, other_filter("台湾", "香港")), own.format("hk")),
+            (MI, self.changed(MI, no_nodes), fd),
+            (MI, self.changed(MI, drop_manual), "家宽版 台湾 应为 fallback"),
+        ]
+        for i, (rel, text, expect) in enumerate(cases):
+            self.assertNotEqual(text, self.files[rel], (i, rel, expect))
+            got = self.probs({**self.files, rel: text}, rel)
+            self.assertTrue(any(expect in x for x in got), f"第 {i} 种（{rel}）：没报“{expect}”，报的是 {got[:4]}")
 
     def test_business_order_is_fixed(self):
         import build
@@ -1293,8 +1287,8 @@ class VerifyRound2(unittest.TestCase):
 
     def test_claude_stays_in_one_region(self):
         """使用者 2026-12-13、12-19、12-22（docs/06）：Claude 选哪一项就只在那一个地区里换，全挂了连不上，不到香港、不到其他地区、不跨地区。
-        四端各在 Claude 组里加回“国外默认”（会跨地区轮到香港）、加回只有其他地区节点的组，或者把韩国家宽换成一条不经香港的跨地区轮换
-        “台湾·无港”，都要报：成员不对、碰得到香港或其他地区、某一项往下碰得到不止一个地区——三条各自要报出来
+        四端各在 Claude 组里加回“国外默认”（里面有香港和全部节点）、加回只有其他地区节点的组，或者把韩国家宽换成香港，
+        都要报：成员不对、碰得到香港或其他地区、某一项往下碰得到不止一个地区——三条各自要报出来
         （只靠成员名单那一条的话，名单写错时就漏了）。"""
         old5 = ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"]
 
@@ -1317,15 +1311,13 @@ class VerifyRound2(unittest.TestCase):
                      ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到 hk、other 的节点", "家宽版 Claude 的选项 国外默认 往下碰得到")),
                     ("加回其他地区", "其他地区·手动", False,
                      ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到 other 的节点")),
-                    ("韩国家宽换成台湾·无港", "台湾·无港", True,
-                     ("家宽版 Claude 的成员应是", "家宽版 Claude 的选项 台湾·无港 往下碰得到"))):
+                    ("韩国家宽换成香港", "香港", True,
+                     ("家宽版 Claude 的成员应是", "家宽版 Claude 碰得到 hk 的节点"))):
                 f = dict(self.files)
                 f[rel] = edits(rel, t, extra, replace_last)
                 got = self.probs(f, rel)
                 for e in expects:
                     self.assertTrue(any(e in x for x in got), f"{rel} {label}：没报“{e}”，报的是 {got[:5]}")
-                if replace_last:
-                    self.assertFalse(any("碰得到 hk" in x for x in got), f"{rel} {label}：台湾·无港 不经香港，不该报香港 {got[:5]}")
 
 
 HOME_FILES_HERE = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml",

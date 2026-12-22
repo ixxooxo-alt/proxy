@@ -7,8 +7,9 @@
 - 配置文件头的版本号对不上（dist/ 里的才查，小工具没有版本号）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 用法（仓库根目录）：
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py          # 全部重写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check  # 只核对，不写"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py                  # 全部重写
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py FlClash-Windows  # 只重写写出来的这几份
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check          # 只核对，不写"""
 import hashlib
 import os
 import re
@@ -120,7 +121,10 @@ def build(name: str) -> str:
 
 def main() -> int:
     check, bad = "--check" in sys.argv[1:], []
-    for name in APPS:
+    names = [x for x in sys.argv[1:] if x != "--check"]
+    if set(names) - set(APPS):
+        sys.exit("没有这几份：" + "、".join(sorted(set(names) - set(APPS))))
+    for name in names or APPS:
         path, t = os.path.join(OUT, name + "-提示词.md"), build(name)
         if check:
             with open(path, encoding="utf-8") as f:

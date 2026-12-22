@@ -1,32 +1,30 @@
 """家宽版（2026-12-13 使用者定的；source/home.yaml，handoff/notes/r23_design/总框架.md）。
 
 和简易版、完整版并存。规则、DNS、IPv6、UDP 与简易版相同，只有策略组不同：
-  X·手动（选择组）                    使用者在这里固定节点；先按档放严筛选的节点，再放本地区的占位，最后放名字说不清落地的
-                                     （宽有严无，只供手选；审核第 1 轮 F01，2026-12-14）
-  X·故障转移（地区组）               先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选），不跨地区。只是拼轮换用的一层：
-                                     Loon、Stash、Quantumult X 把轮换写平以后没有组用到它，不写出来（docs/06 第 36 项，without_unused_pools）；
-                                     mihomo 的轮换引用它，照写
-  X（跨地区轮换）                    从 X 开始按统一顺序轮每个地区组，到最后回到开头；业务组里选的就是它
-  X·无港                             同上，跳过香港（只给 OpenAI）
-  X家宽·手动 / X家宽                 家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
+  X·手动（选择组）       使用者在这里固定节点；先按档放严筛选的节点，再放本地区的占位，最后放名字说不清落地的
+                        （宽有严无，只供手选；审核第 1 轮 F01，2026-12-14）
+  X（地区组）            先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选）；业务组里选的就是它
+  X家宽·手动 / X家宽     家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
+每个地区组只有自己地区的节点，所有软件都一样；除了“国外默认”，它是七个地区组后面接全部节点（2026-12-22 使用者定的，docs/06）。
+12-13 到 12-22 选的地区整个挂了会按统一顺序轮到下一个地区（那时另有给 OpenAI 用的“X·无港”），这一天起不轮了：要自己换地区。
 自动换的组里没有直连。国内直连是业务组列表里的一项：Apple AI、Bilibili 港澳台、Apple、Apple Music/TV、Apple Push
 这五个首次默认就是国内直连（使用者定的），其余的业务组要使用者手动选了才用（审核第 1 轮 F12：以前笼统写“手动选了才用”）。
 
 这里只做与客户端无关的部分：读 home.yaml、校验、按档拼筛选正则、派生家宽版的模型（Copilot 并进其他 AI）、
-列出策略组（GroupSpec）。各客户端怎么写由 emit_* 决定（Loon 把轮换写平、Stash 每档一个小组等）。"""
+列出策略组（GroupSpec）。各客户端怎么写由 emit_* 决定（Stash、Quantumult X 每档一个小组等）。"""
 from __future__ import annotations
 
 import dataclasses
 import re
 from typing import Dict, List, Optional, Tuple, Union
 
-from .groups import GroupSpec, NodeFilter, interval_text
+from .groups import ALL_LABEL, GroupSpec, NodeFilter, interval_text
 from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model, Plan, build_plan
 from .regions import lit
 
 HOME_KEYS = {"version", "file_tag", "health_check_interval_s", "normal_tier", "tiers", "region_order", "home_regions",
              "no_hk_region", "names", "merge", "standard", "groups"}
-NAME_KEYS = {"manual", "pool", "chain", "chain_no_hk", "home", "home_manual", "tier_pool"}
+NAME_KEYS = {"manual", "pool", "home", "home_manual", "tier_pool"}
 TIER_KEYS = {"id", "name", "words"}
 GROUP_SPEC_KEYS = {"members", "default", "note"}
 NORMAL = "normal"                    # 普通档的 id（不写在 home.yaml 的 tiers 里）
@@ -230,7 +228,7 @@ def check_filters(groups: List[GroupSpec]) -> None:
     审核第 1 轮 F07（2026-12-14）：以前分档用 (?=…)，52 条里 39 条带等号，这里没查。"""
     from .regions import check_composed
     for g in groups:
-        for f in list(g.tiered) + list(g.after_placeholder):
+        for f in list(g.tiered) + list(g.after_placeholder) + ([g.nodes] if g.nodes and not g.nodes.any_of else []):
             try:
                 check_composed(f.final_regex())
             except (ValueError, re.error) as e:
@@ -284,21 +282,13 @@ def derive(m: Model) -> Model:
     return out
 
 
-def pool_names(m: Model) -> List[str]:
-    """“X·故障转移”这七个组名。轮换写平的几端没有组用到它们，不写（without_unused_pools）；mihomo 里还在。"""
-    n = Names(m)
-    return [n.of("pool", r) for r in m.home["region_order"]]
-
-
 def home_group_names(m: Model) -> List[str]:
-    """家宽版里除业务组以外的组名（手动层、地区组、轮换、家宽组；Stash 的分档小组不算）。"""
+    """家宽版里除业务组以外的组名（手动层、地区组、家宽组；Stash、Quantumult X 的分档小组不算）。"""
     n = Names(m)
     h = m.home
-    order = h["region_order"]
-    out = [n.of("manual", r) for r in order] + pool_names(m) + [n.of("chain", r) for r in order]
-    out += [n.of("chain_no_hk", r) for r in order if r != h["no_hk_region"]]
-    out += [n.of("home_manual", r) for r in h["home_regions"]] + [n.of("home", r) for r in h["home_regions"]]
-    return out
+    order, homes = h["region_order"], h["home_regions"]
+    return ([n.of("manual", r) for r in order] + [n.of("home_manual", r) for r in homes]
+            + [n.of("pool", r) for r in order] + [n.of("home", r) for r in homes])
 
 
 def validate(hm: Model) -> None:
@@ -315,9 +305,8 @@ def validate(hm: Model) -> None:
     if len(set(inner)) != len(inner):
         errs.append("家宽版的内部组有重名（检查 home.yaml 的 names）")
     known = set(biz) | set(inner) | BUILTIN_MEMBERS
-    hk = h["no_hk_region"]
-    chains = {n.of("chain", r) for r in h["region_order"]}
-    no_hk = {n.of("chain_no_hk", r) for r in h["region_order"] if r != hk}
+    regions = [n.of("pool", r) for r in h["region_order"]]
+    no_hk = {n.of("pool", r) for r in h["region_order"] if r != h["no_hk_region"]}
     homes = {n.of("home", r) for r in h["home_regions"]}
     for g in hm.groups:
         mem = g.members
@@ -328,18 +317,18 @@ def validate(hm: Model) -> None:
             errs.append(f"家宽版 {g.name} 引用了自己")
     by = {g.name: g.members for g in hm.groups}
     # Claude：只能是家宽组（每个只在自己那个地区里换），没有直连、没有香港。2026-12-19 使用者定的（docs/06 第 35 项 ①）：不要国外默认——
-    # 家宽版的国外默认下面全是跨地区轮换，会轮到香港；2026-12-22 又去掉“其他地区·故障转移”（认不出地区的节点，说不准从哪里出去）
+    # 里面有香港和全部节点；2026-12-22 又去掉其他地区（认不出地区的节点，说不准从哪里出去）
     if "Claude" in by and not set(by["Claude"]) <= homes:
         errs.append(f"家宽版 Claude 只能选家宽组：{by['Claude']}")
-    # OpenAI：不轮香港的那套 + 国外默认
+    # OpenAI：香港以外的地区组 + 国外默认
     if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk | {"国外默认"}:
-        errs.append(f"家宽版 OpenAI 只能选不轮香港的轮换和国外默认：{by['OpenAI']}")
+        errs.append(f"家宽版 OpenAI 只能选香港以外的地区组和国外默认：{by['OpenAI']}")
     # PayPal：只有美国家宽
     if "PayPal" in by and by["PayPal"] != [n.of("home", "us")]:
         errs.append(f"家宽版 PayPal 只能是 {n.of('home', 'us')}：{by['PayPal']}")
-    # 国外默认：七条轮换，没有直连
-    if "国外默认" in by and set(by["国外默认"]) != chains:
-        errs.append(f"家宽版 国外默认 应是七条跨地区轮换：{by['国外默认']}")
+    # 国外默认：七个地区组（后面的全部节点由 build_groups 加），没有直连
+    if "国外默认" in by and sorted(by["国外默认"]) != sorted(regions):
+        errs.append(f"家宽版 国外默认 应是七个地区组：{by['国外默认']}")
     # 没有国内直连的 AI 组
     for name in ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal"):
         if name in by and set(by[name]) & DIRECT_LIKE:
@@ -360,27 +349,23 @@ def validate(hm: Model) -> None:
 # 策略组（与客户端无关）
 # ---------------------------------------------------------------------------
 
-def rotate(order: List[str], start: str) -> List[str]:
-    i = order.index(start)
-    return order[i:] + order[:i]
-
-
 def build_groups(hm: Model) -> List[GroupSpec]:
-    """家宽版的策略组。hm 是 derive() 得到的模型。顺序：业务组、地区手动层、家宽手动层、地区组、家宽组、跨地区轮换、不轮香港。
-    看得到的在前（业务组、手动层），藏起来的在后。"""
+    """家宽版的策略组。hm 是 derive() 得到的模型。顺序：业务组、地区手动层、家宽手动层、地区组、家宽组。
+    看得到的在前（业务组、手动层），藏起来的在后。每个地区组只有自己地区的节点；国外默认另接全部节点（2026-12-22 使用者定的）。"""
     h = hm.home
     n = Names(hm)
     iv = h["health_check_interval_s"]
     mft = hm.hc["max_failed_times"]
-    wide = hm.node_regexes()
     tids = tier_ids(hm)
     home_tids = tids[1:]
     order = h["region_order"]
     other = hm.other_region["id"]
     out: List[GroupSpec] = []
     for g in hm.groups:
-        role = "foreign_default" if g.special == "foreign_default" else "business"
-        out.append(GroupSpec(name=g.name, kind="select", members=g.members, role=role, comment=g.note))
+        foreign = g.special == "foreign_default"
+        out.append(GroupSpec(
+            name=g.name, kind="select", members=g.members, role="foreign_default" if foreign else "business", comment=g.note,
+            nodes=NodeFilter(ALL_LABEL, with_condition(hm.node_regex_any(), NO_PLACEHOLDER)) if foreign else None))
     # 地区手动层（审核第 1 轮 F01，2026-12-14 改）：先是名字只指向这个地区的节点（严筛选，按档排），再是占位（连不上），
     # 最后是名字说不清落地的（宽有严无，只有你点了才用）。没点过时用排第一的：严的一个都没有时排第一的是占位，
     # 不会自动用上说不清落地的节点（以前整列按宽筛选分档排，说不清落地的可能排第一、被自动用上）
@@ -408,7 +393,7 @@ def build_groups(hm: Model) -> List[GroupSpec]:
             name=n.of("pool", r), kind="fallback", role="home_pool", hidden=True, region=r,
             members=[n.of("manual", r)], tiered=tier_filters(hm, r, tids),
             interval_s=iv, max_failed_times=mft,
-            comment="先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；不跨地区"
+            comment="先用手动层固定的节点；它挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换，恢复后换回；全挂了连不上，不跨地区、不直连"
                     + ("" if r != other else "。名字认不出六个地区的节点都在这里")))
     for r in h["home_regions"]:
         out.append(GroupSpec(
@@ -416,21 +401,6 @@ def build_groups(hm: Model) -> List[GroupSpec]:
             members=[n.of("home_manual", r)], tiered=tier_filters(hm, r, home_tids),
             interval_s=iv, max_failed_times=mft,
             comment="家宽组：先用手动层固定的节点；它挂了按 家宽 → 蜂窝 → 星链 在本地区换；全挂了连不上，不跨地区、不直连"))
-    # 跨地区轮换
-    for r in order:
-        seq = rotate(order, r)
-        out.append(GroupSpec(
-            name=n.of("chain", r), kind="fallback", role="home_chain", hidden=True, region=r,
-            members=[n.of("pool", x) for x in seq], interval_s=iv, max_failed_times=mft,
-            comment="从" + n.region_name[r] + "开始轮：" + " → ".join(n.region_name[x] for x in seq) + "；全挂了连不上，不直连"))
-    hk = h["no_hk_region"]
-    order_nh = [x for x in order if x != hk]
-    for r in order_nh:
-        seq = rotate(order_nh, r)
-        out.append(GroupSpec(
-            name=n.of("chain_no_hk", r), kind="fallback", role="home_chain_no_hk", hidden=True, region=r,
-            members=[n.of("pool", x) for x in seq], interval_s=iv, max_failed_times=mft,
-            comment="不轮" + n.region_name[hk] + "：" + " → ".join(n.region_name[x] for x in seq) + "；全挂了连不上，不直连"))
     check_filters(out)
     return out
 
@@ -449,8 +419,10 @@ Item = Union[str, NodeFilter]
 
 
 def own_items(g: GroupSpec) -> List[Item]:
-    """组自己写的成员：先组名（members），再按档的筛选（tiered），再是占位节点、排在它后面的筛选（手动层才有）。"""
-    return list(g.members) + list(g.tiered) + ([g.placeholder] if g.placeholder else []) + list(g.after_placeholder)
+    """组自己写的成员：先组名（members），再是全部节点那条筛选（国外默认才有）、按档的筛选（tiered），
+    再是占位节点、排在它后面的筛选（手动层才有）。"""
+    return (list(g.members) + ([g.nodes] if g.nodes else []) + list(g.tiered)
+            + ([g.placeholder] if g.placeholder else []) + list(g.after_placeholder))
 
 
 def placeholders(groups: List[GroupSpec]) -> List[str]:
@@ -462,36 +434,13 @@ def placeholders(groups: List[GroupSpec]) -> List[str]:
     return out
 
 
-def flat_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
-    """{组名: 成员}。故障转移组里的故障转移组展开成它自己的成员（一层层展开到底），选择组（X·手动）保留组名。
-    Loon 用它：官方以前的示例配置（Loon0x00/LoonExampleConfig 的 example.conf）在 fallback 的注释里写“只支持单个节点和远端节点，
-    其他会被忽略”，现行文档说策略组“支持嵌套”。写平以后，就算组被忽略也只是少了“先用固定的”：
-    地区组、家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处；轮换组本来就按顺序轮到下一个地区（总框架第五节）。
-    筛选能不能被接受、多条筛选的结果怎么排，没在 App 上看过（家宽版审核第 3 轮 C08）。效果和一层层套起来相同：
-    “第一个能用的”在平铺的列表里和在嵌套的列表里是同一个节点（每层都是“第一个能用的”）。
-    每个故障转移组的最后再放一个本地区的占位节点（审核第 1 轮 F06，2026-12-14；轮换放第一个地区的）：
-    选择组被忽略、本地区的筛选又都是空的时，组里还剩它（连不上），不是空组。"""
-    by = {g.name: g for g in groups}
+def loon_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
+    """{组名: 成员}，Loon 用。每个故障转移组（地区组、家宽组）的最后再放一个本地区的占位节点（审核第 1 轮 F06，2026-12-14）：
+    官方以前的示例配置（Loon0x00/LoonExampleConfig 的 example.conf）在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，
+    现行文档说策略组“支持嵌套”，真机上（2026-12-19、22 iPhone）自动换的组里的“X·手动”认得出来。放了占位，就算 X·手动 被忽略、
+    本地区的筛选又都是空的，组里还剩它（连不上），不是空组。"""
     holder = {g.region: g.placeholder for g in groups if g.role == "home_region_manual"}
-
-    def flat(g: GroupSpec) -> List[Item]:
-        out: List[Item] = []
-        for x in own_items(g):
-            if isinstance(x, str) and x in by and by[x].kind == "fallback":
-                out += flat(by[x])
-            else:
-                out.append(x)
-        return out
-
-    return {g.name: (flat(g) + [holder[g.region]] if g.kind == "fallback" else own_items(g)) for g in groups}
-
-
-def without_unused_pools(groups: List[GroupSpec], members: Dict[str, List[Item]]) -> List[GroupSpec]:
-    """去掉没有任何组用到的“X·故障转移”（role home_pool；docs/06 第 36 项，2026-12-20、12-22 使用者定的）：轮换写平以后没有组引用它们，
-    留着只是多出几个点了也没用的组。members：这一端实际写出的 {组名: 成员}。只去掉这一种组，而且真的没人引用才去；
-    mihomo 的轮换要引用它们，不用这个函数。"""
-    used = {x for g in groups for x in members[g.name] if isinstance(x, str) and x != g.name}
-    return [g for g in groups if g.role != "home_pool" or g.name in used]
+    return {g.name: own_items(g) + ([holder[g.region]] if g.kind == "fallback" else []) for g in groups}
 
 
 def header(hm: Model, simple_file: str, client: str) -> List[str]:
@@ -501,15 +450,16 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
     h = hm.home
     n = Names(hm)
     tiers = " → ".join(n.tier_name[t] for t in tier_ids(hm))
-    order = " → ".join(n.region_name[r] for r in h["region_order"])
+    regions = "、".join(n.region_name[r] for r in h["region_order"])
     first_domestic = [g.name for g in hm.groups if g.members and g.members[0] == DOMESTIC_GROUP]
     return [
         f"# 这是【家宽版】（{h['version']}）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 {tiers} 的顺序"
         "找第一个能用的，" + ("它恢复了换回来。" if client != "qx" else "它恢复了什么时候换回来见下面 Quantumult X 那几行。"),
-        f"# 业务组里选的地区整个挂了，按 {order} 轮到下一个地区（到最后回到开头）。"
-        + ("自动换的时候不会换成直连；" if client != "qx" else "按设计自动换的时候不会换成直连（Quantumult X 上没验证，见下面的警告）；")
-        + "“国内直连”是业务组里的一项，" + "、".join(first_domestic)
-        + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。",
+        f"# 每个地区组（{regions}）只放自己地区的节点：整个地区都挂了就连不上，"
+        + ("不会自动换到别的地区，也不会换成直连，" if client != "qx" else "不会自动换到别的地区；按设计也不会换成直连（Quantumult X 上没验证，见下面的警告），")
+        + "要自己在业务组里换一个地区。",
+        "# “国外默认”是这七个地区，后面接全部节点：选地区时在那个地区里自动换；直接点某一个节点就固定用它，它挂了不会自动换。"
+        "“国内直连”是业务组里的一项，" + "、".join(first_domestic) + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。",
         MANUAL_HEAD[client],
     ] + (LOON_DEVICE_HEAD if client == "loon" else []) + [
         "# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上"
@@ -521,25 +471,19 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
           "跑过同样的实验（handoff/notes/r23_design/flclash_live），所以那里“唯一验证过的版本”对家宽版不全对：FlClash 自带内核也有部分实测。"
           "FlClash App 本身（界面、预处理、启动时放回上次的选择）没验证。",
           # 审核第 3 轮 C09（2026-12-15，FlClash 自带内核实测，handoff/notes/r23_design/flclash_live/migrate.py）
-          # 审核第 4 轮 D08.1、D07（2026-12-15）：以前把“家宽、蜂窝、星链节点”说成不在轮换里——不对：第一个地区的各档节点（名字只指向
-          # 这个地区的）都直接排在轮换里（migrate.py 第 5 种情况旧名是台湾家宽，照样固定住了）；带不带旧选择也不是每次必然
+          # 审核第 4 轮 D08.1、D07（2026-12-15）：带不带旧选择不是每次必然
           "# 从简易版换过来：在 FlClash 里新建一个配置导入这份，不要在简易版那个配置里改链接。简易版的“台湾”等是你点节点的组，"
           "这里同名的是藏起来的自动换的组；原来那个配置里记着的“台湾 → 某节点”可能被带过来、固定在这个藏起来的组上"
           "（FlClash 自带内核实测，App 本身没验证）：那个节点还在、又是这个组直接排着的（台湾自己的、名字只指向台湾的节点都是）时，"
           "你在“台湾·手动”里点别的不起作用；它的名字改了、删了，或者不是这个组直接排着的（名字说不清落地的）时，"
-          "台湾整个挂了也可能不轮到下一个地区。业务组里记着的旧选择，这里没有同名的一项时回到这个组排第一的（按源码推断）。",
+          "“台湾”只用“台湾·手动”里点的那个，它挂了也不会自动换。业务组里记着的旧选择，这里没有同名的一项时回到这个组排第一的（按源码推断）。",
           # 审核第 4 轮 D01、D08.2（2026-12-15）：上面第 4–7 行是目标；实验里看到的例外写在这里
           # 审核第 5 轮 E03：以前写“按源码推断最长约 5 分钟”——不对（300 秒是检查间隔，不是回来的上限）。
           # 审核第 6 轮 F02（2026-12-18 改）：以前写“要等下一次检查才回到手选的”，比实测说得满：哪一次检查测到它通了才可能换回，周期不是上限
           "# 例外（两个内核的本机实验看到的，FlClash App 没验证；都不直连）：刚启动时，或一个地区整个挂了又恢复以后，"
           "手选的节点可能被暂时跳过、先用同地区排第一的（点的是贵档节点时可能先用普通档），要等地区组之后哪一次检查测到它通了，"
           "才可能回到手选的（发布值每 5 分钟测一次；这不是回来的时间上限）。",
-          # 2026-12-22（docs/06 第 33 项）：12-16 到 12-22 每个地区都排着自己的节点（审核第 5 轮 A′），没有下面说的那一跳；
-          # 为了省内存改回只排第一个地区。内存按 10^6 字节算
-          "# 整个地区挂了换到下一个地区的那些组里，只有第一个地区组后面直接排着这个地区的节点（2026-12-22 起，为了省内存）。代价：第一个地区整个挂了、"
-          "已经轮到后面的地区时，那里正在用的节点又挂了，可能先跳到再下一个地区，要等轮换哪一次检查测到它通了才回来"
-          "（本机实验看到过，不直连；Claude、PayPal 不换地区，没有这回事）。",
-          f"# 内存：FlClash 0.9.6 自带的内核读这份配置占约 {MIHOMO_096_MB} MB、要约 {MIHOMO_096_S} 秒（2026-12-22 以前的写法约 861 MB、17 秒；"
+          f"# 内存：FlClash 0.9.6 自带的内核读这份配置占约 {MIHOMO_096_MB} MB、要约 {MIHOMO_096_S} 秒（12-22 以前的写法约 861 MB、17 秒；"
           "电脑上量的，140 个假节点，手机上没量）。手机内存不够时系统可能把 FlClash 结束掉，那以后手机照常上网、但不经过它；"
           f"简易版约 {MIHOMO_096_SIMPLE_MB} MB。"]
          if client == "mihomo" else [])
@@ -547,7 +491,7 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
 
 # FlClash 文件头里写的内存和读进来的时间（2026-12-22 在一台 Linux 电脑上量的，峰值，10^6 字节；
 # handoff/notes/r23_design/claude-first-2026-12-22/ 的 mem 记录）
-MIHOMO_096_MB, MIHOMO_096_S, MIHOMO_096_SIMPLE_MB = 272, 5, 63
+MIHOMO_096_MB, MIHOMO_096_S, MIHOMO_096_SIMPLE_MB = 225, 4, 63
 
 
 # Loon 家宽版文件头另加的几行（2026-12-21，第三轮真机 L-HK-02、R04、占位等待；docs/08）。只写 Loon 上实测到的，别的端没测
@@ -573,10 +517,10 @@ QX_HEAD = [
     "#   所以（按这句说明推断，没在 App 上看过）：你点的节点挂了又恢复以后，不会像 Loon、Stash、FlClash 那样定时测、恢复了就换回；"
     "官方说手动测速能刷新节点的状态，会不会因此换回来没写，要在 App 上看。",
     "# 组里放组：自动换的组的成员是别的组（X·手动、每档一个的“X·Y档”），官方示例没有这样写的，没在 App 上看过（完整版的"
-    "“X·手动优先”也是这样写的）。家宽组、轮换最后都放了一个占位节点（连不上）：组里的组不起作用时还剩它；"
+    "“X·手动优先”也是这样写的）。地区组、家宽组最后都放了一个占位节点（连不上）：组里的组不起作用时还剩它；"
     "但组里的组自己要是变成了直连（上面那条警告），这个占位挡不住。",
     # 审核第 5 轮 E07：组都写出来了，App 里实际怎么显示没看过
-    "# Quantumult X 没有藏组的写法：这里生成的 100 个组都会列出来（App 里实际怎么显示没看过）。业务组列表里选的“香港”“台湾”等就是跨地区轮换；"
+    "# Quantumult X 没有藏组的写法：这里生成的 94 个组都会列出来（App 里实际怎么显示没看过）。业务组列表里选的“香港”“台湾”等是自动换的地区组，只在自己地区里换；"
     "“X·Y档”是给自动换用的，不用去点。",
 ]
 
@@ -589,7 +533,7 @@ MANUAL_HEAD = {
     "stash": "# X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；"
              "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
     # 一行只能写一个 server-tag-regex（官方示例每行一个），没法像 Loon、FlClash 那样分档排；写明的成员和筛选混写在一行，
-    # 官方示例里没有（简易版的“国外默认”、2026-12-22 起的地区组也是这样混写的，同样没验证）
+    # 官方示例里没有（“国外默认”、简易版 2026-12-22 起的地区组也是这样混写的，同样没验证）
     "qx": "# X·手动 只写一条筛选（一行只能写一个 server-tag-regex），前面写明一个占位节点（连不上），筛选也收它："
           "写明的成员和筛选混写，官方示例里没有，两样都写，只要有一样起作用组里就有占位；谁排在前面、没点过时用哪个，都没在 App 上看过；"
           "订阅的节点按 Quantumult X 自己的先后、不分档。请在里面点一个真节点。",
@@ -610,11 +554,7 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Stash 用（总框架第五节）：每个地区每档一个藏起来的小组（故障转移，一条严筛选；最前面放这个地区的占位节点，
     这一档一个节点都没有时组里只剩它——Stash 文档：没有代理的组当作直连）；地区组、家宽组的成员换成 [手动层, 各档小组]，
     组里的先后就是档的先后（文档：fallback 按配置顺序由上至下选首个健康的）。手动层换成一条筛选（manual_filter）。
-    跨地区轮换照 Loon 写平（2026-12-14 使用者定）：成员不再是地区组，而是每个地区的 [手动层, 各档小组]，一个地区接一个地区。
-    地区组套在轮换里时，手选的节点刚挂、地区组还没换好，外层会以为整个地区挂了、先跳到下一个地区（mihomo 实测，
-    handoff/notes/r23_design/进度.md；Stash 有没有这事没法在这里跑）；写平以后外层直接看手动层和各档小组，没有这一层。
-    地区组（X·故障转移）因此没有别的组用到，2026-12-22 起不写出来（without_unused_pools；docs/06 第 36 项）。
-    顺序：业务组、手动层、各档小组、家宽组、轮换。"""
+    顺序：业务组、手动层、各档小组、地区组、家宽组。"""
     n = Names(hm)
     iv = hm.home["health_check_interval_s"]
     mft = hm.hc["max_failed_times"]
@@ -628,7 +568,6 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 comment=f"{n.region_name[r]}的{n.tier_name[tid]}档节点（名字只指向这个地区的）；最前面是占位，这一档没有节点时组里只剩它")
     out: List[GroupSpec] = []
     tail: List[GroupSpec] = []
-    pool_members: Dict[str, List[str]] = {}         # 地区组 → 换过以后的成员（轮换写平用；地区组排在轮换前面）
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):
             what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
@@ -640,35 +579,25 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 f"最前面是占位（连不上），{tail_note}；没点过时用的就是它（按文档的组装顺序；没在 App 上看过），"
                 f"故障转移组按文档会跳过不可用的、按档往下选，测过以后会不会马上跳过、第一次用时要等多久没验证（审核第 1 轮 F12）")))
         elif g.role in ("home_pool", "home_home"):
-            g2 = dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[])
-            if g.role == "home_pool":
-                pool_members[g.name] = g2.members
-            tail.append(g2)
-        elif g.role in ("home_chain", "home_chain_no_hk"):
-            missing = [x for x in g.members if x not in pool_members]
-            if missing:
-                raise ValueError(f"{g.name}：成员 {missing} 不是排在前面的地区组")
-            tail.append(dataclasses.replace(g, members=[y for x in g.members for y in pool_members[x]],
-                                            comment=g.comment + "；成员照 Loon 写平：每个地区先手动层、再各档小组"))
+            tail.append(dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[]))
         elif g.tiered:
             raise ValueError(f"{g.name}：没想到的带筛选的组")
         elif g.hidden:
             tail.append(g)
         else:
             out.append(g)
-    out += list(pools.values()) + tail
-    return without_unused_pools(out, {g.name: own_items(g) for g in out})
+    return out + list(pools.values()) + tail
 
 
 def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Quantumult X 用（总框架第五节 4，2026-12-15）。依据是官方 sample.conf：static（手选）、available（用排在前面、第一个能用的）、
     server-tag-regex（按节点名筛，一行一个）。一行只能写一个筛选，没法像 Loon、FlClash 那样在一个组里分档排，所以照 Stash 的写法
-    （with_tier_pools）：每个地区每档一个“X·Y档”小组，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]，
-    跨地区轮换照 Loon、Stash 写平（每个地区 [X·手动, 各档小组]，没有“X·故障转移”这一层）。和 Stash 不同的几处：
+    （with_tier_pools）：每个地区每档一个“X·Y档”小组，地区组 = [X·手动, 四个档的小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]。
+    国外默认写明七个地区组，再用一条筛选接全部节点（同简易版，不收占位）。和 Stash 不同的几处：
       写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），2026-12-22 起筛选
         也收这一个占位（keep_placeholder，同 Stash；别的地区的不收）。写明的成员和筛选混写在一行，官方示例里没有；Quantumult X 的筛选
         挑不挑本地写的节点，官方也没写。两样都写，只要有一样起作用，组里就有占位，不是空组；列表里可能出现两次。要在 App 上看（docs/09）；
-      没有筛选的 available（家宽组、轮换）最后再放一个本地区（轮换放第一个地区）的占位：组里放的组不起作用时
+      没有筛选的 available（地区组、家宽组）最后再放一个本地区的占位：组里放的组不起作用时
         （官方示例没有组里放组的写法），组里还剩它，连接失败而不是空组（同 Loon，审核第 1 轮 F06 的理由）；
       Quantumult X 没有藏组的写法：hidden 只是标记，不写出来，组都看得到；
       available 设不了检查间隔（官方：被用到、当前结果不可用时才测），interval_s 不写出来。"""
@@ -698,7 +627,6 @@ def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 g.comment.replace("，恢复后换回", "，恢复后什么时候换回见文件头")
                 # 审核第 5 轮 E01：Quantumult X 上“不直连”是设计，没验证
                 .replace("全挂了连不上，不跨地区、不直连", "按设计全挂了连不上、不跨地区（Quantumult X 上会不会直连没验证，见文件头）")
-                .replace("全挂了连不上，不直连", "按设计全挂了连不上（Quantumult X 上会不会直连没验证，见文件头）")
                 + "；最后是占位（连不上）：组里的组不起作用时还剩它；组里的组自己变成直连时它挡不住（见文件头）"))
         out.append(g)
     return out
@@ -710,22 +638,11 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
       手动层的占位节点（审核第 1 轮 F01，2026-12-14 起放）写成组自己的成员，筛选里另有一条只选中它的名字；
       几条筛选用反引号连成一条：mihomo 按筛选的先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），
         手动层就按 普通 → 家宽 → 蜂窝 → 星链（名字只指向这个地区的）→ 占位 → 名字说不清落地的 排（没点过时用排第一的，和 Loon 一样）；
-        地区组、家宽组写明的成员（手动层）排在最前、不过筛选（同一处：组自己写的 proxies 不经 filter）；
-      跨地区轮换：第一个地区组后面直接排上这个地区的节点（名字只指向这个地区的），其余的地区组接在后面。只套地区组时，手选的节点刚挂、
-        地区组还没换好，外层会以为整个地区挂了、先跳到下一个地区几秒到一个检查间隔（官方内核实测：只套地区组时三种组合
-        8 回里分别 5、5、8 回观察到；第一个地区这样排以后三种组合各 8 回都没有观察到，只测了拒绝连接、不回话两种故障，
-        是改善的证据、不是证明不会发生，handoff/notes/r23_design/进度.md）。
-        只管第一个地区：第一个地区整个挂了、已经轮到后面的地区时，那里正在用的节点又挂了，可能先跳到再下一个地区（H2，审核第 4 轮 D01），
-        不会直连。2026-12-16 到 12-22 每个地区都这样排过（审核第 5 轮 A′），没有这一跳，但 13 条轮换各带 28 段筛选，
-        FlClash 0.9.6 自带内核读进来约 861 MB、17 秒（docs/06 第 33 项），手机上容易被系统结束，结束了就没有保护。
-        使用者 2026-12-21 说 Claude 以外的可以放宽，12-22 说 FlClash 要不要按平台改由写配置的定：三个平台用同一份，改回只排第一个地区，而且只写两条筛选：
-        普通档在前，其余的（家宽、蜂窝、星链）按订阅里的先后（handoff/notes/r23_design/claude-first-2026-12-22/）；
+        地区组、家宽组写明的成员（手动层）要被第一条筛选选中，才仍排在最前（下面核对）；国外默认只有一条筛选，不重排，
+        七个地区组排在节点前面（同一处：组自己写的 proxies 不经 filter）；
       最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔和别的自动组一样（source/home.yaml）。"""
     from .groups import FOREIGN_DNS_LABEL
-    n = Names(hm)
-    by = {g.name: g for g in groups}
     strict = hm.node_regexes_strict()
-    wide = hm.node_regexes()
     out: List[GroupSpec] = []
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):
@@ -737,16 +654,6 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                                            placeholder="", after_placeholder=[]))
         elif g.placeholder or g.after_placeholder:
             raise ValueError(f"{g.name}：只有手动层该有占位节点")
-        elif g.role in ("home_chain", "home_chain_no_hk"):
-            pools = [by[x] for x in g.members]
-            if g.tiered or any(p.role != "home_pool" or not p.tiered for p in pools):
-                raise ValueError(f"{g.name}：成员应都是地区组、本身不带筛选")
-            first = pools[0]
-            rest = NodeFilter(label=f"{first.region}-any",
-                              regex=with_condition(strict.get(first.region) or wide[first.region], NO_PLACEHOLDER))
-            out.append(dataclasses.replace(g, tiered=[first.tiered[0], rest], comment=(
-                g.comment + f"；“{first.name}”后面直接排着{n.region_name[first.region]}的节点（{n.tier_name[NORMAL]}档在前）："
-                "正在用的节点刚挂时，不必等地区组换好，先用同地区排着的（后面的地区没有这样排，见文件头“例外”）")))
         else:
             out.append(g)
     out.append(GroupSpec(
@@ -757,16 +664,14 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 "（不含其他地区）中自动测速"))
     # mihomo 按筛选的先后把全部成员（组自己写的也算）整体重排一次，哪条都不匹配的按原来的先后排到最后（同上 GetProxies；
     # 组自己写了成员时就有两个以上的来源，一定会重排）：写明的第一个成员（地区组、家宽组的手动层）要被这个组的第一条筛选选中，
-    # 才仍排在最前；手动层写明的是占位节点：要被“只选中它名字的”那条筛选最先选中（排在严筛选后面、说不清落地的前面）；
-    # 轮换：第一个地区组要被第一条（普通档）选中，其余的地区组哪条都不能选中，才仍按原来的先后排在最后
+    # 才仍排在最前；手动层写明的是占位节点：要被“只选中它名字的”那条筛选最先选中（排在严筛选后面、说不清落地的前面）
     for g in out:
         if g.members and g.tiered:
             rx = [re.compile(f.final_regex()) for f in g.tiered]
-            wants = [next((i for i, f in enumerate(g.tiered) if f.label.startswith("ph-")), 0)] + [None] * (len(g.members) - 1)
-            for x, want in zip(g.members, wants):
-                first = next((i for i, r in enumerate(rx) if r.search(x)), None)
-                if first != want:
-                    raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {x} 最先被第 {first} 条筛选选中，"
-                                     f"应是第 {want} 条：重排以后不在该在的位置")
+            want = next((i for i, f in enumerate(g.tiered) if f.label.startswith("ph-")), 0)
+            first = next((i for i, r in enumerate(rx) if r.search(g.members[0])), None)
+            if len(g.members) != 1 or first != want:
+                raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {g.members} 最先被第 {first} 条筛选选中，"
+                                 f"应是正好一个、第 {want} 条：重排以后不在该在的位置")
     check_filters(out)
     return out

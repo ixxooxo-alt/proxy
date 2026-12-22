@@ -61,7 +61,7 @@ class GroupSpec:
     # （普通 → 家宽 → 蜂窝 → 星链）。各端怎么写见 emit_*：mihomo 用反引号连成一个 filter（按筛选先后排），
     # Loon 逐条列出，Stash 每条一个小组。完整版、简易版不用它
     tiered: List[NodeFilter] = field(default_factory=list)
-    region: str = ""                            # 家宽版：这个组是哪个地区的（地区组、家宽组、轮换的起点）
+    region: str = ""                            # 家宽版：这个组是哪个地区的（手动层、地区组、家宽组、分档小组）
     # 家宽版：手动层的占位节点名（排在 tiered 后面；Loon、Stash、mihomo 写成连不上的节点）。
     # 简易版（2026-12-22）：各地区组、PayPal 的固定入口也记着本地区的占位，Loon、Quantumult X 写出来；mihomo 用 empty-fallback: REJECT、
     # sing-box 用 block、Stash 有自己的写法（emit_stash.placeholders），不看这一项

@@ -26,7 +26,7 @@ from typing import List
 
 from . import home as home_mod
 from . import strict as strict_mod
-from .groups import GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
+from .groups import ALL_LABEL, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
 from .model import DOMESTIC_GROUP, Model, Plan
 from .util import Rule, check_regex_line_safe
 
@@ -62,15 +62,17 @@ def _filter_regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
 
 
 def home_filter_names(groups: List[GroupSpec]) -> dict:
-    """家宽版：{正则: 筛选名}。按档的（名字只指向这个地区的；地区组和手动层共用）叫 F-HK-HOME；
+    """家宽版：{正则: 筛选名}。全部节点的那条（只给“国外默认”）叫 F-ALL；按档的（名字只指向这个地区的；地区组和手动层共用）叫 F-HK-HOME；
     名字说不清落地的（手动层排在占位节点后面，只供手选；审核第 1 轮 F01，2026-12-14）叫 F-HK-UNSURE、F-HK-UNSURE-HOME。
     同一条正则只写一次。"""
     names: dict = {}
-    for f in (f for g in groups for f in list(g.tiered) + list(g.after_placeholder)):
+    for f in (f for g in groups for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
         rx = f.final_regex()
         if rx in names:
             continue
-        if f.label.startswith("u-"):
+        if f.label == ALL_LABEL:
+            names[rx] = "F-ALL"
+        elif f.label.startswith("u-"):
             rid, kind = f.label[2:].rsplit("-", 1)
             names[rx] = "F-" + rid.upper() + "-UNSURE" + ("-HOME" if kind == "home" else "")
         else:
@@ -94,8 +96,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     groups = build_groups(m, MODES, "home" if home else ("simple" if simple else "full"))
     if home:
         labels = home_filter_names(groups)
-        flat = home_mod.flat_members(groups)
-        groups = home_mod.without_unused_pools(groups, flat)
+        flat = home_mod.loon_members(groups)
     else:
         labels = shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
 
@@ -214,7 +215,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L += ["# 每个地区每档一条（档按名字里的词分：家宽、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
               "# F-XX-档 只收名字只指向这个地区的节点（自动换用，X·手动 里也排在前面）；",
               "# F-XX-UNSURE（家宽手动层用 F-XX-UNSURE-HOME）是名字说不清落地的，只在 X·手动 里排在占位节点后面，你点了才用。",
-              "# 其他地区只有一套（F-OTHER-档）。"]
+              "# 其他地区只有一套（F-OTHER-档）。F-ALL 是全部节点（去掉“剩余流量”这类提示行），只给“国外默认”用。"]
     elif simple:
         L += ["# 每个地区一条：F-XX 是按名字归到这个地区的全部节点（含名字说不清落地的）；",
               "# F-ALL 是全部节点（去掉“剩余流量”这类提示行），给“国外默认”用。每条开头都先排除占位节点的名字。"]
@@ -235,14 +236,14 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Proxy Group]",
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
     if home:
-        L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；X家宽、跨地区轮换（香港、台湾……、X·无港）",
-              "# 都是故障转移组（fallback：官方策略组页“定期测试节点，并选择列表中第一个可用节点”）。",
-              "# 轮换组里的成员按顺序全部写平：先 X·手动，再这个地区按档的筛选，一个地区接一个地区；",
-              "# 每个故障转移组最后再放一个本地区（轮换放第一个地区）的占位节点。官方以前的示例配置（LoonExampleConfig 的 example.conf）",
-              "# 在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”；写平以后，就算 X·手动 被忽略，",
-              "# 也只是少了“先用你固定的”：家宽组剩下的是本地区的筛选，照样按顺序换、不跨到别处（轮换组本来就按顺序轮到下一个地区）；",
-              "# 筛选都是空的时还剩占位（连不上），不是空组。实际是哪一种、筛选能不能被接受、多条筛选的结果怎么排，都要在设备上看（docs/09）。",
-              "# Loon 不能藏组，这些组你都看得到；业务组列表里选的“香港”“台湾”等就是跨地区轮换。"]
+        L += ["# 家宽版：X·手动 是选择组，你在里面点的节点就是这个地区固定用的；“香港”“台湾”等地区组和 X家宽 是故障转移组",
+              "# （fallback：官方策略组页“定期测试节点，并选择列表中第一个可用节点”），里面只有自己地区的：先 X·手动，再这个地区按档的筛选，",
+              "# 最后一个本地区的占位节点。官方以前的示例配置（LoonExampleConfig 的 example.conf）在 fallback 的注释里写",
+              "# “只支持单个节点和远端节点，其他会被忽略”，现行文档说策略组“支持嵌套”，iPhone 上（2026-12-19、22）里面的 X·手动 是起作用的；",
+              "# 万一被忽略，也只是少了“先用你固定的”，剩下的还是这个地区的节点；筛选都是空的时还剩占位（连不上），不是空组。",
+              "# “国外默认”是七个地区组，后面接 F-ALL（全部节点），同简易版：选地区时在那个地区里自动换，直接点单个节点就固定用它。",
+              "# select 组里“策略组 + 节点筛选”混放没有官方例子，成员列表是不是两样都在，要在设备上看（docs/09）。",
+              "# Loon 不能藏组，这些组你都看得到。"]
     elif simple:
         L += ["# 简易版只有选择组（select）：地区组里直接是节点，最后一个是占位（连不上），点哪个用哪个，挂了不会自动换。",
               "# “国外默认”在七个地区后面接 F-ALL（全部节点）：官方示例配置里一个 select 组可以混放策略组、节点和订阅",

@@ -5,10 +5,12 @@
 只在 [http_backend] 下面多一行，手机从电脑下载。装好、连上以后设环境变量 PHONE（手机的地址，serve 会显示），再用别的命令。
 
   python3 qx_probe.py serve 配置文件…       做测试用的配置，给手机下载；一直开着，按 Ctrl-C 停。只收没填订阅的公开配置
-  python3 qx_probe.py look 配置文件         组数、空的组、占位在不在、排第几、混进直连的组；每个组挑的节点和电脑上算的对不对
+  python3 qx_probe.py look 配置文件         组数、空的组、占位在不在、排第几、混进直连的组；每个组挑的节点和电脑上算的对不对；
+                                           每个地区组有没有别的地区的节点
   python3 qx_probe.py noleak               一个节点都没有的时候：Claude、OpenAI、国外默认和七个地区各打开一次测试网页，都应该打不开
   python3 qx_probe.py ready                还停在“无可用节点”的手选组，点上第一个测得通的真节点
   python3 qx_probe.py regions              Claude 的五个选项各切一次，看出口在哪个国家
+  python3 qx_probe.py regions 国外默认       七个地区各切一次（不碰 Claude 的网页），看出口在哪个国家
   python3 qx_probe.py rule                 不指定组，按分流规则打开三个网页
   python3 qx_probe.py dead 台湾             把这个地区点的节点换成占位，看多久换走、换到哪，换回真节点以后多久回来
   python3 qx_probe.py homes 台湾 日本        这几个地区的每个家宽节点各打开一次测试网页（不改选择）
@@ -32,6 +34,8 @@ PHONE = os.environ.get("PHONE", "").strip().rstrip("/")
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 手机在局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR", "香港": "HK"}
 HOLDER = "·无可用节点"
+SEVEN = "香港|台湾|日本|新加坡|韩国|美国|其他地区"
+OWN = re.compile(rf"({SEVEN})(?:家宽)?(?:·[^·]*(?:手动|档))?")                # 地区组的名字：台湾、台湾·手动、台湾家宽、台湾·普通档……
 CF, CLAUDE, GPT = "www.cloudflare.com", "claude.ai", "chatgpt.com"
 HOME_WORDS = re.compile("家宽|家寬|住宅|residential|home", re.I)
 PORT = 8000
@@ -98,6 +102,26 @@ def conf(path):
     return out
 
 
+def one_region(want, got, real, bad):
+    """每个地区组只该有自己地区的组和节点，“国外默认”该有全部节点。地区按节点名字认。"""
+    where = {}
+    for g in want:
+        m = OWN.fullmatch(g)
+        for x in got.get(g) or [] if m else ():
+            if x in want or x.endswith(HOLDER):
+                if not x.startswith(m.group(1)):
+                    bad.append(f"{g}：里面有别的地区的 {x}")
+            elif x in real:
+                where.setdefault(x, set()).add(m.group(1))
+    every = {x for x in got.get("国外默认") or [] if x in real}
+    print(f"国外默认里 {len([x for x in got.get('国外默认') or [] if x in want])} 个地区组、{len(every)} 个节点；七个地区里的节点加起来 {len(where)} 个（没有重复算）")
+    odd = [f"{x}（在{'、'.join(sorted(r))}）" for x, r in where.items() if len(r) > 1 or any(k in x and k not in r for k in SEVEN.split("|")[:6])]
+    if odd:
+        print("名字和所在的地区对不上、或者同时在两个地区的（名字里写了两个地区的才正常）：" + "、".join(odd))
+    if every != set(where):
+        bad.append(f"国外默认：和七个地区的节点对不上，差 {sorted(every ^ set(where))[:4]}")
+
+
 def look(path):
     want, got, st, bad = conf(path), members(), state(), []
     names = set(want) | {"direct", "reject", "proxy"}
@@ -136,6 +160,7 @@ def look(path):
         at = [have.index(x) for x in want[g][1] if x in have]
         print(f"{g}：{len(have)} 个成员，写明的几个" + ("排在最前面" if at and max(at) < len(at) else "没有排在最前面") + f"，头两个是 {have[:2]}")
     print(f"带占位的组里：占位排第一的 {first} 个，排最后的 {last} 个，出现两次的 {twice} 个；一个真节点都没有的组 {none} 个")
+    one_region(want, got, real, bad)
     print(f"Claude 的选项：{'、'.join(got.get('Claude', []))}")
     for g in ("Claude", "OpenAI", "国外默认"):
         print(f"现在：{chain(g, st)}")
@@ -168,12 +193,16 @@ def ready():
         print(f"{g}：" + (f"点成了 {now}" if not now.endswith(HOLDER) else "没有点成（测不通，或者这个组不能手选）"), flush=True)
 
 
-def regions():
-    before = state()["Claude"][1]
+def regions(group="Claude"):
+    before = state()[group][1]
     try:
-        for name in members()["Claude"]:
-            pick("Claude", name)
-            a = visit("Claude", CF)
+        for name in members()[group] if group == "Claude" else SEVEN.split("|"):
+            pick(group, name)
+            a = visit(group, CF)
+            if group != "Claude":
+                want = WANT.get(name)
+                print(f"{'看一眼' if not want else '对' if a.get('loc') == want else '不对'}  {chain(group)}：{say(a)}", flush=True)
+                continue
             safe = a.get("loc") not in (None, "", "CN", "HK")
             b = visit("Claude", CLAUDE) if safe else {}
             want = next((v for k, v in WANT.items() if name.startswith(k)), "?")
@@ -183,8 +212,8 @@ def regions():
                 print("Claude 组直连了：停下来。")
                 break
     finally:
-        pick("Claude", before)
-        print(f"已恢复：{chain('Claude')}")
+        pick(group, before)
+        print(f"已恢复：{chain(group)}")
 
 
 def rule():
@@ -312,7 +341,7 @@ def main(argv):
         # Windows 的窗口默认写不了中文；放到后台、输出写进文件时也要一行一行马上写出来
         sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     cmd, rest = (argv[0], argv[1:]) if argv else ("", [])
-    todo = {"look": (look, 1), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, 0), "rule": (rule, 0), "dead": (dead, 1)}
+    todo = {"look": (look, 1), "noleak": (noleak, 0), "ready": (ready, 0), "regions": (regions, len(rest[:1])), "rule": (rule, 0), "dead": (dead, 1)}
     if cmd == "serve" and rest:
         return serve(rest)
     many = ("homes", "now", "raw")

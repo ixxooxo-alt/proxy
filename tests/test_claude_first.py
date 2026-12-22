@@ -5,7 +5,7 @@
   3. 程序自己直接连别的 DNS 服务器的 53 端口：拒绝（docs/06 第 37 项），局域网里的 DNS 服务器除外；
   4. Claude 的程序发出的连接，不管去哪里都进 Claude 组（局域网、53 端口除外）；
   5. 简易版：某个地区一个节点都没有时，这个地区的组里还剩一个连不上的占位节点，不是空组；
-  6. 家宽版：没有任何组用到的“X·故障转移”不写出来；
+  6. 家宽版：每个自动换的组都有别的组用到，没有组用到的不写出来；
   7. IPv6 不绕过代理：Loon 的虚拟网卡在有 IPv6 的网络里也配 IPv6 地址，直接连 IPv6 地址的才进得了 Loon。
 哪个软件做到哪一步，看各个类里列的文件。Loon、Stash、Quantumult X 没有能在这里运行的内核，用的是 tests/emulate.py 的模拟器；
 mihomo 的规则另在官方内核和 FlClash 自带的内核上跑过（handoff/notes/r23_design/claude-first-2026-12-22/proc_rules.py，用的是同一张表）。"""
@@ -113,7 +113,7 @@ class ClaudeOptions(unittest.TestCase):
                 groups = [dataclasses.replace(g, options=list(g.options) + [extra]) if g.name == "Claude" else g for g in m.groups]
                 with self.assertRaisesRegex(SourceError, "Claude 组不能有"):
                     validate(dataclasses.replace(m, groups=groups))
-        for extra in ("国外默认", "其他地区·故障转移", "台湾", "台湾·无港", "台湾·故障转移", "国内直连", "DIRECT"):
+        for extra in ("国外默认", "其他地区", "台湾", "台湾·手动", "香港", "国内直连", "DIRECT"):
             with self.subTest(home=extra):
                 h = copy.deepcopy(m.home)
                 h["groups"]["Claude"]["members"].append(extra)
@@ -563,21 +563,20 @@ class UnusedHomeGroups(unittest.TestCase):
         groups = loon_groups(outputs()[LOON_HOME])
         used = {x for _, mem in groups.values() for x in mem}
         self.assertEqual([g for g, (kind, _) in groups.items() if kind == "fallback" and g not in used], [])
-        self.assertFalse([g for g in groups if g.endswith("·故障转移")])
-        self.assertEqual(len(groups), 72)
+        self.assertEqual(len(groups), 66)
 
-    def test_stash_and_quantumult_x(self):
+    def test_the_others(self):
         files = outputs()
-        stash = {g["name"]: (g["type"], g.get("proxies") or []) for g in yaml.safe_load(files[STASH_HOME])["proxy-groups"]}
+        stash, mihomo = ({g["name"]: (g["type"], g.get("proxies") or []) for g in yaml.safe_load(files[rel])["proxy-groups"]}
+                         for rel in (STASH_HOME, MIHOMO_HOME))
         lines = [[x.strip() for x in line.split("=", 1)[1].split(",")] + [line.split("=", 1)[0].strip()]
                  for line in section(files[QX_HOME], "policy")]
         qx = {x[0]: (x[-1], [y for y in x[1:-1] if "=" not in y]) for x in lines}
-        for rel, groups in ((STASH_HOME, stash), (QX_HOME, qx)):
+        for rel, groups, count in ((STASH_HOME, stash, 94), (QX_HOME, qx, 94), (MIHOMO_HOME, mihomo, 67)):
             with self.subTest(rel):
                 used = {x for _, mem in groups.values() for x in mem}
                 self.assertEqual([g for g, (kind, _) in groups.items() if kind in ("fallback", "available") and g not in used], [])
-                self.assertFalse([g for g in groups if g.endswith("·故障转移")])
-                self.assertEqual(len(groups), 100)
+                self.assertEqual(len(groups), count)
 
     def test_checked_before_writing(self):
         """写盘前检查：又写出没有组用到的自动换的组，不写盘（Loon 的在 test_home.test_route_guards_loon）。"""
@@ -588,8 +587,12 @@ class UnusedHomeGroups(unittest.TestCase):
         conf = yaml.safe_load(files[STASH_HOME])
         extra = dict(next(g for g in conf["proxy-groups"] if g["name"] == "新加坡家宽"), name="新加坡·故障转移")
         conf["proxy-groups"].append(extra)
+        flclash = yaml.safe_load(files[MIHOMO_HOME])
+        extra = dict(next(g for g in flclash["proxy-groups"] if g["name"] == "新加坡家宽"), name="新加坡·故障转移")
+        flclash["proxy-groups"].append(extra)
         for rel, changed in ((QX_HOME, files[QX_HOME].replace(line, line + "\n" + line.replace("新加坡家宽,", "新加坡·故障转移,", 1))),
-                             (STASH_HOME, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))):
+                             (STASH_HOME, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False)),
+                             (MIHOMO_HOME, yaml.safe_dump(flclash, allow_unicode=True, sort_keys=False))):
             with self.subTest(rel):
                 self.assertEqual(problems_of(files, rel, simple_spec()), [])
                 got = problems_of({**files, rel: changed}, rel, simple_spec())

@@ -53,7 +53,9 @@ def build(out, base, nodes, interval):
     assert hc["interval"] == 300 and hc["lazy"] is True, hc
     hc.update({"url": HURL, "interval": interval})
     conf["proxy-providers"] = {"订阅1": {"type": "file", "path": "./sub1.yaml", "health-check": hc,
-                                        "exclude-type": pv["exclude-type"], "override": pv["override"]}}
+                                        "exclude-type": pv["exclude-type"]}}
+    if "override" in pv:                                    # 2026-12-16 起发布的配置订阅上不写 override；以前的有，照原样带上
+        conf["proxy-providers"]["订阅1"]["override"] = pv["override"]
     for g in conf["proxy-groups"]:
         if "url" in g:
             assert g["interval"] == 300 and g.get("lazy") is True, g["name"]

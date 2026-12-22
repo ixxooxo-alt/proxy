@@ -7,9 +7,10 @@
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
   python3 clash_probe.py fill 配置文件…    （使用者自己在终端里运行）粘贴一次订阅，每个文件旁边写一份“…-带订阅”的，不显示链接；不用设环境变量
-  python3 clash_probe.py look 配置文件     组数、空组、混进直连的组、选项和顺序，和配置文件对；Stash 还看内存
+  python3 clash_probe.py look 配置文件     组数、空组、混进直连的组、选项和顺序，和配置文件对；每个地区组有没有别的地区的节点；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
+  python3 clash_probe.py regions 国外默认   七个地区组各打开一次 cloudflare 的网页（不碰 Claude），看出口在哪个国家
   python3 clash_probe.py dead 台湾         把这个地区点的节点换成连不上的占位，看多久换走、换到哪，再换回来
   python3 clash_probe.py homes 新加坡 台湾  （用简易版）这几个地区的每个家宽节点各打开一次 claude.ai
   python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点（很短的连接可能漏掉）
@@ -46,11 +47,14 @@ if os.path.exists(BESIDE):
 API, KEY, PROXY = ((os.environ.get(k) or SET.get(k, "")).strip().rstrip("/") for k in ("API", "KEY", "PROXY"))
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 接口在本机或局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR"}
+SEVEN = "香港|台湾|日本|新加坡|韩国|美国|其他地区"
+OWN = re.compile(rf"({SEVEN})(?:家宽)?(?:·[^·]*(?:手动|档))?")                # 地区组的名字：台湾、台湾·手动、台湾家宽、台湾·普通档……
 HOLDER = "·无可用节点"
 BUILTIN = ("DIRECT", "REJECT", "REJECT-DROP", "COMPATIBLE", "PASS")
 KNOWN_DNS = {"223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"}
 CLAUDE = "https://claude.ai/cdn-cgi/trace"
-FIVE = ((CLAUDE, "Claude 的网址"), ("https://www.cloudflare.com/cdn-cgi/trace", "规则里没单独写的国外网址"), ("https://github.com", "写给别的组的网址"),
+FOREIGN = "https://www.cloudflare.com/cdn-cgi/trace"                       # 规则里没单独写，走“国外默认”
+FIVE = ((CLAUDE, "Claude 的网址"), (FOREIGN, "规则里没单独写的国外网址"), ("https://github.com", "写给别的组的网址"),
         ("https://www.baidu.com", "国内网址"), ("https://1.1.1.1/cdn-cgi/trace", "直接写 IP 的"))
 SRC = r"(?:(?:\[[0-9a-fA-F:.%]+\]|[\d.]+):\d+(?:\((?P<app>.*)\))?|\w+)"                 # 从哪里来（程序名）；内核自己发的只写内核的名字
 GO = re.compile(r"\[(?:TCP|UDP)\] " + SRC + r" --> (?P<to>\S+) (?:match (?P<rule>.+) |doesn't match any rule )?using (?P<path>.+)")
@@ -122,7 +126,7 @@ NOT_YET = "FlClash 现在没有接管这台电脑（系统查到的不是它给�
 
 
 def pages(*urls):
-    for url in urls or (CLAUDE, "https://chatgpt.com/cdn-cgi/trace", "https://www.cloudflare.com/cdn-cgi/trace", "https://www.baidu.com"):
+    for url in urls or (CLAUDE, "https://chatgpt.com/cdn-cgi/trace", FOREIGN, "https://www.baidu.com"):
         if re.search(r"claude|anthropic", url) and not taken_over():
             print(f"没有打开 | {url} | {NOT_YET}；这时候打开就是直连 Claude", flush=True)
             continue
@@ -133,7 +137,7 @@ def gap(seconds="600"):
     last, total, end = None, {}, time.time() + float(seconds)
     while time.time() < end:
         t = time.time()
-        now = plain("https://www.cloudflare.com/cdn-cgi/trace", 2)
+        now = plain(FOREIGN, 2)
         if now != last:
             print(time.strftime("%H:%M:%S", time.localtime(t)), now, flush=True)
             last = now
@@ -189,6 +193,30 @@ def first_real(g, name):
     return real[0] if real else None
 
 
+def one_region(g, bad):
+    """每个地区组（台湾、台湾·手动、台湾家宽……）只该有自己地区的节点，“国外默认”该有全部节点。地区按节点名字认。"""
+    where = {}
+    for name, v in g.items():
+        m = OWN.fullmatch(name)
+        for x in v["all"] if m else ():
+            if x in g:
+                if not x.startswith(m.group(1)):
+                    bad.append(f"{name} 里有别的地区的组：{x}")
+            elif HOLDER in x:
+                if not x.startswith(m.group(1)):
+                    bad.append(f"{name} 里有别的地区的占位：{x}")
+            elif x.upper() not in BUILTIN:
+                where.setdefault(x, set()).add(m.group(1))
+    odd = [f"{x}（在{'、'.join(sorted(r))}）" for x, r in where.items() if len(r) > 1 or any(k in x and k not in r for k in SEVEN.split("|")[:6])]
+    every = [x for x in g["国外默认"]["all"] if x not in g]
+    print(f"国外默认：{len(g['国外默认']['all']) - len(every)} 个地区组，后面 {len(every)} 个节点；七个地区里的节点加起来 {len(where)} 个（没有重复算）")
+    if odd:
+        print("名字和所在的地区对不上、或者同时在两个地区的（名字里写了两个地区的才正常）：", "、".join(odd))
+    lost, more = set(where) - set(every), {x for x in every if HOLDER in x or x.upper() in BUILTIN or x not in where}
+    if lost or more:
+        bad.append(f"“国外默认”和七个地区的节点对不上：少了 {len(lost)} 个 {sorted(lost)[:3]}，多了 {len(more)} 个 {sorted(more)[:3]}")
+
+
 def look(path):
     want, _ = config(path)
     g, bad, note, none = groups(), [], [], []
@@ -224,6 +252,7 @@ def look(path):
             note.append(f"  {name}：真节点 {sum(HOLDER not in x and x.upper() not in BUILTIN for x in have)} 个；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
     print("Claude 的选项：", "、".join(g["Claude"]["all"]), "| 现在：", chain("Claude", g))
     print("每个地区：", *note, sep="\n")
+    one_region(g, bad)
     if none:
         print("一个节点都没有、只剩“拒绝”的组（打不开，不会直连）：", "、".join(none))
     print("有问题的：" if bad else "没有发现问题", *(f"  ✗ {x}" for x in bad), sep="\n")
@@ -256,14 +285,15 @@ class Restore:
         print("已恢复：", "；".join(f"{n} = {g[n]['now']}" for n in self.old))
 
 
-def regions():
-    with Restore("Claude"):
+def regions(group="Claude"):
+    claude = group == "Claude"
+    with Restore(group):
         g = groups()
-        for o in g["Claude"]["all"]:
-            pick("Claude", o)
-            loc, sec = trace()
-            region = next((r for r in WANT if o.startswith(r)), "")
-            print(f"{'通过' if loc == WANT.get(region) else '注意'} | {o} | loc={loc} | {sec} 秒 | {chain(o, groups())}")
+        for o in g[group]["all"] if claude else [x for x in g[group]["all"] if re.fullmatch(SEVEN, x)]:
+            pick(group, o)
+            loc, sec = trace(CLAUDE if claude else FOREIGN)
+            good = loc in WANT.values() and o.startswith(next(r for r in WANT if WANT[r] == loc)) or (loc, o) == ("HK", "香港")
+            print(f"{'通过' if good else '看一眼' if o == '其他地区' else '注意'} | {o} | loc={loc} | {sec} 秒 | {chain(o, groups())}")
 
 
 def dead(region):
