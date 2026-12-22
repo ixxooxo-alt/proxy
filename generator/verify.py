@@ -2024,7 +2024,7 @@ def check_stash_on_airport(text: str, twin: str) -> List[str]:
 
 # FlClash 的扩展脚本（2026-12-22，emit_flclash.py）→ 同一版的 YAML。YAML 按上面的全部要求查过，脚本只要和它对得上
 FLCLASH_SCRIPTS = {"flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml", "flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
-FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "groups", "rules"}
+FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
 # 拿这些名字试每个组挑出哪些节点：每个地区每一档、别的写法、中转（名字说不清落地）、别的地区、提示行
 FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
                   for i, t in enumerate(("", "家宽 ", "蜂窝 ", "星链 "), 1)] + [
@@ -2077,6 +2077,11 @@ def check_flclash(text: str, twin: str) -> List[str]:
         return [f"脚本里的数据应该正好有 {sorted(FLCLASH_DATA_KEYS)}，实际 {sorted(d)}"]
     y = yaml.safe_load(twin)
     problems = [] if "\nfunction main(config) {" in text else ["脚本没有 main(config)（FlClash 只调用它）"]
+    if text.count('\nconst 备用机场 = "";\n') != 1:
+        problems.append("脚本开头要有一行 const 备用机场 = \"\";，引号里是空的（链接由使用者自己在设备上贴）")
+    sub = {k: v for k, v in next(iter(y["proxy-providers"].values())).items() if k not in ("url", "path")}
+    if d["backup"] != {"name": "备用机场", "provider": {**sub, "override": {"additional-prefix": "备用·"}}}:
+        problems.append("脚本里备用机场的参数和同一版 YAML 里订阅的不同，或者没有加前缀")
     head = {k: v for k, v in y.items() if k not in ("dns", "sniffer", "proxies", "proxy-groups", "proxy-providers", "rules")}
     servers = d["dnsServers"]
     dns = {**d["dns"], "nameserver-policy": {k: servers.get(v) for k, v in d["dnsPolicy"]}}
@@ -2109,6 +2114,33 @@ def check_flclash(text: str, twin: str) -> List[str]:
     return problems
 
 
+def check_backup(rel: str, text: str) -> List[str]:
+    """两个机场同时开用的三个文件（backup.py）：公开文件，不能带链接；解析器不联网、不存东西；插件调用的就是这次生成的解析器；
+    Stash 覆写只加“备用机场”这一个订阅，链接只能在 App 的参数里填。"""
+    from . import backup
+    if rel == backup.PARSER_REL:
+        code = "\n".join(x for x in text.splitlines() if not x.startswith("//"))          # 开头的说明里有网址
+        bad = [x for x in ("http", "fetch", "$task", "$persistentStore", "$prefs", "$notif", "eval", "import(") if x in code]
+        out = [f"解析器只该改文字，出现了 {bad}"] if bad else []
+        return out + ([] if f'const PREFIX = "{backup.PREFIX}";' in text and "$done(" in text else ["解析器的前缀不对，或者没有把结果交回去"])
+    if rel == backup.PLUGIN_REL:
+        script = [x for x in text.splitlines() if x and not x.startswith("#")]
+        want = rf"generic script-path=https://\S+/dist/{re.escape(backup.PARSER_REL)},tag={backup.NAME}加前缀,timeout=30"
+        if "#!type=parser\n" not in text or script[:1] != ["[Script]"] or len(script) != 2 or not re.fullmatch(want, script[1]):
+            return ["Loon 插件应该是解析器类型（#!type=parser），只有一条脚本，指向 " + backup.PARSER_REL]
+        return []
+    c = yaml.safe_load(text)
+    arg = (c.get("arguments") or {}).get(backup.STASH_ARG) or {}
+    out = []
+    if list(c) != ["name", "desc", "arguments-version", "arguments", "proxy-providers"] or list(c["proxy-providers"]) != [backup.NAME]:
+        return [f"覆写只该加“{backup.NAME}”这一个订阅（别的会改到机场的配置）"]
+    if list(c["arguments"]) != [backup.STASH_ARG] or arg.get("required") is not True or "default" in arg:
+        out.append(f"覆写的参数应该只有一个：必填、没有默认值的 {backup.STASH_ARG}")
+    if f"    url: '${{args.{backup.STASH_ARG}}}'\n" not in text or set(c["proxy-providers"][backup.NAME]) != {"url", "interval", "benchmark-url", "benchmark-timeout"}:
+        out.append("备用机场的链接只能引用参数（加单引号），另外只写更新间隔和测速两项")
+    return out
+
+
 def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optional[dict] = None) -> List[str]:
     """files：{相对路径: 内容}。按文件名判断格式（CONFIG_NAME），返回“文件：问题”列表。
     own：这次生成的自有远程规则文件（own_files 的返回值）；给了才检查配置里对它们的引用。
@@ -2118,6 +2150,9 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
     for rel, text in sorted(files.items()):
         base = rel.rsplit("/", 1)[-1]
         kind = config_kind(base)
+        if rel.startswith("backup/"):
+            out += [f"{rel}：{p}" for p in check_backup(rel, text)]
+            continue
         if base in STASH_ON_AIRPORT:
             twin = files.get(STASH_ON_AIRPORT[base])
             out += ([f"{rel}：{p}" for p in check_stash_on_airport(text, twin)] if twin is not None

@@ -21,12 +21,16 @@ OUR_NODE_DNS = ["223.5.5.5", "119.29.29.29"]        # source/project.yaml 的 no
 SEVEN = ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]
 
 
-def run(edition, configs):
-    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。"""
+LINK = "https://REPLACE-ME.invalid/backup"
+
+
+def run(edition, configs, link=""):
+    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。link：贴进脚本里的备用机场链接。"""
+    text = outputs()[SCRIPTS[edition][0]].replace('\nconst 备用机场 = "";\n', f'\nconst 备用机场 = {json.dumps(link)};\n')
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "script.js")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(outputs()[SCRIPTS[edition][0]])
+            f.write(text)
         r = subprocess.run([NODE, os.path.join(ROOT, "tests", "flclash_run.js"), path], input=json.dumps(configs),
                            capture_output=True, text=True, encoding="utf-8", timeout=120)
     if r.returncode:
@@ -224,6 +228,81 @@ class Airports(unittest.TestCase):
                 self.assertIn(words, run(edition, [config])[0].get("error", ""), edition)
 
 
+@unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
+class TwoAirports(unittest.TestCase):
+    """两个机场同时开（使用者 2026-12-22 傍晚）：备用机场的链接贴在脚本里，它的节点由内核下载、名字前面加“备用·”。"""
+
+    @staticmethod
+    def names_of(group):
+        """组里写明的节点；备用机场的由筛选挑，挑法照内核（一个名字对上哪一条筛选都算）。"""
+        return group["proxies"], [re.compile(x) for x in group.get("filter", "").split("`") if x]
+
+    def test_nothing_changes_without_a_link(self):
+        for edition in SCRIPTS:
+            plain, blank = run(edition, [airport()])[0], run(edition, [airport()], "  ")[0]
+            self.assertEqual(plain, blank, edition)
+            self.assertNotIn("proxy-providers", plain, edition)
+            self.assertFalse([g["name"] for g in plain["proxy-groups"] if "use" in g or "filter" in g], edition)
+
+    def test_same_groups_as_the_main_airport(self):
+        """备用机场的“备用·台湾 05 家宽”进的组，和主机场的“台湾 05 家宽”进的组完全一样（拿两千多个名字逐组比）。"""
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import check_icu
+        names = [n for n in check_icu.sample_names()[0] if not n.endswith("·无可用节点")]
+        source = {"proxies": [node(n, f"n{i}.airport.example") for i, n in enumerate(names)]}
+        for edition in SCRIPTS:
+            alone, both = run(edition, [source])[0], run(edition, [source], LINK)[0]
+            for a, b in zip(alone["proxy-groups"], both["proxy-groups"]):
+                explicit, filters = self.names_of(b)
+                mine = [n for n in a["proxies"] if n in set(names)]
+                self.assertEqual(explicit, a["proxies"], f"{edition} {a['name']}")              # 主机场的一个不少、先后不变，排在前面
+                self.assertEqual({n for n in names if any(rx.search("备用·" + n) for rx in filters)}, set(mine), f"{edition} {a['name']}")
+                rest = {k: v for k, v in b.items() if k not in ("proxies", "use", "filter", "empty-fallback")}
+                self.assertEqual(rest, {k: v for k, v in a.items() if k != "proxies"}, f"{edition} {a['name']}")
+                self.assertEqual(b.get("use"), ["备用机场"] if mine else None, f"{edition} {a['name']}")
+
+    def test_only_one_filter_except_foreign_dns(self):
+        """筛选多于一条时，内核会把写明的节点也按筛选重排，主机场就不在前面了；只有内部的 境外DNS（谁快用谁）有六条。"""
+        for edition in SCRIPTS:
+            groups = run(edition, [airport()], LINK)[0]["proxy-groups"]
+            self.assertEqual([g["name"] for g in groups if "`" in g.get("filter", "")], ["境外DNS"], edition)
+            self.assertTrue(any("use" in g for g in groups), edition)
+
+    def test_provider(self):
+        """链接原样交给内核；直连下载、不收直连拒绝这类条目、名字加前缀；检查间隔和同一版的组一致。没有节点时拒绝，不直连。"""
+        for edition, (_, twin) in SCRIPTS.items():
+            c = run(edition, [airport(proxies=[node("香港 01")])], f" {LINK} ")[0]
+            got = c["proxy-providers"]
+            self.assertEqual(list(got), ["备用机场"], edition)
+            want = next(iter(yaml.safe_load(outputs()[twin])["proxy-providers"].values()))
+            want = {**{k: v for k, v in want.items() if k != "path"}, "url": LINK, "override": {"additional-prefix": "备用·"}}
+            self.assertEqual(got["备用机场"], want, edition)
+            for g in c["proxy-groups"]:
+                self.assertEqual("use" in g, g.get("empty-fallback") == "REJECT", f"{edition} {g['name']}")
+                self.assertTrue(g["proxies"] or "use" in g, f"{edition} {g['name']}")
+
+    def test_node_dns(self):
+        """主机场的节点仍然问主机场的 DNS（写明每个域名）；备用机场的域名不认识，问我们写的那两个，不会问到主机场那里去。"""
+        doh = "https://doh.airport-dns.example/q"
+        listener = {"enable": True, "listen": ":7874", "proxy-server-nameserver": ["127.0.0.1:7874"], "nameserver": ["223.5.5.5"],
+                    "nameserver-policy": {"+.alias.example": [doh]}}
+        own = {"enable": True, "proxy-server-nameserver": [doh], "nameserver": ["223.5.5.5"]}
+        policy = {"enable": True, "nameserver": ["203.0.113.9"], "nameserver-policy": {"geosite:cn": "223.5.5.5", "entry1.airport.example": doh}}
+        nodes = [node("新加坡 12 家宽"), node("香港 01", "entry2.airport.example"), node("日本 01", "198.51.100.1")]
+        got = run("家宽版", [airport(d, {"entry1.airport.example": "x1.alias.example"}, proxies=nodes) for d in (listener, own, policy, None)], LINK)
+        want = [{"entry1.airport.example": ["127.0.0.1:7874"], "entry2.airport.example": ["127.0.0.1:7874"]},
+                {"entry1.airport.example": [doh], "entry2.airport.example": [doh]},
+                {"geosite:cn": ["223.5.5.5"], "entry1.airport.example": [doh], "entry2.airport.example": ["203.0.113.9"]},
+                {"entry1.airport.example": OUR_NODE_DNS, "entry2.airport.example": OUR_NODE_DNS}]
+        ours = yaml.safe_load(outputs()[SCRIPTS["家宽版"][1]])["dns"]["proxy-server-nameserver-policy"]
+        for c, w in zip(got, want):
+            self.assertEqual(c["dns"]["proxy-server-nameserver"], OUR_NODE_DNS)
+            self.assertEqual(list(c["dns"]["proxy-server-nameserver-policy"].items()), list({**ours, **w}.items()))
+        self.assertEqual(got[0]["dns"]["listen"], "127.0.0.1:7874")
+        self.assertEqual(got[0]["hosts"], {"entry1.airport.example": "x1.alias.example"})
+
+
 class Verifier(unittest.TestCase):
     """写盘前的检查（verify.check_flclash）抓得住脚本和 YAML 对不上。"""
 
@@ -249,6 +328,9 @@ class Verifier(unittest.TestCase):
                     ("境外 DNS 不经代理", swap('"https://1.1.1.1/dns-query#境外DNS"', '"https://1.1.1.1/dns-query"'), "dns"),
                     ("占位节点", swap('"placeholders": [', '"placeholders": [{"name": "x"}, ' if edition == "家宽版" else '"placeholders": [{"name": "x"}'), "占位节点"),
                     ("地区正则", swap('"sg": {"wide": "', '"sg": {"wide": "香港|'), "新加坡"),
+                    ("公开的脚本里带着链接", swap('const 备用机场 = "";', 'const 备用机场 = "https://x";'), "备用机场"),
+                    ("备用机场的节点不加前缀", swap('"additional-prefix": "备用·"', '"additional-prefix": ""'), "备用机场"),
+                    ("备用机场的条目收进直连", swap('"exclude-type": "', '"exclude-type": "http|'), "备用机场"),
                     ("少一段", swap('"sniffer": ', '"snifer": '), "应该正好有"),
                     ("不是 JSON", swap('const DATA = {\n', 'const DATA = {\n,'), "读不出来"),
                     ("没有 main", swap("function main(config) {", "function run(config) {"), "main")):

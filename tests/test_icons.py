@@ -254,7 +254,7 @@ class CheckIconsTool(unittest.TestCase):
         configs = {r for r in self.files
                    if (r.startswith(("mihomo/", "stash/")) and r.endswith(".yaml"))
                    or (r.startswith(("loon/", "quantumultx/")) and r.endswith(".conf"))
-                   or r.endswith((".js", ".stoverride"))} - {"stash/" + verify.STASH_SUB_OVERRIDE}
+                   or (r.endswith((".js", ".stoverride")) and not r.startswith("backup/"))} - {"stash/" + verify.STASH_SUB_OVERRIDE}
         self.assertIn("stash/" + verify.STASH_SUB_OVERRIDE, self.files, "公开产物里应有 Stash 换订阅用的覆写")
         self.assertEqual(set(per), configs)
         self.assertEqual([r for r, got in per.items() if not got], [], "每份配置都读到了带图标的组")

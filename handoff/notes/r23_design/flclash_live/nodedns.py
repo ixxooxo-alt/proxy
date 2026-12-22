@@ -12,10 +12,13 @@ CORE=mihomo 时用官方 mihomo 跑同一份合成好的配置。
 （没有证书）。没有测：真的 AnyTLS 握手、Windows 和 Mac 的虚拟网卡、App 界面。
 用法（先 source env.sh）：python3 -I nodedns.py <结果目录> <FlClash 0.9.7 的 FlClashCore>；有一项不过就以非零退出。
 几种方式互不相干，可以各开一个进程同时跑：KINDS=机场原配置（逗号隔开可以写几个），结果目录要分开。
-AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 | 写死地址 | 没写DNS：换机场的写法（STYLES）。"""
+AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 | 写死地址 | 没写DNS：换机场的写法（STYLES）。
+SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展脚本里），只跑扩展脚本的两种：两边的节点是不是都在、点谁就是谁、
+主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。"""
 import concurrent.futures
 import json
 import os
+import re
 import signal
 import socket
 import struct
@@ -101,6 +104,23 @@ def airport(style):
     return conf, nodes, answers
 
 
+BACKUP = "备用·"
+INTERVAL = 5                    # 备用机场的实验里检查间隔从 300 秒缩成这么多，只为了快；先后不变
+
+
+def second_airport():
+    """备用机场（使用者 2026-12-22：“我要两个机场全部开启导入”）：节点名和主机场的一字不差，入口域名是它自己的，普通 DNS 查得对。
+    返回（它的订阅, 节点表, 普通 DNS 的答案）。"""
+    nodes, proxies = [], []
+    for region, count, home in REGIONS:
+        for k in range(1, count + 1):
+            i = len(nodes)
+            name = f"{region} {k:02d}" + (" 家宽" if home and home[0] <= k <= home[1] else "")
+            nodes.append({"name": BACKUP + name, "ip": f"198.51.100.{i % 3 + 11}", "port": 3000 + i})
+            proxies.append({"name": name, "type": "socks5", "server": f"gate{i % 3}.second-airport.example", "port": 3000 + i})
+    return {"proxies": proxies, "rules": ["MATCH,DIRECT"]}, nodes, {f"gate{j}.second-airport.example": f"198.51.100.{j + 11}" for j in range(3)}
+
+
 def app_patch(tun):
     """FlClash 0.9.7 桌面版交给内核的设置（lib/common/recipe.dart 的 recipePatchOf，默认设置），加上实验要的控制口和日志。"""
     rows = {"interface-name": "", "log-level": "info", "routing-mark": 0, "mixed-port": MIX, "port": 0, "socks-port": 0, "redir-port": 0,
@@ -138,7 +158,13 @@ def recipe(home, kind, conf, tun):
         c["source"] = {"path": "old.yaml"}
     elif kind.startswith("扩展脚本"):
         name = "flclash-jiakuan.js" if "家宽" in kind else "flclash-simple.js"
-        write(os.path.join(home, "script.js"), stand_in(read(os.path.join(SCRIPTS, name))))
+        text = stand_in(read(os.path.join(SCRIPTS, name)))
+        if SECOND:
+            text, n = re.subn(r'^const 备用机场 = "";$', 'const 备用机场 = "http://203.0.113.80/sub2.yaml";', text, flags=re.M)
+            text, k = re.subn(r'"interval": (?:300|3600)\b', f'"interval": {INTERVAL}', text)
+            if n != 1 or not k:
+                raise RuntimeError("脚本里没有备用机场那一行，或者没找到检查间隔")
+        write(os.path.join(home, "script.js"), text)
         c["script"] = "script.js"
     path = os.path.join(home, "recipe.yaml")
     write(path, json.dumps({"compose": c}, ensure_ascii=False))
@@ -177,12 +203,69 @@ def api(path, timeout=60):
 
 
 def works(node, kind):
-    """单独测一个节点（App 里点一下测速也是这样）。以前的做法里节点在订阅名下，另一个接口。"""
+    """单独测一个节点（App 里点一下测速也是这样）。以前的做法里、还有备用机场的节点，在订阅名下，另一个接口。"""
     path = f"/providers/proxies/订阅1/{node}/healthcheck" if kind == "以前的做法" else f"/proxies/{node}/delay"
+    if node.startswith(BACKUP):
+        path = f"/providers/proxies/备用机场/{node}/healthcheck"
     try:
         return api(path + "?timeout=5000&url=http://www.gstatic.com/generate_204")["delay"] > 0
     except urllib.error.HTTPError:               # 不通时内核回 503 / 504
         return False
+
+
+def choose(group, name):
+    """在 App 里点一下。"""
+    req = urllib.request.Request(f"http://127.0.0.1:{API}/proxies/" + urllib.parse.quote(group), data=json.dumps({"name": name}).encode(), method="PUT")
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.status
+
+
+def until(want, tun, seconds, host="claude.ai"):
+    """一直请求到 want 说可以为止。返回（用了几秒, 路上看到的结果，连着相同的只记一个）。"""
+    t0, seen = time.time(), []
+    while True:
+        x = fetch(host, tun)
+        if not seen or seen[-1] != x:
+            seen.append(x)
+        if want(x) or time.time() - t0 > seconds:
+            return round(time.time() - t0, 1), seen
+        time.sleep(0.5)
+
+
+def two_airports(case, kind, tun, add):
+    """两个机场同名的节点：点得准、主机场全挂了用备用机场同一个地区的、两边都挂了连不上、恢复了用回主机场的。"""
+    home_edition = "家宽" in kind
+    down = os.path.join(OUT, "down.json")
+    groups = {n: g for n, g in api("/proxies")["proxies"].items() if "all" in g}
+    tw = "台湾家宽" if home_edition else "台湾"
+    manual = tw + "·手动" if home_edition else tw
+    members = groups[manual]["all"]
+    mine = [x for x in members if not x.startswith(BACKUP) and "·" not in x]
+    theirs = [x for x in members if x.startswith(BACKUP)]
+    add(ok(case, "同名的两批节点都在组里，一样多，主机场的在前", theirs == [BACKUP + x for x in mine] and len(mine) == (7 if home_edition else 11)
+           and max(map(members.index, mine)) < min(map(members.index, theirs)), members))
+    choose("Claude", tw)
+    got = {}
+    for name in ("台湾 05 家宽", BACKUP + "台湾 05 家宽", "台湾 08 家宽", BACKUP + "台湾 08 家宽"):
+        choose(manual, name)
+        got[name] = until(lambda x, name=name: x == "node=" + name, tun, 15)[1][-1]
+    add(ok(case, "点哪个机场的就用哪个机场的（名字相同也分得清）", all(v == "node=" + k for k, v in got.items()), got))
+    choose("Claude", "新加坡家宽" if home_edition else "新加坡")
+    if not home_edition:
+        return
+    first = until(lambda x: x == "node=新加坡 12 家宽", tun, 15)
+    add(ok(case, "两边都好：先用主机场的", first[1][-1] == "node=新加坡 12 家宽", first))
+    write(down, json.dumps(["新加坡 12 家宽"], ensure_ascii=False))
+    a = until(lambda x: x == "node=备用·新加坡 12 家宽", tun, 60)
+    add(ok(case, "主机场的新加坡家宽挂了 → 自动用备用机场的新加坡家宽，不跨地区、不直连", a[1][-1] == "node=备用·新加坡 12 家宽"
+           and not [x for x in a[1] if x.startswith("node=") and "新加坡 12 家宽" not in x], a))
+    write(down, json.dumps(["新加坡 12 家宽", "备用·新加坡 12 家宽"], ensure_ascii=False))
+    time.sleep(3 * INTERVAL)
+    b = [fetch("claude.ai", tun) for _ in range(5)]
+    add(ok(case, "两个机场的新加坡家宽都挂了 → 连不上，不到别的地区、不直连", not [x for x in b if x.startswith("node=")], b))
+    write(down, "[]")
+    c = until(lambda x: x == "node=新加坡 12 家宽", tun, 90)
+    add(ok(case, "恢复以后用回主机场的", c[1][-1] == "node=新加坡 12 家宽" and not [x for x in c[1] if x.startswith("node=") and "新加坡 12 家宽" not in x], c))
 
 
 def ask_router(name):
@@ -251,6 +334,10 @@ def run(kind, tun, conf, nodes, evfile):
             up = sorted(n for n, good in zip(names, pool.map(lambda n: works(n, kind), names)) if good)
         got = {h: fetch(h, tun) for h in CLAUDE + ["www.paypal.com", "chatgpt.com", "en.wikipedia.org", "www.baidu.com", UNKNOWN]}
         listen = {k: api("/configs").get(k) for k in ("mixed-port", "tun")}
+        memory = {k: int(re.search(k + r":\s+(\d+) kB", read(f"/proc/{p.pid}/status")).group(1)) for k in ("VmHWM", "VmRSS")}
+        later = []
+        if SECOND:
+            two_airports(case, kind, tun, later.append)
     finally:
         p.send_signal(signal.SIGTERM)
         try:
@@ -271,8 +358,9 @@ def run(kind, tun, conf, nodes, evfile):
     leaked = {k: v for k, v in leaked.items() if v}
     direct_hosts = sorted({x["host"] for x in evs if x["kind"] == "网站" and x["node"] == "direct"})
     rec = {"情形": case, "内核": CORE, "合成时的提示": warnings, "连得上的节点": f"{len(up)}/{len(nodes)}", "连到错地址的次数": wrong, "各网址": got,
-           "各 DNS 收到的名字": {k: sorted(v)[:40] for k, v in asked.items()}, "直连的网站": direct_hosts, "内核当时的设置": listen, "判断": []}
-    print("  连得上的节点", rec["连得上的节点"], "；连到错地址", wrong, "次；", json.dumps(got, ensure_ascii=False)[:400], flush=True)
+           "各 DNS 收到的名字": {k: sorted(v)[:40] for k, v in asked.items()}, "直连的网站": direct_hosts, "内核当时的设置": listen, "内存 KiB": memory, "判断": []}
+    print("  连得上的节点", rec["连得上的节点"], "；连到错地址", wrong, "次；内存（KiB）", memory, "；", json.dumps(got, ensure_ascii=False)[:400], flush=True)
+    rec["判断"] += later
     add = rec["判断"].append
     if kind == "以前的做法":
         add(ok(case, "重现使用者遇到的问题：一个节点都连不上", not up and wrong > 0, {"连得上": len(up), "连到错地址": wrong}))
@@ -295,13 +383,19 @@ def run(kind, tun, conf, nodes, evfile):
 
 
 SCRIPTS = os.environ.get("FLCLASH_SCRIPTS", os.path.join(REPO, "dist", "flclash"))
+SECOND = os.environ.get("SECOND") == "1"        # 再加一个备用机场（只跑扩展脚本的两种）
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     style = os.environ.get("AIRPORT", "别名")
     conf, nodes, answers = airport(style)
-    print(f"机场的写法：{style}（{STYLES[style]}）", flush=True)
+    print(f"机场的写法：{style}（{STYLES[style]}）" + ("；另有一个节点名一字不差的备用机场" if SECOND else ""), flush=True)
+    write(os.path.join(OUT, "down.json"), "[]")
+    if SECOND:
+        conf2, nodes2, plain2 = second_airport()
+        nodes, answers["普通"] = nodes + nodes2, {**answers["普通"], **plain2}
+        write(os.path.join(OUT, "sub2.yaml"), yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False))
     evfile, spec = os.path.join(OUT, "events.jsonl"), os.path.join(OUT, "world.json")
     write(evfile, "")
     write(spec, json.dumps({"nodes": nodes, **answers}, ensure_ascii=False))
@@ -317,13 +411,14 @@ def main():
         for ns, dev in ((WORLD, "ndw0"), (CLIENT, "ndc0")):
             sh("ip", "-n", ns, "link", "set", "lo", "up")
             sh("ip", "-n", ns, "link", "set", dev, "up")
-        for ip in WORLD_IPS + [f"198.51.100.{j + 1}" for j in range(5)] + [f"192.0.2.{j + 1}" for j in range(5)]:
+        for ip in WORLD_IPS + [f"198.51.100.{j + 1}" for j in range(5)] + [f"192.0.2.{j + 1}" for j in range(5)] + [f"198.51.100.{j + 11}" for j in range(3)]:
             sh("ip", "-n", WORLD, "addr", "add", ip + "/32", "dev", "ndw0" if ip == ROUTER_DNS else "lo")
         sh("ip", "-n", CLIENT, "route", "add", "default", "via", "10.77.0.1")
         write(os.path.join(etc, "resolv.conf"), f"nameserver {ROUTER_DNS}\n")
         sub = os.path.join(OUT, "sub.yaml")
         write(sub, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))
-        world = subprocess.Popen(["ip", "netns", "exec", WORLD, sys.executable, "-I", os.path.join(HERE, "nodedns_world.py"), evfile, spec, sub])
+        world = subprocess.Popen(["ip", "netns", "exec", WORLD, sys.executable, "-I", os.path.join(HERE, "nodedns_world.py"), evfile, spec, sub,
+                                  *([os.path.join(OUT, "sub2.yaml"), os.path.join(OUT, "down.json")] if SECOND else [])])
         end = time.time() + 20
         while "就绪" not in read(evfile):
             if world.poll() is not None or time.time() > end:
@@ -332,7 +427,8 @@ def main():
         fd = os.open(f"/var/run/netns/{CLIENT}", os.O_RDONLY)
         os.setns(fd, os.CLONE_NEWNET)          # 从这里起，这个程序自己也在“用户的机器”里
         os.close(fd)
-        for kind in os.environ.get("KINDS", "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版").split(","):
+        kinds = "扩展脚本家宽版,扩展脚本简易版" if SECOND else "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版"
+        for kind in os.environ.get("KINDS", kinds).split(","):
             for tun in (False, True):
                 results.append(run(kind, tun, conf, nodes, evfile))
     finally:

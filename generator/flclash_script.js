@@ -15,11 +15,17 @@ function main(config) {
   const source = dict(config);
   const nodes = airportNodes(source);
   const pick = picker(nodes);
-  const out = { ...source, ...DATA.head, sniffer: DATA.sniffer, ...nodeDns(source, nodes) };
+  const link = 备用机场.trim();
+  const out = { ...source, ...DATA.head, sniffer: DATA.sniffer, ...nodeDns(source, nodes, link) };
   for (const key of DROPPED) delete out[key];
   out.proxies = [...nodes, ...DATA.placeholders];
+  if (link) out["proxy-providers"] = { [DATA.backup.name]: { ...DATA.backup.provider, url: link } };
   out["proxy-groups"] = DATA.groups.map((group) => {
     const members = [...new Set(group.proxies.flatMap((x) => (typeof x === "string" ? [x] : pick(x))))];
+    const wants = group.proxies.filter((x) => typeof x !== "string");
+    if (link && wants.length) { // 写明的（主机场的）在前，备用机场的接在后面；两边都没有时拒绝，不直连
+      return { ...group, proxies: members, use: [DATA.backup.name], filter: backupFilter(wants), "empty-fallback": "REJECT" };
+    }
     return { ...group, proxies: members.length ? members : ["REJECT"] }; // 一个节点都没有：拒绝，不直连
   });
   out.rules = DATA.rules.flatMap(withUdpGuard);
@@ -78,6 +84,19 @@ function picker(nodes) {
   }).map((n) => n.name);
 }
 
+// 备用机场的节点由内核按链接下载，脚本看不到名字：把这个组挑哪些写成筛选（正则）交给内核，挑中的按备用机场自己的先后排。
+// 自动换的组只要名字只指向这个地区的（sure）；手动点的组名字里有这个地区就行（wide）；家宽的组还要求名字里有家宽、蜂窝、星链
+function backupFilter(wants) {
+  if (wants[0].all) return "(?i)" + DATA.anyNode;
+  const home = wants.every((w) => w.home || (w.tier && w.tier !== "normal"));
+  const words = DATA.tiers.flatMap(([, w]) => w).join("|");
+  const sure = wants.every((w) => w.sure);
+  return [...new Set(wants.map((w) => w.region))].map((id) => {
+    const { wide, sure: only = wide } = DATA.regions[id];
+    return "(?i)^" + (home ? `(?=.*(?:${words}))` : "") + (sure ? only : wide).slice(1);
+  }).join("`"); // 境外DNS 有六条，每个地区一条
+}
+
 // 每条交给策略组的规则后面跟一条“同样的条件、并且是 UDP 就拒绝”：选中的节点转发不了 UDP 时停在这里，不换出口、不直连
 function withUdpGuard(rule) {
   const parts = rule.split(",");
@@ -88,7 +107,7 @@ function withUdpGuard(rule) {
 
 // ---- DNS：查节点的地址用机场自己的 DNS，查网站用我们的 ----
 
-function nodeDns(source, nodes) {
+function nodeDns(source, nodes, link) {
   const servers = DATA.dnsServers;
   const dns = { ...DATA.dns, "nameserver-policy": Object.fromEntries(DATA.dnsPolicy.map(([name, kind]) => [name, servers[kind]])) };
   const theirs = dict(source.dns);
@@ -117,6 +136,14 @@ function nodeDns(source, nodes) {
       dns["fake-ip-filter"] = [...dns["fake-ip-filter"], ...all];
       ask = [...ask, ...Object.values(exact).flat()];
     }
+  }
+  // 备用机场的节点域名脚本看不到：主机场的写明问主机场的 DNS，其余的（就是备用机场的）用我们写的那两个
+  if (link) {
+    const theirPolicy = dns["proxy-server-nameserver-policy"];
+    const covered = keyTable(theirPolicy);
+    const rest = names.filter((name) => matchKey(covered, name) === undefined);
+    dns["proxy-server-nameserver-policy"] = { ...theirPolicy, ...Object.fromEntries(rest.map((name) => [name, dns["proxy-server-nameserver"]])) };
+    dns["proxy-server-nameserver"] = DATA.dns["proxy-server-nameserver"];
   }
   // hosts 只留查节点用得到的：节点的域名、它们的别名、上面那些 DNS 服务器自己的域名
   const table = keyTable(theirHosts);

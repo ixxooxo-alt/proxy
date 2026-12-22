@@ -33,12 +33,12 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from generator import emit_flclash, emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, home, nodes as nodeconv, regions, strict, verify  # noqa: E402
+from generator import backup, emit_flclash, emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, home, nodes as nodeconv, regions, strict, verify  # noqa: E402
 from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.33.0"
+GENERATOR_VERSION = "1.34.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -82,6 +82,10 @@ PUBLIC_OUTPUTS = {
     # FlClash 的扩展脚本（2026-12-22，0.9.7 起）：规则、组、DNS 和上面同一版的 mihomo-*-profile.yaml 相同，机场给节点用的 DNS 原样留着
     "flclash/flclash-jiakuan.js": lambda m, p: emit_flclash.build(*home.derived(m), home=True),
     "flclash/flclash-simple.js": lambda m, p: emit_flclash.build(m, p),
+    # 两个机场同时开（2026-12-22 傍晚使用者提的）：给备用机场的节点名加前缀；家宽版、简易版共用。说明见 generator/backup.py
+    backup.PARSER_REL: lambda m, p: backup.parser(m),
+    backup.PLUGIN_REL: lambda m, p: backup.loon_plugin(m),
+    backup.STASH_REL: lambda m, p: backup.stash_override(m),
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,

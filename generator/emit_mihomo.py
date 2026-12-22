@@ -399,6 +399,29 @@ def edition_interval(m: Model, simple: bool, home: bool) -> int:
     return m.simple["health_check_interval_s"] if simple else m.hc["interval_s"]
 
 
+def provider(m: Model, url: str, path: str, interval_s: int) -> dict:
+    """一条订阅（proxy-providers 里的一项）。不写 override（2026-12-16 使用者选的“乙”；原因见 BUILTIN_TARGETS 下面那段说明）。"""
+    return {
+        "type": "http",
+        "url": url,
+        "path": path,
+        "interval": 86400,
+        "proxy": "DIRECT",
+        # 不是代理节点的条目不进任何组（见 MIHOMO_EXCLUDE_TYPES 的说明）
+        "exclude-type": MIHOMO_EXCLUDE_TYPES,
+        "health-check": {
+            "enable": True,
+            "url": m.hc["url_https"],
+            "expected-status": str(m.hc["expected_status"]),
+            # 与组的检查间隔一致：订阅（provider）上的间隔优先于组上的间隔（mihomo healthcheck.go 的注册逻辑）。
+            # 简易版是 1 小时（simple.health_check_interval_s）
+            "interval": interval_s,
+            "timeout": m.hc["timeout_ms"],
+            "lazy": True,
+        },
+    }
+
+
 def head_block(m: Model, flavor: str) -> dict:
     """顶层设置（端口、控制面、TUN 只有内核通用版写全）。"""
     p = m.project
@@ -544,28 +567,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     foreign, domestic = dns_servers(m, dns_group)
     _DnsDumper.ANCHORS = {tuple(foreign): "dns-foreign", tuple(domestic): "dns-domestic"}
     urls = sub_urls or [SUB_PLACEHOLDER]
-    providers = {}
-    for i, u in enumerate(urls, 1):
-        providers[f"订阅{i}"] = {
-            "type": "http",
-            "url": u,
-            "path": f"./proxy_providers/sub{i}.yaml",
-            "interval": 86400,
-            "proxy": "DIRECT",
-            # 不是代理节点的条目不进任何组（见 MIHOMO_EXCLUDE_TYPES 的说明）
-            "exclude-type": MIHOMO_EXCLUDE_TYPES,
-            "health-check": {
-                "enable": True,
-                "url": hc["url_https"],
-                "expected-status": str(hc["expected_status"]),
-                # 与组的检查间隔一致：订阅（provider）上的间隔优先于组上的间隔（mihomo healthcheck.go 的注册逻辑）。
-                # 简易版是 1 小时（simple.health_check_interval_s）
-                "interval": interval_s,
-                "timeout": hc["timeout_ms"],
-                "lazy": True,
-            },
-            # 不写 override（2026-12-16 使用者选的“乙”；原因见文件前面 BUILTIN_TARGETS 下面那段说明）
-        }
+    providers = {f"订阅{i}": provider(m, u, f"./proxy_providers/sub{i}.yaml", interval_s) for i, u in enumerate(urls, 1)}
 
     out: List[str] = []
     out.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")

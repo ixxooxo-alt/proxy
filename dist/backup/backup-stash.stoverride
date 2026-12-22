@@ -1,0 +1,19 @@
+# 统一源版本 2026.12.22-8；由统一源生成，请勿手工修改。
+# 每个组里先是主机场的节点，后面接备用机场的：主机场这个地区的都挂了，才用备用机场同一个地区的。
+# 没有验证：两个机场的节点名完全一样时，手动点选用的是哪一个（Stash 不能改名）；备用机场的节点域名用主机场配置里的 DNS 查，查不查得到。
+
+name: 统一源：备用机场
+desc: 有两个机场、想同时开的才装。主机场照常导入、盖上家宽版或简易版的覆写；这份在“参数”里填备用机场的订阅链接。
+arguments-version: 1
+arguments:
+  backup_url:
+    type: input
+    title: 备用机场的订阅链接
+    description: 机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。
+    required: true
+proxy-providers:
+  备用机场:
+    url: '${args.backup_url}'
+    interval: 86400
+    benchmark-url: http://www.gstatic.com/generate_204
+    benchmark-timeout: 5

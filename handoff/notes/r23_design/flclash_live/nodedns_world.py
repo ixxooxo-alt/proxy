@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """nodedns.py 用的“外面的世界”（2026-12-22）：只在它建的隔离网络里跑，不碰真实网络。
-用法：python3 -I nodedns_world.py <事件文件.jsonl> <节点表.json> <订阅.yaml>
+用法：python3 -I nodedns_world.py <事件文件.jsonl> <节点表.json> <订阅.yaml> [<备用机场的订阅.yaml> <挂掉的节点.json>]
 
 扮演：
   - 普通 DNS（223.5.5.5、119.29.29.29、1.12.12.12）和路由器的 DNS（10.77.0.53）：节点的入口域名答一个错的地址
@@ -9,7 +9,8 @@
   - 境外 DNS（1.1.1.1、8.8.8.8）：经节点来问的照答；有人直接连上来就记一条“境外 DNS 被直接连”；
     配置里的加密 DNS（境外、国内）在实验里换成同一地址的 TCP 5300（没有证书；不能用 53：我们的规则拦 53 端口）；
   - 节点：SOCKS5，开在对的地址上；错的地址上也有人听，连上来就记一条、立刻断开（像真机上那种握手被重置）；
-  - 网站：直连过来的回 node=direct，经节点来的由节点回 node=<节点名>；http://203.0.113.80/sub.yaml 是机场的订阅。
+  - 网站：直连过来的回 node=direct，经节点来的由节点回 node=<节点名>；http://203.0.113.80/sub.yaml 是机场的订阅，/sub2.yaml 是备用机场的；
+  - 备用机场的入口域名：普通 DNS 答得对，主机场的 DNS 不认识（节点表里没有 wrong_ip）；<挂掉的节点.json> 里写着名字的节点一连就断。
 每件事记一行 JSON。"""
 import asyncio
 import base64
@@ -29,8 +30,18 @@ AIRPORT_DNS_NAME = "doh.airport-dns.example"
 FOREIGN_DNS = ("1.1.1.1", "8.8.8.8")
 SECURE = 5300                       # 加密 DNS 的替身开在这个 TCP 端口
 DIRECT_SITE, FOREIGN_SITE = "203.0.113.80", "203.0.113.77"
-with open(sys.argv[3], "rb") as _f:
-    SUBSCRIPTION = _f.read()
+SUBSCRIPTIONS = {}
+for _path, _file in zip(("/sub.yaml", "/sub2.yaml"), sys.argv[3:5]):
+    with open(_file, "rb") as _f:
+        SUBSCRIPTIONS[_path] = _f.read()
+DOWN = sys.argv[5] if len(sys.argv) > 5 else None
+
+
+def is_down(node):
+    if not DOWN:
+        return False
+    with open(DOWN, encoding="utf-8") as f:
+        return node in json.load(f)
 
 
 def ev(**kw):
@@ -102,13 +113,13 @@ async def web(reader, writer, node, dst):
         method, path = head.split(" ")[:2]
         host = next((x.split(":", 1)[1].strip() for x in head.split("\r\n")[1:] if x.lower().startswith("host:")), "")
         probe = "/generate_204" in path
-        if path == "/sub.yaml":
-            ev(kind="取订阅", node=node)
+        if path in SUBSCRIPTIONS:
+            ev(kind="取订阅", node=node, path=path)
         elif probe:
             await asyncio.sleep(0.02)            # 测速不到 1 毫秒时，官方 mihomo 的接口把 0 毫秒当成失败
         else:
             ev(kind="网站", node=node, host=host, dst=dst)
-        body = b"" if probe else SUBSCRIPTION if path == "/sub.yaml" else f"node={node}".encode()
+        body = b"" if probe else SUBSCRIPTIONS.get(path) or f"node={node}".encode()
         writer.write((b"HTTP/1.1 204 No Content\r\n" if probe else b"HTTP/1.1 200 OK\r\n") +
                      b"Content-Length: %d\r\n\r\n" % len(body) + (body if method != "HEAD" else b""))
         await writer.drain()
@@ -134,6 +145,9 @@ async def airport_doh(reader, writer, via):
 
 
 async def socks_node(reader, writer, node):
+    if is_down(node):
+        writer.transport.abort()
+        return
     head = await reader.readexactly(2)
     await reader.readexactly(head[1])
     writer.write(b"\x05\x00")
@@ -190,7 +204,8 @@ async def main():
             ev(kind="连到错的节点地址", node=name)
             w.transport.abort()
         keep.append(await asyncio.start_server(closing(node), n["ip"], n["port"]))
-        keep.append(await asyncio.start_server(closing(wrong), n["wrong_ip"], n["port"]))
+        if "wrong_ip" in n:
+            keep.append(await asyncio.start_server(closing(wrong), n["wrong_ip"], n["port"]))
     ev(kind="就绪")
     await asyncio.Event().wait()
 

@@ -54,6 +54,8 @@ def icons_from_outputs(files: dict) -> dict:
     for rel, text in files.items():
         got = {}
         rows = None
+        if rel.startswith("backup/"):                                 # 两个机场同时开用的脚本、插件、覆写：没有策略组
+            continue
         if rel.startswith(("mihomo/", "stash/")) and rel.endswith((".yaml", ".stoverride")):
             rows = yaml.safe_load(text).get("proxy-groups")          # 换订阅用的覆写（2026-12-13 起）没有策略组
         elif rel.endswith(".js"):
