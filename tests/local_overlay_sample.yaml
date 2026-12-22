@@ -32,6 +32,7 @@ expect:
   - {name: "STL 01", groups: [us]}                   # 补充的英文代码
   - {name: "STLX 01", groups: [other]}               # 英文词前后不能紧挨字母
   - {name: "圣路易 02", groups: [us]}                # 补充的中文词
+  - {name: "圣路易 家宽 03", groups: [us]}           # 补充的词加家宽：还要进 PayPal·美国固定（2026-12-22 起只收美国的家宽、蜂窝、星链）
   - {name: "KT光纤 01", groups: [kr]}                # 英文字母开头的原样词
   - {name: "kt光纤 01", groups: [kr]}                # 不分大小写
   - {name: "XKT光纤 01", groups: [kr]}               # 原样词不看前后是不是字母（和 latin 不同）
