@@ -35,6 +35,9 @@ for _path, _file in zip(("/sub.yaml", "/sub2.yaml"), sys.argv[3:5]):
     with open(_file, "rb") as _f:
         SUBSCRIPTIONS[_path] = _f.read()
 DOWN = sys.argv[5] if len(sys.argv) > 5 else None
+if len(sys.argv) > 6:               # Stash 的小脚本交出来的备用机场节点域名
+    with open(sys.argv[6], "rb") as _f:
+        SUBSCRIPTIONS["/domains2.txt"] = _f.read()
 
 
 def is_down(node):
@@ -120,7 +123,8 @@ async def web(reader, writer, node, dst):
         else:
             ev(kind="网站", node=node, host=host, dst=dst)
         body = b"" if probe else SUBSCRIPTIONS.get(path) or f"node={node}".encode()
-        writer.write((b"HTTP/1.1 204 No Content\r\n" if probe else b"HTTP/1.1 200 OK\r\n") +
+        status = b"204 No Content" if probe else b"502 Bad Gateway" if body == b"failed" else b"200 OK"       # failed：Stash 的小脚本没下载下来
+        writer.write(b"HTTP/1.1 " + status + b"\r\n" +
                      b"Content-Length: %d\r\n\r\n" % len(body) + (body if method != "HEAD" else b""))
         await writer.drain()
 

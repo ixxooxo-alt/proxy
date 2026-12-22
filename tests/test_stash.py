@@ -6,9 +6,11 @@ Stash 没有能在电脑上运行的内核。这里查的是生成出来的文�
 设计和依据见 generator/emit_stash.py 的说明。
 """
 import copy
+import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -453,7 +455,7 @@ def merge(base, over, marks, path=()):
 class OnAirport(unittest.TestCase):
     """盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，查节点用的那几段一个字都不动，策略组和规则换成我们的。"""
     FILES = {"stash/stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash/stash-simple.stoverride": "stash/stash-simple.yaml"}
-    MARKS = {("dns", "fake-ip-filter"), ("proxy-groups",), ("rules",)}
+    MARKS = {("proxy-groups",), ("rules",)}
     NAMES = ["香港 01", "台湾 01", "台湾 05 家宽", "日本 01", "日本 08 家宽", "新加坡 01", "新加坡 12 家宽", "韩国 01 家宽", "美国 01", "美国 10 家宽", "英国 01"]
     AIRPORT = {
         "mode": "global", "ipv6": False,
@@ -479,11 +481,26 @@ class OnAirport(unittest.TestCase):
                 self.assertEqual(c["dns"][key], self.AIRPORT["dns"][key], f"{rel} {key}")
             self.assertEqual(c["hosts"], self.AIRPORT["hosts"], rel)
             self.assertEqual([p for p in c["proxies"] if not p["name"].endswith("·无可用节点")], self.AIRPORT["proxies"], rel)
-            # 机场要真实地址的名单、机场的规则和组都换掉：Claude 的网址不会先拿本机的 DNS 查一遍，也不会按机场的规则直连
-            self.assertNotIn("+.claude.ai", c["dns"]["fake-ip-filter"], rel)
+            # 要真实地址的名单，机场的也要留着：有的机场靠它才查得到节点的地址（换掉以后一个节点都连不上，官方内核上试过）
+            self.assertEqual(c["dns"]["fake-ip-filter"][-2:], self.AIRPORT["dns"]["fake-ip-filter"], rel)
+            # 机场的规则和组换掉：Claude 不会按机场的规则直连
             self.assertNotIn("DOMAIN-SUFFIX,claude.ai,DIRECT", c["rules"], rel)
             self.assertNotIn("Proxy", [g["name"] for g in c["proxy-groups"]], rel)
             self.assertEqual(c["mode"], "rule", rel)
+
+    def test_claude_names_never_go_to_the_airport_dns(self):
+        """机场的名单里就算有 Claude 的网址（上面的 +.claude.ai），本机去查它的地址时也只问国外的 DNS；别的网站照机场的来。"""
+        for rel in self.FILES:
+            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            policy = c["dns"]["nameserver-policy"]
+            claude = [r.split(",") for r in c["rules"] if r.startswith("DOMAIN") and r.split(",")[2] == "Claude"]
+            self.assertGreater(len(claude), 50, rel)
+            for kind, name, _ in claude:
+                self.assertEqual(policy[("+." if kind == "DOMAIN-SUFFIX" else "") + name], ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"], rel)
+            self.assertIn("+.claude.ai", policy, rel)
+            self.assertEqual({k: v for k, v in policy.items() if "https://1.1.1.1/dns-query" not in v}, {
+                "geosite:cn": "223.5.5.5", **{x: "system" for x in ("+.lan", "+.local", "+.localdomain", "+.home.arpa", "+.localhost")}}, rel)
+            self.assertEqual(len(policy), len(claude) + 6, rel)
 
     def test_groups_on_the_airport(self):
         """照文档“组装与过滤顺序”算每个组有谁（组里写明的在前，后面是按名字排序、过了筛选的节点）：Claude 碰不到直连和香港，
@@ -528,7 +545,9 @@ class OnAirport(unittest.TestCase):
             self.assertTrue(verify.check_stash_on_airport(outputs()[rel.replace(".", "-2.")], outputs()[twin]), rel)      # 两个机场的那份不能顶替
             for what, change, words in (
                     ("规则没写整个换掉", swap("rules: #!replace", "rules:"), "整个换掉"),
-                    ("名单没写整个换掉", swap("fake-ip-filter: #!replace", "fake-ip-filter:"), "整个换掉"),
+                    ("换掉了机场的名单", swap("  fake-ip-filter:", "  fake-ip-filter: #!replace"), "整个换掉"),
+                    ("Claude 的网址没指定国外 DNS", swap("    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']\n", ""), "nameserver-policy"),
+                    ("别的网站也指定了 DNS", swap("    '+.claude.ai': [", "    '+.taobao.com': [223.5.5.5]\n    '+.claude.ai': ["), "nameserver-policy"),
                     ("改了机场的 DNS", swap("  ipv6: false\n", "  ipv6: false\n  nameserver: [223.5.5.5]\n"), "dns"),
                     ("盖掉 hosts", lambda t: t + "hosts: {}\n", "正好写这几项"),
                     ("Claude 直连", swap("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,claude.ai,DIRECT"), "rules"),
@@ -539,73 +558,141 @@ class OnAirport(unittest.TestCase):
             self.assertTrue(any("没有生成" in p for p in verify.check_outputs({rel: outputs()[rel]})), rel)
 
 
+NODE = shutil.which("node")
+
+
+@unittest.skipUnless(NODE, "这台机器上没有 node，改名的脚本没有真跑")
 class TwoAirports(unittest.TestCase):
-    """两个机场同时开（2026-12-22 晚）：单独的两份覆写。Stash 不能改节点名，所以手动点的组按机场分成两个。节点名两边一字不差。"""
+    """两个机场同时开（2026-12-22 晚）：单独的两份覆写。使用者定的：所有节点放在同一批组里直接点，备用机场的节点名后面加上使用者填的名字。
+    名字由覆写里的小脚本加，用 node 真跑，变量照官方文档给；Stash 会不会让它接住订阅的下载，要在设备上看。节点名两边一字不差。"""
     FILES = {rel.replace(".", "-2."): twin for rel, twin in OnAirport.FILES.items()}
-    LINK = "https://second-airport.example/sub"
+    LINK = 'https://second-airport.example/sub?a=1&b="c\\d"'
     DEAD = "·无可用节点"
 
-    def merged(self, rel, theirs=tuple(OnAirport.NAMES)):
-        """照文档合并、代入参数，再照“组装与过滤顺序”算每个组有谁：写明的、主机场的（按名字排序）、备用机场的。备用机场的节点记成“名字@备用机场”。"""
-        over = yaml.safe_load(outputs()[rel].replace("${args.backup_url}", self.LINK).replace("${args.backup_name}", "B"))
-        c = merge(OnAirport.AIRPORT, over, OnAirport.MARKS)
+    def over(self, rel, name="B"):
+        """装上覆写、填好参数以后的样子（文档“覆写参数”：读成 YAML 以后代入；|json 写成带引号的 JSON 文字）。"""
+        def fill(x):
+            if isinstance(x, dict):
+                return {k: fill(v) for k, v in x.items()}
+            if isinstance(x, list):
+                return [fill(v) for v in x]
+            return re.sub(r"\$\{args\.(\w+)\|json\}", lambda m: json.dumps(args[m.group(1)], ensure_ascii=False), x) if isinstance(x, str) else x
+        args = {"backup_url": self.LINK, "backup_name": name}
+        return fill(yaml.safe_load(outputs()[rel]))
+
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes"):
+        """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。"""
+        c = self.over(rel, name)
+        hook, = c["http"]["script"]
+        url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
+        self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
+        self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
+        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"],
+                            "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "rename.js")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(c["script-providers"][hook["name"]]["payload"])
+            r = subprocess.run([NODE, os.path.join(ROOT, "tests", "backup_run.js"), path], input=json.dumps(cases),
+                               capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        got = json.loads(r.stdout)
+        for x in got:
+            self.assertEqual([y["url"] for y in x["asked"]], [self.LINK], rel)                              # 只去下载你填的链接，一次
+        return got
+
+    def nodes(self, answer):
+        return yaml.safe_load(answer["response"]["body"])["proxies"]
+
+    def merged(self, rel, theirs):
+        """照文档合并，再照“组装与过滤顺序”算每个组有谁：写明的、主机场的（按名字排序）、备用机场的。"""
+        c = merge(OnAirport.AIRPORT, self.over(rel), OnAirport.MARKS)
         mine, groups = sorted(p["name"] for p in c["proxies"]), {}
         for g in c["proxy-groups"]:
-            mem, rx = list(g.get("proxies", [])), re.compile(g.get("filter", ""))
-            if g.get("include-all") or g.get("include-all-proxies"):
-                mem += [n for n in mine if rx.search(n)]
-            if g.get("include-all") or g.get("use"):
-                mem += [n + "@备用机场" for n in theirs if rx.search(n)]
-            self.assertNotIn(g["name"], groups, rel)
-            groups[g["name"]] = mem
+            rx = re.compile(g.get("filter", ""))
+            groups[g["name"]] = list(g.get("proxies", [])) + ([n for n in mine + theirs if rx.search(n)] if g.get("include-all") else [])
         return c, groups
 
     def reach(self, groups, name, seen=()):
         return {name} if name not in groups else set() if name in seen else {y for x in groups[name] for y in self.reach(groups, x, seen + (name,))}
 
-    def test_the_link_is_yours(self):
+    def test_names(self):
+        """只改名字，别的一项都不动：和 YAML 读出来的原样比（YAML 库读的，不靠脚本自己）。各种写法都要认：分行、一行、带引号、带注释、名字不在第一项。"""
+        texts = [
+            "port: 7890\nproxies:\n  - name: 台湾 05 家宽\n    type: anytls\n    server: entry1.airport.example\n    port: 443\n"
+            "  - {name: 香港 01, type: ss, server: entry2.airport.example, port: 1, password: 'a, name: b'}\nproxy-groups:\n  - name: Proxy\n    type: select\n",
+            "proxies:\n- name: \"\\U0001F1ED\\U0001F1F0 香港 \\\"01\\\"\"\n  type: ss\n- type: ss\n  name: 'it''s 日本 02'   # 注释\n- { name: \"美国, 03\", type: ss }\n"
+            "- {type: ss, 'name': 韩国 04 }\n-\n  \"name\": 新加坡 #05\n  ws-opts:\n    headers:\n      name: 别改我\nrules:\n- MATCH,Proxy\n",
+            "# 说明\r\nproxies: # 节点\r\n  # - name: 停用的\r\n  - name: 英国 01 # 晚上慢\r\n    type: ss\r\n\r\n  - name: a: b\r\n    type: ss\r\n".replace("a: b", "a:b"),
+        ]
+        rel = "stash/stash-jiakuan-2.stoverride"
+        for text_, got in zip(texts, self.rename(rel, *texts)):
+            want = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text_)["proxies"]]
+            self.assertEqual(self.nodes(got), want)
+            self.assertEqual(got["response"]["status"], 200)
+            self.assertEqual(list(yaml.safe_load(got["response"]["body"])), ["proxies"])                      # 机场的组、规则不带过来
+        odd = 'A "1"\\ 🐔 '
+        self.assertEqual([p["name"] for p in self.nodes(self.rename(rel, texts[0], name=odd)[0])], ["台湾 05 家宽·" + odd.strip(), "香港 01·" + odd.strip()])
+        self.assertEqual(self.rename(rel, texts[0], headers={"user-agent": "S/1"})[0]["asked"][0]["headers"], {"User-Agent": "S/1"})
+
+    def test_the_domains_of_the_nodes(self):
+        """备用机场节点的域名：主机场的 DNS 可能只认自己的节点，这些名字单独指定。IP 不算，sni、servername 也不算。"""
+        rel = "stash/stash-simple-2.stoverride"
+        got = self.rename(rel, "proxies:\n- name: 香港 01\n  server: Entry1.airport.example\n  servername: a.example\n- {name: 台湾 01, server: \"entry-2.airport.example\", port: 1, sni: b.example}\n"
+                               "- {name: 台湾 02, 'server': 'entry1.airport.example'}\n- name: 日本 01\n  server: 203.0.113.9\n- name: 日本 02\n  server: '2001:db8::1'\nrules:\n- DOMAIN,server.example,DIRECT\n",
+                          "proxies:\n- {name: 日本 01, server: 203.0.113.9}\n", {"error": "timeout", "status": 0, "data": None}, what="domains")
+        self.assertEqual([(x["response"]["status"], x["response"]["body"]) for x in got],
+                         [(200, "entry1.airport.example\nentry-2.airport.example"), (200, "none.invalid"), (502, "failed")])
         for rel in self.FILES:
-            c, _ = self.merged(rel)
-            self.assertEqual(list(c["proxy-providers"]), ["备用机场"], rel)
-            self.assertEqual(c["proxy-providers"]["备用机场"]["url"], self.LINK, rel)
+            dns, alone = self.over(rel)["dns"], yaml.safe_load(outputs()[rel.replace("-2.", ".")])["dns"]
+            self.assertEqual(dns, {**alone, "fake-ip-filter": ["rule-set:backup-airport-domains", *alone["fake-ip-filter"]],
+                                   "nameserver-policy": {**alone["nameserver-policy"], "rule-set:backup-airport-domains": ["223.5.5.5", "119.29.29.29"]}}, rel)
+
+    def test_a_broken_link_is_an_error_not_an_empty_list(self):
+        """没下载下来、机场回的不是节点表：回一个错误，让 Stash 留着上一次的节点。回空的节点表会被当作直连（文档“远程代理集”）。"""
+        for got in self.rename("stash/stash-simple-2.stoverride", {"error": "timeout", "status": 0, "data": None}, {"error": None, "status": 403, "data": "proxies:\n- name: a\n"},
+                               "<html>请先登录</html>", "dmxlc3M6Ly8=", "proxies: []\n", "proxies:\nrules:\n- MATCH,DIRECT\n"):
+            self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"))
+
+    def test_the_same_groups_with_everything_in_them(self):
+        """组和只有一个机场的那份一字不差；两个机场的节点都在同一个组里，没有同名的；自动换的组里主机场的都排在备用机场的前面。"""
+        source = yaml.dump({"proxies": OnAirport.AIRPORT["proxies"]}, allow_unicode=True, sort_keys=False)
+        for rel in self.FILES:
+            alone = yaml.safe_load(outputs()[rel.replace("-2.", ".")])
+            theirs = [p["name"] for p in self.nodes(self.rename(rel, source)[0])]
+            self.assertEqual(theirs, [n + "·B" for n in OnAirport.NAMES], rel)
+            c, groups = self.merged(rel, theirs)
+            self.assertEqual(c["proxy-groups"], alone["proxy-groups"], rel)
             self.assertEqual(c["proxies"][-len(OnAirport.NAMES):], OnAirport.AIRPORT["proxies"], rel)
             self.assertEqual(c["dns"]["proxy-server-nameserver"], OnAirport.AIRPORT["dns"]["proxy-server-nameserver"], rel)
-            self.assertNotIn("://", outputs()[rel].split("proxy-providers:", 1)[0], rel)                    # 公开的文件里没有链接
-
-    def test_every_choice_is_clear(self):
-        """选择组里没有两个同名的；备用机场的节点只在“X·B”里，“X·B”就在 X 里；自动换的组里主机场的都排在备用机场的前面。"""
-        for rel in self.FILES:
-            c, groups = self.merged(rel)
-            home = "jiakuan" in rel
-            for g in c["proxy-groups"]:
-                mem = groups[g["name"]]
-                theirs = [x for x in mem if x.endswith("@备用机场")]
-                if g["type"] == "select":
-                    self.assertEqual(len({x.split("@")[0] for x in mem}), len(mem), f"{rel} {g['name']}")
-                    self.assertEqual(bool(theirs), g["name"].endswith("·B"), f"{rel} {g['name']}")
-                    if theirs:
-                        self.assertTrue(mem[0].endswith(self.DEAD) or mem[0] == "REJECT", f"{rel} {g['name']}：空的时候会变成直连")
-                        self.assertIn(g["name"], [y for x in groups.values() for y in x], rel)
-                elif theirs:
-                    self.assertEqual(mem[-len(theirs):], theirs, f"{rel} {g['name']}")
-            pool = "台湾·手动" if home else "台湾"
-            self.assertEqual(groups[pool], ["台湾·B", "台湾 01", "台湾 05 家宽", "台湾" + self.DEAD], rel)
-            self.assertEqual(groups["台湾·B"], ["台湾" + self.DEAD, "台湾 01@备用机场", "台湾 05 家宽@备用机场"], rel)
-            self.assertIn("国外默认·B", groups["国外默认"], rel)
+            for name, mem in groups.items():
+                self.assertEqual(len(set(mem)), len(mem), f"{rel} {name} 里有同名的")
+                backup = [x for x in mem if x.endswith("·B")]
+                self.assertEqual(mem[len(mem) - len(backup):], backup, f"{rel} {name}")
+                self.assertEqual({x[:-2] for x in backup}, {x for x in mem if x in OnAirport.NAMES}, f"{rel} {name}：两个机场的应该一样多")
+            pool = "台湾·手动" if "jiakuan" in rel else "台湾"
+            self.assertEqual(groups[pool], ["台湾 01", "台湾 05 家宽", "台湾" + self.DEAD, "台湾 01·B", "台湾 05 家宽·B"], rel)
+            self.assertEqual(groups["国外默认"][7:], sorted(OnAirport.NAMES) + theirs, rel)
 
     def test_claude_openai_paypal(self):
-        """两个机场的节点都到得了，规矩不变：Claude 没有香港、直连，OpenAI 没有香港，PayPal 只有美国家宽。备用机场没下载下来时没有空组。"""
+        """规矩不变：Claude 没有香港、直连，OpenAI 没有香港，PayPal 只有美国家宽。备用机场没下载下来时没有空组，主机场照用。"""
+        home = ["新加坡 12 家宽", "台湾 05 家宽", "日本 08 家宽", "美国 10 家宽", "韩国 01 家宽"]
         for rel in self.FILES:
-            for theirs in (OnAirport.NAMES, []):
+            for theirs in ([n + "·B" for n in OnAirport.NAMES], []):
                 _, groups = self.merged(rel, theirs)
                 self.assertFalse([n for n, mem in groups.items() if not mem], rel)
                 real = lambda name: {x for x in self.reach(groups, name) if not x.endswith(self.DEAD)}       # noqa: E731
-                both = lambda names: set(names) | {n + "@备用机场" for n in names if theirs}       # noqa: E731
-                home = ["新加坡 12 家宽", "台湾 05 家宽", "日本 08 家宽", "美国 10 家宽", "韩国 01 家宽"]
+                both = lambda names: set(names) | {n + "·B" for n in names if theirs}       # noqa: E731
                 self.assertEqual(real("Claude"), both(home if "jiakuan" in rel else set(OnAirport.NAMES) - {"香港 01", "英国 01"}), rel)
                 self.assertEqual(real("PayPal"), both(["美国 10 家宽"]), rel)
                 self.assertEqual(real("OpenAI"), both(set(OnAirport.NAMES) - {"香港 01"}), rel)
-                self.assertEqual(real("国外默认"), both(OnAirport.NAMES) | {"REJECT"}, rel)
+                self.assertEqual(real("国外默认"), both(OnAirport.NAMES), rel)
+
+    def test_no_link_in_the_public_file(self):
+        for rel in self.FILES:
+            t = outputs()[rel]
+            self.assertEqual(re.findall(r"https?://[^/\s'\"]+", t.split("\nmode:", 1)[0].split("\nproxy-providers:", 1)[1]),
+                             ["http://example.com", "http://www.gstatic.com", "http://example.com", "http://example\\.com"], rel)
 
     def test_verify_catches(self):
         def swap(a, b):
@@ -613,19 +700,27 @@ class TwoAirports(unittest.TestCase):
                 self.assertIn(a, t)
                 return t.replace(a, b, 1)
             return change
+        fake = "url: http://example.com/backup-airport.yaml"
         for rel, twin in self.FILES.items():
             self.assertEqual(verify.check_stash_on_airport(outputs()[rel], outputs()[twin], True), [], rel)
             for what, change, words in (
-                    ("公开的覆写里带着链接", swap("'${args.backup_url}'", "https://x/sub"), "链接只能引用参数"),
-                    ("链接有默认值", swap("title: 备用机场的订阅链接\n", "title: 备用机场的订阅链接\n    default: https://x/sub\n"), "链接只能引用参数"),
+                    ("公开的覆写里带着链接", swap(fake, "url: https://x/sub"), "假地址"),
+                    ("地址直接引用参数，脚本接不到", swap(fake, "url: '${args.backup_url}'"), "假地址"),
+                    ("脚本接的是别的地址", swap("match: '^http://example", "match: '^http://sub"), "假地址"),
+                    ("没让 HTTP 引擎处理", swap("- 'example.com:80'", "- 'example.com:443'"), "假地址"),
+                    ("链接有默认值", swap("title: 备用机场的订阅链接\n", "title: 备用机场的订阅链接\n    default: https://x/sub\n"), "必填的参数"),
                     ("名字可以空着", swap("default: 备用\n    required: true\n", "default: 备用\n"), "必填的参数"),
-                    ("备用机场的组可能是空的", swap("    proxies: [REJECT]\n", ""), "国外默认·"),
-                    ("主机场的组又收了备用机场的", swap("    include-all-proxies: true\n", "    include-all: true\n"), "国外默认"),
+                    ("参数没写成带引号的文字", swap("${args.backup_name|json}", "${args.backup_name}"), "改名的脚本"),
+                    ("脚本改从网上下", swap("  备用机场改名:\n    interval: 86400\n", "  备用机场改名:\n    url: https://x/a.js\n    interval: 86400\n"), "改名的脚本"),
+                    ("备用机场的节点域名不单独指定", swap("    'rule-set:backup-airport-domains': [223.5.5.5, 119.29.29.29]\n", ""), "nameserver-policy"),
+                    ("域名的清单从别处下", swap("url: http://example.com/backup-airport-domains.txt", "url: https://x/list.txt"), "只该加一个规则集"),
+                    ("多加一个订阅", swap("proxy-providers:\n", "proxy-providers:\n  别的:\n    url: https://x/sub\n"), "这一个订阅"),
+                    ("组只收主机场的", swap("    include-all: true\n", "    include-all-proxies: true\n"), "和同一版的完整配置不同"),
                     ("改了机场的 DNS", swap("  ipv6: false\n", "  ipv6: false\n  nameserver: [223.5.5.5]\n"), "dns")):
                 got = verify.check_stash_on_airport(change(outputs()[rel]), outputs()[twin], True)
                 self.assertTrue(any(words in p for p in got), f"{rel} {what}：{got[:3]}")
-            got = verify.check_outputs({rel: swap("'${args.backup_url}'", "https://x/sub")(outputs()[rel]), twin: outputs()[twin]})
-            self.assertTrue(any(p.startswith(rel) and "链接只能引用参数" in p for p in got), rel)
+            got = verify.check_outputs({rel: swap(fake, "url: https://x/sub")(outputs()[rel]), twin: outputs()[twin]})
+            self.assertTrue(any(p.startswith(rel) and "假地址" in p for p in got), rel)
 
 
 if __name__ == "__main__":

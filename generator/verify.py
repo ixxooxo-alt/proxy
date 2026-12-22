@@ -1991,43 +1991,40 @@ def check_stash_override(text: str, configs: Dict[str, str]) -> List[str]:
 STASH_ON_AIRPORT = {"stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash-simple.stoverride": "stash/stash-simple.yaml",
                     "stash-jiakuan-2.stoverride": "stash/stash-jiakuan.yaml", "stash-simple-2.stoverride": "stash/stash-simple.yaml"}
 STASH_ON_AIRPORT_KEYS = ["name", "desc", "mode", "log-level", "dns", "proxies", "proxy-groups", "rules"]
-STASH_TWO_KEYS = ["name", "desc", "arguments-version", "arguments", "proxy-providers", *STASH_ON_AIRPORT_KEYS[2:]]
+STASH_TWO_KEYS = ["name", "desc", "arguments-version", "arguments", "proxy-providers", "rule-providers", "http", "script-providers", *STASH_ON_AIRPORT_KEYS[2:]]
 STASH_ON_AIRPORT_DNS = ["follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter"]
-STASH_REPLACED = ["  fake-ip-filter: #!replace", "proxy-groups: #!replace", "rules: #!replace"]
+STASH_REPLACED = ["proxy-groups: #!replace", "rules: #!replace"]
+STASH_CLAUDE_DNS = ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"]      # 归 Claude 的网址只问国外的
 
 
-def _two_airport_groups(groups: List[dict], names: List[str]) -> List[dict]:
-    """两个机场的那份应该有的策略组：选择组里收节点的（include-all）只收主机场的，后面跟一个只收备用机场的“X·名字”，它排在前一个的成员里、
-    自己先写明一个连不上的成员（空组会被当作直连）；其余的组不变。names：占位节点。"""
-    out = []
-    for g in groups:
-        if g["type"] != "select" or "include-all" not in g:
-            out.append(g)
-            continue
-        dead = [n for n in names if re.search(g["filter"], n)] or ["REJECT"]
-        rest = {k: v for k, v in g.items() if k not in ("name", "proxies", "include-all")}
-        name = re.sub("·手动$", "", g["name"]) + "·${args.backup_name}"
-        out.append({"name": g["name"], "proxies": g.get("proxies", []) + [name], "include-all-proxies": True, **rest})
-        out.append({"name": name, "proxies": dead, "use": ["备用机场"], **rest})
-    return out
-
-
-def _check_two_airports(c: dict, text: str) -> List[str]:
-    args, sub = c["arguments"], c["proxy-providers"].get("备用机场")
-    url = args.get("backup_url") or {}
+def _check_two_airports(c: dict) -> List[str]:
+    """两个机场的那份多出来的几段：备用机场的假地址由脚本接住，真的链接只在参数里——所以公开的文件里没有链接，也不会拿它去连别的地方。"""
+    args, subs, http, scripts = c["arguments"], c["proxy-providers"], c["http"], c["script-providers"]
     problems = []
-    if c["arguments-version"] != 1 or list(args) != ["backup_url", "backup_name"] or any(a.get("type") != "input" or a.get("required") is not True for a in args.values()):
-        problems.append("两个机场的覆写应该正好有两个必填的参数：backup_url、backup_name")
-    if "default" in url or list(c["proxy-providers"]) != ["备用机场"] or set(sub or ()) != {"url", "interval", "benchmark-url", "benchmark-timeout"} \
-            or "    url: '${args.backup_url}'\n" not in text:
-        problems.append("两个机场的覆写只该加“备用机场”这一个订阅，链接只能引用参数（加单引号、没有默认值），另外只写更新间隔和测速两项")
+    if c["arguments-version"] != 1 or list(args) != ["backup_url", "backup_name"] \
+            or any(a.get("type") != "input" or a.get("required") is not True for a in args.values()) or "default" in args["backup_url"]:
+        problems.append("两个机场的覆写应该正好有两个必填的参数：backup_url（没有默认值）、backup_name")
+    sub = subs.get("备用机场") or {}
+    if list(subs) != ["备用机场"] or set(sub) != {"url", "interval", "benchmark-url", "benchmark-timeout"}:
+        problems.append("两个机场的覆写只该加“备用机场”这一个订阅，只写地址、更新间隔和测速两项")
+    if c["rule-providers"] != {"backup-airport-domains": {"behavior": "domain", "format": "text", "url": "http://example.com/backup-airport-domains.txt", "interval": 86400}}:
+        problems.append("两个机场的覆写只该加一个规则集：备用机场节点的域名（backup-airport-domains，由脚本交出来）")
+    hook = (http.get("script") or [{}])[0]
+    if sub.get("url") != "http://example.com/backup-airport.yaml" or http.get("force-http-engine") != ["example.com:80"] \
+            or hook.get("match") != r"^http://example\.com/backup-airport" or hook.get("type") != "request":
+        problems.append("备用机场的地址应该是 example.com 上的假地址，正好由脚本在请求发出去以前接住")
+    if list(http) != ["force-http-engine", "script"] or len(http["script"]) != 1 or list(scripts) != [hook.get("name")] \
+            or set(scripts[hook["name"]]) != {"interval", "payload"} or "${" in scripts[hook["name"]]["payload"] \
+            or hook.get("argument") != '{"url":${args.backup_url|json},"name":${args.backup_name|json}}':
+        problems.append("改名的脚本应该正好一个，写在覆写里，链接和名字从参数来（|json：写成带引号的文字）")
     return problems
 
 
 def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]:
     """覆写和同一版的完整配置（按 check_stash、check_home_stash、check_simple 查过）说的是同一件事；只写说好的几项——
-    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则、要真实地址的名单三处，写错了就变成插在机场的前面。
-    two：两个机场同时开用的那一份，多出备用机场的参数和订阅，手动点的组按机场分成两个。"""
+    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则两处，写错了就变成插在机场的前面。
+    要真实地址的名单不能整个换掉（机场的节点可能靠它才查得到地址），所以多一条：归 Claude 的网址都指定国外 DNS。
+    two：两个机场同时开用的那一份，多出备用机场的参数、订阅和改名的脚本，别的一个字都不差。"""
     try:
         c, y = yaml.safe_load(text), yaml.safe_load(twin)
     except yaml.YAMLError as e:
@@ -2035,20 +2032,26 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
     keys = STASH_TWO_KEYS if two else STASH_ON_AIRPORT_KEYS
     if not isinstance(c, dict) or list(c) != keys:
         return [f"覆写应该正好写这几项 {keys}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
-    problems = _check_two_airports(c, text) if two else []
+    problems = _check_two_airports(c) if two else []
     if [ln for ln in text.splitlines() if "#!" in ln] != STASH_REPLACED:
-        problems.append(f"覆写里整个换掉的应该正好是这三处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
+        problems.append(f"覆写里整个换掉的应该正好是这两处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
     if list(c["dns"]) != STASH_ON_AIRPORT_DNS:
         problems.append(f"覆写的 dns 只该写 {STASH_ON_AIRPORT_DNS}（机场的 DNS 服务器要原样留着，查节点靠它们），实际 {list(c['dns'])}")
+    claude = {}
+    for kind, value, target in (x.split(",")[:3] for x in y["rules"] if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))):
+        if target == CLAUDE_GROUP:
+            claude[("+." if kind == "DOMAIN-SUFFIX" else "") + value] = STASH_CLAUDE_DNS
+    want_dns = {**y["dns"], "nameserver-policy": {**y["dns"]["nameserver-policy"], **claude}}
+    if two:         # 备用机场的节点域名：给真实地址、用普通的 DNS 查（主机场的 DNS 可能只认自己的节点）
+        want_dns["nameserver-policy"]["rule-set:backup-airport-domains"] = y["dns"]["proxy-server-nameserver"]
+        want_dns["fake-ip-filter"] = ["rule-set:backup-airport-domains", *y["dns"]["fake-ip-filter"]]
     for key in STASH_ON_AIRPORT_DNS:
-        if c["dns"].get(key) != y["dns"][key]:
-            problems.append(f"覆写的 dns.{key} 和同一版的完整配置不同")
+        if c["dns"].get(key) != want_dns[key]:
+            problems.append(f"覆写的 dns.{key} 和同一版的完整配置不同" + ("（另外只该把归 Claude 的网址都指定国外 DNS）" if key == "nameserver-policy" else ""))
     for key in ("mode", "log-level", "proxies", "rules"):
         if c[key] != y[key]:
             problems.append(f"覆写的 {key} 和同一版的完整配置不同")
     want = [{("include-all" if k == "use" else k): (True if k == "use" else v) for k, v in g.items()} for g in y["proxy-groups"]]
-    if two:
-        want = _two_airport_groups(want, [p["name"] for p in y["proxies"]])
     if [g.get("name") for g in c["proxy-groups"]] != [g["name"] for g in want]:
         problems.append("覆写的策略组（组名、先后）和同一版的完整配置不同")
     else:

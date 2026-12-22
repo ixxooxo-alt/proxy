@@ -4,7 +4,8 @@ SECOND=1），两边都在、自动换也正常，只是同名的点不准。所
   FlClash：名字、备用机场的链接都填在扩展脚本开头（emit_flclash.py）；主机场的由脚本加，备用机场的由内核加（additional-suffix）；
   Loon：官方的解析器插件（3.5.0 起，#!type=parser），名字填在插件的参数里；两个机场各装一个插件，再给各自的订阅选上；
   Quantumult X：官方的 resource_parser_url，名字就是订阅的标签（$resource.tag）；和 Loon 用同一个脚本（backup_parser.js）；
-  Stash：官方没有改节点名的办法。备用机场的节点另外放一组“台湾·B”（emit_stash.build_on_airport 的 two，单独的两份覆写）。
+  Stash：官方没有改节点名的办法。备用机场的订阅由覆写里的小脚本接过来改名（stash_rename.js；emit_stash.build_on_airport 的 two，单独的
+    两份覆写），名字填在覆写的参数里；主机场的写在它自己的配置里，改不了，不加。
 名字里不能带地区名、“家宽”这类字：节点是按名字分组的。“·A”“·奶昔”这类后缀不改变分组（tests/test_backup.py 拿两千多个名字比过）。"""
 from __future__ import annotations
 

@@ -17,7 +17,10 @@ SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展
 主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。
 SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
 MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
-（下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）"""
+（下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
+STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
+备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
+小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。"""
 import concurrent.futures
 import json
 import os
@@ -37,6 +40,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
 sys.path.insert(0, os.path.join(REPO, "handoff", "notes", "simple_mihomo", "scripts"))
+sys.path.insert(1, os.path.join(REPO, "tests"))
 import mh  # noqa: E402
 
 OUT, FL97 = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -107,7 +111,8 @@ def airport(style):
     return conf, nodes, answers
 
 
-MINE, BACKUP = "·A", "·B"        # 两个机场的名字，填进脚本里，加在节点名后面
+STASH = os.environ.get("STASH", "")             # 1：跑 Stash 的覆写，不跑扩展脚本
+MINE, BACKUP = "" if STASH else "·A", "·B"       # 两个机场的名字，加在节点名后面；Stash 的主机场不加
 INTERVAL = 5                    # 备用机场的实验里检查间隔从 300 秒缩成这么多，只为了快；先后不变
 
 
@@ -150,6 +155,30 @@ def read(path):
         return f.read()
 
 
+def override(kind):
+    return os.path.join(REPO, "dist", "stash", f"stash-{'jiakuan' if '家宽' in kind else 'simple'}{'-2' if SECOND else ''}.stoverride")
+
+
+def stash(kind, conf):
+    """机场的配置盖上 Stash 的覆写，再换成这个内核认得的写法（测速网址、代理集的地址和类型）。"""
+    from test_stash import OnAirport, merge
+    c = merge(conf, yaml.safe_load(stand_in(read(override(kind)))), OnAirport.MARKS)
+    for g in c["proxy-groups"]:
+        if g["type"] != "select":
+            g.update({"url": "http://www.gstatic.com/generate_204", "interval": INTERVAL if SECOND else g["interval"]})
+    for p in (c.get("proxy-providers") or {}).values():
+        p.update({"type": "http", "proxy": "DIRECT", "url": "http://203.0.113.80/sub2.yaml"})      # 世界里放的是小脚本交出来的
+    for p in (c.get("rule-providers") or {}).values():
+        p.update({"type": "http", "proxy": "DIRECT", "url": "http://203.0.113.80/domains2.txt"})
+    return {k: v for k, v in c.items() if k not in ("name", "desc", "arguments", "arguments-version", "http", "script-providers")}
+
+
+def renamed(text):
+    """备用机场的订阅经过覆写里的小脚本（tests/test_stash.py 的跑法，node 真跑）以后：（改好名字的节点, 它们的域名）；它报错时世界回 502。"""
+    from test_stash import TwoAirports
+    return [TwoAirports().rename("stash/stash-jiakuan-2.stoverride", text, name=BACKUP[1:], what=what)[0]["response"]["body"] for what in ("nodes", "domains")]
+
+
 def recipe(home, kind, conf, tun):
     """这一种导入方式的合成单（App 的做法：机场的订阅 + 脚本 + App 的设置）。"""
     write(os.path.join(home, "sub.yaml"), yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))
@@ -159,6 +188,9 @@ def recipe(home, kind, conf, tun):
         old["proxy-providers"]["订阅1"]["url"] = "http://203.0.113.80/sub.yaml"
         write(os.path.join(home, "old.yaml"), yaml.safe_dump(old, allow_unicode=True, sort_keys=False))
         c["source"] = {"path": "old.yaml"}
+    elif kind.startswith("Stash"):
+        write(os.path.join(home, "merged.yaml"), yaml.safe_dump(stash(kind, conf), allow_unicode=True, sort_keys=False))
+        c["source"]["path"] = "merged.yaml"
     elif kind.startswith("扩展脚本"):
         name = "flclash-jiakuan.js" if "家宽" in kind else "flclash-simple.js"
         text = stand_in(read(os.path.join(SCRIPTS, name)))
@@ -241,14 +273,13 @@ def until(want, tun, seconds, host="claude.ai"):
 def two_airports(case, kind, tun, add):
     """两个机场同名的节点：点得准、主机场全挂了用备用机场同一个地区的、两边都挂了连不上、恢复了用回主机场的。"""
     home_edition = "家宽" in kind
-    down = os.path.join(OUT, "down.json")
     groups = {n: g for n, g in api("/proxies")["proxies"].items() if "all" in g}
     tw = "台湾家宽" if home_edition else "台湾"
     manual = tw + "·手动" if home_edition else tw
     members = groups[manual]["all"]
-    mine = [x for x in members if x.endswith(MINE)]
     theirs = [x for x in members if x.endswith(BACKUP)]
-    add(ok(case, "同名的两批节点都在组里，一样多，主机场的在前", theirs == [x.replace(MINE, BACKUP) for x in mine] and len(mine) == (7 if home_edition else 11)
+    mine = [x for x in members if x.endswith(MINE) and x not in theirs and not x.endswith("无可用节点")]
+    add(ok(case, "同名的两批节点都在组里，一样多，主机场的在前", theirs == [x[:len(x) - len(MINE)] + BACKUP for x in mine] and len(mine) == (7 if home_edition else 11)
            and max(map(members.index, mine)) < min(map(members.index, theirs)), members))
     choose("Claude", tw)
     got = {}
@@ -257,8 +288,12 @@ def two_airports(case, kind, tun, add):
         got[name] = until(lambda x, name=name: x == "node=" + name, tun, 15)[1][-1]
     add(ok(case, "点哪个机场的就用哪个机场的（名字相同也分得清）", all(v == "node=" + k for k, v in got.items()), got))
     choose("Claude", "新加坡家宽" if home_edition else "新加坡")
-    if not home_edition:
-        return
+    if home_edition:
+        failover(case, tun, add)
+
+
+def failover(case, tun, add):
+    down = os.path.join(OUT, "down.json")
     sg, sg2 = "新加坡 12 家宽" + MINE, "新加坡 12 家宽" + BACKUP
     first = until(lambda x: x == "node=" + sg, tun, 15)
     add(ok(case, "两边都好：先用主机场的", first[1][-1] == "node=" + sg, first))
@@ -378,7 +413,7 @@ def run(kind, tun, conf, nodes, evfile):
                and not [h for h, x in got.items() if h != "www.baidu.com" and x.startswith("node=")], got))
         add(ok(case, "Claude 的网址没有交给国内、路由器、机场的 DNS", not leaked, leaked))
         return rec
-    if kind.startswith("扩展脚本"):
+    if kind.startswith(("扩展脚本", "Stash")):
         own = {"claude.ai": "新加坡", "www.paypal.com": "美国", "chatgpt.com": "台湾" if "家宽" in kind else "日本"}
         own.update({c: "新加坡" for c in CLAUDE})
         add(ok(case, "Claude、PayPal、OpenAI 各走自己地区的节点", all(got[h].startswith("node=" + r) for h, r in own.items()), {h: got[h] for h in own}))
@@ -386,8 +421,9 @@ def run(kind, tun, conf, nodes, evfile):
         add(ok(case, "直连的只有百度", direct_hosts == ["www.baidu.com"], direct_hosts))
         add(ok(case, "Claude 的网址没有交给国内、路由器、机场的 DNS", not leaked, leaked))
         seen = asked.get("境外DNS", set())
-        add(ok(case, "境外 DNS 收到了规则不认识的那个名字，并且只经节点去问", UNKNOWN in seen and got[UNKNOWN].startswith("node=")
-               and got[UNKNOWN] != "node=direct" and not any(x["kind"] == "境外DNS被直接连" for x in evs)
+        # Stash 的覆写不改机场的 nameserver：规则不认识的名字问的是机场配置里写的 DNS（使用者 12-22 放宽的），这里只看它经节点出去
+        add(ok(case, "规则不认识的那个名字经节点出去" if STASH else "境外 DNS 收到了规则不认识的那个名字，并且只经节点去问",
+               (STASH or UNKNOWN in seen) and got[UNKNOWN].startswith("node=") and got[UNKNOWN] != "node=direct" and not any(x["kind"] == "境外DNS被直接连" for x in evs)
                and not any(x["kind"] == "dns" and x["server"] == "境外DNS" and x["via"].startswith("10.77.") for x in evs), sorted(seen)[:10]))
         if tun:
             add(ok(case, "路由器的 DNS 没收到任何查询（都被内核接过去了）", not asked.get("系统DNS"), sorted(asked.get("系统DNS", ()))[:10]))
@@ -414,7 +450,10 @@ def main():
         if SECOND == "过期":
             conf2, nodes2 = "订阅已过期，请续费", []
         nodes, answers["普通"] = nodes + nodes2, {**answers["普通"], **plain2}
-        write(os.path.join(OUT, "sub2.yaml"), yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False))
+        text2 = yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False)
+        text2, domains2 = renamed(text2) if STASH else (text2, "")
+        write(os.path.join(OUT, "sub2.yaml"), text2)
+        write(os.path.join(OUT, "domains2.txt"), domains2)
     evfile, spec = os.path.join(OUT, "events.jsonl"), os.path.join(OUT, "world.json")
     write(evfile, "")
     write(spec, json.dumps({"nodes": nodes, **answers}, ensure_ascii=False))
@@ -437,7 +476,7 @@ def main():
         sub = os.path.join(OUT, "sub.yaml")
         write(sub, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))
         world = subprocess.Popen(["ip", "netns", "exec", WORLD, sys.executable, "-I", os.path.join(HERE, "nodedns_world.py"), evfile, spec, sub,
-                                  *([os.path.join(OUT, "sub2.yaml"), os.path.join(OUT, "down.json")] if SECOND else [])])
+                                  *([os.path.join(OUT, x) for x in ("sub2.yaml", "down.json", "domains2.txt")] if SECOND else [])])
         end = time.time() + 20
         while "就绪" not in read(evfile):
             if world.poll() is not None or time.time() > end:
@@ -446,7 +485,7 @@ def main():
         fd = os.open(f"/var/run/netns/{CLIENT}", os.O_RDONLY)
         os.setns(fd, os.CLONE_NEWNET)          # 从这里起，这个程序自己也在“用户的机器”里
         os.close(fd)
-        kinds = "扩展脚本家宽版,扩展脚本简易版" if SECOND or MAIN else "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版"
+        kinds = "Stash覆写家宽版,Stash覆写简易版" if STASH else "扩展脚本家宽版,扩展脚本简易版" if SECOND or MAIN else "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版"
         for kind in os.environ.get("KINDS", kinds).split(","):
             for tun in (False, True):
                 results.append(run(kind, tun, conf, nodes, evfile))

@@ -6,13 +6,14 @@
   KEY    接口的密钥；没设密钥就不用写
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
-  python3 clash_probe.py fill 配置文件…    （使用者自己在终端里运行）粘贴一次订阅，每个文件旁边写一份“…-带订阅”的，不显示链接；不用设环境变量
-  python3 clash_probe.py look 配置文件     组数、空组、混进直连的组、选项和顺序，和配置文件对；每个地区组有没有别的地区的节点；Stash 还看内存
+  python3 clash_probe.py nodes [名字]      每个真节点测一次能不能连，按地区数一数；机场自己的配置也能用，拿来对照
+  python3 clash_probe.py look 配置文件 [名字]  组数、空组、混进直连的组、选项和顺序，和配置文件（或者覆写文件）对；每个地区组有没有别的地区的节点；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
   python3 clash_probe.py regions 国外默认   七个地区组各打开一次 cloudflare 的网页（不碰 Claude），看出口在哪个国家
   python3 clash_probe.py dead 台湾         把这个地区点的节点换成连不上的占位，看多久换走、换到哪，再换回来
   python3 clash_probe.py homes 新加坡 台湾  （用简易版）这几个地区的每个家宽节点各打开一次 claude.ai
+  python3 clash_probe.py copies [名字]     在 to-phone/ 里写两份测试用的配置：none.yaml 一个节点都没有；maindead.yaml 主机场的节点只抄了名字、全都连不上
   python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点（很短的连接可能漏掉）
   python3 clash_probe.py log 120 claude   只有 FlClash：120 秒里每个新连接：哪个程序、去哪里、规则、组和节点，一条不漏；后面写了词就只留带这个词的
   python3 clash_probe.py apps 程序1 程序2  只有电脑版 FlClash：两个程序各打开五个网址（靠虚拟网卡接管），看各走哪个组
@@ -22,9 +23,9 @@
   python3 clash_probe.py dns claude       只有 Stash：查过的网址里带 claude 的，交给了哪个 DNS
   python3 clash_probe.py rules 配置文件    只有 Stash：不真的连接，逐条问命中哪条规则
 
+“名字”是给备用机场填的那个后缀（不带“·”），只有两个机场同时开时才写：两个机场的节点会分开数。
 regions、dead、homes 做完会把选择恢复原样，按 Ctrl-C 中断也会。
 输出里没有密钥、节点地址、出口 IP；节点的名字会出现。"""
-import getpass
 import json
 import os
 import re
@@ -38,6 +39,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BESIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clash_probe.env")
 SET = {}
@@ -51,6 +53,8 @@ SEVEN = "香港|台湾|日本|新加坡|韩国|美国|其他地区"
 OWN = re.compile(rf"({SEVEN})(?:家宽)?(?:·[^·]*(?:手动|档))?")                # 地区组的名字：台湾、台湾·手动、台湾家宽、台湾·普通档……
 HOLDER = "·无可用节点"
 BUILTIN = ("DIRECT", "REJECT", "REJECT-DROP", "COMPATIBLE", "PASS")
+NOT_NODES = {"direct", "reject", "rejectdrop", "compatible", "pass", "passrule", "dns"}     # /proxies 里不是节点的类型
+DELAY = "http://www.gstatic.com/generate_204"
 KNOWN_DNS = {"223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"}
 CLAUDE = "https://claude.ai/cdn-cgi/trace"
 FOREIGN = "https://www.cloudflare.com/cdn-cgi/trace"                       # 规则里没单独写，走“国外默认”
@@ -59,7 +63,6 @@ FIVE = ((CLAUDE, "Claude 的网址"), (FOREIGN, "规则里没单独写的国外�
 SRC = r"(?:(?:\[[0-9a-fA-F:.%]+\]|[\d.]+):\d+(?:\((?P<app>.*)\))?|\w+)"                 # 从哪里来（程序名）；内核自己发的只写内核的名字
 GO = re.compile(r"\[(?:TCP|UDP)\] " + SRC + r" --> (?P<to>\S+) (?:match (?P<rule>.+) |doesn't match any rule )?using (?P<path>.+)")
 CLAUDE_AT = re.compile(r"/\.local/share/claude/versions/|/Claude\.app/|\\WindowsApps\\Claude_", re.I)                      # 规则里按安装位置认的
-PLACE = re.compile(r"^(\s+url: )https://REPLACE-ME\.invalid/\S*$", re.M)                 # 公开的配置里，订阅链接是这个占位
 FAIL = re.compile(r"\[(?:TCP|UDP)\] dial (?P<path>.+?)(?: \(match (?P<rule>.+?)\))? " + SRC + r" --> (?P<to>\S+) error")
 
 
@@ -166,26 +169,64 @@ def config(path):
     return out, rules
 
 
-def fill(*files):
-    if not files:
-        sys.exit("后面写要填订阅的配置文件，可以一次写好几个")
-    if not sys.stdin.isatty():
-        sys.exit("这一条请使用者自己在终端窗口里运行：粘贴的链接不会显示出来")
-    done = {}
-    for f in files:
-        with open(f, encoding="utf-8") as h:
-            done[f] = h.read()
-        if len(PLACE.findall(done[f])) != 1:
-            sys.exit(f"{os.path.basename(f)} 里没有找到要换掉的占位链接，什么都没写")
-    link = getpass.getpass("粘贴订阅链接（不会显示），按回车：").strip()
-    if not re.fullmatch(r"https?://[^\s'\"\\]+", link):
-        sys.exit("这不像一个订阅链接，什么都没写")
-    for f, text in done.items():
-        out = "-带订阅".join(os.path.splitext(f))
-        with open(os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8", newline="\n") as h:
-            h.write(PLACE.sub(lambda m: f"{m.group(1)}'{link}'", text))
-        print("写好了：", os.path.basename(out))
-    print("里面有订阅链接：不要打开给别人看、不要上传，测完删掉")
+def whose(name, word):
+    return "备用机场" if word and name.endswith("·" + word) else "主机场"
+
+
+def nodes(word=""):
+    """第一次没通的再测一次。有的内核里，订阅引进来的节点不能一个一个测（回答 404），就整批测。"""
+    memory()
+    table = {k: v for k, v in call("/proxies")["proxies"].items() if v.get("all") is None}
+    todo = [k for k, v in table.items() if str(v.get("type")).lower() not in NOT_NODES and HOLDER not in k]
+    subs = {k: v for k, v in ((call("/providers/proxies") or {}).get("providers") or {}).items()
+            if v.get("vehicleType") != "Compatible" and k not in ("default", *groups())}               # 只要订阅引进来的
+    todo += sorted({x["name"] for v in subs.values() for x in v.get("proxies") or [] if x.get("all") is None and HOLDER not in x["name"]
+                    and str(x.get("type")).lower() not in NOT_NODES} - set(table))
+
+    def one(name):
+        for _ in range(2):
+            try:
+                if (call(f"/proxies/{q(name)}/delay?timeout=8000&url={q(DELAY)}", timeout=15) or {}).get("delay"):
+                    return True
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+            except OSError:
+                pass
+        return False
+    with ThreadPoolExecutor(4) as pool:                                                  # 手机上内存小，一次只测 4 个
+        good = dict(zip(todo, pool.map(one, todo)))
+    if None in good.values():
+        for k in subs:
+            print(f"（{k} 的节点只能整批测，等一下）", flush=True)
+            try:
+                call(f"/providers/proxies/{q(k)}/healthcheck", timeout=300)
+            except OSError:
+                pass
+        time.sleep(3)
+        for v in (call("/providers/proxies") or {}).get("providers", {}).values():
+            for x in v.get("proxies") or []:
+                if x["name"] in good and good[x["name"]] is None:
+                    good[x["name"]] = bool((x.get("history") or [{}])[-1].get("delay"))
+    for who in ("主机场", "备用机场") if word else ("主机场",):
+        mine = [x for x in good if whose(x, word) == who]
+        print(f"{who if word else '全部'}：连得上 {sum(bool(good[x]) for x in mine)} / {len(mine)}")
+        for r in SEVEN.split("|")[:6] + ["别的"]:
+            of = [x for x in mine if (r in x if r != "别的" else not any(k in x for k in SEVEN.split("|")[:6]))]
+            if of:
+                print(f"  {r} {sum(bool(good[x]) for x in of)}/{len(of)}", *(["连不上的：" + "、".join(x for x in of if not good[x])] if not all(good[x] for x in of) else []))
+
+
+def copies(word=""):
+    g = groups()
+    names = [x for x in g["国外默认"]["all"] if x not in g and HOLDER not in x and whose(x, word) == "主机场"]
+    dead = "".join(f"  - {{name: {json.dumps(x, ensure_ascii=False)}, type: http, server: 127.0.0.1, port: 1}}\n" for x in names)
+    os.makedirs("to-phone", exist_ok=True)
+    for name, what, part in (("none.yaml", "一个节点都没有", "proxies: []\n"),
+                             ("maindead.yaml", "主机场的节点只抄了名字，地址都是本机的 1 号端口，全都连不上", "proxies:\n" + dead)):
+        with open(os.path.join("to-phone", name), "w", encoding="utf-8") as f:
+            f.write(f"# 测试用：{what}\nmode: rule\n{part}rules:\n  - MATCH,DIRECT\n")
+    print(f"写好了：to-phone/none.yaml；to-phone/maindead.yaml（{len(names)} 个连不上的节点，只有名字）")
 
 
 def first_real(g, name):
@@ -217,16 +258,20 @@ def one_region(g, bad):
         bad.append(f"“国外默认”和七个地区的节点对不上：少了 {len(lost)} 个 {sorted(lost)[:3]}，多了 {len(more)} 个 {sorted(more)[:3]}")
 
 
-def look(path):
+def memory():
+    try:
+        print("内存：已用", mask(json.dumps(call("/diagnosis/usedMemory"), ensure_ascii=False)),
+              "| 还能用", mask(json.dumps(call("/diagnosis/availableMemory"), ensure_ascii=False)))
+    except urllib.error.HTTPError:
+        pass
+
+
+def look(path, word=""):
     want, _ = config(path)
     g, bad, note, none = groups(), [], [], []
     ver, conf = (x if isinstance(x, dict) else {"version": x} for x in (call("/version"), call("/configs")))
     print("版本", ver.get("version"), "| 模式", conf.get("mode"), "| 组数", len(g), "| 配置文件里", len(want))
-    try:
-        print("内存（只有 Stash 有）：已用", mask(json.dumps(call("/diagnosis/usedMemory"), ensure_ascii=False)),
-              "| 还能用", mask(json.dumps(call("/diagnosis/availableMemory"), ensure_ascii=False)))
-    except urllib.error.HTTPError:
-        pass
+    memory()
     for label, names in (("少了的组", set(want) - set(g)), ("多出来的组", set(g) - set(want))):
         if names:
             bad.append(f"{label}：{'、'.join(sorted(names))}")
@@ -249,10 +294,18 @@ def look(path):
         if nodes and holder and (w.get("include-all") or holder in own) and holder not in have:
             bad.append(f"{name} 里没有占位（{len(have)} 个成员）")
         if nodes and holder and (name.endswith("手动") or "香港·手动" not in want):
-            note.append(f"  {name}：真节点 {sum(HOLDER not in x and x.upper() not in BUILTIN for x in have)} 个；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
+            real = [whose(x, word) for x in have if HOLDER not in x and x.upper() not in BUILTIN]
+            both = f"（主机场 {real.count('主机场')}，备用机场 {real.count('备用机场')}）" if word else ""
+            note.append(f"  {name}：真节点 {len(real)} 个{both}；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
+            if real != sorted(real):
+                bad.append(f"{name} 里备用机场的节点排到了主机场的前面")
+            if len(set(have)) != len(have):
+                bad.append(f"{name} 里有重复的名字")
     print("Claude 的选项：", "、".join(g["Claude"]["all"]), "| 现在：", chain("Claude", g))
     print("每个地区：", *note, sep="\n")
     one_region(g, bad)
+    if word and not any(whose(x, word) == "备用机场" for x in g["国外默认"]["all"]):
+        bad.append(f"一个名字带“·{word}”的节点都没有：备用机场没有进来，或者名字没有改成")
     if none:
         print("一个节点都没有、只剩“拒绝”的组（打不开，不会直连）：", "、".join(none))
     print("有问题的：" if bad else "没有发现问题", *(f"  ✗ {x}" for x in bad), sep="\n")
@@ -535,10 +588,10 @@ def rules(path):
 if __name__ == "__main__":
     for f in (sys.stdout, sys.stderr):
         f.reconfigure(encoding="utf-8", errors="replace")               # Windows 上默认的编码写不出有些字
-    cmds = {f.__name__: f for f in (fill, look, ready, regions, dead, homes, watch, log, apps, pages, gap, ask, dns, rules)}
+    cmds = {f.__name__: f for f in (nodes, look, ready, regions, dead, homes, copies, watch, log, apps, pages, gap, ask, dns, rules)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
-    if sys.argv[1] not in ("ask", "fill", "pages", "gap") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
+    if sys.argv[1] not in ("ask", "pages", "gap") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
         sys.exit("先设好 API（和 PROXY），说明见：python3 clash_probe.py")
     try:
         cmds[sys.argv[1]](*sys.argv[2:])

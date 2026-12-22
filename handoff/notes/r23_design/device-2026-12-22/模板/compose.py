@@ -2,7 +2,7 @@
 """把“共同.md”和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录。
 
 - {{要求}}、{{修复}}、{{绝对不要}}、{{交回}}：换成“共同.md”里同名的一节；FlClash 的三份另外还用“FlClash-共同.md”，
-  两台电脑的再加“FlClash-电脑.md”（APPS 里的 shared）；
+  两台电脑的再加“FlClash-电脑.md”；名字带“最终版”的用自己的共同部分（都写在 APPS 的 shared 里）；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
 - Loon 最终版的两个小插件：正式的那两份指向 main，main 更新以前用不了，所以测试用的是 ../loon-two/ 里把地址固定到提交的副本
   （--plugins 重写它们；改完要先提交，再把那个提交填进 PLUGINS）；
@@ -47,6 +47,17 @@ STASH = {
     "APP": "Stash", "EMITTER": "`generator/emit_stash.py`（家宽版的组在 `generator/home.py`）",
     "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
 }
+STASH_FINAL = {
+    "commit": "HEAD",
+    "version": "2026.12.22-11",
+    "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+              "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
+              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/clash_probe.py"},
+    "shared": ["最终版-共同.md"],
+    "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
+    "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "EXTRA": "覆写、脚本",
+}
 FLCLASH = {
     "commit": "38dc0ca48bb305836565b385bf26e96d12408341",
     "version": "2026.12.22-3",
@@ -75,6 +86,7 @@ APPS = {
     "Loon-Mac": dict(LOON, TITLE="Loon（Mac）", SHOT="Loon-Mac", BRANCH="audit/loon-mac-20261222"),
     "Loon-iPhone-最终版": dict(LOON_FINAL, TITLE="Loon（iPhone）", BRANCH="audit/loon-final-iphone-20261223"),
     "Loon-Mac-最终版": dict(LOON_FINAL, TITLE="Loon（Mac）", BRANCH="audit/loon-final-mac-20261223"),
+    "Stash-iPhone-最终版": dict(STASH_FINAL, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-20261223"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", SHOT="Stash", BRANCH="audit/stash-iphone-20261222"),
     "QX-iPhone": dict(QX, TITLE="Quantumult X（iPhone）", SHOT="QX", BRANCH="audit/quantumultx-iphone-20261222"),
     "FlClash-Windows": dict(

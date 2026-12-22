@@ -223,6 +223,9 @@ class Structure(unittest.TestCase):
                     self.assertTrue(ln.startswith("#"), f"{rel} 里 GPL-2.0 原文的地址不在注释行：{ln[:80]}")
             for u in re.findall(r"https?://[^\s,\"']+", t.replace(license_url, "")):
                 host = urlparse(u).hostname or ""
+                if host.replace("\\", "") == "example.com":        # Stash 两个机场的覆写里的假地址：由小脚本接住，不会真的去下载
+                    self.assertTrue(rel.endswith("-2.stoverride"), f"{rel} 出现未登记的外部地址 {u}")
+                    continue
                 self.assertIn(host if host != "replace-me.invalid" else "REPLACE-ME.invalid", allowed_hosts,
                               f"{rel} 出现未登记的外部地址 {u}")
                 if host == "raw.githubusercontent.com":
