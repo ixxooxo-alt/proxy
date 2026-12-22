@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """真机测试用的小工具，Stash、FlClash 通用（两个 App 的控制接口是同一套）。只要 Python 3.8 以上和系统里的 curl。
 
-先设环境变量（值不要写进报告、截图）：
+先设环境变量；或者在旁边建一个 clash_probe.env，一行写一个，例如 API=http://127.0.0.1:9090（值不要写进报告、截图）：
   API    控制接口的地址，例如 http://127.0.0.1:9090
   KEY    接口的密钥；没设密钥就不用写
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
@@ -15,6 +15,8 @@
   python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点（很短的连接可能漏掉）
   python3 clash_probe.py log 120 claude   只有 FlClash：120 秒里每个新连接：哪个程序、去哪里、规则、组和节点，一条不漏；后面写了词就只留带这个词的
   python3 clash_probe.py apps 程序1 程序2  只有电脑版 FlClash：两个程序各打开五个网址（靠虚拟网卡接管），看各走哪个组
+  python3 clash_probe.py pages            只有电脑：不经过代理端口，像普通程序那样打开网页（后面可以写网址），看出口在哪个国家、打不打得开
+  python3 clash_probe.py gap 600          只有电脑：同样的走法，600 秒里每秒打开一次 cloudflare 的网页（不碰 Claude），出口一变就记一行
   python3 clash_probe.py ask 223.5.5.5     只有电脑：直接向这几个 DNS 服务器问 Claude 的网址，看拿到的是假地址、空的，还是真地址
   python3 clash_probe.py dns claude       只有 Stash：查过的网址里带 claude 的，交给了哪个 DNS
   python3 clash_probe.py rules 配置文件    只有 Stash：不真的连接，逐条问命中哪条规则
@@ -36,7 +38,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-API, KEY, PROXY = (os.environ.get(k, "").strip().rstrip("/") for k in ("API", "KEY", "PROXY"))
+BESIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clash_probe.env")
+SET = {}
+if os.path.exists(BESIDE):
+    with open(BESIDE, encoding="utf-8-sig") as f_env:                                    # Windows 的记事本可能在开头加一个看不见的记号
+        SET = {k.strip(): v.strip() for k, v in (x.split("=", 1) for x in f_env if "=" in x)}
+API, KEY, PROXY = ((os.environ.get(k) or SET.get(k, "")).strip().rstrip("/") for k in ("API", "KEY", "PROXY"))
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 接口在本机或局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR"}
 HOLDER = "·无可用节点"
@@ -93,6 +100,32 @@ def trace(url=CLAUDE, wait=25):
                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     m = re.search(rb"^loc=(\w+)", p.stdout, re.M)
     return (m.group(1).decode() if m else "打不开"), round(time.time() - t, 1)
+
+
+def plain(url, wait=15):
+    """不经过代理端口：电脑上的普通程序就是这样连的，靠虚拟网卡接管。只留国家代码。"""
+    p = subprocess.run([shutil.which("curl") or "curl", "-sg", "-m", str(wait), "--noproxy", "*", "-w", "\nhttp=%{http_code}", url],
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    loc, code = (re.search(x, p.stdout, re.M) for x in (rb"^loc=(\w+)", rb"^http=(\d+)\s*\Z"))
+    return "loc=" + loc.group(1).decode() if loc else "打不开" if not code or code.group(1) == b"000" else "打开了（" + code.group(1).decode() + "）"
+
+
+def pages(*urls):
+    for url in urls or (CLAUDE, "https://chatgpt.com/cdn-cgi/trace", "https://www.cloudflare.com/cdn-cgi/trace", "https://www.baidu.com"):
+        print(f"{plain(url)} | {url}", flush=True)
+
+
+def gap(seconds="600"):
+    last, total, end = None, {}, time.time() + float(seconds)
+    while time.time() < end:
+        t = time.time()
+        now = plain("https://www.cloudflare.com/cdn-cgi/trace", 2)
+        if now != last:
+            print(time.strftime("%H:%M:%S", time.localtime(t)), now, flush=True)
+            last = now
+        time.sleep(max(0, 1 - (time.time() - t)))
+        total[now] = total.get(now, 0) + min(5, time.time() - t)                          # 电脑睡着的那一段不算进去
+    print("加起来：", "；".join(f"{k} {v:.0f} 秒" for k, v in total.items()))
 
 
 def config(path):
@@ -454,17 +487,19 @@ def rules(path):
 if __name__ == "__main__":
     for f in (sys.stdout, sys.stderr):
         f.reconfigure(encoding="utf-8", errors="replace")               # Windows 上默认的编码写不出有些字
-    cmds = {f.__name__: f for f in (fill, look, ready, regions, dead, homes, watch, log, apps, ask, dns, rules)}
+    cmds = {f.__name__: f for f in (fill, look, ready, regions, dead, homes, watch, log, apps, pages, gap, ask, dns, rules)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
-    if sys.argv[1] not in ("ask", "fill") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
-        sys.exit("先设环境变量 API（和 PROXY），说明见：python3 clash_probe.py")
+    if sys.argv[1] not in ("ask", "fill", "pages", "gap") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
+        sys.exit("先设好 API（和 PROXY），说明见：python3 clash_probe.py")
     try:
         cmds[sys.argv[1]](*sys.argv[2:])
     except TypeError as e:
         if "positional argument" not in str(e):
             raise
         sys.exit(f"{sys.argv[1]} 后面要写的东西不对，用法见：python3 clash_probe.py")
+    except FileNotFoundError as e:
+        sys.exit(f"找不到文件：{e.filename}")
     except urllib.error.HTTPError as e:
         sys.exit(f"接口回答 {e.code}：{'密钥不对' if e.code == 401 else '没开外部控制，或者没有这个功能'}（{e.url.split('?')[0].replace(API, '')}）")
     except (urllib.error.URLError, OSError) as e:
