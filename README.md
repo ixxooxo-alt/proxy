@@ -105,7 +105,7 @@ To see which region group each of your nodes lands in, and why, run `python3 too
 
 1. Add or remove rules in `source/services/*.yaml`. Give each one an `ev` (evidence ID).
 2. Run `python3 build.py`. If rules conflict, the build fails and no outputs change.
-3. Run `python3 -m unittest discover -s tests`.
+3. Run `python3 tools/run_tests.py` (the whole suite, several processes at once).
 
 ## 📂 Layout
 

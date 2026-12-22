@@ -19,6 +19,8 @@ mihomo 用的是 regexp2（源码可查），sing-box 的分组在生成时用 P
      正常的节点名没有这么长；这里查的是“回溯失控”——正则写得不好时，匹配时间会随名字长度成倍增长，
      表现为客户端刷新节点时卡死。要求：每次匹配都在时间上限内结束，ICU、Python、逐步判断三者结果相同。
      写这套正则时真的出过一次（“跳过解锁说明”的两个分支能匹配同一个字符），所以单独留了这项检查。
+  4. dist/ 里 Loon、Quantumult X 的配置实际写着的每一条筛选（2026-12-22 加）：家宽版、简易版的筛选比上面那些多出
+     “只收家宽”“不收占位节点”这类条件，照文件里写的拿来比 ICU 和 Python。没有 dist/ 时不做这一项。
 
 用法：python3 tools/check_icu.py [--public] [--verbose]
       python3 tools/check_icu.py --public --long-names-only     只做第 3 项里不需要 ICU 的部分（Python 引擎 + 逐步判断）；
@@ -29,6 +31,7 @@ mihomo 用的是 regexp2（源码可查），sing-box 的分组在生成时用 P
 import argparse
 import ctypes
 import ctypes.util
+import glob
 import json
 import os
 import random
@@ -288,6 +291,18 @@ def any_check(lib, suf, any_rx, loose, names, label):
     return problems, line
 
 
+def written_filters():
+    """dist/ 里 Loon、Quantumult X 的配置实际写着的筛选，相同的只留一条：{哪个文件的第几条: 正则}。"""
+    out = {}
+    for app, rx in (("loon", r'^\S+ = NameRegex, FilterKey = "(.+)"$'),
+                    ("quantumultx", r"server-tag-regex=(.+?)(?:, img-url=\S+|, check-interval=.*)?$")):
+        for p in sorted(glob.glob(os.path.join(ROOT, "dist", app, app + "*.conf"))):
+            with open(p, encoding="utf-8") as f:
+                for i, x in enumerate(re.findall(rx, f.read(), re.M), 1):
+                    out.setdefault(x, f"{os.path.basename(p)} 第 {i} 条筛选")
+    return {where: x for x, where in out.items()}
+
+
 def compare(lib, suf, rxs, names, expect, verbose=False):
     """每条正则用 ICU 和 Python 各跑一遍。返回 (与 Python 不一致的, 与期望不符的, 平均每次匹配的微秒数)；
     ICU 不接受某条正则时抛 ValueError。expect 为 None 时不比期望。"""
@@ -368,6 +383,19 @@ def main(argv=None) -> int:
     for x in problems[:20]:
         print("  " + x)
     failed = failed or bool(problems)
+    # 配置里实际写着的（2026-12-22）：名字另加占位节点和家宽、蜂窝、星链这几种
+    written = written_filters()
+    if written:
+        places = [r.name for r in model.region_spec.regions + [model.region_spec.other]]
+        more = names + [r + end for r in places for end in ("·无可用节点", " 01 家宽", " 02 家寬", " 03 蜂窝", " 04 星链")]
+        diffs = compare(lib, suf, written, more, None)[0]
+        print(f"Loon、Quantumult X 的配置里实际写着的 {len(written)} 条筛选（最长 {max(len(x.encode('utf-8')) for x in written.values())} 字节）"
+              f"× {len(more)} 个节点名：ICU 与 Python {'完全一致' if not diffs else f'有 {len(diffs)} 处不一致'}")
+        for x in diffs[:20]:
+            print("  " + x)
+        failed = failed or bool(diffs)
+    else:
+        print("没有 dist/，没有比 Loon、Quantumult X 的配置里实际写着的筛选")
     # 各端每刷新一次节点列表要匹配多少次：Loon 13 条筛选各一次；Quantumult X 每个策略各一条（6 个手动 + 18 个自动类 + 其他地区 + PayPal）
     loon = (len(rxs) * avgs[0] + len(strict) * avgs[1]) * 300 / 1000
     qx = ((len(rxs) + 1) * avgs[0] + 3 * len(strict) * avgs[1]) * 300 / 1000

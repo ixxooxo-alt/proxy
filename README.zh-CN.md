@@ -133,7 +133,7 @@ README.md               英文说明；README.zh-CN.md 是这份中文说明
 
 1. 在 `source/services/*.yaml` 里增删规则，每条写明 `ev`（证据 id）。证据写 `dlc` / `bm7-snap`（社区规则集）时，要在有上游检出目录的机器上运行 `python3 tools/check_upstream_evidence.py --dlc … --bm7 … --write` 更新核对记录，否则测试会失败；拿不出依据的写 `maintainer`。
 2. `python3 build.py` 重新生成；源数据有冲突（重复归属、共享云根域、例外遮挡、拼错的字段、重复的键、引用不存在的组等）时会直接报错，不改动任何产物。
-3. `python3 -m unittest discover -s tests` 跑测试；或 `bash tools/run_checks.sh` 一次跑完生成、测试和各项核对，任何一步失败都以非零退出码结束。
+3. `python3 tools/run_tests.py` 跑全部测试（几个进程同时跑）；或 `bash tools/run_checks.sh` 一次跑完生成、测试和各项核对，任何一步失败都以非零退出码结束。
 4. 需要只属于你自己的规则、固定 PayPal 节点、给某家机场特有的节点名补地区时，复制 `source/local.example.yaml` 为 `source/local.yaml` 再改，它与默认值分开，更新统一源不会覆盖。
 5. 改地区的关键词：改 `source/regions.yaml` 的词表（不要手写正则，各端的筛选都由生成器拼出）。同一个词不能出现在两个地区；纯英文的词放 `latin`；国名、代码放 `country`，城市、运营商放 `words` / `latin`。改完跑测试：每个词都必须归它所在的地区，其他国家的名称不能被认成六个地区之一。
 6. 某个域名“必须走某个组”时写成显式规则，不要只写在说明里：上游的国内 / 国外域名集合每天在变，没有显式规则的域名会跟着上游走。`shared_excluded` 里的条目如果写了 `to`（去向）和 `probe`（具体主机），测试会按它核对；改了规则或加了用例之后，在有官方内核和上游数据的机器上运行 `tools/check_real_routes.py … --write-snapshot` 更新快照，否则测试会失败并提示。

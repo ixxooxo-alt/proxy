@@ -53,7 +53,8 @@ else
   failed+=("生成（build.py）")
 fi
 
-run_step "自动测试" docs/evidence/tests.log "$PY" -m unittest discover -s tests -v
+# 几个进程同时跑（2026-12-22：一个进程从头跑到尾要 40 分钟）
+run_step "自动测试" docs/evidence/tests.log "$PY" tools/run_tests.py
 
 if [ -f "docs/evidence/cursor-对照明细.csv" ]; then
   run_step "Cursor 对照报告核对" docs/evidence/cursor-report-check.log "$PY" tools/check_cursor_report.py --write

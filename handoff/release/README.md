@@ -8,7 +8,7 @@
 1. 改 `source/`（规则、分组、DNS），需要时改 `generator/`、`tests/`、`tools/`。
    - 版本号：`source/project.yaml` 的 `source_version`（改了规则数据就递增，`年.月.日-序号`）；`build.py` 的 `GENERATOR_VERSION`（改了生成器就递增）。
    - 交付包 / 分支用 `rNN` 编号，接着上一版往下排（上一版是 r21，r22 没有出成正式版，2026-12-13 起做的是 r23）。r13 没有改规则数据和生成器，统一源版本和生成器版本都没有动——只改测试、工具、文档时不用递增；r14 改了生成器和规则数据（mihomo 的 DNS 段，加上使用者 2026-10-07 定下的各项），两个版本号都递增了（统一源 2026.10.07-2、生成器 1.7.0；只做了前一半、没有交付的那一次用过 2026.10.07-1 / 1.6.0，号不再复用），和 r11 的做法一样：产物变了就递增统一源版本，用户看配置头上的版本就知道换了一版。r16 加了 Stash（生成器 1.9.0、统一源 2026.10.13-2）。r18 只改了三份严格版配置里的注释，也照这个规矩递增了（生成器 1.10.1、统一源 2026.10.15-1）。
-2. `python3 build.py`，`python3 -m unittest discover -s tests`。
+2. `python3 build.py`，`python3 tools/run_tests.py`（全部测试，几个进程同时跑，4 核约 10 分钟；2026-12-22 以前是 `python3 -m unittest discover -s tests`，一个进程约 40 分钟）。
 3. 改了规则、DNS、出站，或者换了上游数据：重新生成快照
    `python3 tools/check_real_routes.py --mihomo "$MIHOMO_BIN" --singbox "$SINGBOX_BIN" --singbox-112 "$SINGBOX112_BIN" --geodata-dir "$GEODATA_DIR" --srs-dir "$SRS_DIR" --bm7 "$BM7_SRC" --dlc "$DLC_SRC" --geodata-origin "$GEODATA_ORIGIN" --srs-origin "$SRS_ORIGIN" --bm7-origin "$BM7_ORIGIN" --write-snapshot`
    （r12 时约 5–7 分钟，r14 约 15 分钟）。不重新生成的话，“记录对应现在的配置”那两项测试会失败——这是故意的：`tests/data/real_sets.json` 里是官方内核的实际结果，配置变了它就过期。有不符合时工具拒绝写快照，先看清楚是配置错了还是期望该改。
@@ -21,7 +21,7 @@
 6. **定稿**：代码不再改了，记下代码状态哈希：`bash handoff/release/code_state.sh`。定稿之前先跑一遍第 9 步的版本对比、看一眼报告（有没有“未知的正则”这种认不出来的地方；家宽版的筛选没有起名，它那四份里出现“未知的正则”加几位摘要是正常的）——r17 是定稿以后才跑的，报告认不出 Stash 的新筛选，只好改工具、重新定稿。从这里到打包，`build.py`、`generator/`、`source/`、`tests/`、`tools/`、`.gitignore` 一个字都不能动；动了就重新定稿，后面全部重来（r12 定稿了三次）。
 7. **变异检查**：`bash handoff/release/run_mutations.sh ~/proxy-work/mut`（后台跑；`MUT_JOBS=4` 是同时跑几个）。2026-12-22 起每一类只跑说得出预设那句话的测试，不再每一类跑整套（测试多了以后整套一遍约 40 分钟，六百多类要好几天）；开跑前先把整套测试跑一遍当基线。等它的时候可以写文档。
    云端机器闲置会被回收，后台进程跟着没了、日志还在：把剩下的编号再跑一段（脚本开头有说明）。
-8. 变异跑完以后：`bash tools/run_checks.sh`（7–10 分钟；重写 `docs/evidence/*.log`）。最后一行必须是“全部检查通过。”。
+8. 变异跑完以后：`bash tools/run_checks.sh`（4 核约 30 分钟，其中测试 10 分钟、逐个网址核对 16 分钟；重写 `docs/evidence/*.log`）。最后一行必须是“全部检查通过。”。
    **FlClash 的内核实验**（2026-12-22 起；以前那条“用 FlClash 0.9.5 的内核读一遍家宽版”作废：使用者用的是 0.9.7，配置也换成了扩展脚本）：
    ```
    source ~/proxy-vendor/env.sh                       # 里面有 FLCLASH097_CORE_BIN；没有这一行就是这台机器没取到，写“没做”

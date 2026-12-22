@@ -31,7 +31,8 @@ class RunChecksExitCode(unittest.TestCase):
                                 ignore=shutil.ignore_patterns("__pycache__"))
             shutil.copy(os.path.join(ROOT, "build.py"), d)
             os.makedirs(os.path.join(d, "tools"))
-            shutil.copy(os.path.join(ROOT, "tools", "run_checks.sh"), os.path.join(d, "tools"))
+            for name in ("run_checks.sh", "run_tests.py"):
+                shutil.copy(os.path.join(ROOT, "tools", name), os.path.join(d, "tools"))
             os.makedirs(os.path.join(d, "tests"))
             with open(os.path.join(d, "tests", "test_only.py"), "w", encoding="utf-8") as f:
                 f.write(test_source)
@@ -59,6 +60,34 @@ class RunChecksExitCode(unittest.TestCase):
         code, out, log = self.run_with(PASSING)
         self.assertEqual(code, 0, out)
         self.assertIn("退出码：0", log)
+
+
+class RunTests(unittest.TestCase):
+    """tools/run_tests.py：几个进程同时跑，结果要和一个进程从头跑到尾一样；有一份没跑、没跑完都不能算通过。"""
+    def run_with(self, **files):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("tools", "tests"):
+                os.makedirs(os.path.join(d, name))
+            shutil.copy(os.path.join(ROOT, "tools", "run_tests.py"), os.path.join(d, "tools"))
+            for name, text in files.items():
+                with open(os.path.join(d, "tests", name + ".py"), "w", encoding="utf-8") as f:
+                    f.write(text)
+            r = subprocess.run([sys.executable, os.path.join(d, "tools", "run_tests.py"), "--jobs", "2"], capture_output=True, timeout=120)
+            return r.returncode, r.stdout.decode("utf-8").splitlines()
+
+    def test_all_pass(self):
+        two = PASSING + "\n\nclass U(T):\n    pass\n"                    # 继承来的测试也要数到
+        code, out = self.run_with(test_a=PASSING, test_home=two)
+        self.assertEqual((code, re.sub(r"\d+ 秒", "N 秒", out[-1])), (0, "合计：3 份，3 项，N 秒，全部通过"))
+        self.assertEqual([x for x in out if x.startswith("=")], [f"======== {x} ========" for x in ("test_home.T", "test_home.U", "test_a")])
+
+    def test_problems_are_named(self):
+        for text, why in ((FAILING, "test_b"), ("import no_such_module\n", "test_b"),
+                          (PASSING.replace("self.assertTrue(True)", "import atexit, os; atexit.register(os._exit, 3)"), "test_b"),
+                          (PASSING.replace("self.assertTrue(True)", "import os; os._exit(0)"), "test_b（应有 1 项，跑了 0 项）")):
+            code, out = self.run_with(test_a=PASSING, test_b=text)
+            self.assertEqual((code, out[-1].split("，", 3)[-1]), (1, "没有通过：" + why), text)
+        self.assertEqual(self.run_with()[0], 1)
 
 
 class ShellVariablesBeforeNonAscii(unittest.TestCase):

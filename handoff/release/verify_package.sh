@@ -18,8 +18,9 @@
 # 2026-11-19 起（GPT 审核 r22 送审稿 R22-F01–F03，另一个 AI 的 F04）：
 #   - 包和提交对不上（文件多、少、内容不同，或者 ZIP 条目有问题）就不运行包里的任何程序：不跑 build.py --check、不跑测试，
 #     只用这里的工具做静态扫描。以前对不上只记一笔，照样运行包里的 build.py 和测试；
-#   - 测试看退出码、“Ran N tests”（N 大于 0）和 unittest 的 OK 汇总，不再要求它是输出的最后一行：标准输出有缓冲时，
-#     测试自己打印的字会排在汇总后面，一个完全正确的包也被判失败（没设 PYTHONUNBUFFERED 的机器上必然如此）；
+#   - 测试不再要求 unittest 的汇总是输出的最后一行：标准输出有缓冲时，测试自己打印的字会排在汇总后面，一个完全正确的包
+#     也被判失败（没设 PYTHONUNBUFFERED 的机器上必然如此）。2026-12-22 起由 tools/run_tests.py 跑、看它的退出码：
+#     有失败、一项都没有、跑到的项数和 unittest 自己数的对不上，都不通过；
 #   - 扫描的“放过”只认位置：tests/ 目录下的样例，和一份照录的审核报告里的一个示例值；以前按一段字放过，
 #     任何一行只要带着 “tests/” 字样就不报。“令牌、密码”那项扫全部文本文件（以前只扫 .conf / .yaml / .json / .md）。
 #
@@ -82,15 +83,11 @@ else
   if [ "$SKIP_TESTS" = yes ]; then
     echo "== 测试：按 --skip-tests 没有跑"
   else
-    echo "== 测试（约五分钟）"
-    (cd "$P" && python3 -B -m unittest discover -s tests) > "$RUN/tests.out" 2>&1
+    echo "== 测试（几个进程同时跑，4 核约 10 分钟）"
+    (cd "$P" && PYTHONDONTWRITEBYTECODE=1 python3 -B tools/run_tests.py) > "$RUN/tests.out" 2>&1
     rc=$?
-    tail -3 "$RUN/tests.out"
-    ran="$(grep -oE '^Ran [0-9]+ tests?' "$RUN/tests.out" | tail -1 | grep -oE '[0-9]+')"
-    if [ $rc -ne 0 ]; then fail "测试（退出码 ${rc}）"
-    elif [ -z "$ran" ] || [ "$ran" -eq 0 ]; then fail "测试：一项也没有跑"
-    elif ! grep -qE '^OK( \(.*\))?$' "$RUN/tests.out" || grep -qE '^FAILED \(' "$RUN/tests.out"; then fail "测试：没有 unittest 的 OK 汇总"
-    fi
+    tail -1 "$RUN/tests.out"
+    [ $rc -eq 0 ] || fail "测试（退出码 ${rc}）"
   fi
 fi
 
