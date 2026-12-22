@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""把“共同.md”和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录。
+"""把几份共同部分和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录。
 
-- {{要求}}、{{修复}} 这类：换成 APPS 的 shared 里那几份共同部分中同名的一节（没写 shared 的用“共同.md”）；
+- {{要求}}、{{修复}} 这类：换成 APPS 的 shared 里那几份共同部分中同名的一节；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
 - Loon 最终版的两个小插件：正式的那两份指向 main，main 更新以前用不了，所以测试用的是 ../loon-two/ 里把地址固定到提交的副本
   （--plugins 重写它们；改完要先提交，再把那个提交填进 PLUGINS）；
@@ -52,14 +52,16 @@ FLCLASH_FINAL = {
     "EMITTER": "脚本由 `generator/emit_flclash.py` 生成，做事的部分是 `generator/flclash_script.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "脚本、配置", "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
-QX = {
-    "commit": "b6119b5b07fb13726d02412a59c28c3a2a2529f8",
-    "version": "2026.12.22-5",
+QX_FINAL = {
+    "commit": "53dd043589db8f50719499ca95d0f046dea5b390",
+    "version": "2026.12.22-12",
     "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
               "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/qx_probe.py",
               "BRIDGE": "handoff/notes/r23_design/device-2026-12-22/probe/qx_bridge.js"},
-    "APP": "Quantumult X", "EMITTER": "`generator/emit_qx.py`（家宽版的组在 `generator/home.py`）",
+    "shared": ["最终版-共同.md"],
     "MODE": "圈叉的模式不是“规则分流”（`look` 第一行会显示）。",
+    "EMITTER": "配置的写法在 `generator/emit_qx.py`，加后缀的解析器是 `generator/backup_parser.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "EXTRA": "脚本、配置",
 }
 COMPUTER = dict(
     FLCLASH_FINAL, shared=FLCLASH_FINAL["shared"] + ["FlClash-最终版-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）",
@@ -69,7 +71,7 @@ APPS = {
     "Loon-iPhone-最终版": dict(LOON_FINAL, TITLE="Loon（iPhone）", BRANCH="audit/loon-final-iphone-20261223"),
     "Loon-Mac-最终版": dict(LOON_FINAL, TITLE="Loon（Mac）", BRANCH="audit/loon-final-mac-20261223"),
     "Stash-iPhone-最终版": dict(STASH_FINAL, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-20261223"),
-    "QX-iPhone": dict(QX, TITLE="Quantumult X（iPhone）", SHOT="QX", BRANCH="audit/quantumultx-iphone-20261222"),
+    "QX-iPhone-最终版": dict(QX_FINAL, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone-20261223"),
     "FlClash-Windows-最终版": dict(
         COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows-20261223", PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”把 IPv6 整个挡住",
@@ -127,7 +129,7 @@ def build(name: str) -> str:
     app = APPS[name]
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
         t = f.read()
-    for key, body in shared(app.get("shared", ["共同.md"])).items():
+    for key, body in shared(app["shared"]).items():
         assert t.count("{{%s}}" % key) == 1, f"{name}：共同的“{key}”应该正好用一次"
         t = t.replace("{{%s}}" % key, body)
     fill = {k: v for k, v in app.items() if k.isupper()}
