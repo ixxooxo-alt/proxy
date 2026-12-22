@@ -219,7 +219,9 @@ try:
         k.select("Claude", member)
         time.sleep(0.3)
         n0, d0 = len(lab.events()), len(udp_direct)
-        r = subprocess.run([prog, "-I", "-S", "-c", UDP_CODE, str(MIX), "udp.example.org", str(BASE + 6)], capture_output=True, text=True, env=env)
+        # 换了位置的 python 找不到自己的标准库，用 PYTHONHOME 告诉它（所以不能加 -I，那会不看这个变量；跑的是上面这段自己写的代码）
+        r = subprocess.run([prog, "-S", "-P", "-c", UDP_CODE, str(MIX), "udp.example.org", str(BASE + 6)], capture_output=True, text=True,
+                           env=dict(env, PYTHONHOME=sys.base_prefix))
         seen = sorted({e["node"] for e in lab.events()[n0:] if e.get("kind") == "node_udp_packet"})
         say(r.returncode == 0 and seen == ([want] if want else []) and len(udp_direct) == d0, title,
             f"收到包的节点 {seen}，直连收到 {len(udp_direct) - d0} 个" + ("" if r.returncode == 0 else "，发包程序出错：" + r.stderr[-200:]))

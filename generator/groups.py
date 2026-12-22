@@ -69,9 +69,6 @@ class GroupSpec:
     # 家宽版手动层（审核第 1 轮 F01，2026-12-14）：排在占位节点后面的筛选——名字说不清落地的节点，只有你点了才用；
     # 没点过时用排第一的，排第一的要么是名字只指向这个地区的节点，要么是占位（连不上）
     after_placeholder: List[NodeFilter] = field(default_factory=list)
-    # 家宽版 mihomo（审核第 5 轮 5.1 的 A′，2026-12-16 使用者定“按 GPT 的来”）：排除筛选（exclude-filter），只有不轮香港的那 6 条轮换用：
-    # 筛选沿用同起点的轮换（含香港的各档），再用这一条把名字只指向香港的节点去掉。别的端、别的组都不用
-    exclude: Optional[NodeFilter] = None
 
 
 def shared_filter_labels(groups: List["GroupSpec"], region_ids: List[str]) -> dict:

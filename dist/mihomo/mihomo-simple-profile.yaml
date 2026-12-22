@@ -1,7 +1,7 @@
 # 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。
-# 统一源版本 2026.12.22-2；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
-# 产物类型：客户端托管版（Clash Verge Rev Windows/macOS、Clash Meta for Android：端口、TUN、控制面由客户端设置）
-# 这是【简易版】（2026.12.22-2）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
+# 统一源版本 2026.12.22-3；目标：mihomo v1.19.31（已验证的最低版本，也是唯一验证过的版本；其他版本和各客户端内置的内核没有逐一验证）
+# 产物类型：客户端托管版（FlClash、Clash Verge Rev、Clash Meta for Android：端口、TUN、控制面由客户端设置，TUN 里只写了严格路由）
+# 这是【简易版】（2026.12.22-3）：每个地区一个组，里面直接是这个地区的全部节点，点哪个用哪个；选中的节点挂了不会自动换，要换就回组里点别的。
 # “国外默认”是七个地区，后面接全部节点（首次默认日本）。分流规则与完整版 mihomo-profile.yaml 相同，只多一条（见下）；策略组不同（说明见 docs/10）。
 # 境外 DNS 和规则数据的下载走内部的“境外DNS”组：六个地区里名字只指向一个地区的节点自动测速、1 小时检查一次，不跟着“国外默认”里手选的节点。
 # ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。
@@ -23,6 +23,8 @@ geox-url:
   geosite: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat
   mmdb: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb
   asn: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/GeoLite2-ASN.mmdb
+tun:
+  strict-route: true
 
 dns:
   enable: true
@@ -1180,6 +1182,19 @@ rules:
   - DOMAIN,connectivitycheck.platform.hicloud.com,DIRECT
   - DOMAIN,connect.rom.miui.com,DIRECT
   - DOMAIN,wifi.vivo.com.cn,DIRECT
+  # ==== 2a-1 程序不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
+  - DST-PORT,53,REJECT
+  # ==== 2a-2 Claude 的程序发出的连接都走 Claude 组（要开着 TUN / VPN，内核才看得到是哪个程序）；浏览器里的 Claude 按下面的网址分流 ====
+  - PROCESS-NAME-REGEX,^claude,Claude
+  - AND,((NETWORK,UDP),(PROCESS-NAME-REGEX,^claude)),REJECT
+  - PROCESS-NAME,com.anthropic.claude,Claude
+  - AND,((NETWORK,UDP),(PROCESS-NAME,com.anthropic.claude)),REJECT
+  - PROCESS-PATH-REGEX,/\.local/share/claude/versions/,Claude
+  - AND,((NETWORK,UDP),(PROCESS-PATH-REGEX,/\.local/share/claude/versions/)),REJECT
+  - PROCESS-PATH-REGEX,/Claude\.app/,Claude
+  - AND,((NETWORK,UDP),(PROCESS-PATH-REGEX,/Claude\.app/)),REJECT
+  - PROCESS-PATH-REGEX,\\WindowsApps\\Claude_,Claude
+  - AND,((NETWORK,UDP),(PROCESS-PATH-REGEX,\\WindowsApps\\Claude_)),REJECT
   # ==== 2b 要真实地址的名单（fake-ip-filter 里的那几个）：固定直连，DNS 也交给国内（见 dns 段） ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT

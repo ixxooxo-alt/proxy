@@ -6,23 +6,31 @@
   KEY    接口的密钥；没设密钥就不用写
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
+  python3 clash_probe.py fill 配置文件…    （使用者自己在终端里运行）粘贴一次订阅，每个文件旁边写一份“…-带订阅”的，不显示链接；不用设环境变量
   python3 clash_probe.py look 配置文件     组数、空组、混进直连的组、选项和顺序，和配置文件对；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
   python3 clash_probe.py dead 台湾         把这个地区点的节点换成连不上的占位，看多久换走、换到哪，再换回来
   python3 clash_probe.py homes 新加坡 台湾  （用简易版）这几个地区的每个家宽节点各打开一次 claude.ai
-  python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点
+  python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点（很短的连接可能漏掉）
+  python3 clash_probe.py log 120 claude   只有 FlClash：120 秒里每个新连接：哪个程序、去哪里、规则、组和节点，一条不漏；后面写了词就只留带这个词的
+  python3 clash_probe.py apps 程序1 程序2  只有电脑版 FlClash：两个程序各打开五个网址（靠虚拟网卡接管），看各走哪个组
+  python3 clash_probe.py ask 223.5.5.5     只有电脑：直接向这几个 DNS 服务器问 Claude 的网址，看拿到的是假地址、空的，还是真地址
   python3 clash_probe.py dns claude       只有 Stash：查过的网址里带 claude 的，交给了哪个 DNS
   python3 clash_probe.py rules 配置文件    只有 Stash：不真的连接，逐条问命中哪条规则
 
 regions、dead、homes 做完会把选择恢复原样，按 Ctrl-C 中断也会。
 输出里没有密钥、节点地址、出口 IP；节点的名字会出现。"""
+import getpass
 import json
 import os
 import re
 import shutil
+import socket
+import struct
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -32,8 +40,14 @@ API, KEY, PROXY = (os.environ.get(k, "").strip().rstrip("/") for k in ("API", "K
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 接口在本机或局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR"}
 HOLDER = "·无可用节点"
-KNOWN_DNS = {"223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8"}
+KNOWN_DNS = {"223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"}
 CLAUDE = "https://claude.ai/cdn-cgi/trace"
+FIVE = ((CLAUDE, "Claude 的网址"), ("https://www.cloudflare.com/cdn-cgi/trace", "规则里没单独写的国外网址"), ("https://github.com", "写给别的组的网址"),
+        ("https://www.baidu.com", "国内网址"), ("https://1.1.1.1/cdn-cgi/trace", "直接写 IP 的"))
+SRC = r"(?:(?:\[[0-9a-fA-F:.%]+\]|[\d.]+):\d+(?:\((?P<app>.*)\))?|\w+)"                 # 从哪里来（程序名）；内核自己发的只写内核的名字
+GO = re.compile(r"\[(?:TCP|UDP)\] " + SRC + r" --> (?P<to>\S+) (?:match (?P<rule>.+) |doesn't match any rule )?using (?P<path>.+)")
+PLACE = re.compile(r"^(\s+url: )https://REPLACE-ME\.invalid/\S*$", re.M)                 # 公开的配置里，订阅链接是这个占位
+FAIL = re.compile(r"\[(?:TCP|UDP)\] dial (?P<path>.+?)(?: \(match (?P<rule>.+?)\))? " + SRC + r" --> (?P<to>\S+) error")
 
 
 def call(path, method="GET", body=None, timeout=20):
@@ -97,6 +111,28 @@ def config(path):
             elif part == "rules" and s.startswith("  - "):
                 rules.append(s[4:].strip().strip("'\""))
     return out, rules
+
+
+def fill(*files):
+    if not files:
+        sys.exit("后面写要填订阅的配置文件，可以一次写好几个")
+    if not sys.stdin.isatty():
+        sys.exit("这一条请使用者自己在终端窗口里运行：粘贴的链接不会显示出来")
+    done = {}
+    for f in files:
+        with open(f, encoding="utf-8") as h:
+            done[f] = h.read()
+        if len(PLACE.findall(done[f])) != 1:
+            sys.exit(f"{os.path.basename(f)} 里没有找到要换掉的占位链接，什么都没写")
+    link = getpass.getpass("粘贴订阅链接（不会显示），按回车：").strip()
+    if not re.fullmatch(r"https?://[^\s'\"\\]+", link):
+        sys.exit("这不像一个订阅链接，什么都没写")
+    for f, text in done.items():
+        out = "-带订阅".join(os.path.splitext(f))
+        with open(os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8", newline="\n") as h:
+            h.write(PLACE.sub(lambda m: f"{m.group(1)}'{link}'", text))
+        print("写好了：", os.path.basename(out))
+    print("里面有订阅链接：不要打开给别人看、不要上传，测完删掉")
 
 
 def first_real(g, name):
@@ -233,8 +269,8 @@ def watch(seconds="60"):
         for c in (call("/connections") or {}).get("connections") or []:
             m = c.get("metadata") or {}
             path = list(reversed(c.get("chains") or []))
-            key = (path[0] if path else "?", m.get("host") or m.get("destinationIP") or "?", str(m.get("destinationPort", "")),
-                   m.get("network", ""), f"{c.get('rule', '')} {c.get('rulePayload', '')}".strip(), " → ".join(path))
+            key = (path[0] if path else "?", m.get("host") or m.get("destinationIP") or "?", str(m.get("destinationPort", "")), m.get("network", ""),
+                   f"{c.get('rule', '')} {c.get('rulePayload', '')}".strip() + (f"（程序 {m['process']}）" if m.get("process") else ""), " → ".join(path))
             seen.setdefault(key, set()).add(c.get("id"))
         time.sleep(0.5)
     print("一路经过的组和节点 | 网址:端口 协议 | 规则 | 几条")
@@ -247,12 +283,128 @@ def watch(seconds="60"):
         print(f"{path} | {host}:{port} {net} | {rule} | {len(ids)}{flag}")
 
 
+def claude_app(name):
+    return re.match(r"claude|com\.anthropic\.claude", name, re.I) is not None
+
+
+class Log:
+    """后台一直收内核的连接日志。rows 里每个新连接一行：(程序, 去哪里, 规则, 组[节点])。出错的原因里会有节点地址，不留。"""
+
+    def __enter__(self):
+        self.rows = []
+        threading.Thread(target=self.read, daemon=True).start()
+        time.sleep(1.5)
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def read(self):
+        req = urllib.request.Request(API + "/logs?level=info")
+        if KEY:
+            req.add_header("Authorization", "Bearer " + KEY)
+        try:
+            for raw in OPENER.open(req, timeout=None):                       # 有第一条日志时，内核才开始回答
+                text = json.loads(raw).get("payload", "") if raw.strip() else ""
+                m, failed = GO.search(text), None
+                if not m:
+                    m = failed = FAIL.search(text)
+                if m:
+                    app = re.sub(r"(?:, )?uid=\d+$", "", m.group("app") or "")
+                    self.rows.append((app or "没写程序", mask(m.group("to")), m.group("rule") or "", m.group("path") + ("（没连上）" if failed else "")))
+        except (OSError, ValueError) as e:
+            print(f"日志断了：{type(e).__name__}", file=sys.stderr)
+
+
+def odd(app, to, rule, path):
+    """不该出现的走法，在行尾标出来。去局域网的、被拒绝的不算。"""
+    if path.startswith("Claude"):
+        return "  ← Claude 组不该到这里" if re.search("DIRECT|直连|香港", path) else ""
+    if path.startswith("REJECT") or (path == "DIRECT" and re.match(r"IPCIDR|GeoIP\(private|GeoSite\(private|DomainSuffix\((lan|local|home)", rule, re.I)):
+        return ""
+    return "  ← 该走 Claude 组" if claude_app(app) or re.search(r"claude|anthropic", to) else ""
+
+
+def log(seconds="60", word=""):
+    with Log() as got:
+        print(f"开始看 {seconds} 秒……", flush=True)
+        time.sleep(float(seconds))
+    count = {}
+    for r in list(got.rows):
+        if re.search(word, " ".join(r), re.I):
+            count[r] = count.get(r, 0) + 1
+    print("程序 | 去哪里 | 规则 | 组[节点] | 几条")
+    for r in sorted(count):
+        print(f"{' | '.join(r)} | {count[r]}{odd(*r)}")
+    print(f"一共 {len(got.rows)} 条，列出来的 {sum(count.values())} 条")
+
+
+def apps(*programs):
+    """程序要能像 curl 那样用，最后一个参数是网址。"""
+    env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
+    with Log() as got:
+        for p in programs:
+            name = os.path.basename(p)
+            for url, what in FIVE:
+                start = len(got.rows)
+                try:
+                    subprocess.run([p, "-s", "-m", "15", "-o", os.devnull, url], env=env, timeout=25, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except subprocess.TimeoutExpired:
+                    pass
+                except OSError as e:
+                    sys.exit(f"{name} 跑不起来：{type(e).__name__}")
+                time.sleep(1)
+                mine = [r for r in got.rows[start:] if r[0].lower() == name.lower()]
+                good = mine and all(r[3].startswith("Claude") for r in mine) if claude_app(name) or url == CLAUDE \
+                    else mine and not any(r[3].startswith("Claude") for r in mine)
+                print(f"{'通过' if good else '注意'} | {name} | {what} {url.split('/')[2]} | "
+                      + ("；".join(sorted({f'{r[2] or "没有规则"} → {r[3]}' for r in mine})) or "日志里没有这个程序的连接"), flush=True)
+
+
+def ask(*servers):
+    def one(server, name, kind, tcp):
+        q = struct.pack(">6H", 0x2B2B, 0x0100, 1, 0, 0, 0) + b"".join(bytes([len(x)]) + x.encode() for x in name.split(".")) + struct.pack(">BHH", 0, kind, 1)
+        try:
+            with socket.socket(socket.AF_INET6 if ":" in server else socket.AF_INET, socket.SOCK_STREAM if tcp else socket.SOCK_DGRAM) as s:
+                s.settimeout(4)
+                s.connect((server, 53))
+                s.sendall((struct.pack(">H", len(q)) if tcp else b"") + q)
+                f = s.makefile("rb") if tcp else None
+                raw = f.read(int.from_bytes(f.read(2), "big")) if tcp else s.recv(4096)
+        except socket.timeout:
+            return "没有回答"
+        except OSError as e:
+            return f"被拒绝（{type(e).__name__}）"
+        if len(raw) < 12:
+            return "连上了就被关掉，没有回答"
+        count, at, found = struct.unpack(">H", raw[6:8])[0], len(q), []
+        for _ in range(count):
+            while raw[at] and raw[at] < 0xC0:
+                at += raw[at] + 1
+            at += 2 if raw[at] >= 0xC0 else 1
+            t, _, _, size = struct.unpack(">HHIH", raw[at:at + 10])
+            data, at = raw[at + 10:at + 10 + size], at + 10 + size
+            found.append(mask(socket.inet_ntoa(data)) if t == 1 else "真地址（IPv6）" if t == 28 else f"类型 {t} 的内容")
+        return "、".join(dict.fromkeys(found)) or f"空的（代码 {raw[3] & 15}）"
+    for name in ("claude.ai", "api.anthropic.com"):
+        try:
+            got = {mask(x[4][0]) for x in socket.getaddrinfo(name, 443, proto=socket.IPPROTO_TCP)}
+        except OSError as e:
+            got = {type(e).__name__}
+        print(f"{'注意' if any('真地址' in x for x in got) else '通过'} | 程序平常的查法 | {name} | {'、'.join(sorted(got))}")
+        for i, s in enumerate(servers or ("223.5.5.5", "119.29.29.29", "1.1.1.1"), 1):
+            for tcp in (False, True):
+                got = {k: one(s, name, n, tcp) for k, n in (("A", 1), ("AAAA", 28), ("HTTPS", 65))}
+                print(f"{'注意' if re.search('真地址|类型 65', str(got)) else '通过'} | 直接问 {s if s in KNOWN_DNS else f'你给的第 {i} 台'} {'TCP' if tcp else 'UDP'} | {name} | "
+                      + "；".join(f"{k}：{v}" for k, v in got.items()), flush=True)
+
+
 def mask(text):
     def one(m):
         ip = m.group()
         return ip if ip in KNOWN_DNS else "假地址" if ip.startswith("198.18.") or ip.startswith("198.19.") else "真地址"
     text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", one, text)
-    return re.sub(r"(?<![\w:])(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F:]*", "真地址（IPv6）", text)
+    return re.sub(r"(?<![\w:])(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F:]*", lambda m: m.group() if m.group() in KNOWN_DNS else "真地址（IPv6）", text)
 
 
 def dns(word="claude|anthropic"):
@@ -293,10 +445,12 @@ def rules(path):
 
 
 if __name__ == "__main__":
-    cmds = {f.__name__: f for f in (look, ready, regions, dead, homes, watch, dns, rules)}
+    for f in (sys.stdout, sys.stderr):
+        f.reconfigure(encoding="utf-8", errors="replace")               # Windows 上默认的编码写不出有些字
+    cmds = {f.__name__: f for f in (fill, look, ready, regions, dead, homes, watch, log, apps, ask, dns, rules)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
-    if not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
+    if sys.argv[1] not in ("ask", "fill") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
         sys.exit("先设环境变量 API（和 PROXY），说明见：python3 clash_probe.py")
     try:
         cmds[sys.argv[1]](*sys.argv[2:])

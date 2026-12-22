@@ -29,7 +29,7 @@ class Conn:
     host: Optional[str] = None
     ip: Optional[str] = None
     port: Optional[int] = None             # 目标端口；不写就当作没有规则会按端口拦它（2026-12-22）
-    process: Optional[str] = None          # 发起连接的程序的完整路径；不写就是不知道（iPhone、iPad 上一直是这样）
+    process: Optional[str] = None          # 发起连接的程序的完整路径（安卓上是应用的包名）；不写就是不知道（iPhone、iPad 上一直是这样）
 
 
 def suffix_match(host: str, sfx: str) -> bool:
@@ -170,6 +170,18 @@ def mihomo_route(conf: dict, c: Conn, fx: Fixtures) -> str:
     return _clash_route(conf, c, fx, "mihomo")
 
 
+MIHOMO_PROCESS = {"PROCESS-NAME", "PROCESS-NAME-REGEX", "PROCESS-PATH-REGEX"}
+
+
+def mihomo_process_hit(kind: str, pattern: str, path: str) -> bool:
+    """mihomo v1.19.31 的进程规则（rules/common/process.go）：NAME 比可执行文件名、整名相等，PATH 比完整路径；-REGEX 是正则，
+    不要求从头匹配；都不分大小写。安卓上名字、路径都是包名。文件名取最后一个 / 或 \\ 后面的（内核在 Windows 上按 \\ 分）。"""
+    text = re.split(r"[/\\]", path)[-1] if kind.startswith("PROCESS-NAME") else path
+    if kind.endswith("-REGEX"):
+        return re.search(pattern, text, re.IGNORECASE) is not None
+    return text.lower() == pattern.lower()
+
+
 def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional[dict] = None) -> str:
     """mihomo 和 Stash 共用：严格按书写顺序，第一条命中的规则决定去向。Stash 另有 RULE-SET（只认 domain 行为的远程域名清单）。
     trace：给了一个字典时，域名连接为了判断 IP 规则在本机解析过，就记 trace["resolved"] = True（Stash 严格版要保证它不发生）。"""
@@ -207,6 +219,9 @@ def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional
                 return target
         elif t == "DST-PORT":                       # 2026-12-22：按目标端口（两端的文档都是这个名字、这个意思）
             if c.port is not None and str(c.port) == payload:
+                return target
+        elif client == "mihomo" and t in MIHOMO_PROCESS:
+            if c.process is not None and mihomo_process_hit(t, payload, c.process):
                 return target
         elif t in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
             cur = ip

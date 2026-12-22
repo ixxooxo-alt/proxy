@@ -1735,7 +1735,7 @@ cases = [
     ("M479 写盘前检查又放过空的订阅 override（override: {}）", [("generator/verify.py", lambda s: s.replace(
         '        if not isinstance(pv, dict) or "override" in pv:\n', '        if not isinstance(pv, dict) or pv.get("override"):\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
-    # ---- 2026-12-18：家宽版到这时还没有变异类（全套检查计划第二节第 3 项）。写盘前检查的家宽版部分、业务契约表、A′ 的链；
+    # ---- 2026-12-18：家宽版到这时还没有变异类（全套检查计划第二节第 3 项）。写盘前检查的家宽版部分、业务契约表、mihomo 的轮换；
     # 加的时候查到 PayPal 只到美国、说不清落地的排在占位后面、Loon 没有订阅、Loon 故障转移组最后是占位、Copilot 组这几条以前没有测试碰到，
     # 补了 tests/test_home.py 的 test_route_guards_loon；没有等号的行那两条检查本身抛异常时以前测试是“报错”，改成断言失败
     ("M480 写盘前检查又不查家宽版不能直连的业务组（Claude、OpenAI、PayPal 等）一路往下碰不碰得到直连", [("generator/verify.py", lambda s: s.replace(
@@ -1780,17 +1780,18 @@ cases = [
     ("M491 写盘前检查又放过 Loon 家宽版故障转移组最后不是占位（Loon 忽略组里的手动层时会是空组）", [("generator/verify.py", lambda s: s.replace(
         '            if not graph[name] or graph[name][-1] not in local:\n', '            if False:\n', 1))],
      "test_route_guards_loon"),
-    ("M492 写盘前检查又放过 mihomo 不轮香港的链用了别的排除筛选", [("generator/verify.py", lambda s: s.replace(
-        '                        problems.append(f"家宽版 {name} 的排除筛选不是规则源算出的那条")\n', '                        pass\n', 1))],
-     "test_mihomo_chain_a_prime"),
-    ("M493 写盘前检查又放过 mihomo 排除筛选去掉写明的成员", [("generator/verify.py", lambda s: s.replace(
-        '                        if hit:\n                            problems.append(f"家宽版 {name} 的排除筛选会去掉写明的成员',
-        '                        if False:\n                            problems.append(f"家宽版 {name} 的排除筛选会去掉写明的成员', 1))],
-     "test_mihomo_chain_a_prime"),
-    ("M494 写盘前检查又不查 mihomo 轮换“每个地区组后面跟着这个地区的各档节点”（A′）", [("generator/verify.py", lambda s: s.replace(
+    # M492、M493、M494、M507、M508 是 2026-12-22 轮换改回只排第一个地区时改写的（以前守的是 A′ 的排除筛选和每个地区的各档）
+    ("M492 写盘前检查又放过 mihomo 家宽版的组写排除筛选（会去掉写明的成员）", [("generator/verify.py", lambda s: s.replace(
+        'MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "empty-fallback", "exclude-type"}\n',
+        'MIHOMO_HOME_FILTER_KEYS = {"include-all-providers", "filter", "exclude-filter", "empty-fallback", "exclude-type"}\n', 1))],
+     "test_mihomo_chain_checked"),
+    ("M493 生成器又给 mihomo 的轮换只写一条筛选（mihomo 不整体重排，地区组全排在节点前面，挂的那一刻先换地区）", [("generator/home.py", lambda s: s.replace(
+        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[rest], comment=(', 1))],
+     "test_chain_order_with_sample_nodes"),
+    ("M494 写盘前检查又不查 mihomo 轮换“第一个地区组后面跟着这个地区的节点、再接其余的地区组”", [("generator/verify.py", lambda s: s.replace(
         '                        if e != want:\n                            problems.append(f"家宽版 {name}：按筛选重排',
         '                        if False:\n                            problems.append(f"家宽版 {name}：按筛选重排', 1))],
-     "test_mihomo_chain_a_prime"),
+     "test_mihomo_chain_checked"),
     ("M495 写盘前检查又按“组自己写的成员排在前面”算 mihomo 的先后（不照 GetProxies 整体按筛选重排）", [("generator/verify.py", lambda s: s.replace(
         '    if not own or len(parts) < 2:\n        return own + labels\n', '    if True:\n        return own + labels\n', 1))],
      "test_originals_pass"),
@@ -1831,13 +1832,13 @@ cases = [
     ("M506 写盘前检查又不查 Stash 占位节点、订阅的 benchmark-url、benchmark-timeout", [("generator/verify.py", lambda s: s.replace(
         '            if have != want_bm:\n', '            if False:\n', 1))],
      "test_stash_benchmark"),
-    ("M507 生成器又把 mihomo 轮换里每个地区的各档节点倒着排（星链在前）", [("generator/home.py", lambda s: s.replace(
-        '            out.append(dataclasses.replace(g, tiered=[f for p in src for f in p.tiered], exclude=exclude, comment=(',
-        '            out.append(dataclasses.replace(g, tiered=[f for p in src for f in reversed(p.tiered)], exclude=exclude, comment=(', 1))],
+    ("M507 生成器又把 mihomo 轮换里第一个地区的普通档排到最后（先用贵的）", [("generator/home.py", lambda s: s.replace(
+        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[rest, first.tiered[0]], comment=(', 1))],
      "test_chain_order_with_sample_nodes"),
-    ("M508 生成器又让 mihomo 不轮香港的链不排除香港的节点", [("generator/home.py", lambda s: s.replace(
-        '                exclude = NodeFilter(label=f"no-{hk}", regex=strict[hk])\n', '                exclude = None\n', 1))],
-     "test_chain_order_with_sample_nodes"),
+    ("M508 生成器又让 mihomo 的轮换每个地区都排着自己的节点（FlClash 自带内核占的内存变成三倍多）", [("generator/home.py", lambda s: s.replace(
+        'tiered=[first.tiered[0], rest], comment=(', 'tiered=[f for p in pools for f in p.tiered], comment=(', 1).replace(
+        '                if first != want:\n', '                if False:\n', 1))],
+     "test_filters_stay_small"),
     ("M509 生成器又把 mihomo 手动层的占位排到名字说不清落地的节点后面", [("generator/home.py", lambda s: s.replace(
         'tiered=list(g.tiered) + [ph] + list(g.after_placeholder),', 'tiered=list(g.tiered) + list(g.after_placeholder) + [ph],', 1))],
      "test_home.Mihomo.test_manual_layers"),
@@ -2014,6 +2015,39 @@ cases = [
         '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, labels)\n',
         '    return problems + _home_route_problems(graph, kinds, hs, labels)\n', 1))],
      "UnusedHomeGroups.test_checked_before_writing"),
+    # ---- FlClash（mihomo），2026-12-22 ----
+    ("M559 mihomo 又不拦程序自己直连的 53 端口", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    rule(f"DST-PORT,{m.plain_dns_port},REJECT")\n', '', 1))],
+     "MihomoFrontRules.test_position"),
+    ("M560 mihomo 又不把 Claude 的程序整个交给 Claude 组", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '    for kind, value, target in m.process_rules("mihomo"):\n        rule(f"{kind},{value},{target}")\n', '', 1))],
+     "MihomoFrontRules.test_what_they_catch"),
+    ("M561 写盘前检查又不查 mihomo 拦 53 端口、按程序分流的几条", [("generator/verify.py", lambda s: s.replace(
+        '                                MIHOMO_FRONT_RULES, MIHOMO_FRONT_TYPES, "rules")\n',
+        '                                MIHOMO_FRONT_RULES, MIHOMO_FRONT_TYPES, "rules")[:0]\n', 1))],
+     "MihomoFrontRules.test_checked_before_writing"),
+    ("M562 写盘前检查又放过 mihomo 不查是哪个程序（按程序分流的规则都不起作用）", [("generator/verify.py", lambda s: s.replace(
+        '    if c.get("find-process-mode") not in ("strict", "always"):\n', '    if False:\n', 1))],
+     "MihomoFrontRules.test_checked_before_writing"),
+    ("M563 mihomo 客户端托管版又不写严格路由（Windows 上系统会同时问别的网卡的 DNS）", [("generator/emit_mihomo.py", lambda s: s.replace(
+        '        head["tun"] = {"strict-route": True}\n', '        pass\n', 1))],
+     "MihomoFrontRules.test_strict_route"),
+    ("M564 写盘前检查又不查 mihomo 的严格路由", [("generator/verify.py", lambda s: s.replace(
+        '    if tun.get("strict-route") is not True:\n', '    if False:\n', 1))],
+     "MihomoFrontRules.test_checked_before_writing"),
+    ("M565 写盘前检查又放过客户端托管版在 tun 里写别的（和 App 自己定的打架）", [("generator/verify.py", lambda s: s.replace(
+        '    if "mixed-port" not in c and set(tun) != {"strict-route"}:\n', '    if False:\n', 1))],
+     "MihomoFrontRules.test_checked_before_writing"),
+    ("M566 读规则源时又放过会匹配任何程序的进程正则", [("generator/model.py", lambda s: s.replace(
+        '                    if empty: ', '                    if False: ', 1))],
+     "FrontRulesSource.test_bad_settings"),
+    ("M567 连接记录分析又把按程序进 Claude 组的算成和统一源不一致", [("tools/check_connections.py", lambda s: s.replace(
+        '    if rec.rule == "DstPort" or rec.rule in BY_PROCESS:\n', '    if False:\n', 1))],
+     "test_rules_by_process_and_port"),
+    ("M568 连接记录分析又把按程序进 Claude 组、最后却直连的算成符合", [("tools/check_connections.py", lambda s: s.replace(
+        '        return {"DIRECT": "direct_unexpected", "REJECT": "group_reject"}.get(rec.node, "by_process")\n',
+        '        return "by_process"\n', 1))],
+     "test_rules_by_process_and_port"),
 ]
 
 

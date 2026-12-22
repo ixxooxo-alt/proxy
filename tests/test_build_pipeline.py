@@ -697,9 +697,16 @@ class Verifier(unittest.TestCase):
         proxy-server-nameserver 不能为空，否则拒绝加载（v1.19.31 config/config.go 的 parseDNS；用官方内核试过，三种写法都被拒绝）。
         写盘前就拦住。当前生成的配置两项都开着、服务器不为空，所以没有问题。"""
         def problems(dns):
-            # 规则写成合格的最小样子（2026-12-07 起写盘前检查也查最后的 MATCH,国外默认 + MATCH,REJECT），只看 DNS 的问题
-            conf = {"dns": dns, "proxy-groups": [{"name": "国外默认", "type": "select", "proxies": ["DIRECT"]}],
-                    "rules": ["MATCH,国外默认", "MATCH,REJECT"]}
+            # 规则写成合格的最小样子（2026-12-07 起写盘前检查也查最后的 MATCH,国外默认 + MATCH,REJECT；2026-12-22 起也查
+            # 局域网后面拦 53 端口、按程序分流的几条，和它们要的 find-process-mode、严格路由），只看 DNS 的问题
+            front = [f"IP-CIDR,{x},DIRECT,no-resolve" for x in verify.LAN_BEFORE_PORT]
+            for rule in verify.MIHOMO_FRONT_RULES:
+                front.append(rule)
+                if rule.endswith(",Claude"):                       # 交给代理组的，后面都跟一条 UDP 拒绝
+                    front.append(f"AND,((NETWORK,UDP),({rule[:-len(',Claude')]})),REJECT")
+            conf = {"dns": dns, "find-process-mode": "strict", "tun": {"strict-route": True},
+                    "proxy-groups": [{"name": x, "type": "select", "proxies": ["DIRECT"]} for x in ("国外默认", "Claude")],
+                    "rules": front + ["MATCH,国外默认", "MATCH,REJECT"]}
             return "\n".join(verify.check_mihomo(yaml.safe_dump(conf, allow_unicode=True)))
 
         servers = ["https://223.5.5.5/dns-query"]

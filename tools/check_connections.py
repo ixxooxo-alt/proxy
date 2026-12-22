@@ -36,6 +36,8 @@
     拒绝它的守卫按生成的配置核对：得正是它该进的组那条规则的守卫、条件也对得上这个主机；是别的规则的守卫、
     或者有专门规则却落到了最后的 MATCH,REJECT，不通过（第 32 轮 R03）。
   - 每条记录先单独判，再按结论汇总：同一批记录换个先后，结论和退出码不变（第 32 轮 R03）。
+  - 按程序进 Claude 组的（日志里是 ProcessName、ProcessNameRegex、ProcessPathRegex）、连 53 端口被拒绝的（DstPort）单独列
+    （2026-12-22 起的规则，不看网址，所以不和“这个主机应进的组”比）；规则不在这一版配置里的照样不通过。
   - 落入国外兜底（GeoSite geolocation-!cn / Match）：本项目没有专门规则的主机。测某个服务时出现的这类主机，
     就是可能漏掉的域名，需要人工判断（第三方统计、验证码、公共 CDN 走国外默认属于正常）。
   - 规则本身要在这一版配置里：交给代理组的记录（转发、拨号失败），“规则类型 + 内容 + 组”要和生成的配置里某一条完全相同
@@ -95,6 +97,8 @@ CATEGORY_ZH = OrderedDict([
     ("ads_over_product", "上游广告集合拦截了产品规则里的主机（要复核）"),
     ("dial_failed", "交给了它该进的组，但拨号失败（不算转发成功）"),
     ("udp_rejected", "UDP 被拒绝（组里选中的节点不能转发 UDP）"),
+    ("port_blocked", "程序自己直接连别的 DNS 服务器的 53 端口，被拒绝（按设计）"),
+    ("by_process", "Claude 的程序发出的，按程序进 Claude 组（不看网址，按设计）"),
     ("fallback_foreign", "落入国外兜底（可能漏掉的域名）"),
     ("fallback_cn", "落入国内兜底"),
     ("ads_upstream", "上游广告集合拦截"),
@@ -282,7 +286,9 @@ def is_udp_rejected(rec: Record) -> bool:
 GUARD_PREFIX = "((Network,udp) && "
 # 配置里的规则类型 → 日志里的写法（v1.19.31 constant/rule.go 的 RuleType.String；IP-CIDR6 也是 IPCIDR）
 LOG_RULE_TYPE = {"DOMAIN": "Domain", "DOMAIN-SUFFIX": "DomainSuffix", "DOMAIN-KEYWORD": "DomainKeyword", "GEOSITE": "GeoSite",
-                 "GEOIP": "GeoIP", "IP-CIDR": "IPCIDR", "IP-CIDR6": "IPCIDR"}
+                 "GEOIP": "GeoIP", "IP-CIDR": "IPCIDR", "IP-CIDR6": "IPCIDR", "DST-PORT": "DstPort", "PROCESS-NAME": "ProcessName",
+                 "PROCESS-NAME-REGEX": "ProcessNameRegex", "PROCESS-PATH-REGEX": "ProcessPathRegex"}
+BY_PROCESS = {"ProcessName", "ProcessNameRegex", "ProcessPathRegex"}       # 按程序的规则：和网址无关（2026-12-22）
 # 内核读规则时把这几类的内容改成小写（v1.19.31 rules/common 的 NewDomainSuffix、NewGEOIP 等里的 strings.ToLower），
 # 日志里也是小写。以前按配置原样（GEOIP,CN）核对，日志里的 GeoIP,cn 对不上（第 33 轮 F04）
 _LOWER_TYPES = {"Domain", "DomainSuffix", "DomainKeyword", "GeoSite", "GeoIP"}
@@ -411,6 +417,8 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
         groups = facts.guard_groups(rec.payload)
         if not groups or cond is None:
             return "unexpected_rule"
+        if cond[0] in BY_PROCESS:
+            return "udp_rejected"
         if expected is not None and expected not in groups:
             return "udp_wrong_stage"
         if record_condition(rec, cond[0], cond[1]) is False:
@@ -422,6 +430,15 @@ def classify(rec: Record, expected: Optional[str], facts: Optional[ConfigFacts] 
         return "udp_rejected" if cond[0] in ("GeoSite", "GeoIP") else "udp_wrong_stage"
     if rec.rule == "AND" and rec.payload.startswith(GUARD_PREFIX):
         return "mismatch"                       # TCP 不会命中 UDP 守卫；命中了说明配置或日志不对
+    if rec.rule == "DstPort" or rec.rule in BY_PROCESS:
+        # 2026-12-22 起的两种规则不看网址：只核对这一版配置里有没有这一条，再看组里最后是什么
+        if facts is not None and not facts.has_rule(rec):
+            return "unexpected_rule"
+        if rec.rule == "DstPort":
+            return "port_blocked"
+        if rec.kind == "dial_error":
+            return "dial_failed"
+        return {"DIRECT": "direct_unexpected", "REJECT": "group_reject"}.get(rec.node, "by_process")
     if record_condition(rec, rec.rule, rec.payload) is False:
         if rec.has_sniff:
             return "condition_mismatch"

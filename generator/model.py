@@ -330,7 +330,7 @@ def _check_simple(sp) -> List[str]:
 # front_rules（2026-12-22）：每一端认的进程规则类型。只登记写出来的那几端；Stash 只有 Mac 版认进程规则（使用者只在 iPhone 上用），
 # Quantumult X 没有进程规则，sing-box 没有写
 FRONT_KEYS = {"plain_dns_port", "process_group", "process"}
-PROCESS_TYPES = {"loon": {"PROCESS-NAME"}}
+PROCESS_TYPES = {"loon": {"PROCESS-NAME"}, "mihomo": {"PROCESS-NAME", "PROCESS-NAME-REGEX", "PROCESS-PATH-REGEX"}}
 
 
 def _check_front_rules(fr) -> List[str]:
@@ -359,6 +359,14 @@ def _check_front_rules(fr) -> List[str]:
                 errors.append(f"project.yaml front_rules.process.{fam} 的 type 只能是 {sorted(PROCESS_TYPES[fam])}：{x['type']!r}")
             elif not isinstance(x["value"], str) or not x["value"] or re.search(r"[\s,()\"'`]", x["value"]):
                 errors.append(f"project.yaml front_rules.process.{fam} 的 value 应是不含空白、逗号、括号、引号的表达式：{x['value']!r}")
+            elif x["type"].endswith("-REGEX"):
+                try:
+                    empty = re.compile(x["value"]).search("")
+                except re.error as e:
+                    errors.append(f"project.yaml front_rules.process.{fam} 的正则写错了：{x['value']!r}（{e}）")
+                else:
+                    if empty:                                   # 空名字也匹配的，等于把所有程序都算进去
+                        errors.append(f"project.yaml front_rules.process.{fam} 的正则会匹配任何程序：{x['value']!r}")
         values = [(x["type"], x["value"]) for x in items if isinstance(x, dict) and "type" in x and "value" in x]
         if len(set(values)) != len(values):
             errors.append(f"project.yaml front_rules.process.{fam} 里有重复的规则")

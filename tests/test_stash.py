@@ -35,15 +35,16 @@ class StashStructure(unittest.TestCase):
         """标准版的规则和 mihomo 的逐条相同（同一份产品规则、同样的 GEOSITE 和 GEOIP 写法；顺序也一样）。
         Stash 的规则按书写顺序匹配（文档“规则类型”），和 mihomo 一样，所以不需要像 Loon / Quantumult X 那样另排。
         只差 mihomo 的 UDP 兜底：最后的 MATCH,REJECT（第 28 轮审核），和 2026-12-08 起交给代理组的规则后面紧跟的
-        AND,((NETWORK,UDP),(同样的条件)),REJECT。Stash 的 UDP 碰到不能转发的节点怎么办，文档没写，没加（docs/06，待决第 28 项）。
-        拦 53 端口的那一条（2026-12-22）单独看，在 test_claude_first。"""
+        AND,((NETWORK,UDP),(同样的条件)),REJECT。Stash 的 UDP 碰到不能转发的节点怎么办，文档没写，没加（docs/06，待决第 28 项）；
+        再差 mihomo 按程序分流的几条（2026-12-22）：iPhone 上的 Stash 不认。拦 53 端口的那一条两边都有，位置也一样。"""
         mihomo = conf("mihomo-core")["rules"]
         guards = [r for r in mihomo if r.startswith("AND,((NETWORK,UDP),")]
         self.assertGreater(len(guards), 1000)
         self.assertFalse([r for r in conf("stash")["rules"] if r.startswith(("AND,", "OR,", "NOT,"))])
-        port = "DST-PORT,53,REJECT"
-        self.assertEqual(conf("stash")["rules"].count(port), 1)
-        self.assertEqual([r for r in conf("stash")["rules"] if r != port] + ["MATCH,REJECT"], [r for r in mihomo if r not in guards])
+        process = [r for r in mihomo if r.startswith("PROCESS-")]
+        self.assertEqual(len(process), 5)
+        self.assertEqual(conf("stash")["rules"].count("DST-PORT,53,REJECT"), 1)
+        self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], [r for r in mihomo if r not in guards and r not in process])
 
     def test_groups_are_the_mihomo_groups(self):
         """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），没有 hidden（10-13 的文档快照没写；审核方说现行页面有，没有核实、没有用）、

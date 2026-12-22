@@ -7,7 +7,8 @@
   5. 简易版：某个地区一个节点都没有时，这个地区的组里还剩一个连不上的占位节点，不是空组；
   6. 家宽版：没有任何组用到的“X·故障转移”不写出来；
   7. IPv6 不绕过代理：Loon 的虚拟网卡在有 IPv6 的网络里也配 IPv6 地址，直接连 IPv6 地址的才进得了 Loon。
-哪个软件做到哪一步，看各个类里列的文件。Loon、Stash、Quantumult X 没有能在这里运行的内核，用的是 tests/emulate.py 的模拟器。"""
+哪个软件做到哪一步，看各个类里列的文件。Loon、Stash、Quantumult X 没有能在这里运行的内核，用的是 tests/emulate.py 的模拟器；
+mihomo 的规则另在官方内核和 FlClash 自带的内核上跑过（handoff/notes/r23_design/claude-first-2026-12-22/proc_rules.py，用的是同一张表）。"""
 import re
 import unittest
 
@@ -27,6 +28,10 @@ LOON_HOME = "loon/loon-jiakuan.conf"
 STASH = ["stash/stash.yaml", "stash/stash-strict.yaml", "stash/stash-simple.yaml", "stash/stash-simple-strict.yaml", "stash/stash-jiakuan.yaml"]
 STASH_HOME = "stash/stash-jiakuan.yaml"
 QX_HOME = "quantumultx/quantumultx-jiakuan.conf"
+MIHOMO = ["mihomo/mihomo-core.yaml", "mihomo/mihomo-profile.yaml", "mihomo/mihomo-simple-core.yaml", "mihomo/mihomo-simple-profile.yaml",
+          "mihomo/mihomo-jiakuan-profile.yaml"]
+MIHOMO_SIMPLE = MIHOMO[2:4]
+MIHOMO_HOME = MIHOMO[4]
 
 
 def section(t: str, name: str) -> list:
@@ -247,6 +252,108 @@ class StashFrontRules(unittest.TestCase):
                 self.assertTrue(any(want in p for p in got), f"没报“{want}”，报的是 {got}")
 
 
+class MihomoFrontRules(unittest.TestCase):
+    """第 3、4 条，mihomo（FlClash 等）五份都写：紧跟在局域网规则后面、别的规则前面。交给 Claude 组的每条后面跟着自己的 UDP 拒绝规则
+    （选中的节点不能转发 UDP 时拒绝，不从别的组出去、不直连）。"""
+    PORT = "DST-PORT,53,REJECT"
+    PROCESS = [r"PROCESS-NAME-REGEX,^claude", "PROCESS-NAME,com.anthropic.claude", r"PROCESS-PATH-REGEX,/\.local/share/claude/versions/",
+               r"PROCESS-PATH-REGEX,/Claude\.app/", r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_"]
+    BLOCK = [PORT] + [x for p in PROCESS for x in (p + ",Claude", f"AND,((NETWORK,UDP),({p})),REJECT")]
+
+    def test_position(self):
+        files = outputs()
+        for rel in MIHOMO:
+            with self.subTest(rel):
+                conf = yaml.safe_load(files[rel])
+                rules = conf["rules"]
+                self.assertIn(self.PORT, rules)
+                i = rules.index(self.PORT)
+                self.assertEqual(rules[i:i + len(self.BLOCK)], self.BLOCK)
+                self.assertTrue(i and all(r.split(",")[2] == "DIRECT" for r in rules[:i]))
+                for need in ("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve", "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+                             "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"):
+                    self.assertIn(need, rules[:i])
+                kinds = [r for r in rules if "PROCESS-" in r or "-PORT," in r]
+                self.assertEqual(kinds, self.BLOCK)
+                # 不查是哪个程序的话，上面几条都不起作用
+                self.assertEqual(conf["find-process-mode"], "strict")
+
+    def test_strict_route(self):
+        """Windows 上系统会同时问几块网卡的 DNS，TUN 的“严格路由”让发往别的网卡的 53 端口出不去。客户端托管版只写这一项，
+        别的由 App 定（FlClash 0.9.6 保留配置里的这一项）；内核通用版本来就写全了。"""
+        files = outputs()
+        for rel in MIHOMO:
+            with self.subTest(rel):
+                tun = yaml.safe_load(files[rel]).get("tun") or {}
+                self.assertIs(tun.get("strict-route"), True)
+                self.assertEqual(set(tun) == {"strict-route"}, "-profile" in rel)
+
+    def test_what_they_catch(self):
+        """和 proc_rules.py 同一张表，另加端口、局域网、浏览器。"""
+        conn, fx = emulate.Conn, emulate.Fixtures(load_yaml("fixtures.yaml"))
+        apps = "C:\\Program Files\\WindowsApps\\"
+        for rel in (MIHOMO_SIMPLE[1], MIHOMO_HOME):
+            conf = emulate.parse_mihomo(outputs()[rel])
+
+            def site(process, host="www.baidu.com"):
+                return conn(host=host, port=443, process=process)
+            cases = [
+                ("别的程序直接问国内 DNS", conn(ip="223.5.5.5", port=53), "REJECT"),
+                ("别的程序直接问国外 DNS", conn(ip="8.8.8.8", port=53), "REJECT"),
+                ("问路由器", conn(ip="192.168.1.1", port=53), "DIRECT"),
+                ("Claude 的程序自己问 DNS", conn(ip="223.5.5.5", port=53, process="/usr/local/bin/claude"), "REJECT"),
+                ("Claude 的程序访问局域网", conn(ip="192.168.1.9", port=8080, process="/usr/local/bin/claude"), "DIRECT"),
+                ("Homebrew、VS Code：claude", site("/opt/homebrew/Caskroom/claude-code/2.1.354/claude"), "Claude"),
+                ("npm 装的", site("/usr/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe"), "Claude"),
+                ("Mac 官方安装器", site("/Users/me/.local/share/claude/versions/2.1.354"), "Claude"),
+                ("Mac 桌面版主程序", site("/Applications/Claude.app/Contents/MacOS/Claude"), "Claude"),
+                ("Mac 桌面版别的小程序", site("/Applications/Claude.app/Contents/Helpers/disclaimer"), "Claude"),
+                ("Windows 命令行", site("C:\\Users\\me\\.local\\bin\\claude.exe"), "Claude"),
+                ("Windows 桌面版", site(apps + "Claude_1.7196.1.0_x64__pzs8sxrjxfjjc\\app\\Claude.exe"), "Claude"),
+                ("Windows 桌面版别的程序", site(apps + "Claude_1.7196.1.0_x64__pzs8sxrjxfjjc\\app\\cowork-svc.exe"), "Claude"),
+                ("安卓版", site("com.anthropic.claude"), "Claude"),
+                ("安卓上别的应用", site("com.android.chrome"), "国内直连"),
+                ("名字只是带 claude", site("/usr/local/bin/myclaude"), "国内直连"),
+                ("在名叫 claude 的目录里", site("/home/claude/bin/tool"), "国内直连"),
+                ("Windows 上别的商店程序", site(apps + "NotClaude_1.0_x64__abc\\app\\other.exe"), "国内直连"),
+                ("不知道是哪个程序", site(None), "国内直连"),
+                ("浏览器打开 claude.ai", site("/Applications/Safari.app/Contents/MacOS/Safari", "claude.ai"), "Claude"),
+            ]
+            for what, c, want in cases:
+                with self.subTest(rel=rel, what=what):
+                    self.assertEqual(emulate.mihomo_route(conf, c, fx), want)
+
+    def test_checked_before_writing(self):
+        """写盘前检查：这几条少了、换了位置、改了去向，不查程序，严格路由没写或多写了别的，都不写出来。只在内存里改。"""
+        from generator import verify
+        t = outputs()["mihomo/mihomo-profile.yaml"]
+        self.assertEqual(verify.check_mihomo(t), [])
+        port, lan = f"  - {self.PORT}\n", "  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n"
+        app = "".join(f"  - {x}\n" for x in self.BLOCK[-4:-2])                 # Mac 桌面版那条和它的 UDP 拒绝规则
+        tun, mode = "tun:\n  strict-route: true\n", "find-process-mode: strict\n"
+        self.assertEqual([t.count(x) for x in (port, lan, app, tun, mode)], [1] * 5)
+        bad = {
+            "没有拦 53 端口": (t.replace(port, ""), "应正好是"),
+            "拦成了直连": (t.replace(port, "  - DST-PORT,53,DIRECT\n"), "应正好是"),
+            "没有 Mac 桌面版那条": (t.replace(app, ""), "应正好是"),
+            "Claude 的程序交给了别的组": (t.replace("^claude,Claude", "^claude,国外默认"), "应正好是"),
+            "别处又写了一条": (t.replace("  - MATCH,国外默认\n", "  - DST-PORT,853,REJECT\n  - MATCH,国外默认\n"), "应正好是"),
+            "没有挨在一起": (t.replace(app, "  - DOMAIN,a.example,DIRECT\n" + app), "没有挨在一起"),
+            "局域网排到了后面": (t.replace(lan, "").replace(app, app + lan), "要排在拦 53 端口的规则前面"),
+            "前面混进了别的去向": (t.replace(lan, lan + "  - DOMAIN-SUFFIX,example.net,DIRECT\n  - DOMAIN,b.example,REJECT\n"),
+                          "前面只该有固定直连的局域网规则"),
+            "不查是哪个程序": (t.replace(mode, "find-process-mode: off\n"), "find-process-mode"),
+            "没写严格路由": (t.replace(tun, ""), "tun.strict-route"),
+            "严格路由关着": (t.replace(tun, "tun:\n  strict-route: false\n"), "tun.strict-route"),
+            "客户端托管版多写了别的": (t.replace(tun, tun + "  enable: true\n"), "tun 只该写 strict-route"),
+        }
+        for what, (changed, want) in bad.items():
+            with self.subTest(what):
+                self.assertNotEqual(changed, t)
+                got = verify.check_mihomo(changed)
+                self.assertTrue(any(want in p for p in got), f"没报“{want}”，报的是 {got}")
+
+
 class LoonIPv6(unittest.TestCase):
     """第一目标第 4 条“IPv6 不泄露”。第三轮真机：没写 ipv6-vif 时，Mac 的界面显示“TUN IPv6 配置 关闭”。"""
 
@@ -278,6 +385,9 @@ class FrontRulesSource(unittest.TestCase):
 
         def loon(*items):
             return {"process": {**good["process"], "loon": list(items)}}
+
+        def mihomo(value):
+            return {"process": {**good["process"], "mihomo": [{"type": "PROCESS-NAME-REGEX", "value": value, "note": "x"}]}}
         for what, change, want in (
                 ("整节没有", None, "缺少 front_rules"),
                 ("多一项", {"udp": 1}, "udp"),
@@ -290,7 +400,9 @@ class FrontRulesSource(unittest.TestCase):
                 ("表达式有空格", loon({**rule, "value": "Claude Helper*"}), "不含空白"),
                 ("表达式有逗号", loon({**rule, "value": "claude,DIRECT"}), "不含空白"),
                 ("少写说明", loon({"type": "PROCESS-NAME", "value": "claude*"}), "type、value、note"),
-                ("重复", loon(rule, rule), "重复")):
+                ("重复", loon(rule, rule), "重复"),
+                ("mihomo 的正则写错", mihomo("claude["), "正则写错了"),
+                ("mihomo 的正则谁都匹配", mihomo("claude|"), "会匹配任何程序")):
             with self.subTest(what):
                 got = _check_front_rules(None if change is None else {**good, **change})
                 self.assertTrue(any(want in e for e in got), got)
@@ -403,6 +515,45 @@ class ClaudeReachStash(unittest.TestCase):
 
     def test_home(self):
         self.check(STASH_HOME, HOMES)
+
+
+class ClaudeReachMihomo(unittest.TestCase):
+    """第 2 条，mihomo（FlClash）：从 Claude 组一路往下，每个按名字筛节点的组只收它自己那个地区的节点；一个都没有时拒绝，不直连。"""
+    NODES = {"新加坡": "新加坡 12 家宽", "台湾": "台湾 05 家宽", "日本": "日本 08 家宽", "美国": "美国 10 家宽", "韩国": "韩国 01 家宽"}
+    OTHERS = ["香港 01", "香港 05 家宽", "HK 03", "Hong Kong 1", "澳门 01", "英国 01", "剩余流量：10 GB", "到期时间 2027-01-01", "DIRECT", "REJECT"]
+
+    def check(self, rel: str, want: list):
+        conf = yaml.safe_load(outputs()[rel])
+        groups = {g["name"]: g for g in conf["proxy-groups"]}
+        dead = {p["name"] for p in conf.get("proxies") or [] if (p["server"], p["port"]) == ("127.0.0.1", 1)}
+        graph = {n: g.get("proxies") or [] for n, g in groups.items()}
+        self.assertEqual(graph["Claude"], want)
+        got = reach(graph, "Claude")
+        self.assertEqual(got & NEVER, set())
+        self.assertLessEqual(got, set(groups) | dead)                           # 写明的成员只有组和连不上的占位节点
+        for x in want:
+            region = x.replace("家宽", "")
+            below = reach(graph, x) | {x}
+            self.assertLessEqual(below & dead, {region + SUFFIX}, x)
+            leaves = [y for y in below if y in groups and "filter" in groups[y]]
+            self.assertTrue(leaves)
+            for y in leaves:
+                g = groups[y]
+                self.assertEqual((g["include-all-providers"], g["empty-fallback"], g["exclude-type"]),
+                                 (True, "REJECT", "direct|dns|reject|rematch"), y)
+                self.assertFalse({"use", "include-all", "include-all-proxies"} & set(g), y)
+                for rx in g["filter"].split("`"):
+                    self.assertEqual([n for n in self.OTHERS if re.search(rx, n)], [], (y, rx[:60]))
+                    self.assertLessEqual({r for r, n in self.NODES.items() if re.search(rx, n)}, {region}, (y, rx[:60]))
+            self.assertTrue([y for y in leaves if any(re.search(rx, self.NODES[region]) for rx in groups[y]["filter"].split("`"))], x)
+
+    def test_simple(self):
+        for rel in MIHOMO_SIMPLE:
+            with self.subTest(rel):
+                self.check(rel, REGIONS)
+
+    def test_home(self):
+        self.check(MIHOMO_HOME, HOMES)
 
 
 class UnusedHomeGroups(unittest.TestCase):

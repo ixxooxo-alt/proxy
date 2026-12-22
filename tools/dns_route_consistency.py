@@ -125,6 +125,8 @@ class FastMihomo:
             elif t in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
                 if "no-resolve" not in opts:
                     self.first_resolving = min(self.first_resolving, i)
+            elif t == "DST-PORT" or t in emulate.MIHOMO_PROCESS:
+                continue            # 这里只给主机名，不给端口和程序：按端口、按程序的规则轮不到（和 tests/emulate.py 一致）
             else:
                 raise ValueError(f"不认识的 mihomo 规则类型 {t}")
 

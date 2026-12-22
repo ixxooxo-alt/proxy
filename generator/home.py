@@ -522,26 +522,24 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
           "台湾整个挂了也可能不轮到下一个地区。业务组里记着的旧选择，这里没有同名的一项时回到这个组排第一的（按源码推断）。",
           # 审核第 4 轮 D01、D08.2（2026-12-15）：上面第 4–7 行是目标；实验里看到的例外写在这里
           # 审核第 5 轮 E03：以前写“按源码推断最长约 5 分钟”——不对（300 秒是检查间隔，不是回来的上限）。
-          # 2026-12-16 使用者说“按 GPT 的来”（审核第 5 轮 A′）：每个地区都排本地区的节点以后，H2（第二个地区起先跳到再下一个地区）
-          # 在两个内核的实验里没再看到，这一句改成实验结果和代价（handoff/notes/r23_design/进度.md）
           # 审核第 6 轮 F02（2026-12-18 改）：以前写“要等下一次检查才回到手选的”，比实测说得满：哪一次检查测到它通了才可能换回，周期不是上限
           "# 例外（两个内核的本机实验看到的，FlClash App 没验证；都不直连）：刚启动时，或一个地区整个挂了又恢复以后，"
           "手选的节点可能被暂时跳过、先用同地区排第一的（点的是贵档节点时可能先用普通档），要等地区组之后哪一次检查测到它通了，"
           "才可能回到手选的（发布值每 5 分钟测一次；这不是回来的时间上限）。",
-          # 审核第 6 轮 F02（2026-12-18 改）：以前写“各 5 回都直接换到同地区的节点”，没提 FlClash 自带内核有 3 回第一个请求失败（502），
-          # 读起来像没有中断；改成“第一个成功的请求到同地区”。内存以前按 KiB 除以 1000 算（审核第 6 轮更正），改成 10^6 字节的范围
-          "# 2026-12-16 起轮换里每个地区组后面都直接排着这个地区的各档节点（审核第 5 轮 A′）：已经轮到第二个地区以后，那个地区正在用的节点挂了，"
-          f"两个内核的实验里各 {H2_RUNS} 回，第一个成功的请求都到同地区的节点，没有一回先跳到再下一个地区（以前这样会先跳过去约 5 秒）；"
-          f"FlClash 自带内核有 {H2_FIRST_502} 回，节点刚挂那一刻有一个请求失败（502，没有直连）。实验的检查间隔缩成 5 秒，"
-          "只测了“拒绝连接”这一种故障，发布值 5 分钟没测；是没观察到跳区，不是证明不会发生。代价是文件变大：约 4.4 MB（以前约 1.7 MB）；"
-          "电脑上官方内核读进去约 1.6 秒、占内存约 150 MB（以前约 0.7 秒、约 110 MB；140 个假节点，内存按 10^6 字节算），手机上没量。"]
+          # 2026-12-22（docs/06 第 33 项）：12-16 到 12-22 每个地区都排着自己的节点（审核第 5 轮 A′），没有下面说的那一跳；
+          # 为了省内存改回只排第一个地区。内存按 10^6 字节算
+          "# 整个地区挂了换到下一个地区的那些组里，只有第一个地区组后面直接排着这个地区的节点（2026-12-22 起，为了省内存）。代价：第一个地区整个挂了、"
+          "已经轮到后面的地区时，那里正在用的节点又挂了，可能先跳到再下一个地区，要等轮换哪一次检查测到它通了才回来"
+          "（本机实验看到过，不直连；Claude、PayPal 不换地区，没有这回事）。",
+          f"# 内存：FlClash 0.9.6 自带的内核读这份配置占约 {MIHOMO_096_MB} MB、要约 {MIHOMO_096_S} 秒（2026-12-22 以前的写法约 861 MB、17 秒；"
+          "电脑上量的，140 个假节点，手机上没量）。手机内存不够时系统可能把 FlClash 结束掉，那以后手机照常上网、但不经过它；"
+          f"简易版约 {MIHOMO_096_SIMPLE_MB} MB。"]
          if client == "mihomo" else [])
 
 
-# FlClash 文件头“例外”里写的 H2 实验次数（2026-12-16，审核第 5 轮 A′ 以后两个内核各跑的 live.py；结果在 handoff/notes/r23_design/进度.md）
-H2_RUNS = 5
-# 其中 FlClash 自带内核在节点刚挂那一刻有一个请求失败（502）的回数（同一批实验；审核第 6 轮 F02）
-H2_FIRST_502 = 3
+# FlClash 文件头里写的内存和读进来的时间（2026-12-22 在一台 Linux 电脑上量的，峰值，10^6 字节；
+# handoff/notes/r23_design/claude-first-2026-12-22/ 的 mem 记录）
+MIHOMO_096_MB, MIHOMO_096_S, MIHOMO_096_SIMPLE_MB = 272, 5, 63
 
 
 # Loon 家宽版文件头另加的几行（2026-12-21，第三轮真机 L-HK-02、R04、占位等待；docs/08）。只写 Loon 上实测到的，别的端没测
@@ -703,20 +701,21 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
       几条筛选用反引号连成一条：mihomo 按筛选的先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go 的 GetProxies），
         手动层就按 普通 → 家宽 → 蜂窝 → 星链（名字只指向这个地区的）→ 占位 → 名字说不清落地的 排（没点过时用排第一的，和 Loon 一样）；
         地区组、家宽组写明的成员（手动层）排在最前、不过筛选（同一处：组自己写的 proxies 不经 filter）；
-      跨地区轮换：每个地区组后面直接排上这个地区的各档节点（名字只指向这个地区的）。只套地区组时，手选的节点刚挂、
+      跨地区轮换：第一个地区组后面直接排上这个地区的节点（名字只指向这个地区的），其余的地区组接在后面。只套地区组时，手选的节点刚挂、
         地区组还没换好，外层会以为整个地区挂了、先跳到下一个地区几秒到一个检查间隔（官方内核实测：只套地区组时三种组合
         8 回里分别 5、5、8 回观察到；第一个地区这样排以后三种组合各 8 回都没有观察到，只测了拒绝连接、不回话两种故障，
         是改善的证据、不是证明不会发生，handoff/notes/r23_design/进度.md）。
-        2026-12-14 起只在第一个地区这样排；第二个地区起正在用的节点挂了可能先跳到再下一个地区（H2，审核第 4 轮 D01、第 5 轮 E03），
-        2026-12-16 使用者定“按 GPT 的来”，改用审核第 5 轮 5.1 的 A′：每个地区都这样排（轮换的筛选 = 链里各地区的各档筛选按地区的先后连起来，
-        每条主链用一个 YAML 锚点）；不轮香港的 6 条沿用同起点主链的筛选（别名引用），写明的成员里没有香港组，
-        再用一条排除筛选（exclude-filter，香港的严筛选）去掉香港的节点——mihomo 先按筛选重排、再排除（v1.19.31 GetProxies），
-        排除不打乱其余的先后。前提：各地区的严筛选互不重叠，排除筛选选不中写明的成员（下面检查）；
+        只管第一个地区：第一个地区整个挂了、已经轮到后面的地区时，那里正在用的节点又挂了，可能先跳到再下一个地区（H2，审核第 4 轮 D01），
+        不会直连。2026-12-16 到 12-22 每个地区都这样排过（审核第 5 轮 A′），没有这一跳，但 13 条轮换各带 28 段筛选，
+        FlClash 0.9.6 自带内核读进来约 861 MB、17 秒（docs/06 第 33 项），手机上容易被系统结束，结束了就没有保护。
+        使用者 2026-12-21 说 Claude 以外的可以放宽，12-22 说 FlClash 要不要按平台改由写配置的定：三个平台用同一份，改回只排第一个地区，而且只写两条筛选：
+        普通档在前，其余的（家宽、蜂窝、星链）按订阅里的先后（handoff/notes/r23_design/claude-first-2026-12-22/）；
       最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔和别的自动组一样（source/home.yaml）。"""
     from .groups import FOREIGN_DNS_LABEL
     n = Names(hm)
     by = {g.name: g for g in groups}
     strict = hm.node_regexes_strict()
+    wide = hm.node_regexes()
     out: List[GroupSpec] = []
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):
@@ -730,23 +729,14 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
             raise ValueError(f"{g.name}：只有手动层该有占位节点")
         elif g.role in ("home_chain", "home_chain_no_hk"):
             pools = [by[x] for x in g.members]
-            if g.tiered or g.exclude or any(p.role != "home_pool" or not p.tiered for p in pools):
+            if g.tiered or any(p.role != "home_pool" or not p.tiered for p in pools):
                 raise ValueError(f"{g.name}：成员应都是地区组、本身不带筛选")
-            exclude = None
-            src = pools
-            note = "每个地区组后面直接排着这个地区的各档节点（名字只指向这个地区的）"
-            if g.role == "home_chain_no_hk":
-                # 审核第 5 轮 5.1 A′：筛选沿用同起点的主链（含香港的各档，文件里是别名引用），写明的成员不含香港组，再排除香港
-                hk = hm.home["no_hk_region"]
-                main = [c for c in groups if c.role == "home_chain" and c.region == g.region]
-                src = [by[x] for x in main[0].members] if len(main) == 1 else []
-                if not src or [p.name for p in src if p.region != hk] != list(g.members):
-                    raise ValueError(f"{g.name}：去掉{n.region_name[hk]}以后应和同起点的轮换一样")
-                exclude = NodeFilter(label=f"no-{hk}", regex=strict[hk])
-                note += f"；筛选和“{main[0].name}”相同，再排除名字只指向{n.region_name[hk]}的节点"
-            out.append(dataclasses.replace(g, tiered=[f for p in src for f in p.tiered], exclude=exclude, comment=(
-                g.comment + "；" + note + "：某个地区里正在用的节点刚挂时，不必等地区组换好，先用同地区排着的节点"
-                "（审核第 5 轮 A′，2026-12-16；按源码推断，两个内核的实验见 handoff/notes/r23_design/进度.md）")))
+            first = pools[0]
+            rest = NodeFilter(label=f"{first.region}-any",
+                              regex=with_condition(strict.get(first.region) or wide[first.region], NO_PLACEHOLDER))
+            out.append(dataclasses.replace(g, tiered=[first.tiered[0], rest], comment=(
+                g.comment + f"；“{first.name}”后面直接排着{n.region_name[first.region]}的节点（{n.tier_name[NORMAL]}档在前）："
+                "正在用的节点刚挂时，不必等地区组换好，先用同地区排着的（后面的地区没有这样排，见文件头“例外”）")))
         else:
             out.append(g)
     out.append(GroupSpec(
@@ -758,26 +748,15 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     # mihomo 按筛选的先后把全部成员（组自己写的也算）整体重排一次，哪条都不匹配的按原来的先后排到最后（同上 GetProxies；
     # 组自己写了成员时就有两个以上的来源，一定会重排）：写明的第一个成员（地区组、家宽组的手动层）要被这个组的第一条筛选选中，
     # 才仍排在最前；手动层写明的是占位节点：要被“只选中它名字的”那条筛选最先选中（排在严筛选后面、说不清落地的前面）；
-    # 轮换（A′）：每个地区组要被它自己地区的第一档（普通档）最先选中，才排在这个地区的各档节点前面、上一个地区的节点后面；
-    # 排除筛选（不轮香港的 6 条）选不中任何写明的成员
+    # 轮换：第一个地区组要被第一条（普通档）选中，其余的地区组哪条都不能选中，才仍按原来的先后排在最后
     for g in out:
         if g.members and g.tiered:
             rx = [re.compile(f.final_regex()) for f in g.tiered]
-            if g.role in ("home_chain", "home_chain_no_hk"):
-                wants = [next((i for i, f in enumerate(g.tiered) if f.label == by[x].tiered[0].label), None) for x in g.members]
-                if None in wants or wants != sorted(wants):
-                    raise ValueError(f"mihomo 家宽版：{g.name} 的筛选和写明的地区组对不上（{wants}）")
-            else:
-                wants = [next((i for i, f in enumerate(g.tiered) if f.label.startswith("ph-")), 0)] + [None] * (len(g.members) - 1)
+            wants = [next((i for i, f in enumerate(g.tiered) if f.label.startswith("ph-")), 0)] + [None] * (len(g.members) - 1)
             for x, want in zip(g.members, wants):
                 first = next((i for i, r in enumerate(rx) if r.search(x)), None)
                 if first != want:
                     raise ValueError(f"mihomo 家宽版：{g.name} 写明的成员 {x} 最先被第 {first} 条筛选选中，"
                                      f"应是第 {want} 条：重排以后不在该在的位置")
-        if g.exclude is not None:
-            ex = re.compile(g.exclude.final_regex())
-            hit = [x for x in g.members if ex.search(x)]
-            if hit or g.role != "home_chain_no_hk":
-                raise ValueError(f"mihomo 家宽版：{g.name} 的排除筛选只该在不轮香港的轮换上、选不中写明的成员（{hit}）")
     check_filters(out)
     return out

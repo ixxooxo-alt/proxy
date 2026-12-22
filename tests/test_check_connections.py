@@ -133,6 +133,29 @@ class ConnectionLogTool(unittest.TestCase):
         self.assertFalse(cc.is_udp_rejected(tcp))
         self.assertFalse(cc.is_udp_rejected(other))
 
+    def test_rules_by_process_and_port(self):
+        """2026-12-22 起的两种规则不看网址：Claude 的程序去哪里都进 Claude 组（百度也是），连别的 DNS 服务器的 53 端口被拒绝。
+        都是按设计，单独列出；规则不在这一版配置里、交给了别的组、最后是直连的，照样不通过。日志的写法取自 v1.19.31 的 RuleType.String。"""
+        ok = ["[TCP] 127.0.0.1:50031(claude) --> www.baidu.com:443 match ProcessNameRegex(^claude) using Claude[新加坡 12 家宽]",
+              r"[TCP] 127.0.0.1:50032 --> example.org:443 match ProcessPathRegex(/Claude\.app/) using Claude[新加坡 12 家宽]",
+              "[TCP] 127.0.0.1:50033 --> 223.5.5.5:53 match DstPort(53) using REJECT",
+              "[UDP] 127.0.0.1:50034(claude) --> www.baidu.com:443 match AND(((Network,udp) && (ProcessNameRegex,^claude))) using REJECT",
+              "[TCP] dial Claude (match ProcessNameRegex/^claude) 127.0.0.1:50035(claude) --> example.org:443 error: timeout"]
+        bad = ["[TCP] 127.0.0.1:50036 --> www.baidu.com:443 match ProcessName(curl) using Claude[新加坡 12 家宽]",
+               "[TCP] 127.0.0.1:50037 --> example.org:443 match ProcessNameRegex(^claude) using 国外默认[香港 01]",
+               "[TCP] 127.0.0.1:50038 --> example.org:443 match DstPort(853) using REJECT",
+               "[TCP] 127.0.0.1:50039 --> example.org:443 match ProcessNameRegex(^claude) using Claude[DIRECT]"]
+        got = {}
+        for name, lines in (("proc-ok", ok), ("proc-bad", bad)):
+            p = _write(self.tmp, name, "\n".join(lines) + "\n")
+            recs = cc.read_records([p])
+            self.assertEqual(len(recs), len(lines))
+            exp = cc.Expectation(self.plan)
+            got[name] = [cc.classify(r, exp.target(r.rule_host), self.facts, exp) for r in recs]
+            got[name + "-rc"] = cc.main(["--out", os.path.join(self.tmp, name + ".md"), p])
+        self.assertEqual(got, {"proc-ok": ["by_process", "by_process", "port_blocked", "udp_rejected", "dial_failed"], "proc-ok-rc": 0,
+                               "proc-bad": ["unexpected_rule"] * 3 + ["direct_unexpected"], "proc-bad-rc": 1})
+
     # 第 32 轮 R03 的反例（GPT 审核第四份送审稿时手写的日志；这里照它的六种写法，主机都是 claude.ai，应进 Claude）
     R03 = {
         "guard_ok": "[UDP] 127.0.0.1:50021 --> claude.ai:443 match AND(((Network,udp) && (DomainSuffix,claude.ai))) using REJECT",

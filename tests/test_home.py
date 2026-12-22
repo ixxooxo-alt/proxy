@@ -592,6 +592,11 @@ def tier_rx(base, t):
     return "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
 
 
+def any_rx(base):
+    """这个地区的节点，不分档（只去掉占位）：FlClash 轮换的第二条筛选（2026-12-22）。"""
+    return "(?i)^" + NO_PH + base[len("(?i)^"):]
+
+
 def ph_rx(r):
     """占位节点自己的那条筛选：照字面整名匹配（名字里没有正则的特殊字符）。"""
     return "^" + REGION[r] + "·无可用节点$"
@@ -606,8 +611,8 @@ def unsure_rx(strict, wide, r, home_only=False):
 class Mihomo(unittest.TestCase):
     """手动层（2026-12-14 审核第 1 轮 F01 起）：选择组，写明的成员只有这个地区的占位节点；筛选（反引号连成一条）
     = 严的按档 → 占位节点自己的整名 → 说不清落地的，mihomo 按筛选的先后重排后，占位排在严的节点后面、说不清落地的前面；地区组 = [X·手动] + 严筛选按档排，家宽组 = [X家宽·手动] + 家宽、蜂窝、星链；
-    跨地区轮换的成员是地区组，筛选是链里各地区的各档按地区的先后连起来（每个地区组后面排着这个地区的各档节点，
-    2026-12-16 起，审核第 5 轮 A′；以前只排第一个地区的）；不轮香港的沿用同起点轮换的筛选、再排除香港的严筛选；
+    跨地区轮换的成员是地区组，第一个地区组后面直接排着这个地区的节点（两条筛选：普通档、其余的），其余的地区组排在最后
+    （2026-12-22 起；12-16 到 12-22 每个地区都这样排过，审核第 5 轮 A′，读配置占的内存是现在的三倍多）；
     按名字筛节点的组写 empty-fallback: REJECT（筛空了拒绝）；
     占位节点只写在手动层（地区组、家宽组、轮换不写）；另有藏起来的“境外DNS”。
     订阅上的健康检查 5 分钟（组上写的测试地址和订阅的相同，不另起测速任务）。"""
@@ -630,13 +635,11 @@ class Mihomo(unittest.TestCase):
         self.assertTrue(g.pop("icon").startswith(ICON), name)
         self.assertEqual(g, want, name)
 
-    def filter_group(self, name, kind, rxs, proxies=None, exclude=None):
+    def filter_group(self, name, kind, rxs, proxies=None):
         want = {"name": name, "type": kind}
         if proxies:
             want["proxies"] = proxies
         want.update({"include-all-providers": True, "filter": "`".join(rxs)})
-        if exclude:
-            want["exclude-filter"] = exclude
         want.update({"empty-fallback": "REJECT", "exclude-type": MIHOMO_EXCLUDE})
         if kind == "fallback":
             want.update(AUTO)
@@ -647,19 +650,19 @@ class Mihomo(unittest.TestCase):
     def test_header_migration_and_exceptions(self):
         """审核第 4 轮 D08、D01，第 5 轮 E03（2026-12-15）：文件头的迁移说明不能再说“家宽、蜂窝、星链节点不在轮换里”（各档节点
         都直接排在轮换里，migrate.py 第 5 种情况）；要写出实验里看到的例外：启动、恢复时手选的暂时被跳过。
-        2026-12-16（审核第 5 轮 A′）起每个地区都排着自己的各档节点：不能再说“只在第一个地区这样排”“第二个地区起没有这样排”。"""
+        2026-12-22 起轮换只排第一个地区的节点（省内存）：文件头要写出代价——已经轮到后面的地区以后，那里正在用的节点又挂了，
+        可能先跳到再下一个地区；不能再留着“每个地区组后面都直接排着”“没有一回先跳”的旧话。"""
         head = self.text.split("\nproxy-groups:")[0]
         self.assertNotIn("或是家宽、蜂窝、星链节点", head)
         for phrase in ("新建一个配置导入", "可能被带过来", "这个组直接排着的", "名字说不清落地的", "例外", "刚启动时",
-                       "每个地区组后面直接排上这个地区的各档节点", "A′"):
+                       "只有第一个地区组后面直接排着这个地区的节点", "可能先跳到再下一个地区", "内存"):
             self.assertIn(phrase, head, phrase)
-        for phrase in ("最长约 5 分钟", "只在第一个地区这样排", "第二个地区起没有这样排", "链里只有第一个地区的节点直接排着"):
+        for phrase in ("最长约 5 分钟", "每个地区组后面都直接排着", "没有一回先跳到再下一个地区", "约 4.4 MB"):
             self.assertNotIn(phrase, head, phrase)
-        chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "每个地区组后面直接排着这个地区的各档节点" in x]
+        chain_notes = [x for x in self.text.split("\n") if x.startswith("  # ") and "后面直接排着" in x]
         self.assertEqual(len(chain_notes), 13)
         for line in chain_notes:
-            self.assertNotIn("第二个地区起没有这样排", line)
-        self.assertEqual(sum("再排除名字只指向香港的节点" in x for x in chain_notes), 6)
+            self.assertIn("后面的地区没有这样排，见文件头“例外”", line)
 
     def test_providers(self):
         """订阅和简易版一样，只是健康检查 5 分钟一次（组上写的间隔不起作用，订阅上的就是自动组实际的检查间隔）。"""
@@ -711,26 +714,24 @@ class Mihomo(unittest.TestCase):
             self.filter_group(REGION[r] + "家宽", "fallback", [tier_rx(self.strict[r], t) for t in TIER_ORDER[1:]],
                               [REGION[r] + "家宽·手动"])
 
-    def tiers_of(self, regions):
-        return [tier_rx(self.strict.get(x) or self.wide[x], t) for x in regions for t in TIER_ORDER]
+    def first_region(self, r):
+        base = self.strict.get(r) or self.wide[r]
+        return [tier_rx(base, "normal"), any_rx(base)]
 
     def test_chains(self):
-        """跨地区轮换：成员是各地区组；筛选是链里各地区的各档按地区的先后连起来，每个地区组后面就排着这个地区的各档节点
-        （2026-12-14 使用者定第一个地区这样排；2026-12-16 使用者说“按 GPT 的来”，审核第 5 轮 A′：每个地区都这样排，
-        已经轮到第二个地区以后那里正在用的节点刚挂，也不必等地区组换好）。
-        不轮香港的：筛选和同起点的轮换相同（含香港的各档），写明的成员里没有香港组，再排除香港的严筛选。"""
+        """跨地区轮换：成员是各地区组；筛选只有第一个地区的两条（普通档、其余的），那个地区的节点直接排在它的地区组后面、
+        其余的地区组前面（2026-12-14 使用者定第一个地区这样排；2026-12-16 到 12-22 每个地区都这样排过，见类的说明）。
+        不轮香港的：筛选和同起点的轮换相同，写明的成员里没有香港组。"""
         for i, r in enumerate(ORDER):
-            seq = ORDER[i:] + ORDER[:i]
-            self.filter_group(REGION[r], "fallback", self.tiers_of(seq), [REGION[x] + "·故障转移" for x in seq])
+            self.filter_group(REGION[r], "fallback", self.first_region(r), [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]])
         nh = [x for x in ORDER if x != "hk"]
         for i, r in enumerate(nh):
-            main = ORDER[ORDER.index(r):] + ORDER[:ORDER.index(r)]
-            self.filter_group(REGION[r] + "·无港", "fallback", self.tiers_of(main),
-                              [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]], exclude=self.strict["hk"])
-            self.assertEqual([x for x in main if x != "hk"], nh[i:] + nh[:i], r)
+            self.filter_group(REGION[r] + "·无港", "fallback", self.first_region(r),
+                              [REGION[x] + "·故障转移" for x in nh[i:] + nh[:i]])
+        self.assertFalse([g["name"] for g in self.conf["proxy-groups"] if "exclude-filter" in g])
 
     def test_chain_filters_written_once(self):
-        """每条主链的筛选只写一次（&chain-地区），同起点的不轮香港的用别名引用；香港的排除筛选也只写一次（&no-hk）。
+        """同起点的两条轮换（不轮香港的、轮香港的）筛选相同，只写一次（&chain-地区），另一条用别名引用。
         地区组的筛选只用一次，不写锚点。"""
         text = self.text
         lines = text.splitlines()
@@ -738,25 +739,28 @@ class Mihomo(unittest.TestCase):
         def keys(name):
             i = lines.index(f"  - name: {name}")
             j = next((k for k in range(i + 1, len(lines)) if lines[k].startswith("  - name: ")), len(lines))
-            return [x for x in lines[i:j] if x.startswith(("    filter: ", "    exclude-filter: "))]
+            return [x for x in lines[i:j] if x.startswith("    filter: ")]
         self.assertTrue(keys("香港")[0].startswith("    filter: (?i)^"))          # 香港开头的主链没有别的组用同一串
         nh = [r for r in ORDER if r != "hk"]
         for r in nh:
             self.assertTrue(keys(REGION[r])[0].startswith(f"    filter: &chain-{r} (?i)^"), r)
-            want = [f"    filter: *chain-{r}", "    exclude-filter: " + ("&no-hk (?i)^" if r == nh[0] else "*no-hk")]
-            got = keys(REGION[r] + "·无港")
-            self.assertEqual([got[0], got[1][:len(want[1])]], want, r)
+            self.assertEqual(keys(REGION[r] + "·无港"), [f"    filter: *chain-{r}"], r)
         for r in ORDER:
             self.assertTrue(keys(REGION[r] + "·故障转移")[0].startswith("    filter: (?i)^"), r)
-        self.assertEqual(sum(x.startswith(("    filter: &", "    exclude-filter: &")) for x in lines), 7)
-        # 第一份送审稿 1,388,465 字节；手动层改成严的按档 + 占位 + 说不清落地的以后（F01）1,733,198 字节；
-        # A′（2026-12-16）4,420,992 字节（GPT 第 5 轮在内存里算的是 4,420,619）。这里防“不轮香港的又整串复制一遍”（约 +2 MB）
-        self.assertLess(len(text.encode()), 4_600_000)
+        self.assertEqual(sum(x.startswith("    filter: &") for x in lines), 6)
+
+    def test_filters_stay_small(self):
+        """按名字筛节点的正则每一段都很长（一段约 1 万字，里面有一百多个前后断言）。FlClash 0.9.6 自带的内核每一段都单独编译、
+        一直占着内存（2026-12-22 量的：485 段约 861 MB、141 段约 272 MB，handoff/notes/r23_design/claude-first-2026-12-22/）。
+        这里守住段数和文件大小：再改回“每个地区都排”是 485 段、约 4.4 MB。"""
+        segments = sum(len(g["filter"].split("`")) for g in self.conf["proxy-groups"] if "filter" in g)
+        self.assertEqual(segments, 141)
+        self.assertLess(len(self.text.encode()), 2_000_000)
 
     def test_chain_order_with_sample_nodes(self):
         """照 mihomo v1.19.31 GetProxies（groupbase.go）在测试里自己排一遍，用一批人工写的节点名、打乱先后：
-        每条轮换按筛选重排、排除以后 = 地区组 → 这个地区的各档节点（普通 → 家宽 → 蜂窝 → 星链，同档按订阅里的先后）→ 下一个地区组 ……；
-        不轮香港的那 6 条 = 同起点的主链去掉香港组和香港的节点，其余先后不变（审核第 5 轮 5.1 GPT 的抽样 30/30 同序，这里自己再查）。"""
+        每条轮换按筛选重排以后 = 第一个地区组 → 这个地区的普通档 → 这个地区其余的（都按订阅里的先后）→ 其余的地区组；
+        不轮香港的那 6 条 = 同起点的主链去掉香港组，其余先后不变。别的地区的节点一个都不直接排在轮换里。"""
         word = {"normal": "", "home": " 家宽", "cell": " 蜂窝", "sat": " 星链"}
         place = dict(REGION, other="德国")
         nodes = [f"{place[r]}{word[t]} {i:02d}" for i in (1, 2) for t in TIER_ORDER for r in ORDER]
@@ -784,20 +788,15 @@ class Mihomo(unittest.TestCase):
                             seen.add(n)
                             out.append(n)
                 allp = out + [n for n in allp if n not in seen]
-            if "exclude-filter" in g:
-                ex = [re.compile(x) for x in g["exclude-filter"].split("`")]
-                allp = [n for n in allp if not any(e.search(n) for e in ex)]
             return allp
 
-        def by_tier(r):
-            return [n for t in TIER_ORDER for n in mine[r] if my_tier(n) == t]
         for i, r in enumerate(ORDER):
-            seq = ORDER[i:] + ORDER[:i]
+            seq = [REGION[x] + "·故障转移" for x in ORDER[i:] + ORDER[:i]]
+            normal = [n for n in mine[r] if my_tier(n) == "normal"]
             main = get_proxies(self.groups[REGION[r]])
-            self.assertEqual(main, [y for x in seq for y in [REGION[x] + "·故障转移"] + by_tier(x)], r)
+            self.assertEqual(main, [seq[0]] + normal + [n for n in mine[r] if n not in normal] + seq[1:], r)
             if r != "hk":
-                hk = set(mine["hk"]) | {"香港·故障转移"}
-                self.assertEqual(get_proxies(self.groups[REGION[r] + "·无港"]), [x for x in main if x not in hk], r)
+                self.assertEqual(get_proxies(self.groups[REGION[r] + "·无港"]), [x for x in main if x != "香港·故障转移"], r)
         self.assertEqual({r: len(v) for r, v in mine.items()}, {r: 8 + (r == "us") for r in ORDER})
 
     def test_foreign_dns_group(self):
@@ -859,8 +858,7 @@ class Mihomo(unittest.TestCase):
         """mihomo 按筛选的先后把成员整体重排（组自己写的也算，哪条都不匹配的按原来的先后排到最后；v1.19.31 groupbase.go 的 GetProxies）：
         写明的第一个成员（地区组、家宽组的手动层）要被第一条筛选选中，才仍排在最前；
         手动层写明的占位节点第一个选中它的要是它自己那条整名筛选，才排在严的节点后面、说不清落地的前面；
-        轮换（2026-12-16 起，A′）：第 k 个地区组最先被它自己地区的普通档那条（第 4k 条）选中，才排在这个地区的各档节点前面；
-        排除筛选选不中写明的成员。"""
+        轮换（2026-12-22 起）：第一个地区组被第一条（普通档）选中，其余的地区组哪条都不选中，才仍按写的先后排在最后。"""
         seen = manual = 0
         for name, g in self.groups.items():
             if g.get("proxies") and "filter" in g:
@@ -874,15 +872,9 @@ class Mihomo(unittest.TestCase):
                     self.assertGreater(hits[0], 0, name)
                     manual += 1
                 elif len(g["proxies"]) > 1:
-                    own = g["proxies"]
-                    region_of = {REGION[r] + "·故障转移": r for r in ORDER}
-                    start = ORDER.index(region_of[own[0]])
-                    full = ORDER[start:] + ORDER[:start]             # 筛选按完整的一圈排（不轮香港的也含香港的各档）
-                    for x in own:
-                        h = [i for i, f in enumerate(rx) if re.search(f, x)]
-                        self.assertEqual(h[:1], [4 * full.index(region_of[x])], (name, x))
-                    ex = [f for f in g.get("exclude-filter", "").split("`") if f]
-                    self.assertEqual([x for x in own for f in ex if re.search(f, x)], [], name)
+                    self.assertEqual(len(rx), 2, name)
+                    self.assertEqual(hits[:1], [0], (name, first))
+                    self.assertEqual([x for x in g["proxies"][1:] for f in rx if re.search(f, x)], [], name)
                 else:
                     self.assertEqual(hits[:1], [0], (name, first))
                 seen += len(g["proxies"]) > 1
@@ -1198,22 +1190,27 @@ class VerifyRound2(unittest.TestCase):
         f[H] = self.changed(H, tol)
         self.assertTrue(any("tolerance" in x for x in self.probs(f, H)))
 
-    def test_mihomo_chain_a_prime(self):
-        """审核第 5 轮 A′（2026-12-16）：轮换每个地区都排着自己的各档节点；不轮香港的沿用同起点主链的筛选、再排除香港。
+    def test_mihomo_chain_checked(self):
+        """轮换（2026-12-22 起）：第一个地区组 → 这个地区的普通档、其余的节点 → 其余的地区组；不轮香港的里没有香港。
         下面几种改法写盘前检查都要报（只在内存里改；yaml 写回时锚点展开，内容不变）。"""
         H = "mihomo/mihomo-jiakuan-profile.yaml"
 
         def grp(c, name):
             return next(g for g in c["proxy-groups"] if g["name"] == name)
 
-        def no_exclude(c):
-            grp(c, "台湾·无港").pop("exclude-filter")
+        def exclude(c):                                 # 12-16 到 12-22 用过的键，现在哪个组都不该有
+            grp(c, "台湾·无港")["exclude-filter"] = "香港"
 
-        def other_exclude(c):
-            grp(c, "台湾·无港")["exclude-filter"] = grp(c, "日本·故障转移")["filter"].split("`")[0]
+        def no_flat(c):                                 # 只剩一条筛选：mihomo 不会整体重排，地区组全排在节点前面
+            g = grp(c, "台湾")
+            g["filter"] = g["filter"].split("`")[0]
 
-        def first_region_only(c):                       # 退回 2026-12-15 的写法：只排第一个地区的各档
-            grp(c, "台湾")["filter"] = grp(c, "台湾·故障转移")["filter"]
+        def every_region(c):                            # 退回 12-16 的写法：第二个地区也排上节点
+            g = grp(c, "台湾")
+            g["filter"] += "`" + grp(c, "日本·故障转移")["filter"]
+
+        def other_region(c):                            # 直接排着的是别的地区的节点
+            grp(c, "台湾")["filter"] = grp(c, "日本")["filter"]
 
         def swap_regions(c):
             m = grp(c, "香港")["proxies"]
@@ -1221,10 +1218,10 @@ class VerifyRound2(unittest.TestCase):
 
         def hk_member(c):
             grp(c, "日本·无港")["proxies"].append("香港·故障转移")
-        cases = {"去掉排除": (no_exclude, "碰得到hk"), "排除别的地区": (other_exclude, "排除筛选不是规则源算出的那条"),
-                 "只排第一个地区": (first_region_only, "每个地区组后面跟着这个地区的各档节点"),
-                 "地区组对调": (swap_regions, "每个地区组后面跟着这个地区的各档节点"),
-                 "无港链加香港组": (hk_member, "排除筛选会去掉写明的成员")}
+        order = "应是第一个地区组后面跟着这个地区的节点"
+        cases = {"又写了排除筛选": (exclude, "写了不该有的键 ['exclude-filter']"), "少了第二条筛选": (no_flat, order),
+                 "每个地区都排": (every_region, order), "排了别的地区的节点": (other_region, order),
+                 "地区组对调": (swap_regions, "香港 应为 fallback"), "无港链加香港组": (hk_member, "碰得到hk")}
         for label, (change, expect) in cases.items():
             f = dict(self.files)
             f[H] = self.changed(H, change)

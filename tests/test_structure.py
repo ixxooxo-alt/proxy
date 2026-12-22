@@ -252,8 +252,9 @@ class Structure(unittest.TestCase):
             self.assertTrue(core["external-controller"].startswith("127.0.0.1:"))
             self.assertFalse(core["allow-lan"])
             self.assertEqual(core["bind-address"], "127.0.0.1")
-            for k in ("tun", "external-controller", "mixed-port", "allow-lan"):
+            for k in ("external-controller", "mixed-port", "allow-lan"):
                 self.assertNotIn(k, prof, f"{prof_name}：托管版不应包含 {k}")
+            self.assertEqual(prof.get("tun"), {"strict-route": True})       # 2026-12-22 起只写这一项，见 test_claude_first
             self.assertTrue(prof["profile"]["store-selected"])
             dns = prof["dns"]
             self.assertTrue(dns["respect-rules"])

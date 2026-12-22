@@ -3,7 +3,7 @@
 
 project:
   name: unified-proxy-rules
-  source_version: 2026.12.22-2        # 统一源版本，修改规则数据后递增（12-22：Claude 组只剩五个地区、拦 53 端口、Claude 的程序整个走 Claude 组，见 front_rules）
+  source_version: 2026.12.22-3        # 统一源版本，修改规则数据后递增（12-22：Claude 组只剩五个地区、拦 53 端口、Claude 的程序整个走 Claude 组，见 front_rules）
   docs_checked: 2026-09-23             # 官方语法与服务端点文档查阅日期
 
 # 目标客户端与语法依据（详见 docs/02-语法依据与能力矩阵.md）
@@ -81,7 +81,7 @@ health_check:
 # 每个地区一个组，里面是这个地区的全部节点，自己选，选中的节点挂了不会自动换；“国外默认”是七个地区再接全部节点。
 # 另存为文件名带 -simple 的几份（例如 loon-simple.conf），和完整版并存。完整版不受这一节影响。
 simple:
-  version: 2026.12.22-2      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
+  version: 2026.12.22-3      # 简易版策略组写法的版本（写在简易版的文件头）；规则数据的版本仍是上面的 source_version
   # mihomo、sing-box 的简易版：境外 DNS 和规则数据的下载另走这个内部的自动测速组，不跟着“国外默认”里手选的节点走
   # （docs/10 第六节的方案 2）。它只用六个明确地区的节点（各地区的严筛选），不用“其他地区”的（那里可能有回国节点）。
   # mihomo 上藏起来；sing-box 没有隐藏的写法，SFA 上能看到它（点不动）。Loon、Quantumult X、Stash 的 DNS 不经代理，没有这个组。
@@ -144,6 +144,7 @@ front_rules:
   plain_dns_port: 53
   # 二、按程序分流：Claude 的程序发出的连接不管去哪里都交给这个组（局域网和上面的 53 端口除外）。浏览器里的 Claude 不算程序，仍按网址分流。
   # Loon 只在 Mac 上起作用（官方“进程规则”页 https://nsloon.app/docs/Rule/process_rule：iOS 和 tvOS 忽略进程规则）；
+  # mihomo（FlClash）Windows、Mac、安卓都起作用，要开着 TUN / VPN；安卓上“程序”是应用的包名；
   # Stash 只有 Mac 版认进程规则，使用者只在 iPhone 上用，不写；Quantumult X、sing-box（SFA）没有写
   process_group: Claude
   process:
@@ -153,6 +154,14 @@ front_rules:
       - {type: PROCESS-NAME, value: "claude*", note: "命令行的 Claude Code：Homebrew、VS Code 扩展里的可执行文件叫 claude，npm 装的叫 claude.exe（Mac 上也是）"}
       - {type: PROCESS-NAME, value: "/*/Claude.app/*", note: "Claude 桌面版：主程序和 Claude.app 里面的各个小程序（Claude Helper 等）"}
       - {type: PROCESS-NAME, value: "/*/.local/share/claude/versions/*", note: "官方安装器装的 Claude Code：可执行文件用版本号当名字"}
+    # mihomo v1.19.31（rules/common/process.go）：-NAME 整名相等、不分大小写；-REGEX 是正则，不分大小写、不要求从头匹配。
+    # 官方内核和 FlClash 0.9.6 自带内核都实测过（handoff/notes/r23_design/claude-first-2026-12-22/proc_rules.py）
+    mihomo:
+      - {type: PROCESS-NAME-REGEX, value: "^claude", note: "命令行的 Claude Code（claude、claude.exe）；桌面版的主程序和小程序（Claude、Claude Helper、Windows 的 claude.exe）"}
+      - {type: PROCESS-NAME, value: com.anthropic.claude, note: "安卓版 Claude 的包名"}
+      - {type: PROCESS-PATH-REGEX, value: '/\.local/share/claude/versions/', note: "Mac 上官方安装器装的 Claude Code：可执行文件用版本号当名字"}
+      - {type: PROCESS-PATH-REGEX, value: '/Claude\.app/', note: "Mac 桌面版：Claude.app 里面名字不以 claude 开头的程序"}
+      - {type: PROCESS-PATH-REGEX, value: '\\WindowsApps\\Claude_', note: "Windows 桌面版（MSIX 安装包）：安装目录里名字不以 claude 开头的程序"}
 
 # 控制面安全（mihomo 内核通用产物）
 control:
