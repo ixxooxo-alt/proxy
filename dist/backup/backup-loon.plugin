@@ -1,7 +1,0 @@
-#!name=备用机场加前缀
-#!desc=两个机场的节点名一样时，给备用机场的节点名前面加“备用·”。只在备用机场那条订阅上选它，主机场的不要选。要 Loon 3.5.0 起。
-#!type=parser
-# 统一源版本 2026.12.22-8；由统一源生成，请勿手工修改。
-
-[Script]
-generic script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/main/dist/backup/backup-parser.js,tag=备用机场加前缀,timeout=30

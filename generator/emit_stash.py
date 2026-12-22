@@ -65,7 +65,7 @@ from typing import Dict, List, Optional
 
 from .emit_mihomo import FILTER_MARK, _Dumper, _scalar, _y, rule_line
 from .groups import ALL_LABEL, AUTO_SUFFIX, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
-from . import home as home_mod
+from . import backup, home as home_mod
 from .model import Model, Plan
 from .regions import lit
 from .util import Rule, check_regex_line_safe
@@ -328,33 +328,54 @@ def _home_group_dict(m: Model, g: GroupSpec, providers: Optional[List[str]]) -> 
     return d
 
 
-def _home_groups_text(m: Model, groups: List[GroupSpec], providers: Optional[List[str]]) -> List[str]:
+def _home_groups_text(m: Model, groups: List[GroupSpec], providers: Optional[List[str]], two: bool = False) -> List[str]:
     out: List[str] = []
     for g in groups:
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
-        block = _y([_home_group_dict(m, g, providers)]).rstrip().splitlines()
+        d = _home_group_dict(m, g, providers)
+        block = _y(_for_two(d, g.placeholder) if two else [d]).rstrip().splitlines()
         if g.tiered or g.nodes is not None:
             rx = home_filter_regex(g)
             check_regex_line_safe(rx)
-            i = block.index(f"  filter: {FILTER_MARK}")
-            block[i] = "  filter: " + _scalar(rx)
+            block = ["  filter: " + _scalar(rx) if ln == f"  filter: {FILTER_MARK}" else ln for ln in block]
         out.extend("  " + ln for ln in block)
     return out
 
 
-def _groups_text(m: Model, groups: List[GroupSpec], simple: bool, providers: Optional[List[str]]) -> List[str]:
+def _groups_text(m: Model, groups: List[GroupSpec], simple: bool, providers: Optional[List[str]], two: bool = False) -> List[str]:
     out: List[str] = []
     filters = _Filters(m, groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
     for g in groups:
         if g.comment:
             out.append(f"  # {g.name}：{g.comment}")
-        block = _y([_group_dict(m, g, simple, providers)]).rstrip().splitlines()
+        d = _group_dict(m, g, simple, providers)
+        block = _y(_for_two(d, None if g.members else placeholders(m)[_region_of(m, g.nodes)]) if two else [d]).rstrip().splitlines()
         if g.nodes is not None:
-            i = block.index(f"  filter: {FILTER_MARK}")
-            block[i] = "  " + filters.line(filter_regex(m, g.nodes))
+            block = ["  " + filters.line(filter_regex(m, g.nodes)) if ln == f"  filter: {FILTER_MARK}" else ln for ln in block]
         out.extend("  " + ln for ln in block)
     return out
+
+
+class _Ref(str):
+    """引用覆写参数的文字：加单引号（文档“引用参数”：引用写在 YAML 字符串里，建议加上引号）。"""
+
+
+_Dumper.add_representer(_Ref, lambda dumper, data: dumper.represent_scalar("tag:yaml.org,2002:str", data, style="'"))
+BACKUP_URL_ARG, BACKUP_NAME_ARG = "backup_url", "backup_name"
+
+
+def _for_two(d: dict, placeholder: Optional[str]) -> List[dict]:
+    """两个机场同时开（generator/backup.py）：Stash 不能改节点名，两个机场同名的节点放在一个选择组里，分不清点的是哪个。所以手动点的组
+    （选择组 + include-all）只收主机场的（include-all-proxies：配置里的节点），备用机场的另放一组“台湾·B”，排在它的成员里。
+    “台湾·B”先写明一个连不上的成员：备用机场没有这个地区的节点、或者没下载下来时，空组会被当作直连。
+    自动换的组不拆：按先后一个个试，配置里的（主机场）在前，远程代理集的在后（文档“组装与过滤顺序”）。"""
+    if d["type"] != "select" or "include-all" not in d:
+        return [d]
+    name = _Ref(d["name"].removesuffix("·手动") + "·${args." + BACKUP_NAME_ARG + "}")
+    rest = {k: v for k, v in d.items() if k not in ("name", "type", "proxies", "include-all")}
+    return [{"name": d["name"], "type": "select", "proxies": [*d.get("proxies", []), name], "include-all-proxies": True, **rest},
+            {"name": name, "type": "select", "proxies": [placeholder or "REJECT"], "use": [backup.NAME], **rest}]
 
 
 def _edition(m: Model, simple: bool, home: bool):
@@ -610,25 +631,47 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
 ON_AIRPORT_DNS = ("follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter")
 
 
-def build_on_airport(m: Model, plan: Plan, home: bool = False) -> str:
-    """盖在机场配置上的覆写（.stoverride）。home=True 时 m、plan 用 home.derived 算出来的；否则是简易版。"""
+def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False) -> str:
+    """盖在机场配置上的覆写（.stoverride）。home=True 时 m、plan 用 home.derived 算出来的；否则是简易版。
+    two：两个机场同时开用的那一份（文件名多一个 -2，装了它就不装另一份）：备用机场的链接、名字在 App 的“参数”里填。"""
     groups, names = _edition(m, not home, home)
     dns = _dns(m)
     kind, version = ("家宽版", m.home["version"]) if home else ("简易版", m.simple["version"])
     how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
            else "每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。")
-    out = [
-        f"# Stash 覆写【{kind}】（{version}）。统一源版本 {m.project['project']['source_version']}；由统一源生成，请勿手工修改。",
-        "# 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：",
+    pool = "台湾·手动" if home else "台湾"
+    steps = [
+        "#   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它。哪个机场的节点要用它自己的 DNS",
+        "#      才连得上，就把哪个当主机场：备用机场只读节点，读不到它的 DNS 设置；",
+        "#   2. 装上这份覆写，在“参数”里填备用机场的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份；",
+        "#   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。",
+        f"# 主机场的节点直接列在“{pool}”这样的组里；备用机场的在“台湾·备用”这样的组里（“备用”换成你填的名字）：先在“台湾·备用”里点节点，",
+        f"# 再到“{pool}”里点“台湾·备用”。" + ("自动换的时候先主机场、后备用机场。" if home else ""),
+        "# 没有验证：备用机场的节点域名用主机场配置里的 DNS 查，查不查得到。",
+    ] if two else [
         "#   1. 机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",
         "#   2. 装上这份覆写，启用；",
         "#   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。",
+    ]
+    out = [
+        f"# Stash 覆写【{kind}{'，两个机场同时开' if two else ''}】（{version}）。统一源版本 {m.project['project']['source_version']}；由统一源生成，请勿手工修改。",
+        "# 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：",
+        *steps,
         "# 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。",
         f"# {how}",
         "# 不含订阅、节点、密码，可以公开。5.1 以前的 Stash 不能用：那时的 include-all 会丢掉组里写明的地区，也不认 exclude-type。",
         "",
     ]
-    out.append(_y({"name": f"统一源{kind}", "desc": f"盖在机场配置上用。{how}", "mode": "rule", "log-level": "warning"}).rstrip())
+    out.append(_y({"name": f"统一源{kind}{'（两个机场）' if two else ''}", "desc": f"盖在机场配置上用。{how}"}).rstrip())
+    if two:
+        out += [_y({"arguments-version": 1, "arguments": {
+            BACKUP_URL_ARG: {"type": "input", "title": "备用机场的订阅链接", "required": True,
+                             "description": "机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。"},
+            BACKUP_NAME_ARG: {"type": "input", "title": "备用机场的名字", "default": "备用", "required": True,
+                              "description": "随便起个短的，例如 B：它的节点放在“台湾·B”这样的组里。"}}}).rstrip(), "",
+                _y({"proxy-providers": {backup.NAME: {"url": _Ref("${args." + BACKUP_URL_ARG + "}"), "interval": 86400,
+                                                      "benchmark-url": m.hc["url_http"], "benchmark-timeout": m.hc["timeout_ms"] // 1000}}}).rstrip(), ""]
+    out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())
     out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）"]
     out.append(_y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS[:-1]}}, _QuotedWildcards).rstrip())
     # 键后面带 #!replace 的数组照文档的例子一行一项
@@ -638,7 +681,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False) -> str:
     out.append(_y({"proxies": _placeholder_nodes(m, names)}).rstrip())
     out += ["", "# 按名字挑节点的正则由 source/regions.yaml 的词表拼出；include-all：从机场的节点里挑（按名字排序，文档“策略组”）。",
             "# 开头排除 DIRECT 这几个名字，exclude-type 排除直连类型的条目。", "proxy-groups: #!replace"]
-    out += _home_groups_text(m, groups, None) if home else _groups_text(m, groups, True, None)
+    out += _home_groups_text(m, groups, None, two) if home else _groups_text(m, groups, True, None, two)
     out += ["", "rules: #!replace"] + build_rules_text(m, plan, False) + [""]
     return "\n".join(out)
 

@@ -1,20 +1,23 @@
-// FlClash 扩展脚本【家宽版】（2026.12.22-8）。统一源版本 2026.12.22-8；由统一源生成，请勿手工修改。
+// FlClash 扩展脚本【家宽版】（2026.12.22-9）。统一源版本 2026.12.22-9；由统一源生成，请勿手工修改。
 // 用法（FlClash 0.9.7 起）：
 //   1. 机场的订阅链接照常导入：“配置”页 → 添加配置 → 链接。
 //   2. “配置”页上方的“配置资源” → 脚本 → 添加 → 通过URL导入，填这个文件的地址。
-//   3. 在这个订阅上点右键（手机长按）→ 扩展 → “扩展脚本”选成这个文件 → 点上方的“立即应用”。
+//   3. 在这个订阅上点右键（手机长按）→ 扩展 → “扩展脚本”选成这个文件；上方出现“立即应用”就点，没有就退出来选中这个订阅。
 // 看到“Claude”“国外默认”这些组就是生效了。订阅更新时脚本会自动再跑一遍；脚本自己 FlClash 默认每天按地址更新一次。
 // 做了什么：机场的节点、机场给节点用的 DNS 原样保留；策略组、规则、查网站用的 DNS 换成我们的。
 // 每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。
 // 不含订阅、节点、密码，可以公开。
 
 // ---- 有两个机场、想同时开的，才看这一段 ----
-// 1. 上面第 2 步改成：先把这个文件下载到设备上，再点 添加 → 通过文件导入（按地址导入的每天会自动更新，贴的链接就没了）。
-// 2. 点开它，把备用机场的订阅链接贴进下面的引号里，保存，再点“立即应用”。
-// 备用机场的节点名前面会自动加上“备用·”，和主机场同名也分得清；每个组里主机场的在前，备用机场的在后。
+// 1. 上面第 2 步改成：先把这个文件下载到设备上，再点 添加 → 通过文件导入（按地址导入的每天会自动更新，填的就没了）。
+// 2. 点开它，填下面三行，写在引号里，保存。机场名字会加在节点名后面，两个机场有同名的节点也分得清。
+//    两个名字要不一样，别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。
+// 每个组里主机场的节点在前，备用机场的在后。
 // 哪个机场的节点要用它自己的 DNS 才连得上，就把哪个当主机场导入：备用机场只读节点，读不到它的 DNS 设置。
-// 贴过链接的脚本只留在自己的设备上，别发给别人。
-const 备用机场 = "";
+// 填过链接的脚本只留在自己的设备上，别发给别人。
+const 备用机场链接 = "";
+const 备用机场名字 = "备用"; // 加在备用机场的节点名后面：台湾 05 家宽·备用
+const 主机场名字 = ""; // 加在主机场的节点名后面；空着就不加
 
 const DATA = {
   "head": {
@@ -860,8 +863,8 @@ const DATA = {
   "anyNode": "^(?!.*(?!(?![剩套距重]))(?:剩(?:余流量|餘流量)|套餐到期|距(?:离下次重置|離下次重置)|重置剩[余餘]))(?![^0-9０-９|｜丨]*(?:(?!(?![QT交公到剩发套官客工已总流电發網總网群訂订过過邮郵重防電頻频]))(?:QQ群|TG群|交流群|公告|到期|剩[余餘]|发布页|套餐|官[網网]|客服|工[单單]|已用|总流量|流量|电报群|發布頁|網[址站]|總流量|网[址站]|群(?:[組组])?|訂閱|订阅|过(?:期|滤掉)|過(?:期|濾掉)|邮箱|郵箱|重置|防失[联聯]|電報群|頻道|频道)|(?!(?![ert]))(?<![A-Za-z])(?:expire|re(?:maining|set)|traffic)[A-Za-z]*)\\s*[:：])(?:(?!(?!.*(?:(?!(?![abcdefghijklmnopqrstuvwyz三东中丹乌九亚亞京仁仙以伊休伦伯佛俄保倫克內内冰冲凤加匈匹千华南卡卢印厦台吉名哈哥嘉回土圣坡坦埃基埼堪塞墨夏多大奥奧委孟安寮将將尼山川巴布希帕广底廈廣开弗彰得德悉意愛拉挪捷摩斯新日旧明星春智曼朝札杜杭東柏柬柴桃桑横橫檀欧歐比毛水沖沙沪河泉法波泰洛深温港溫滬澳烏爱犹狮猶獅班瑞白盐盧矽硅神福科秘立米納紐維緬约纳纽维缅罗羅美義老聖肯胡臺舊艾芝芬苏英荃荷莞莫華菲萨葡葵蒙蘇西觀观費费赫越路辛达迈迪達邁都里金釜閩闽阿雅雪雷非韓韩首香馬马高鳳鹽黎서한]))(?:(?![A-Za-z])(?:三藩市|东京|中(?:[东東]|华电信|華電信)|丹[佛麥麦]|乌(?:克兰|兹别克|拉圭)|九[龍龙]|亚(?:利桑那|特兰大)|亞(?:利桑那|特蘭大)|京[日都]|仁川|仙台|以色列|伊(?:朗|利(?:諾|诺伊)|拉克|斯坦(?:堡|布尔))|休(?:士頓|斯[敦頓顿])|伦敦|伯力|佛(?:利蒙|罗里达|羅里達)|俄(?:亥俄|勒[冈岡]|罗斯|羅斯)|保加利[亚亞]|倫敦|克(?:利夫兰|罗地亚|里夫蘭)|內華達|内华达|冰[岛島]|冲绳|凤凰城|加(?:州|利福尼[亚亞]|拿大)|匈牙利|匹(?:兹堡|茲堡)|千[叶葉]|华(?:沙|盛顿)|南[美非韓韩]|卡(?:達|塔尔)|卢森堡|印(?:[尼度]|第安纳波利斯)|厦[台日]|台[北南湾灣]|吉(?:尔吉斯|隆坡)|名古屋|哈(?:萨克|薩克)|哥(?:伦(?:布|比亚)|倫(?:布|比亞)|斯达黎加|本哈根)|嘉[义義]|回[国國]|土耳其|圣(?:何塞|保罗|克拉拉|安东尼奥|彼得堡|荷西|路易斯|迭戈)|坡[县縣]|坦帕|埃及|基[辅隆]|埼玉|堪(?:萨斯|薩斯)|塞(?:尔维亚|浦路斯)|墨(?:尔本|爾本|西哥)|夏(?:威夷|洛特)|多(?:伦多|倫多)|大阪|奥(?:克兰|兰多|地利|斯[汀陆]|马哈)|奧(?:克蘭|地利|斯汀|蘭多|馬哈)|委内瑞拉|孟(?:[买買]|加拉)|安克雷奇|寮國|将军澳|將軍澳|尼(?:日利亚|泊尔)|山景城|川[崎日]|巴(?:[林西黎]|基斯坦|塞罗那|拿马)|布(?:拉格|法罗|达佩斯|鲁塞尔)|希(?:[腊臘]|尔斯伯勒)|帕洛阿尔托|广[台岛新日美韩]|底特律|廈[台日]|廣[台島新日美韓]|开罗|弗(?:吉尼[亚亞]|里蒙特)|彰化|得(?:克萨斯|梅因)|德(?:[国國州]|克(?:萨斯|薩斯))|悉尼|意大利|愛(?:爾蘭|荷華)|拉(?:美|斯(?:維加斯|维加斯)|脱维亚)|挪威|捷克|摩(?:尔多瓦|洛哥)|斯(?:德哥尔摩|洛(?:伐克|文尼亚)|里兰卡)|新(?:[北界竹]|加坡|德里|泽西|澤西|西[兰蘭])|日本|旧金山|明尼阿波利斯|星加坡|春川|智利|曼(?:谷|彻斯特)|朝[鮮鲜]|札幌|杜拜|杭日|東京|柏林|柬埔寨|柴[湾灣]|桃[园園]|桑尼维尔|横[浜滨]|橫濱|檀香山|欧洲|歐洲|比利[时時]|毛里求斯|水牛城|沖繩|沙[特田]|沪[台新日美韩]|河[內内]|泉日|法(?:[国國]|兰克福|蘭克福)|波(?:[兰蘭]|士[頓顿]|特[兰蘭])|泰[国國]|洛杉[矶磯]|深[台新日美韓韩]|温哥华|港[台坡新日美臺韓韩]|溫哥華|滬[台新日美韓]|澳(?:[洲門门]|大利[亚亞])|烏克蘭|爱(?:尔兰|沙尼亚|荷华)|犹他|狮城|猶他|獅城|班加罗尔|瑞[典士]|白俄罗斯|盐湖城|盧森堡|矽谷|硅谷|神[戶户]|福[冈岡]|科威特|秘鲁|立陶宛|米[兰蘭]|納什維爾|紐(?:約|澤西|西蘭)|維(?:也納|吉尼亞)|緬甸|约(?:旦|翰内斯堡)|纳什维尔|纽(?:约|泽西|瓦克|西兰)|维也纳|缅甸|罗马|羅馬|美[东国國東西]|義大利|老挝|聖(?:何塞|保羅|克拉拉|安東尼奧|荷西|路易斯)|肯尼亚|胡志明|臺[北南灣]|舊金山|艾奥瓦|芝加哥|芬[兰蘭]|苏(?:日|黎世)|英[国國]|荃[湾灣]|荷[兰蘭]|莞日|莫斯科|華盛頓|菲(?:尼克斯|律[宾賓])|萨克拉门托|葡萄牙|葵涌|蒙(?:古|特利尔)|蘇(?:日|黎世)|西(?:班牙|雅[图圖])|觀塘|观塘|費(?:城|利蒙)|费(?:城|利蒙)|赫尔辛基|越南|路易斯维尔|辛辛那提|达拉斯|迈阿密|迪拜|達拉斯|邁阿密|都柏林|里斯本|金边|釜山|閩台|闽台|阿(?:曼|什本|姆斯特丹|布扎比|拉斯加|根廷|联酋|聯酋)|雅(?:典|加[达達])|雪梨|雷斯顿|非洲|韓國|韩国|首[尔爾]|香港|馬(?:來西亞|尼拉)|马(?:赛|尔代夫|尼拉|德里|来西亚|耳他)|高雄|鳳凰城|鹽湖城|黎巴嫩|서울|한국)|(?<![A-Za-z])(?:a(?:bu[\\s_-]?dhabi|frica|laska|m(?:erica(?:n)?|sterdam)|nchorage|r(?:gentina|izona)|shburn|t(?:hens|l(?:anta)?)|u(?:ckland|st(?:in|r(?:alia|ia))))|b(?:a(?:hrain|ng(?:alore|kok|ladesh)|rcelona)|e(?:l(?:arus|gium)|rlin)|oston|r(?:azil|itain|ussels)|u(?:charest|dapest|enos[\\s_-]?aires|ffalo|lgaria|san))|c(?:a(?:iro|lifornia|mbodia|nada)|entral[\\s_-]?america|h(?:a(?:nghua|rlotte)|i(?:ayi|ba|cago|le)|uncheon)|incinnati|leveland|mhk|o(?:l(?:ombia|umbus)|penhagen|sta[\\s_-]?rica|uncil[\\s_-]?bluffs)|roatia|yprus|zech(?:ia)?)|d(?:allas|e(?:lhi|n(?:mark|ver)|s[\\s_-]?moines|troit)|fw|ub(?:ai|lin))|e(?:gypt|ngland|stonia|urope|wr)|f(?:inland|lorida|r(?:an(?:ce|kfurt)|emont)|ukuoka)|g(?:ermany|reece)|h(?:a(?:noi|waii)|elsinki|gc|i(?:llsboro|net|roshima)|k(?:[gt]|bn)?|nd|o(?:lland|n(?:g[\\s_-]?kong|olulu)|uston|[\\s_-]?chi[\\s_-]?minh)|sinchu|ungary)|i(?:a[dh]|c(?:n|eland)|llinois|n(?:cheon|d(?:ia(?:napolis)?|onesia))|owa|r(?:a[nq]|eland)|s(?:rael|tanbul)|taly)|j(?:a(?:karta|pan)|fk|o(?:hannesburg|rdan)|p(?:n)?)|k(?:r|a(?:nsas[\\s_-]?city|ohsiung|wasaki|zakhstan)|e(?:elung|nya)|ix|o(?:be|r(?:ea)?|wloon)|u(?:ala[\\s_-]?lumpur|wait)|y(?:iv|oto|rgyzstan))|l(?:a(?:x|os|s[\\s_-]?vegas|t(?:in[\\s_-]?america|via))|ebanon|i(?:sbon|thuania)|o(?:ndon|s[\\s_-]?angeles|uisville)|uxembourg)|m(?:a(?:ca[ou]|drid|l(?:aysia|dives|ta)|n(?:chester|ila)|rseille|uritius)|e(?:lbourne|xico)|i(?:ami|ddle[\\s_-]?east|lan|nneapolis)|o(?:ldova|n(?:golia|treal)|rocco|scow|untain[\\s_-]?view)|umbai|yanmar)|n(?:a(?:goya|shville)|e(?:pal|therlands|vada|w(?:ark|[\\s_-]?(?:jersey|york|zealand)))|igeria|or(?:th[\\s_-]?(?:america|korea)|way)|rt|yc)|o(?:hio|kinawa|ma(?:n|ha)|r(?:d|egon|lando)|s(?:a(?:ka)?|lo))|p(?:a(?:kistan|lo[\\s_-]?alto|nama|ris)|ccw|dx|eru|h(?:x|il(?:adelphia|ippines)|oenix)|i(?:scataway|ttsburgh)|o(?:land|rt(?:land|ugal))|rague)|qatar|r(?:eston|om(?:e|ania)|ussia)|s(?:a(?:cramento|i(?:nt[\\s_-]?louis|tama)|lt[\\s_-]?lake|n(?:ta[\\s_-]?clara|[\\s_-]?(?:antonio|diego|francisco|jose))|o[\\s_-]?paulo|pporo|udi)|e(?:attle|caucus|ednet|ndai|oul|rbia)|fo|g(?:p)?|i(?:licon[\\s_-]?valley|n(?:gapore)?)|jc|l(?:c|ov(?:akia|enia))|o(?:fia|uth[\\s_-]?a(?:frica|merica))|pain|ri[\\s_-]?lanka|t(?:\\.[\\s_-]?louis|erling|ockholm|[\\s_-]?louis)|unnyvale|w(?:eden|itzerland)|ydney)|t(?:a(?:i(?:chung|nan|pei|wan)|mpa|oyuan)|exas|hailand|o(?:kyo|ronto)|pe|urk(?:ey|iye)|w(?:n)?|yo)|u(?:ae|k(?:raine)?|nited[\\s_-]?(?:kingdom|states)|ruguay|s(?:a)?|tah|zbekistan)|v(?:ancouver|enezuela|i(?:e(?:nna|t(?:nam|[\\s_-]?nam))|rginia))|w(?:a(?:rsaw|shington)|tt)|yokohama|zurich)(?![A-Za-z])|(?:(?<!香)港(?![日韩韓美台臺新坡德英法欧歐]))|(?:台中(?![转轉继繼]))|(?:臺中(?![转轉继繼]))|(?:(?<!香)港[德英法欧歐]))|(?!(?![🇦-🇿]))(?<![🇦-🇿])(?:[🇦-🇿][🇦-🇿])*(?!(?:🇨🇳|🇪🇺|🇺🇳))[🇦-🇿][🇦-🇿])))|(?!.*(?:(?!(?![QT交公到剩发套官客工已总电發網總网群訂订过過邮郵重防電頻频]))(?:QQ群|TG群|交流群|公告|到期|剩[余餘]|发布页|套餐|官[網网]|客服|工[单單]|已用|总流量|电报群|發布頁|網[址站]|總流量|网[址站]|群[組组]|訂閱|订阅|过(?:期|滤掉)|過(?:期|濾掉)|邮箱|郵箱|重置|防失[联聯]|電報群|頻道|频道)|(?!(?![流群]))(?:群|流量)\\s*[:：]|(?<![A-Za-z])(?!(?![ert]))(?:expire|re(?:maining|set)|traffic)))).*$",
   "tiers": [["home", ["家宽", "家寬"]], ["cell", ["蜂窝", "蜂窩"]], ["sat", ["星链", "星鏈"]]],
   "placeholders": [{"name": "香港·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "台湾·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "日本·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "新加坡·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "韩国·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "美国·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}, {"name": "其他地区·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}],
-  // 备用机场：上面贴了链接才用
-  "backup": {"name": "备用机场", "provider": {"type": "http", "interval": 86400, "proxy": "DIRECT", "exclude-type": "direct|dns|reject|rematch", "health-check": {"enable": true, "url": "https://www.gstatic.com/generate_204", "expected-status": "204", "interval": 300, "timeout": 5000, "lazy": true}, "override": {"additional-prefix": "备用·"}}},
+  // 备用机场：上面填了链接才用
+  "backup": {"name": "备用机场", "provider": {"type": "http", "interval": 86400, "proxy": "DIRECT", "exclude-type": "direct|dns|reject|rematch", "health-check": {"enable": true, "url": "https://www.gstatic.com/generate_204", "expected-status": "204", "interval": 300, "timeout": 5000, "lazy": true}}},
   // 成员里的 {…} 由脚本从机场的节点里按名字挑（见下面的 picker）
   "groups": [
     // 国外默认：2026-12-22 使用者定的：七个地区，后面接全部节点（不含提示行），首次默认香港。选地区时在那个地区里自动换，不会换到别的地区、不会换成直连；直接点某一个节点就固定用它，挂了不会自动换
@@ -2172,7 +2175,8 @@ const DATA = {
 
 // ==== 以下是做事的部分，两版相同（仓库里的 generator/flclash_script.js）；上面的 DATA 是数据 ====
 // main(config)：config 是机场原来的配置（FlClash 先读成对象），返回改好的配置。机场的节点、节点用的 DNS 原样保留，
-// 策略组、规则、查网站用的 DNS 换成我们的。出错时直接报错，不交回机场原来的配置：那样 Claude 会按机场的规则走。
+// 策略组、规则、查网站用的 DNS 换成我们的。出错时直接报错，不交回机场原来的配置：那样 Claude 会按机场的规则走
+// （FlClash 0.9.7 起，脚本报错时内核拒绝全部连接，不直连；0.9.6 以前会直连）。
 
 const BUILTIN = ["DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"];
 const NOT_NODES = ["direct", "dns", "reject", "rematch"]; // 不是代理节点的条目，不进任何组
@@ -2182,16 +2186,17 @@ const DROPPED = ["proxy-providers", "rule-providers", "sub-rules", "listeners", 
 const list = (v) => (Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v]);
 const dict = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const lower = (v) => String(v === undefined || v === null ? "" : v).trim().toLowerCase();
+const mark = (airport) => (airport.trim() ? "·" + airport.trim() : ""); // 机场的名字 → 加在节点名后面的字
 
 function main(config) {
   const source = dict(config);
   const nodes = airportNodes(source);
   const pick = picker(nodes);
-  const link = 备用机场.trim();
+  const link = 备用机场链接.trim();
   const out = { ...source, ...DATA.head, sniffer: DATA.sniffer, ...nodeDns(source, nodes, link) };
   for (const key of DROPPED) delete out[key];
   out.proxies = [...nodes, ...DATA.placeholders];
-  if (link) out["proxy-providers"] = { [DATA.backup.name]: { ...DATA.backup.provider, url: link } };
+  if (link) out["proxy-providers"] = { [DATA.backup.name]: { ...DATA.backup.provider, url: link, override: { "additional-suffix": mark(备用机场名字) } } };
   out["proxy-groups"] = DATA.groups.map((group) => {
     const members = [...new Set(group.proxies.flatMap((x) => (typeof x === "string" ? [x] : pick(x))))];
     const wants = group.proxies.filter((x) => typeof x !== "string");
@@ -2209,19 +2214,22 @@ function main(config) {
 function airportNodes(source) {
   const ours = new Set([...BUILTIN, ...DATA.groups.map((g) => g.name), ...DATA.placeholders.map((p) => p.name)]);
   let nodes = list(source.proxies).filter((p) => dict(p).name !== undefined && lower(p.type) !== "rematch");
-  if (!nodes.some((p) => !NOT_NODES.includes(lower(p.type)))) {
-    throw new Error("机场的配置里没有节点（proxies 是空的）" +
-      (Object.keys(dict(source["proxy-providers"])).length ? "，节点写在 proxy-providers 里：这个脚本只认直接写在配置里的节点" : ""));
+  // 一个节点都没有（例如机场到期了）照样往下走：国外的拒绝，国内照常直连，备用机场顶上
+  if (!nodes.some((p) => !NOT_NODES.includes(lower(p.type))) && Object.keys(dict(source["proxy-providers"])).length) {
+    throw new Error("这个机场的节点写在 proxy-providers 里，没有直接写在配置里：这个脚本不认这种写法");
   }
-  // 节点和我们的组重名（例如节点就叫“香港”）时内核会拒绝整份配置：给节点的名字加个尾巴
+  // 名字后面加上主机场的名字（填了才加）。和我们的组重名（例如节点就叫“香港”）时内核会拒绝整份配置：再加个尾巴
+  const suffix = mark(主机场名字);
   const renamed = new Map();
-  const taken = new Set([...ours, ...nodes.map((p) => String(p.name))]);
+  const taken = new Set([...ours, ...nodes.map((p) => p.name + suffix)]);
   nodes = nodes.map((p) => {
-    let name = String(p.name);
-    if (!ours.has(name)) return p;
-    while (taken.has(name)) name += "（节点）";
-    taken.add(name);
-    renamed.set(String(p.name), name);
+    let name = p.name + suffix;
+    if (ours.has(name)) {
+      while (taken.has(name)) name += "（节点）";
+      taken.add(name);
+    }
+    if (name === p.name) return p;
+    renamed.set(p.name, name);
     return { ...p, name };
   });
   nodes = nodes.map((p) => (renamed.has(p["dialer-proxy"]) ? { ...p, "dialer-proxy": renamed.get(p["dialer-proxy"]) } : p));

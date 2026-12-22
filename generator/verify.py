@@ -1988,22 +1988,54 @@ def check_stash_override(text: str, configs: Dict[str, str]) -> List[str]:
 
 
 # 盖在机场配置上的 Stash 覆写（2026-12-22，emit_stash.build_on_airport）→ 同一版的完整配置
-STASH_ON_AIRPORT = {"stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash-simple.stoverride": "stash/stash-simple.yaml"}
+STASH_ON_AIRPORT = {"stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash-simple.stoverride": "stash/stash-simple.yaml",
+                    "stash-jiakuan-2.stoverride": "stash/stash-jiakuan.yaml", "stash-simple-2.stoverride": "stash/stash-simple.yaml"}
 STASH_ON_AIRPORT_KEYS = ["name", "desc", "mode", "log-level", "dns", "proxies", "proxy-groups", "rules"]
+STASH_TWO_KEYS = ["name", "desc", "arguments-version", "arguments", "proxy-providers", *STASH_ON_AIRPORT_KEYS[2:]]
 STASH_ON_AIRPORT_DNS = ["follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter"]
 STASH_REPLACED = ["  fake-ip-filter: #!replace", "proxy-groups: #!replace", "rules: #!replace"]
 
 
-def check_stash_on_airport(text: str, twin: str) -> List[str]:
+def _two_airport_groups(groups: List[dict], names: List[str]) -> List[dict]:
+    """两个机场的那份应该有的策略组：选择组里收节点的（include-all）只收主机场的，后面跟一个只收备用机场的“X·名字”，它排在前一个的成员里、
+    自己先写明一个连不上的成员（空组会被当作直连）；其余的组不变。names：占位节点。"""
+    out = []
+    for g in groups:
+        if g["type"] != "select" or "include-all" not in g:
+            out.append(g)
+            continue
+        dead = [n for n in names if re.search(g["filter"], n)] or ["REJECT"]
+        rest = {k: v for k, v in g.items() if k not in ("name", "proxies", "include-all")}
+        name = re.sub("·手动$", "", g["name"]) + "·${args.backup_name}"
+        out.append({"name": g["name"], "proxies": g.get("proxies", []) + [name], "include-all-proxies": True, **rest})
+        out.append({"name": name, "proxies": dead, "use": ["备用机场"], **rest})
+    return out
+
+
+def _check_two_airports(c: dict, text: str) -> List[str]:
+    args, sub = c["arguments"], c["proxy-providers"].get("备用机场")
+    url = args.get("backup_url") or {}
+    problems = []
+    if c["arguments-version"] != 1 or list(args) != ["backup_url", "backup_name"] or any(a.get("type") != "input" or a.get("required") is not True for a in args.values()):
+        problems.append("两个机场的覆写应该正好有两个必填的参数：backup_url、backup_name")
+    if "default" in url or list(c["proxy-providers"]) != ["备用机场"] or set(sub or ()) != {"url", "interval", "benchmark-url", "benchmark-timeout"} \
+            or "    url: '${args.backup_url}'\n" not in text:
+        problems.append("两个机场的覆写只该加“备用机场”这一个订阅，链接只能引用参数（加单引号、没有默认值），另外只写更新间隔和测速两项")
+    return problems
+
+
+def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]:
     """覆写和同一版的完整配置（按 check_stash、check_home_stash、check_simple 查过）说的是同一件事；只写说好的几项——
-    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则、要真实地址的名单三处，写错了就变成插在机场的前面。"""
+    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则、要真实地址的名单三处，写错了就变成插在机场的前面。
+    two：两个机场同时开用的那一份，多出备用机场的参数和订阅，手动点的组按机场分成两个。"""
     try:
         c, y = yaml.safe_load(text), yaml.safe_load(twin)
     except yaml.YAMLError as e:
         return [f"覆写读不出来：{e}"]
-    if not isinstance(c, dict) or list(c) != STASH_ON_AIRPORT_KEYS:
-        return [f"覆写应该正好写这几项 {STASH_ON_AIRPORT_KEYS}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
-    problems = []
+    keys = STASH_TWO_KEYS if two else STASH_ON_AIRPORT_KEYS
+    if not isinstance(c, dict) or list(c) != keys:
+        return [f"覆写应该正好写这几项 {keys}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
+    problems = _check_two_airports(c, text) if two else []
     if [ln for ln in text.splitlines() if "#!" in ln] != STASH_REPLACED:
         problems.append(f"覆写里整个换掉的应该正好是这三处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
     if list(c["dns"]) != STASH_ON_AIRPORT_DNS:
@@ -2015,6 +2047,8 @@ def check_stash_on_airport(text: str, twin: str) -> List[str]:
         if c[key] != y[key]:
             problems.append(f"覆写的 {key} 和同一版的完整配置不同")
     want = [{("include-all" if k == "use" else k): (True if k == "use" else v) for k, v in g.items()} for g in y["proxy-groups"]]
+    if two:
+        want = _two_airport_groups(want, [p["name"] for p in y["proxies"]])
     if [g.get("name") for g in c["proxy-groups"]] != [g["name"] for g in want]:
         problems.append("覆写的策略组（组名、先后）和同一版的完整配置不同")
     else:
@@ -2077,11 +2111,12 @@ def check_flclash(text: str, twin: str) -> List[str]:
         return [f"脚本里的数据应该正好有 {sorted(FLCLASH_DATA_KEYS)}，实际 {sorted(d)}"]
     y = yaml.safe_load(twin)
     problems = [] if "\nfunction main(config) {" in text else ["脚本没有 main(config)（FlClash 只调用它）"]
-    if text.count('\nconst 备用机场 = "";\n') != 1:
-        problems.append("脚本开头要有一行 const 备用机场 = \"\";，引号里是空的（链接由使用者自己在设备上贴）")
+    for name, value in (("备用机场链接", ""), ("备用机场名字", "备用"), ("主机场名字", "")):
+        if len(re.findall(rf'^const {name} = "{value}";', text, re.M)) != 1 or text.count(f"const {name} = ") != 1:
+            problems.append(f"脚本开头要正好有一行 const {name} = \"{value}\";（由使用者自己在设备上填，公开的脚本里不能带链接）")
     sub = {k: v for k, v in next(iter(y["proxy-providers"].values())).items() if k not in ("url", "path")}
-    if d["backup"] != {"name": "备用机场", "provider": {**sub, "override": {"additional-prefix": "备用·"}}}:
-        problems.append("脚本里备用机场的参数和同一版 YAML 里订阅的不同，或者没有加前缀")
+    if d["backup"] != {"name": "备用机场", "provider": sub}:
+        problems.append("脚本里备用机场的参数和同一版 YAML 里订阅的不同")
     head = {k: v for k, v in y.items() if k not in ("dns", "sniffer", "proxies", "proxy-groups", "proxy-providers", "rules")}
     servers = d["dnsServers"]
     dns = {**d["dns"], "nameserver-policy": {k: servers.get(v) for k, v in d["dnsPolicy"]}}
@@ -2115,30 +2150,22 @@ def check_flclash(text: str, twin: str) -> List[str]:
 
 
 def check_backup(rel: str, text: str) -> List[str]:
-    """两个机场同时开用的三个文件（backup.py）：公开文件，不能带链接；解析器不联网、不存东西；插件调用的就是这次生成的解析器；
-    Stash 覆写只加“备用机场”这一个订阅，链接只能在 App 的参数里填。"""
+    """两个机场同时开时给 Loon、Quantumult X 的节点名加后缀用的文件（backup.py）：解析器不联网、不存东西，两种 App 填的名字都读；
+    两个插件都只有一个参数（空着的）、一条脚本，指向这次生成的解析器。"""
     from . import backup
     if rel == backup.PARSER_REL:
         code = "\n".join(x for x in text.splitlines() if not x.startswith("//"))          # 开头的说明里有网址
         bad = [x for x in ("http", "fetch", "$task", "$persistentStore", "$prefs", "$notif", "eval", "import(") if x in code]
         out = [f"解析器只该改文字，出现了 {bad}"] if bad else []
-        return out + ([] if f'const PREFIX = "{backup.PREFIX}";' in text and "$done(" in text else ["解析器的前缀不对，或者没有把结果交回去"])
-    if rel == backup.PLUGIN_REL:
-        script = [x for x in text.splitlines() if x and not x.startswith("#")]
-        want = rf"generic script-path=https://\S+/dist/{re.escape(backup.PARSER_REL)},tag={backup.NAME}加前缀,timeout=30"
-        if "#!type=parser\n" not in text or script[:1] != ["[Script]"] or len(script) != 2 or not re.fullmatch(want, script[1]):
-            return ["Loon 插件应该是解析器类型（#!type=parser），只有一条脚本，指向 " + backup.PARSER_REL]
-        return []
-    c = yaml.safe_load(text)
-    arg = (c.get("arguments") or {}).get(backup.STASH_ARG) or {}
-    out = []
-    if list(c) != ["name", "desc", "arguments-version", "arguments", "proxy-providers"] or list(c["proxy-providers"]) != [backup.NAME]:
-        return [f"覆写只该加“{backup.NAME}”这一个订阅（别的会改到机场的配置）"]
-    if list(c["arguments"]) != [backup.STASH_ARG] or arg.get("required") is not True or "default" in arg:
-        out.append(f"覆写的参数应该只有一个：必填、没有默认值的 {backup.STASH_ARG}")
-    if f"    url: '${{args.{backup.STASH_ARG}}}'\n" not in text or set(c["proxy-providers"][backup.NAME]) != {"url", "interval", "benchmark-url", "benchmark-timeout"}:
-        out.append("备用机场的链接只能引用参数（加单引号），另外只写更新间隔和测速两项")
-    return out
+        return out + [f"解析器里没有 {x}" for x in ("$done(", "$argument", "$resource.tag") if x not in code]
+    if rel in backup.PLUGIN_RELS.values():
+        lines = [x for x in text.splitlines() if x and not x.startswith("#")]
+        want = [r"\[Argument\]", 'name = input,"",tag=[^,]+,desc=[^,]+', r"\[Script\]",
+                rf"generic script-path=https://\S+/dist/{re.escape(backup.PARSER_REL)},tag=[^,]+,timeout=30,argument=\[\{{name\}}\]"]
+        if "#!type=parser\n" in text and len(lines) == len(want) and all(map(re.fullmatch, want, lines)):
+            return []
+        return ["Loon 插件应该是解析器类型（#!type=parser），只有一个空着的参数 name、一条脚本，指向 " + backup.PARSER_REL]
+    return ["认不出这是哪个文件"]
 
 
 def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optional[dict] = None) -> List[str]:
@@ -2155,7 +2182,7 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
             continue
         if base in STASH_ON_AIRPORT:
             twin = files.get(STASH_ON_AIRPORT[base])
-            out += ([f"{rel}：{p}" for p in check_stash_on_airport(text, twin)] if twin is not None
+            out += ([f"{rel}：{p}" for p in check_stash_on_airport(text, twin, base.endswith("-2.stoverride"))] if twin is not None
                     else [f"{rel}：这次没有生成 {STASH_ON_AIRPORT[base]}，覆写没法核对"])
             continue
         if base.endswith(".stoverride"):

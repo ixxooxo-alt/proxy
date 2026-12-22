@@ -1,6 +1,7 @@
 // ==== 以下是做事的部分，两版相同（仓库里的 generator/flclash_script.js）；上面的 DATA 是数据 ====
 // main(config)：config 是机场原来的配置（FlClash 先读成对象），返回改好的配置。机场的节点、节点用的 DNS 原样保留，
-// 策略组、规则、查网站用的 DNS 换成我们的。出错时直接报错，不交回机场原来的配置：那样 Claude 会按机场的规则走。
+// 策略组、规则、查网站用的 DNS 换成我们的。出错时直接报错，不交回机场原来的配置：那样 Claude 会按机场的规则走
+// （FlClash 0.9.7 起，脚本报错时内核拒绝全部连接，不直连；0.9.6 以前会直连）。
 
 const BUILTIN = ["DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE", "GLOBAL"];
 const NOT_NODES = ["direct", "dns", "reject", "rematch"]; // 不是代理节点的条目，不进任何组
@@ -10,16 +11,17 @@ const DROPPED = ["proxy-providers", "rule-providers", "sub-rules", "listeners", 
 const list = (v) => (Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v]);
 const dict = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const lower = (v) => String(v === undefined || v === null ? "" : v).trim().toLowerCase();
+const mark = (airport) => (airport.trim() ? "·" + airport.trim() : ""); // 机场的名字 → 加在节点名后面的字
 
 function main(config) {
   const source = dict(config);
   const nodes = airportNodes(source);
   const pick = picker(nodes);
-  const link = 备用机场.trim();
+  const link = 备用机场链接.trim();
   const out = { ...source, ...DATA.head, sniffer: DATA.sniffer, ...nodeDns(source, nodes, link) };
   for (const key of DROPPED) delete out[key];
   out.proxies = [...nodes, ...DATA.placeholders];
-  if (link) out["proxy-providers"] = { [DATA.backup.name]: { ...DATA.backup.provider, url: link } };
+  if (link) out["proxy-providers"] = { [DATA.backup.name]: { ...DATA.backup.provider, url: link, override: { "additional-suffix": mark(备用机场名字) } } };
   out["proxy-groups"] = DATA.groups.map((group) => {
     const members = [...new Set(group.proxies.flatMap((x) => (typeof x === "string" ? [x] : pick(x))))];
     const wants = group.proxies.filter((x) => typeof x !== "string");
@@ -37,19 +39,22 @@ function main(config) {
 function airportNodes(source) {
   const ours = new Set([...BUILTIN, ...DATA.groups.map((g) => g.name), ...DATA.placeholders.map((p) => p.name)]);
   let nodes = list(source.proxies).filter((p) => dict(p).name !== undefined && lower(p.type) !== "rematch");
-  if (!nodes.some((p) => !NOT_NODES.includes(lower(p.type)))) {
-    throw new Error("机场的配置里没有节点（proxies 是空的）" +
-      (Object.keys(dict(source["proxy-providers"])).length ? "，节点写在 proxy-providers 里：这个脚本只认直接写在配置里的节点" : ""));
+  // 一个节点都没有（例如机场到期了）照样往下走：国外的拒绝，国内照常直连，备用机场顶上
+  if (!nodes.some((p) => !NOT_NODES.includes(lower(p.type))) && Object.keys(dict(source["proxy-providers"])).length) {
+    throw new Error("这个机场的节点写在 proxy-providers 里，没有直接写在配置里：这个脚本不认这种写法");
   }
-  // 节点和我们的组重名（例如节点就叫“香港”）时内核会拒绝整份配置：给节点的名字加个尾巴
+  // 名字后面加上主机场的名字（填了才加）。和我们的组重名（例如节点就叫“香港”）时内核会拒绝整份配置：再加个尾巴
+  const suffix = mark(主机场名字);
   const renamed = new Map();
-  const taken = new Set([...ours, ...nodes.map((p) => String(p.name))]);
+  const taken = new Set([...ours, ...nodes.map((p) => p.name + suffix)]);
   nodes = nodes.map((p) => {
-    let name = String(p.name);
-    if (!ours.has(name)) return p;
-    while (taken.has(name)) name += "（节点）";
-    taken.add(name);
-    renamed.set(String(p.name), name);
+    let name = p.name + suffix;
+    if (ours.has(name)) {
+      while (taken.has(name)) name += "（节点）";
+      taken.add(name);
+    }
+    if (name === p.name) return p;
+    renamed.set(p.name, name);
     return { ...p, name };
   });
   nodes = nodes.map((p) => (renamed.has(p["dialer-proxy"]) ? { ...p, "dialer-proxy": renamed.get(p["dialer-proxy"]) } : p));

@@ -24,9 +24,11 @@ SEVEN = ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他�
 LINK = "https://REPLACE-ME.invalid/backup"
 
 
-def run(edition, configs, link=""):
-    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。link：贴进脚本里的备用机场链接。"""
-    text = outputs()[SCRIPTS[edition][0]].replace('\nconst 备用机场 = "";\n', f'\nconst 备用机场 = {json.dumps(link)};\n')
+def run(edition, configs, link="", names=("备用", "")):
+    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。link、names：填进脚本里的备用机场链接、备用机场和主机场的名字。"""
+    text = outputs()[SCRIPTS[edition][0]]
+    for what, value in zip(("备用机场链接", "备用机场名字", "主机场名字"), (link, *names)):
+        text = re.sub(rf'^const {what} = ".*?";', lambda _, a=what, b=value: f"const {a} = {json.dumps(b)};", text, flags=re.M)
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "script.js")
         with open(path, "w", encoding="utf-8") as f:
@@ -220,17 +222,31 @@ class Airports(unittest.TestCase):
         for g in c["proxy-groups"]:
             self.assertFalse({"日本直连", "日本 DNS"} & set(g["proxies"]), g["name"])
 
-    def test_no_nodes_is_an_error(self):
-        """没有节点（或者节点写在另外的订阅里）时报错，不把机场原来的配置交回去：那样 Claude 会按机场的规则走。"""
-        for config, words in (({"rules": ["MATCH,DIRECT"]}, "没有节点"), ({"proxy-providers": {"x": {"url": "https://x"}}}, "proxy-providers"),
-                              ({"proxies": [{"name": "直连", "type": "direct"}]}, "没有节点")):
-            for edition in SCRIPTS:
-                self.assertIn(words, run(edition, [config])[0].get("error", ""), edition)
+    def test_no_nodes(self):
+        """机场到期，订阅下载下来是空的：国外的拒绝，规则一条不少（国内照常直连），备用机场照样接上。不能报错：FlClash 会连国内的一起拒绝。"""
+        empty = [None, {}, {"proxies": []}, {"rules": ["MATCH,DIRECT"]}, {"proxies": [{"name": "直连", "type": "direct"}]}]
+        for edition in SCRIPTS:
+            rules = run(edition, [airport()])[0]["rules"]
+            for link in ("", LINK):
+                for c in run(edition, empty, link):
+                    self.assertNotIn("error", c, edition)
+                    self.assertEqual(c["rules"], rules, edition)
+                    for name in ("Claude", "OpenAI", "PayPal", "国外默认"):
+                        self.assertFalse([x for x in reach(c, name) if x != "REJECT" and not x.endswith("·无可用节点")], f"{edition} {name}")
+                    self.assertEqual("use" in groups_of(c)["国外默认"], bool(link), edition)
+
+    def test_nodes_in_providers_is_an_error(self):
+        """节点写在另外的订阅里的不支持：报错说明白，不把机场原来的配置交回去（那样 Claude 会按机场的规则走）。"""
+        for edition in SCRIPTS:
+            for link in ("", LINK):
+                got = run(edition, [{"proxy-providers": {"x": {"url": "https://x"}}, "rules": ["MATCH,DIRECT"]}], link)[0]
+                self.assertIn("proxy-providers", got.get("error", ""), edition)
 
 
 @unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
 class TwoAirports(unittest.TestCase):
-    """两个机场同时开（使用者 2026-12-22 傍晚）：备用机场的链接贴在脚本里，它的节点由内核下载、名字前面加“备用·”。"""
+    """两个机场同时开（使用者 2026-12-22 晚上：“由我手工添加两个机场的后缀”）：备用机场的链接、两个机场的名字填在脚本里，
+    名字加在节点名后面；备用机场的节点由内核下载。"""
 
     @staticmethod
     def names_of(group):
@@ -245,19 +261,20 @@ class TwoAirports(unittest.TestCase):
             self.assertFalse([g["name"] for g in plain["proxy-groups"] if "use" in g or "filter" in g], edition)
 
     def test_same_groups_as_the_main_airport(self):
-        """备用机场的“备用·台湾 05 家宽”进的组，和主机场的“台湾 05 家宽”进的组完全一样（拿两千多个名字逐组比）。"""
+        """备用机场的“台湾 05 家宽·B”进的组，和主机场的“台湾 05 家宽·A”进的组完全一样，也和不加后缀时一样（拿两千多个名字逐组比）。"""
         import sys
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import check_icu
         names = [n for n in check_icu.sample_names()[0] if not n.endswith("·无可用节点")]
         source = {"proxies": [node(n, f"n{i}.airport.example") for i, n in enumerate(names)]}
         for edition in SCRIPTS:
-            alone, both = run(edition, [source])[0], run(edition, [source], LINK)[0]
+            alone, both = run(edition, [source])[0], run(edition, [source], LINK, ("B", "A"))[0]
             for a, b in zip(alone["proxy-groups"], both["proxy-groups"]):
                 explicit, filters = self.names_of(b)
                 mine = [n for n in a["proxies"] if n in set(names)]
-                self.assertEqual(explicit, a["proxies"], f"{edition} {a['name']}")              # 主机场的一个不少、先后不变，排在前面
-                self.assertEqual({n for n in names if any(rx.search("备用·" + n) for rx in filters)}, set(mine), f"{edition} {a['name']}")
+                want = [n + "·A" if n in set(names) else n for n in a["proxies"]]
+                self.assertEqual(explicit, want, f"{edition} {a['name']}")                      # 主机场的一个不少、先后不变，排在前面
+                self.assertEqual({n for n in names if any(rx.search(n + "·B") for rx in filters)}, set(mine), f"{edition} {a['name']}")
                 rest = {k: v for k, v in b.items() if k not in ("proxies", "use", "filter", "empty-fallback")}
                 self.assertEqual(rest, {k: v for k, v in a.items() if k != "proxies"}, f"{edition} {a['name']}")
                 self.assertEqual(b.get("use"), ["备用机场"] if mine else None, f"{edition} {a['name']}")
@@ -270,17 +287,29 @@ class TwoAirports(unittest.TestCase):
             self.assertTrue(any("use" in g for g in groups), edition)
 
     def test_provider(self):
-        """链接原样交给内核；直连下载、不收直连拒绝这类条目、名字加前缀；检查间隔和同一版的组一致。没有节点时拒绝，不直连。"""
+        """链接原样交给内核；直连下载、不收直连拒绝这类条目、名字加后缀；检查间隔和同一版的组一致。没有节点时拒绝，不直连。"""
         for edition, (_, twin) in SCRIPTS.items():
             c = run(edition, [airport(proxies=[node("香港 01")])], f" {LINK} ")[0]
             got = c["proxy-providers"]
             self.assertEqual(list(got), ["备用机场"], edition)
             want = next(iter(yaml.safe_load(outputs()[twin])["proxy-providers"].values()))
-            want = {**{k: v for k, v in want.items() if k != "path"}, "url": LINK, "override": {"additional-prefix": "备用·"}}
+            want = {**{k: v for k, v in want.items() if k != "path"}, "url": LINK, "override": {"additional-suffix": "·备用"}}
             self.assertEqual(got["备用机场"], want, edition)
             for g in c["proxy-groups"]:
                 self.assertEqual("use" in g, g.get("empty-fallback") == "REJECT", f"{edition} {g['name']}")
                 self.assertTrue(g["proxies"] or "use" in g, f"{edition} {g['name']}")
+
+    def test_the_names_you_typed(self):
+        """两头的空格不要；主机场的名字空着就不加；前置代理跟着改名；加了后缀正好和我们的组重名的，再加个尾巴。"""
+        nodes = [node("香港 01"), node("台湾 05 家宽", **{"dialer-proxy": "香港 01"}), node("台湾")]
+        for edition in SCRIPTS:
+            c = run(edition, [airport(proxies=nodes)], LINK, (" 奶昔 ", " 手动 "))[0]
+            self.assertEqual(c["proxy-providers"]["备用机场"]["override"], {"additional-suffix": "·奶昔"}, edition)
+            got = {p["name"]: p.get("dialer-proxy") for p in c["proxies"] if not p["name"].endswith("·无可用节点")}
+            third = "台湾·手动" + ("（节点）" if edition == "家宽版" else "")
+            self.assertEqual(got, {"香港 01·手动": None, "台湾 05 家宽·手动": "香港 01·手动", third: None}, edition)
+            plain = run(edition, [airport(proxies=nodes[:2])], LINK, ("", " "))[0]
+            self.assertEqual([p["name"] for p in plain["proxies"][:2]], ["香港 01", "台湾 05 家宽"], edition)
 
     def test_node_dns(self):
         """主机场的节点仍然问主机场的 DNS（写明每个域名）；备用机场的域名不认识，问我们写的那两个，不会问到主机场那里去。"""
@@ -328,8 +357,8 @@ class Verifier(unittest.TestCase):
                     ("境外 DNS 不经代理", swap('"https://1.1.1.1/dns-query#境外DNS"', '"https://1.1.1.1/dns-query"'), "dns"),
                     ("占位节点", swap('"placeholders": [', '"placeholders": [{"name": "x"}, ' if edition == "家宽版" else '"placeholders": [{"name": "x"}'), "占位节点"),
                     ("地区正则", swap('"sg": {"wide": "', '"sg": {"wide": "香港|'), "新加坡"),
-                    ("公开的脚本里带着链接", swap('const 备用机场 = "";', 'const 备用机场 = "https://x";'), "备用机场"),
-                    ("备用机场的节点不加前缀", swap('"additional-prefix": "备用·"', '"additional-prefix": ""'), "备用机场"),
+                    ("公开的脚本里带着链接", swap('const 备用机场链接 = "";', 'const 备用机场链接 = "https://x";'), "备用机场链接"),
+                    ("备用机场没有名字", swap('const 备用机场名字 = "备用";', 'const 备用机场名字 = "";'), "备用机场名字"),
                     ("备用机场的条目收进直连", swap('"exclude-type": "', '"exclude-type": "http|'), "备用机场"),
                     ("少一段", swap('"sniffer": ', '"snifer": '), "应该正好有"),
                     ("不是 JSON", swap('const DATA = {\n', 'const DATA = {\n,'), "读不出来"),

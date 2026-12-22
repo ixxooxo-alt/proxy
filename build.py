@@ -38,7 +38,7 @@ from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
 
-GENERATOR_VERSION = "1.34.0"
+GENERATOR_VERSION = "1.35.0"
 
 PUBLIC_OUTPUTS = {
     "mihomo/mihomo-profile.yaml": lambda m, p: emit_mihomo.build(m, p, "profile"),
@@ -71,6 +71,9 @@ PUBLIC_OUTPUTS = {
     # 盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，机场给节点用的 DNS 原样留着。说明见 emit_stash.build_on_airport
     "stash/stash-jiakuan.stoverride": lambda m, p: emit_stash.build_on_airport(*home.derived(m), home=True),
     "stash/stash-simple.stoverride": lambda m, p: emit_stash.build_on_airport(m, p),
+    # 同上，两个机场同时开的用（2026-12-22 晚）：备用机场的链接、名字在 App 的“参数”里填
+    "stash/stash-jiakuan-2.stoverride": lambda m, p: emit_stash.build_on_airport(*home.derived(m), home=True, two=True),
+    "stash/stash-simple-2.stoverride": lambda m, p: emit_stash.build_on_airport(m, p, two=True),
     # 家宽版（2026-12-13，generator/home.py、source/home.yaml）：全新的一版，和简易版并存，文件名带 -jiakuan；
     # 规则、DNS 和简易版相同（Copilot 的规则改交给“其他 AI”），只有策略组不同。按 Loon、Stash、FlClash、Quantumult X、sing-box 的顺序做
     "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True),
@@ -82,10 +85,9 @@ PUBLIC_OUTPUTS = {
     # FlClash 的扩展脚本（2026-12-22，0.9.7 起）：规则、组、DNS 和上面同一版的 mihomo-*-profile.yaml 相同，机场给节点用的 DNS 原样留着
     "flclash/flclash-jiakuan.js": lambda m, p: emit_flclash.build(*home.derived(m), home=True),
     "flclash/flclash-simple.js": lambda m, p: emit_flclash.build(m, p),
-    # 两个机场同时开（2026-12-22 傍晚使用者提的）：给备用机场的节点名加前缀；家宽版、简易版共用。说明见 generator/backup.py
+    # 两个机场同时开（2026-12-22 傍晚使用者提的）：Loon、Quantumult X 给节点名加后缀用的，家宽版、简易版共用。说明见 generator/backup.py
     backup.PARSER_REL: lambda m, p: backup.parser(m),
-    backup.PLUGIN_REL: lambda m, p: backup.loon_plugin(m),
-    backup.STASH_REL: lambda m, p: backup.stash_override(m),
+    **{rel: lambda m, p, which=which: backup.loon_plugin(m, which) for which, rel in backup.PLUGIN_RELS.items()},
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,

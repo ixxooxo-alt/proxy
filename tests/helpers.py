@@ -48,7 +48,8 @@ CLIENT_FILES.update(SIMPLE_FILES)
 # 家宽版（2026-12-13，handoff/notes/r23_design/总框架.md）：全新的一版，和简易版并存，文件名带 -jiakuan，按端依次做出来。
 # 不算进 CLIENT_FILES：它的策略组是另一套，各端的检查在 tests/test_home.py；这里只登记有哪几个文件。
 HOME_FILES = ("loon/loon-jiakuan.conf", "stash/stash-jiakuan.yaml", "mihomo/mihomo-jiakuan-profile.yaml",
-              "quantumultx/quantumultx-jiakuan.conf", "flclash/flclash-jiakuan.js", "stash/stash-jiakuan.stoverride")
+              "quantumultx/quantumultx-jiakuan.conf", "flclash/flclash-jiakuan.js", "stash/stash-jiakuan.stoverride",
+              "stash/stash-jiakuan-2.stoverride")
 SIMPLE_CLIENTS = tuple(SIMPLE_FILES)
 FULL_OF = {c: c.replace("-simple", "", 1) for c in SIMPLE_CLIENTS}      # 简易版 → 对应的完整版
 SIMPLE_OF = {v: k for k, v in FULL_OF.items()}                         # 完整版 → 对应的简易版

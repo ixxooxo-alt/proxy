@@ -54,7 +54,7 @@ def icons_from_outputs(files: dict) -> dict:
     for rel, text in files.items():
         got = {}
         rows = None
-        if rel.startswith("backup/"):                                 # 两个机场同时开用的脚本、插件、覆写：没有策略组
+        if rel.startswith("backup/"):                                 # 两个机场同时开用的脚本、插件：没有策略组
             continue
         if rel.startswith(("mihomo/", "stash/")) and rel.endswith((".yaml", ".stoverride")):
             rows = yaml.safe_load(text).get("proxy-groups")          # 换订阅用的覆写（2026-12-13 起）没有策略组
@@ -62,7 +62,7 @@ def icons_from_outputs(files: dict) -> dict:
             rows = verify.flclash_data(text)["groups"]
         if rows is not None:
             for g in rows:
-                if "icon" in g:
+                if "icon" in g and "${args." not in g["name"]:       # 两个机场的 Stash 覆写另有“台湾·备用”这样的组，图标和“台湾”的相同，不另算
                     got[g["name"]] = g["icon"]
         elif rel.startswith(("loon/", "quantumultx/")) and rel.endswith(".conf"):      # 标准版和严格版；rules/ 下的规则文件不是配置
             loon = rel.startswith("loon/")

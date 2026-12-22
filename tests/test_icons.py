@@ -264,7 +264,8 @@ class CheckIconsTool(unittest.TestCase):
         lay = self.ci.layouts(per)
         self.assertEqual(sorted(r for rels in lay.values() for r in rels), sorted(per), "每份配置正好属于一种版式")
         self.assertEqual(sorted(lay["家宽版"]), ["flclash/flclash-jiakuan.js", "loon/loon-jiakuan.conf", "mihomo/mihomo-jiakuan-profile.yaml",
-                                                "quantumultx/quantumultx-jiakuan.conf", "stash/stash-jiakuan.stoverride", "stash/stash-jiakuan.yaml"])
+                                                "quantumultx/quantumultx-jiakuan.conf", "stash/stash-jiakuan-2.stoverride", "stash/stash-jiakuan.stoverride",
+                                                "stash/stash-jiakuan.yaml"])
         not_counted = {self.m.simple["foreign_dns_group"]}
         self.assertEqual(self.ci.count_mismatch(per, not_counted), [])
         # 少一个业务组的图标照样查得出来

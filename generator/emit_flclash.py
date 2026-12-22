@@ -25,8 +25,12 @@ SCRIPT = os.path.join(HERE, "flclash_script.js")
 # 组上这几项是给“按名字从订阅里筛”用的；脚本写的是明确的名单，不需要
 _FILTER_KEYS = ("proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type")
 EDITION = {"home": "家宽版", "simple": "简易版"}
-# 两个机场同时开（backup.py）：备用机场的链接由使用者贴进脚本开头的引号里，内核按链接下载它的节点，名字前面加上“备用·”
-BACKUP_LINE = f'const {backup.NAME} = "";'
+# 两个机场同时开（backup.py）：由使用者填进脚本开头的引号里。备用机场的节点由内核按链接下载、加后缀，主机场的由脚本加
+AIRPORT_LINES = [
+    f'const {backup.NAME}链接 = "";',
+    f'const {backup.NAME}名字 = "备用"; // 加在备用机场的节点名后面：台湾 05 家宽·备用',
+    'const 主机场名字 = ""; // 加在主机场的节点名后面；空着就不加',
+]
 
 
 def _want(m: Model, f: NodeFilter) -> dict:
@@ -136,19 +140,20 @@ def header(m: Model, home: bool) -> List[str]:
         "// 用法（FlClash 0.9.7 起）：",
         "//   1. 机场的订阅链接照常导入：“配置”页 → 添加配置 → 链接。",
         "//   2. “配置”页上方的“配置资源” → 脚本 → 添加 → 通过URL导入，填这个文件的地址。",
-        "//   3. 在这个订阅上点右键（手机长按）→ 扩展 → “扩展脚本”选成这个文件 → 点上方的“立即应用”。",
+        "//   3. 在这个订阅上点右键（手机长按）→ 扩展 → “扩展脚本”选成这个文件；上方出现“立即应用”就点，没有就退出来选中这个订阅。",
         "// 看到“Claude”“国外默认”这些组就是生效了。订阅更新时脚本会自动再跑一遍；脚本自己 FlClash 默认每天按地址更新一次。",
         "// 做了什么：机场的节点、机场给节点用的 DNS 原样保留；策略组、规则、查网站用的 DNS 换成我们的。",
         f"// {how}",
         "// 不含订阅、节点、密码，可以公开。",
         "",
         "// ---- 有两个机场、想同时开的，才看这一段 ----",
-        "// 1. 上面第 2 步改成：先把这个文件下载到设备上，再点 添加 → 通过文件导入（按地址导入的每天会自动更新，贴的链接就没了）。",
-        "// 2. 点开它，把备用机场的订阅链接贴进下面的引号里，保存，再点“立即应用”。",
-        f"// 备用机场的节点名前面会自动加上“{backup.PREFIX}”，和主机场同名也分得清；每个组里主机场的在前，备用机场的在后。",
+        "// 1. 上面第 2 步改成：先把这个文件下载到设备上，再点 添加 → 通过文件导入（按地址导入的每天会自动更新，填的就没了）。",
+        "// 2. 点开它，填下面三行，写在引号里，保存。机场名字会加在节点名后面，两个机场有同名的节点也分得清。",
+        "//    两个名字要不一样，别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。",
+        "// 每个组里主机场的节点在前，备用机场的在后。",
         "// 哪个机场的节点要用它自己的 DNS 才连得上，就把哪个当主机场导入：备用机场只读节点，读不到它的 DNS 设置。",
-        "// 贴过链接的脚本只留在自己的设备上，别发给别人。",
-        BACKUP_LINE,
+        "// 填过链接的脚本只留在自己的设备上，别发给别人。",
+        *AIRPORT_LINES,
     ]
 
 
@@ -190,8 +195,8 @@ def build(m: Model, plan: Plan, home: bool = False) -> str:
     out.append("  \"placeholders\": " + _j([{"name": x, "type": "http", "server": home_mod.PLACEHOLDER_SERVER,
                                               "port": home_mod.PLACEHOLDER_PORT} for x in holders]) + ",")
     sub = {k: v for k, v in emit_mihomo.provider(m, "", "", emit_mihomo.edition_interval(m, simple, home)).items() if k not in ("url", "path")}
-    out.append("  // 备用机场：上面贴了链接才用")
-    out.append("  \"backup\": " + _j({"name": backup.NAME, "provider": {**sub, "override": {"additional-prefix": backup.PREFIX}}}) + ",")
+    out.append("  // 备用机场：上面填了链接才用")
+    out.append("  \"backup\": " + _j({"name": backup.NAME, "provider": sub}) + ",")
     out.append("  // 成员里的 {…} 由脚本从机场的节点里按名字挑（见下面的 picker）")
     block("groups", "[]", group_rows)
     out.append("  // 每条交给策略组的规则后面，脚本会补一条“同样的条件、并且是 UDP 就拒绝”（见下面的 withUdpGuard）")
