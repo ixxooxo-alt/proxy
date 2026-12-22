@@ -1,18 +1,19 @@
 """Stash 产物（iPhone / iPad / Mac 共用）：标准版 stash.yaml、严格版 stash-strict.yaml（2026-10-13 加的，r16）。
 
-语法依据：Stash 官方文档 stash.wiki。这台机器打不开 stash.wiki，用的是用户请另一个模型 2026-10-13 下载的 44 项内容
-（42 个页面、站点的 llms.txt、从“配置样例”页摘出的 YAML；放在仓库以外，每个文件的 SHA-256 与包里的清单一致。
-我这里没法和原网页比对；GPT 审核 r16 时和当时的官网逐字节比过，44 项都一致），见 docs/02“Stash”一节。Stash 没有能在电脑上运行的
-内核，和 Loon、Quantumult X 一样只能按文档写，真机交给用户验（docs/09）。下面每一处写法后面的“文档：”指那份下载的页面。
+语法依据：Stash 官方文档 stash.wiki（最早用的是 2026-10-13 下载的 44 项，2026-12-22 又把现行的 48 页全部读了一遍），见 docs/02“Stash”
+一节。Stash 没有能在电脑上运行的内核，和 Loon、Quantumult X 一样只能按文档写，真机交给用户验（docs/09）。下面的“文档：”指这些页面。
 
 和 mihomo 的配置（emit_mihomo.py）共用规则顺序和组的结构。不同的地方：
 
 1. DNS。Stash 一直用假地址（文档“IPv6 兼容性”“编写高效的配置文件”两页），没有 mihomo 的 respect-rules、direct-nameserver；
    proxy-server-nameserver（查节点服务器域名用的 DNS，文档标了 iOS 3.6 / macOS 4.3 才有）2026-12-06 起用：使用者定的，节点域名只用
-   一组普通 DNS（project.yaml 的 node_server_dns，和机场自带配置一样）。GPT 在同一台 iPhone、同一个 Wi-Fi 上对照：r22 和机场配置
+   一组普通 DNS（project.yaml 的 node_server_dns）。GPT 在同一台 iPhone、同一个 Wi-Fi 上对照：r22 和机场配置
    把同一个节点域名解析成不同的入口，r22 拿到的那个日本 1/12、美国 0/14（握手被重置），机场配置的 12/12、14/14；诊断副本只把节点
-   域名指到机场那边的入口就恢复。GPT 的结论是入口选择和这次故障有关，不足以定全局根因（docs/08 第 27 轮）。r22 没写这一项，
-   节点域名按推断由 nameserver（国内 DoH）解析；机场配置用的是这组普通 DNS。代价：文档写明节点域名按 hosts → 
+   域名指到机场那边的入口就恢复（docs/08 第 27 轮）。
+   当时以为“这组普通 DNS 就是机场给节点用的”，2026-12-22 查明不对：那是机场配置里的通用 DNS，节点的域名它靠自己的 hosts、别名和
+   DNS 服务器去查。完整配置只引进订阅里的节点，拿不到这些，所以节点域名普通 DNS 查得对的机场才能用；一般用盖在机场配置上的覆写
+   （build_on_airport），机场的这几段原样留着。
+   写这一项的代价：文档写明节点域名按 hosts → 
    proxy-server-nameserver-policy → proxy-server-nameserver 的顺序解析，不提 nameserver-policy——所以服务器是局域网里的名字
    （nas.lan 这类）的节点会被拿去问公共 DNS、解析不了（推断；不写它时节点域名走 nameserver、nameserver-policy，也是推断）；按域名分开指定要 5.1 的
    proxy-server-nameserver-policy（文档标 Beta），没用（docs/06）。
@@ -28,7 +29,7 @@
    就近优化、进网络引擎会让延迟略升——没有测过，也不等于一开国内网站就变慢（geosite:cn 仍可以交给国内 DNS、直连去问）；
    “连代理服务器要先解析、解析又要经代理”的循环，文档给的三个条件满足一个即可，这份配置的 DNS 服务器本来就写成 IP；
    订阅、GEOSITE 数据第一次下载时还没有节点，境外 DNS 只能直连去问；Stash 没有 direct-nameserver 那样的分工。
-   nameserver-policy 的 geosite: 键、一个键配多个服务器是 iOS 3.4.0 / macOS 4.2.0 加的，目标版本（iOS 3.6 / macOS 4.3 及以上）都支持。
+   nameserver-policy 的 geosite: 键、一个键配多个服务器是 iOS 3.4.0 / macOS 4.2.0 加的，目标版本都支持。
    这些都没法在这里验证，所以没有做（docs/03）。
 2. 节点筛选为空。文档“策略组”：不包含任何代理的策略组会被当作 DIRECT；“远程代理集”：远程代理集为空时会以 DIRECT 替代。
    Stash 没有 mihomo 的 empty-fallback。这里给每个地区放一个连不上的占位节点（PLACEHOLDER_SERVER 的 1 号端口，没有程序在听，
@@ -43,10 +44,8 @@
    例外是同时写明了成员的组（简易版的“国外默认”）：用 use 引用订阅 + filter（2026-12-06：Stash 5.0.0 上 proxies + include-all
    丢了写明的七个地区，GPT 实测；现行文档说早期版本会这样）。
    筛选正则和其他三端是同一条（只在开头多排除内置策略的名字，见上一条），Stash 用什么正则引擎文档没写——见 docs/02、docs/06
-   （如果是不支持否定前瞻的引擎，筛选会出错）。
-   2026-10-13 下载的文档没有写 hidden，这里没有用，子组（某地区·自动 等）会显示在界面上。GPT 审核 r17（2026-10-15）说
-   现行的“策略组”页面有“隐藏策略组”一节（hidden: true）；stash.wiki 在这台机器上连不上，没有核对，目标版本认不认也不知道，
-   所以没有改（docs/06）。健康检查的网址写在订阅（proxy-providers 的 benchmark-url，
+   （如果是不支持否定前瞻的引擎，筛选会出错；GPT 11 月在 5.0.0 上看到各地区组里都有节点）。
+   完整版没有用 hidden（子组会显示在界面上，随完整版冻结）；家宽版用了，现行文档“策略组”有“隐藏策略组”一节。健康检查的网址写在订阅（proxy-providers 的 benchmark-url，
    文档“发布说明”2.6.5）和占位节点上——Stash 按节点测延迟；组上只写 interval、lazy（文档“策略组”的定时延迟测试）。
 4. 国内外域名分类、广告集合用 Stash 自带的 GEOSITE（文档“规则类型”：domain-list-community，不随 App 分发，首次用到时从
    github.com 下载）。
@@ -215,6 +214,7 @@ STASH_EXCLUDE_TYPE = "Direct"
 
 
 def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optional[List[str]] = None) -> dict:
+    """providers：配置里的订阅名；None = 盖在机场配置上的覆写（build_on_airport），节点直接写在配置里，没有订阅。"""
     hc = m.hc
     d = {"name": g.name, "type": g.kind}
     if g.members:
@@ -227,9 +227,7 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
             # 即早期版本会丢（哪一版改的没写）。use 引用的订阅节点照样经 filter 筛，写明的成员不经 filter、排在前面
             # （现行文档；5.0.0 上 proxies + use 是不是这样，没有真机核对过，docs/09）。占位节点是配置里的代理，不在订阅里，
             # 本来就不该进这个组（筛选也排除了它们）。
-            d["use"] = list(providers or [])
-            if not d["use"]:
-                raise ValueError(f"Stash：组 {g.name} 要引用订阅，可是没有订阅")
+            d.update(_all_nodes(g, providers))
         else:
             d["include-all"] = True          # 文档“策略组”：引用所有的代理和远程代理集（含上面的占位节点），再按 filter 筛
         d["filter"] = FILTER_MARK
@@ -252,6 +250,16 @@ def _group_dict(m: Model, g: GroupSpec, simple: bool = False, providers: Optiona
     if icon:
         d["icon"] = icon                      # 文档“策略组图标”：只影响显示
     return d
+
+
+def _all_nodes(g: GroupSpec, providers: Optional[List[str]]) -> dict:
+    """写明了成员、后面又接全部节点的组怎么收节点：完整配置用 use 引用订阅；覆写里节点直接写在机场的配置里，没有订阅可引用，
+    只能用 include-all——Stash 5.1 起它不再丢掉组里写明的成员（文档“策略组”的“引入成员”），覆写本来就要 5.1。"""
+    if providers is None:
+        return {"include-all": True}
+    if not providers:
+        raise ValueError(f"Stash：组 {g.name} 要引用订阅，可是没有订阅")
+    return {"use": list(providers)}
 
 
 # 家宽版（2026-12-13，handoff/notes/r23_design/总框架.md 第五节 2）
@@ -293,16 +301,14 @@ def check_home_placeholders(groups: List[GroupSpec], names: List[str]) -> None:
             raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选会选中内置策略 {builtin}")
 
 
-def _home_group_dict(m: Model, g: GroupSpec, providers: List[str]) -> dict:
+def _home_group_dict(m: Model, g: GroupSpec, providers: Optional[List[str]]) -> dict:
     d = {"name": g.name, "type": g.kind}
     if g.hidden:
         d["hidden"] = True                    # 文档“策略组”的“隐藏策略组”：不出现在列表里，仍可被规则和其他组引用
     if g.members:
         d["proxies"] = list(g.members)
     if g.nodes is not None:
-        if not providers:
-            raise ValueError(f"Stash 家宽版：组 {g.name} 要引用订阅，可是没有订阅")
-        d["use"] = list(providers)            # 有写明的成员又要接节点：用 use，不用 include-all（见 _group_dict 的说明）
+        d.update(_all_nodes(g, providers))    # 有写明的成员又要接节点（见 _group_dict 的说明）
     elif g.tiered:
         d["include-all"] = True
     if g.tiered or g.nodes is not None:
@@ -322,7 +328,7 @@ def _home_group_dict(m: Model, g: GroupSpec, providers: List[str]) -> dict:
     return d
 
 
-def _home_groups_text(m: Model, groups: List[GroupSpec], providers: List[str]) -> List[str]:
+def _home_groups_text(m: Model, groups: List[GroupSpec], providers: Optional[List[str]]) -> List[str]:
     out: List[str] = []
     for g in groups:
         if g.comment:
@@ -335,6 +341,62 @@ def _home_groups_text(m: Model, groups: List[GroupSpec], providers: List[str]) -
             block[i] = "  filter: " + _scalar(rx)
         out.extend("  " + ln for ln in block)
     return out
+
+
+def _groups_text(m: Model, groups: List[GroupSpec], simple: bool, providers: Optional[List[str]]) -> List[str]:
+    out: List[str] = []
+    filters = _Filters(m, groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
+    for g in groups:
+        if g.comment:
+            out.append(f"  # {g.name}：{g.comment}")
+        block = _y([_group_dict(m, g, simple, providers)]).rstrip().splitlines()
+        if g.nodes is not None:
+            i = block.index(f"  filter: {FILTER_MARK}")
+            block[i] = "  " + filters.line(filter_regex(m, g.nodes))
+        out.extend("  " + ln for ln in block)
+    return out
+
+
+def _edition(m: Model, simple: bool, home: bool):
+    """这一版的组（生成前核对过占位节点）和占位节点的名字。"""
+    if home:
+        groups = home_mod.with_tier_pools(m, build_groups(m, MODES, "home"))
+        names = home_mod.placeholders(groups)
+        check_home_placeholders(groups, names)
+    else:
+        groups = build_groups(m, MODES, "simple" if simple else "full")
+        check_placeholders(m, groups)
+        names = list(placeholders(m).values())
+    return groups, names
+
+
+def _placeholder_nodes(m: Model, names: List[str]) -> List[dict]:
+    return [{"name": name, "type": "http", "server": PLACEHOLDER_SERVER, "port": PLACEHOLDER_PORT,
+             "benchmark-url": m.hc["url_http"], "benchmark-timeout": m.hc["timeout_ms"] // 1000} for name in names]
+
+
+def _dns(m: Model) -> dict:
+    dns = m.dns
+    lan = m.project["lan"]["domain_suffix"]
+    real_ip = [("+." + x["suffix"]) if "suffix" in x else x["domain"] for x in dns["real_ip"]]
+    return {
+        # 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询都直接出站；follow-rule 写明不开（不开也是默认值），原因见文件开头
+        "follow-rule": False,
+        # 给 App 的 DNS 回答里不带 IPv6 地址（AAAA），和另外几端一样（project.yaml 的 ipv6_answers；使用者 2026-12-12 选的待决第 27 项 ②，docs/00）。
+        # 文档“内置 DNS 服务”的“IPv6 解析”（2026-12-12 读）：没写时 Stash 按当前网络有没有 IPv6 自己决定；只有写成 false 才起作用；
+        # dns.ipv6: false 只管回答 App 的查询，Stash 自己的连接（连节点）仍可用 IPv6；顶层 ipv6: false 才连 Stash 自己也只用 IPv4，没写。
+        # 没有在真机上核对
+        "ipv6": bool(dns["ipv6_answers"]),
+        "nameserver": list(dns["domestic_doh"]),
+        # 查节点服务器域名用的 DNS（文档“DNS”的 Proxy Server Domain Resolution：独立的查询路径，不跟规则走；
+        # 多个服务器同时问、用最先返回的）。为什么是普通 DNS、代价是什么，见文件开头第 1 条
+        "proxy-server-nameserver": list(dns["node_server_dns"]),
+        # 局域网后缀交给系统 DNS（路由器 / 公司内网 DNS 才认识这些名字）。一个后缀一条、值写单个 system：
+        # 文档的例子里有 '+.internal.crop.com': system；值写成列表、键写 geosite: 是 iOS 3.4.0 / macOS 4.2.0 加的（发布说明；目标版本支持，这里用不上）
+        "nameserver-policy": {"+." + s: "system" for s in lan},
+        # 这些名字拿真实地址（文档“配置样例”：列表里的域名不会被解析为 fake ip）：局域网后缀、要真实地址的名单
+        "fake-ip-filter": list(dict.fromkeys(["+." + s for s in lan] + real_ip)),
+    }
 
 
 def _home_notes(m: Model) -> List[str]:
@@ -430,40 +492,11 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     """simple：简易版（docs/10，2026-10-21）。和完整版只差 proxy-groups（没有自动类的组）和几行说明。
     home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差 proxy-groups、占位节点和几行说明。"""
     p = m.project
-    dns = m.dns
     hc = m.hc
-    if home:
-        if simple or strict:
-            raise ValueError("Stash 家宽版只有一份（不分简易版、严格版）")
-        groups = home_mod.with_tier_pools(m, build_groups(m, MODES, "home"))
-        ph_names = home_mod.placeholders(groups)
-        check_home_placeholders(groups, ph_names)
-    else:
-        groups = build_groups(m, MODES, "simple" if simple else "full")
-        check_placeholders(m, groups)
-        ph_names = list(placeholders(m).values())
-
-    lan = p["lan"]["domain_suffix"]
-    real_ip = [("+." + x["suffix"]) if "suffix" in x else x["domain"] for x in dns["real_ip"]]
-    fake_ip_filter = list(dict.fromkeys(["+." + s for s in lan] + real_ip))
-    dns_block = {"dns": {
-        # 文档“内置 DNS 服务”：默认情况下 Stash 发出的 DNS 查询都直接出站；follow-rule 写明不开（不开也是默认值），原因见文件开头
-        "follow-rule": False,
-        # 给 App 的 DNS 回答里不带 IPv6 地址（AAAA），和另外几端一样（project.yaml 的 ipv6_answers；使用者 2026-12-12 选的待决第 27 项 ②，docs/00）。
-        # 文档“内置 DNS 服务”的“IPv6 解析”（2026-12-12 读）：没写时 Stash 按当前网络有没有 IPv6 自己决定；只有写成 false 才起作用；
-        # dns.ipv6: false 只管回答 App 的查询，Stash 自己的连接（连节点）仍可用 IPv6；顶层 ipv6: false 才连 Stash 自己也只用 IPv4，没写。
-        # 没有在真机上核对
-        "ipv6": bool(dns["ipv6_answers"]),
-        "nameserver": list(dns["domestic_doh"]),
-        # 查节点服务器域名用的 DNS（文档“DNS”的 Proxy Server Domain Resolution：独立的查询路径，不跟规则走；
-        # 多个服务器同时问、用最先返回的）。为什么是普通 DNS、代价是什么，见文件开头第 1 条
-        "proxy-server-nameserver": list(dns["node_server_dns"]),
-        # 局域网后缀交给系统 DNS（路由器 / 公司内网 DNS 才认识这些名字）。一个后缀一条、值写单个 system：
-        # 文档的例子里有 '+.internal.crop.com': system；值写成列表、键写 geosite: 是 iOS 3.4.0 / macOS 4.2.0 加的（发布说明；目标版本支持，这里用不上）
-        "nameserver-policy": {"+." + s: "system" for s in lan},
-        # 这些名字拿真实地址（文档“配置样例”：列表里的域名不会被解析为 fake ip）：局域网后缀、要真实地址的名单
-        "fake-ip-filter": fake_ip_filter,
-    }}
+    if home and (simple or strict):
+        raise ValueError("Stash 家宽版只有一份（不分简易版、严格版）")
+    groups, ph_names = _edition(m, simple, home)
+    dns_block = {"dns": _dns(m)}
 
     urls = sub_urls or [SUB_PLACEHOLDER]
     providers = {}
@@ -476,10 +509,6 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
             "benchmark-url": hc["url_http"],
             "benchmark-timeout": hc["timeout_ms"] // 1000,
         }
-    dummy = [{"name": name, "type": "http", "server": PLACEHOLDER_SERVER, "port": PLACEHOLDER_PORT,
-              "benchmark-url": hc["url_http"], "benchmark-timeout": hc["timeout_ms"] // 1000}
-             for name in ph_names]
-
     out: List[str] = []
     out.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")
     out.append(f"# 统一源版本 {p['project']['source_version']}；目标：{p['targets']['stash']['core']}")
@@ -488,12 +517,9 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         out += simple_header(m, "stash-strict.yaml" if strict else "stash.yaml")
     if home:
         out += home_mod.header(m, "stash-simple.yaml", "stash")
-        # 审核第 1 轮 F08（2026-12-14）：上面“目标”那一行是节点 DNS 的版本下限，不是家宽版全部写法的下限
-        # 审核第 5 轮 E05：写明第 2 行的版本下限对家宽版不够
-        out.append("# 第 2 行的版本下限是查节点域名那一项的，对家宽版不够：家宽版另外用到 exclude-type（排除订阅里直连类型的条目；"
-                   "官方“策略组”页标 iOS/tvOS/macOS 5.1 起）、"
-                   "hidden（藏起来的组；页面没写从哪一版起）。")
-        out.append("# 更早的版本遇到它们是略过、报错还是不认，没有核对；不能拿旧版导入简易版成功来证明这份也排掉了直连类型的条目（docs/09）。")
+    if (simple or home) and not strict:
+        out.append(f"# ⚠ 一般请改用覆写 {'stash-jiakuan' if home else 'stash-simple'}.stoverride（盖在机场的配置上，用法在它的文件头）。"
+                   + home_mod.PROVIDER_ONLY.format("Stash "))
     if strict:
         out.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 GEOSITE,cn 和 rule-providers 里的国内域名清单认出来。")
         out.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -526,7 +552,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
         else:
             out.append(f"# 选择组都写 interval: {m.hc['stash_select_interval_s']}：不定时测延迟（文档：不写时 Stash 默认每 600 秒测一次，组里有组时递归测）；"
                        f"自动测速、故障转移、负载均衡组照旧每 {m.hc['interval_s']} 秒测（lazy）。")
-    out.append(_y({"proxies": dummy}).rstrip())
+    out.append(_y({"proxies": _placeholder_nodes(m, ph_names)}).rstrip())
     out.append("")
     out.append(_y({"proxy-providers": providers}).rstrip())
     out.append("")
@@ -556,16 +582,7 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     out.append("# 正则里用了否定前瞻等写法；Stash 用什么正则引擎官方文档没写，导入后请先看各地区的组里有没有节点（docs/09）。")
     out.append("# 名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，运行 tools/check_node_names.py。")
     out.append("proxy-groups:")
-    filters = _Filters(m, groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
-    for g in groups:
-        d = _group_dict(m, g, simple, list(providers))
-        if g.comment:
-            out.append(f"  # {g.name}：{g.comment}")
-        block = _y([d]).rstrip().splitlines()
-        if g.nodes is not None:
-            i = block.index(f"  filter: {FILTER_MARK}")
-            block[i] = "  " + filters.line(filter_regex(m, g.nodes))
-        out.extend("  " + ln for ln in block)
+    out += _groups_text(m, groups, simple, list(providers))
     if strict:
         out.append("")
         out.append("# 严格版的国内域名清单（直接订阅上游，内容跟着上游更新）。文档“配置样例”的写法：behavior: domain-text。")
@@ -580,7 +597,54 @@ def build(m: Model, plan: Plan, sub_urls: Optional[List[str]] = None, strict: bo
     return "\n".join(out)
 
 
+# 盖在机场配置上的覆写（2026-12-22）：机场给的 Clash / Stash 配置照常导入、照常更新，这份盖在上面。
+# 为什么：完整的 stash-*.yaml 用 proxy-providers 引进订阅，Stash 只读里面的 proxies（文档“远程代理集”），机场配置里自带的 dns、
+# hosts 都丢了；有的机场靠这两段才查得到节点地址（使用者的就是：GPT 11 月在同一台 iPhone、同一份订阅上测，机场原配置
+# 172 个节点通 168 个，我们的通 129 个，美国 14/14 比 0/14；问题清单 A2）。
+# 合并规则（文档“覆写文件”）：文字、数字、开关盖掉原值；字典逐项合并；数组默认插到原数组前面；键后面写 #!replace 的整个换掉。
+# 所以这份只写要改的：策略组、规则、要真实地址的名单整个换掉；占位节点插在机场节点前面；机场的 proxies、proxy-providers、hosts、
+# dns.nameserver、default-nameserver、fallback、proxy-server-nameserver（-policy）一个字都不写，原样留着。
+# 查网站：TCP 把域名交给节点，UDP 由 Stash 经节点去查（文件开头第 1 条），都不用本机的 nameserver；要真实地址的名单换成我们的，
+# 免得机场的名单里有 Claude 的网址、先拿本机的 DNS 查一遍。
+# 改不了的：机场写在 hosts 里的别的域名、没用到的 rule-providers（覆写删不掉键）。
+ON_AIRPORT_DNS = ("follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter")
+
+
+def build_on_airport(m: Model, plan: Plan, home: bool = False) -> str:
+    """盖在机场配置上的覆写（.stoverride）。home=True 时 m、plan 用 home.derived 算出来的；否则是简易版。"""
+    groups, names = _edition(m, not home, home)
+    dns = _dns(m)
+    kind, version = ("家宽版", m.home["version"]) if home else ("简易版", m.simple["version"])
+    how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
+           else "每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。")
+    out = [
+        f"# Stash 覆写【{kind}】（{version}）。统一源版本 {m.project['project']['source_version']}；由统一源生成，请勿手工修改。",
+        "# 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：",
+        "#   1. 机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",
+        "#   2. 装上这份覆写，启用；",
+        "#   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。",
+        "# 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。",
+        f"# {how}",
+        "# 不含订阅、节点、密码，可以公开。5.1 以前的 Stash 不能用：那时的 include-all 会丢掉组里写明的地区，也不认 exclude-type。",
+        "",
+    ]
+    out.append(_y({"name": f"统一源{kind}", "desc": f"盖在机场配置上用。{how}", "mode": "rule", "log-level": "warning"}).rstrip())
+    out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）"]
+    out.append(_y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS[:-1]}}, _QuotedWildcards).rstrip())
+    # 键后面带 #!replace 的数组照文档的例子一行一项
+    out += [f"  {ON_AIRPORT_DNS[-1]}: #!replace"] + [f"    - '{x}'" for x in dns[ON_AIRPORT_DNS[-1]]]
+    out += ["", "# 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连",
+            "# （文档“策略组”：一个代理都没有的组当作直连）。会插在机场的节点前面，不影响机场的节点。"]
+    out.append(_y({"proxies": _placeholder_nodes(m, names)}).rstrip())
+    out += ["", "# 按名字挑节点的正则由 source/regions.yaml 的词表拼出；include-all：从机场的节点里挑（按名字排序，文档“策略组”）。",
+            "# 开头排除 DIRECT 这几个名字，exclude-type 排除直连类型的条目。", "proxy-groups: #!replace"]
+    out += _home_groups_text(m, groups, None) if home else _groups_text(m, groups, True, None)
+    out += ["", "rules: #!replace"] + build_rules_text(m, plan, False) + [""]
+    return "\n".join(out)
+
+
 # 换订阅用的覆写（使用者 2026-12-13 定的，docs/00：“需要做一下 / 等 GPT 审核报告再改版做进去”）。
+# 只给完整的简易版配置（stash-simple*.yaml）用；2026-12-22 起推荐上面那种覆写，机场的配置原样留着，不用在这里填订阅。
 # 文档“覆写文件”的“覆写参数”一节（stash.wiki，2026-12-01 更新、12-13 读；iOS/tvOS/macOS 5.0+）：
 #   顶层写 arguments-version: 1 和 arguments，正文里用 '${args.参数名}' 引用；input 类型 + required: true 是必填的文本，
 #   没填不能启用；arguments、arguments-version 只用来生成表单，不进最终配置；

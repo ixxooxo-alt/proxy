@@ -4,7 +4,7 @@
   "simple_version": "2026.12.22-6",
   "home_version": "2026.12.22-6",
   "docs_checked": "2026-09-23",
-  "source_sha256": "ba5d4a8443fdc450f61e3546abc932e9c55ca0851d4be321a7a7fd3233cd5891",
+  "source_sha256": "e051c4521117ac4407b0bb8405d6e257523430c60e479eb8d8e04cf02b3c05bf",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 10,
@@ -26,6 +26,8 @@
     "strict_qx_max_domains": 111182
   },
   "outputs": {
+    "flclash/flclash-jiakuan.js": "49f78b55d2b681e7d5dc0ef2cc70d009a60c5d688d10a8b39b022bd6039c8792",
+    "flclash/flclash-simple.js": "2edb951f55f0293b5648591344472b1eef33559bb38e9da34c25ba71f755c2b7",
     "loon/loon-jiakuan.conf": "85752693233a65897bab873f1397891562be78917363d66e842f3c782bfde821",
     "loon/loon-simple-strict.conf": "50ef3b65419a976a2025df15cac0ea1c3c3a93075af4b7d01c3ac2ab57961042",
     "loon/loon-simple.conf": "1eaac46cba6aa5a4d9938012313b0fa0ce1dc0c9b920fcbf5020938b0165cca3",
@@ -33,15 +35,15 @@
     "loon/loon.conf": "e9b9ee64a3a96e0ce33b4a982beb8a211b99ef6865914e0eff29fae2b2333d00",
     "loon/rules/cn-domains.list": "6eb4bb905e39cea3a8b38c05c3a136031f326c02b9dc6293c02101293afeb7bd",
     "mihomo/mihomo-core.yaml": "e76fa1e1272b0045bc6bfd981a05700251c5b7708da97eab21e56d3065e88371",
-    "mihomo/mihomo-jiakuan-profile.yaml": "6bf0b1a5bdfbfec3c1cb3e12b096f1eac160a5ba890ce955298eaac0b260d3e6",
+    "mihomo/mihomo-jiakuan-profile.yaml": "0d9a90ace1f4dd430eadd9679557e2c573157514a3c59b307e1af5408cfd9fc9",
     "mihomo/mihomo-profile.yaml": "cf5988bd31a9168e5bfe0fd6f334e1cc8f5e42ab87df6eef0ab4547685b4dfc2",
     "mihomo/mihomo-simple-core.yaml": "3a9eec50fcb3ef3fc7520cd3bcc9c7eb32f1519eac55c9258b922607bb29a55a",
-    "mihomo/mihomo-simple-profile.yaml": "a1c9aea98cbe27708996a4ba74d671880645021802b6e5acd56418b1e75ab709",
-    "quantumultx/quantumultx-jiakuan.conf": "b86bcab26163315cd0e4ba11895e45a5229d3feab07e681590ebd7ee51400c02",
-    "quantumultx/quantumultx-simple-strict.conf": "ae7bc8cb27d569defb522d62d40d1fa0719042da0cf33fa1fb7633a05839fa91",
-    "quantumultx/quantumultx-simple.conf": "121a6d2e92f88605fe415538fe187cdfd8fd85b0b4a7a3ba8c6483d46549673a",
-    "quantumultx/quantumultx-strict.conf": "ecf6120e77149f9da1325d1e41dac142acf6eeb2a55781866d6e6c4a96844219",
-    "quantumultx/quantumultx.conf": "c19c1e9eac9684e90cb4a9f7b3163abbc8f229d578a795ce76da9b66dda3fab7",
+    "mihomo/mihomo-simple-profile.yaml": "8a3a8285e976a57887ee43f56fdb698ee5f4f1fa2acf96bb0a1ae8e187029e62",
+    "quantumultx/quantumultx-jiakuan.conf": "d637ca13cab2fcc9e0ca12e5ca75ffef737b1b2d40677187a34e2e150104bd0f",
+    "quantumultx/quantumultx-simple-strict.conf": "5687c41d2ec0c7fcca317236df3c78ae20e26d059cff447300925b68919b88d5",
+    "quantumultx/quantumultx-simple.conf": "a1b58b03e1164c7d96041b9e9ec8263618275d726e5d560125c9e5319c35a746",
+    "quantumultx/quantumultx-strict.conf": "378c38f5f8f9d7ec28c0093c3961d8e071e6ab5e67567a424fe4673b21ac7c40",
+    "quantumultx/quantumultx.conf": "4cfc55403b9ce3a1461e0a1b5f5d55042cba0d4d03e95c10016db0b3404d2196",
     "quantumultx/rules/cn-domains-max.list": "73807957107694a84a9fd1e5e554747ff65cd63d6736f96944a688e583c10805",
     "quantumultx/rules/cn-domains.list": "d4f8bebf36d4ec3c67126b8fea6ea1ec57ccfa08c6e98ae99694f53b03983a74",
     "quantumultx/rules/domain-fallback.list": "c15975930f5d0e8097dd7d9330ca24b29438d07c7374eca5beb90e47b685e4c6",
@@ -49,12 +51,14 @@
     "sing-box/sing-box-1.14.json": "cb9fc8133ab716eab9d39366fbaba1c1001f19c50d5a3b16787a2caa6afbb6e2",
     "sing-box/sing-box-simple-1.12.json": "c0c394f0cc271d30f37bfe4e1b489c4b89f6683708a60eba93e63ec5b1212de6",
     "sing-box/sing-box-simple-1.14.json": "3a0050111b8d61b7f2c032073f5164086e396e01ba5e34d55890f5612df3a1d7",
-    "stash/stash-jiakuan.yaml": "2cd57d1b8128de147eb19120e0a29d4d40396aa63fa9083087ddb25d053cd19e",
-    "stash/stash-simple-strict.yaml": "1008bb4996a6a9aed85ad7f14a4f5e45732899ebe4e35bc33a71bd86bd1f15b9",
+    "stash/stash-jiakuan.stoverride": "6d170dbd899498c792950398873c3b036aefcc023f323f9d5966a0055441e33d",
+    "stash/stash-jiakuan.yaml": "6cea31cf09f5ccda9ad4f812f433616ab111a5bad3058e557adf61a4f526d2b5",
+    "stash/stash-simple-strict.yaml": "545b865dfc9c62bc7b75b6162fb5b1b964d44279ad25c74638c630a159dbc969",
     "stash/stash-simple-subscription.stoverride": "39a68deae179c03d8edc0726a9e9a95bf5efee66e913c8b955be940114b3a4ce",
-    "stash/stash-simple.yaml": "91fca4874692bca46f0373133dba0441e33516801375bbea90b521aca238e6d7",
-    "stash/stash-strict.yaml": "75955dd6439bf030e3b903575f1e4b5ff80f01e7430ab784707d9f9c17d79980",
-    "stash/stash.yaml": "b5a958ebf47b768ecc278da43fff58ff87641a5291e9e775befc8ca7b04e2c29"
+    "stash/stash-simple.stoverride": "64a774db64d79dbc8206c35d46527e6c9e07165028bdae8d8960f7b84a558977",
+    "stash/stash-simple.yaml": "0c66416c5de5f8ed11091f13748f5859c06146a36224d376b0ebe4bf59e81276",
+    "stash/stash-strict.yaml": "a491e22020bc56c11bbcc3a63ac8f32f4acb3a886100350addb1c071cfae6e56",
+    "stash/stash.yaml": "ee38de57e83f4261c22a50d8b3eafa3bc50bea78daff893e584de53b96531f3f"
   },
   "targets": {
     "mihomo": {
@@ -62,6 +66,7 @@
       "clients": [
         "Clash Verge Rev（Windows / macOS，v2.5.x，内置 mihomo）",
         "Clash Meta for Android（v2.11.x，内置 mihomo）",
+        "FlClash 0.9.7（Windows、Mac、安卓；内核是它自己的 Concord，用扩展脚本 dist/flclash/，不用 YAML）",
         "mihomo 内核直接运行（Linux / 路由器等）"
       ]
     },
@@ -88,7 +93,7 @@
       ]
     },
     "stash": {
-      "core": "Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）",
+      "core": "简易版、家宽版和盖在机场配置上的覆写要 Stash 5.1 及以上（组上的 exclude-type，覆写还靠 5.1 起不再丢成员的 include-all）；完整版要 iOS 3.6 / macOS 4.3 及以上（proxy-server-nameserver）。按官方文档写（2026-12-22 又读了一遍现行的全部页面）；GPT 11 月真机测试用的是 5.0.0，5.1 没有在真机上测过",
       "clients": [
         "iPhone / iOS",
         "iPad / iPadOS",

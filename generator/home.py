@@ -443,6 +443,11 @@ def loon_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
     return {g.name: own_items(g) + ([holder[g.region]] if g.kind == "fallback" else []) for g in groups}
 
 
+# 完整配置靠 proxy-providers 引进订阅的毛病（2026-12-22，问题清单 A1、A2）：写在 mihomo、Stash 完整配置的文件头
+PROVIDER_ONLY = ("这份用 proxy-providers 引进订阅，{}只读里面的节点，机场配置里自带的 DNS、hosts 都用不上："
+                 "有的机场靠它们才查得到节点的地址，用这份时大部分节点连不上。")
+
+
 def header(hm: Model, simple_file: str, client: str) -> List[str]:
     """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash、qx。
     家宽版审核第 2 轮 B11（2026-12-14）：手动层没点过时用哪个，三端写法不同、证据也不同，按端分开写

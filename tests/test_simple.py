@@ -137,7 +137,8 @@ class Registered(unittest.TestCase):
     def test_every_full_output_has_a_simple_one(self):
         """十份完整版配置各有一份简易版，文件名在客户端名后面加 -simple；build.py 和测试登记的是同一批。"""
         # Stash 简易版换订阅用的覆写文件（2026-12-13，emit_stash.build_sub_override）不是一份配置，单独登记
-        extra = {"stash/" + verify.STASH_SUB_OVERRIDE}
+        # FlClash 的扩展脚本、盖在机场配置上的 Stash 覆写（2026-12-22）也另外登记：家宽版、简易版各一份，完整版没有
+        extra = {"stash/" + verify.STASH_SUB_OVERRIDE, "flclash/flclash-simple.js", "stash/stash-simple.stoverride"}
         self.assertTrue(extra <= set(build.PUBLIC_OUTPUTS))
         simple_rel = sorted(rel for rel in build.PUBLIC_OUTPUTS if "-simple" in rel and rel not in extra)
         self.assertEqual(simple_rel, sorted(SIMPLE_FILES.values()))

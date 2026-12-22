@@ -16,6 +16,7 @@ Stash（stash.yaml、stash-strict.yaml，2026-10-13）另查的几条见 check_s
 """
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from typing import Dict, List, Optional, Set, Tuple
@@ -1986,6 +1987,128 @@ def check_stash_override(text: str, configs: Dict[str, str]) -> List[str]:
     return problems
 
 
+# 盖在机场配置上的 Stash 覆写（2026-12-22，emit_stash.build_on_airport）→ 同一版的完整配置
+STASH_ON_AIRPORT = {"stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash-simple.stoverride": "stash/stash-simple.yaml"}
+STASH_ON_AIRPORT_KEYS = ["name", "desc", "mode", "log-level", "dns", "proxies", "proxy-groups", "rules"]
+STASH_ON_AIRPORT_DNS = ["follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter"]
+STASH_REPLACED = ["  fake-ip-filter: #!replace", "proxy-groups: #!replace", "rules: #!replace"]
+
+
+def check_stash_on_airport(text: str, twin: str) -> List[str]:
+    """覆写和同一版的完整配置（按 check_stash、check_home_stash、check_simple 查过）说的是同一件事；只写说好的几项——
+    多写一项就可能盖掉机场查节点用的 DNS、hosts；整个换掉的正好是策略组、规则、要真实地址的名单三处，写错了就变成插在机场的前面。"""
+    try:
+        c, y = yaml.safe_load(text), yaml.safe_load(twin)
+    except yaml.YAMLError as e:
+        return [f"覆写读不出来：{e}"]
+    if not isinstance(c, dict) or list(c) != STASH_ON_AIRPORT_KEYS:
+        return [f"覆写应该正好写这几项 {STASH_ON_AIRPORT_KEYS}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
+    problems = []
+    if [ln for ln in text.splitlines() if "#!" in ln] != STASH_REPLACED:
+        problems.append(f"覆写里整个换掉的应该正好是这三处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
+    if list(c["dns"]) != STASH_ON_AIRPORT_DNS:
+        problems.append(f"覆写的 dns 只该写 {STASH_ON_AIRPORT_DNS}（机场的 DNS 服务器要原样留着，查节点靠它们），实际 {list(c['dns'])}")
+    for key in STASH_ON_AIRPORT_DNS:
+        if c["dns"].get(key) != y["dns"][key]:
+            problems.append(f"覆写的 dns.{key} 和同一版的完整配置不同")
+    for key in ("mode", "log-level", "proxies", "rules"):
+        if c[key] != y[key]:
+            problems.append(f"覆写的 {key} 和同一版的完整配置不同")
+    want = [{("include-all" if k == "use" else k): (True if k == "use" else v) for k, v in g.items()} for g in y["proxy-groups"]]
+    if [g.get("name") for g in c["proxy-groups"]] != [g["name"] for g in want]:
+        problems.append("覆写的策略组（组名、先后）和同一版的完整配置不同")
+    else:
+        problems += [f"覆写里 {w['name']} 和同一版的完整配置不同（只该把 use 换成 include-all）" for g, w in zip(c["proxy-groups"], want) if g != w]
+    return problems
+
+
+# FlClash 的扩展脚本（2026-12-22，emit_flclash.py）→ 同一版的 YAML。YAML 按上面的全部要求查过，脚本只要和它对得上
+FLCLASH_SCRIPTS = {"flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml", "flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
+FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "groups", "rules"}
+# 拿这些名字试每个组挑出哪些节点：每个地区每一档、别的写法、中转（名字说不清落地）、别的地区、提示行
+FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
+                  for i, t in enumerate(("", "家宽 ", "蜂窝 ", "星链 "), 1)] + [
+    "Hong Kong 05", "US 06", "JP-07 家寬", "🇸🇬 08", "台灣 蜂窩 09", "Los Angeles 10", "香港→日本 11", "日本中转 家宽 12", "美国 家宽 星链 13",
+    "Germany 14", "澳大利亚 家宽 15", "剩余流量：10 GB", "套餐到期：2026-12-31", "官网 example", "自动选择"]
+
+
+def flclash_data(text: str) -> dict:
+    """脚本里的数据：const DATA = {…}; 去掉整行的 // 注释就是 JSON。读不出来抛 ValueError。"""
+    m = re.search(r"^const DATA = (\{\n.*?^\});$", text, re.S | re.M)
+    if not m:
+        raise ValueError("找不到 const DATA = {…}")
+    return json.loads("\n".join(x for x in m.group(1).split("\n") if not x.lstrip().startswith("//")))
+
+
+def _flclash_picker(data: dict, names: List[str]):
+    """脚本里按名字挑节点的那一步（flclash_script.js 的 picker），照它的说明另写一份：{挑法} → 挑中的名字。"""
+    wide = {k: {n for n in names if re.search("(?i)" + v["wide"], n)} for k, v in data["regions"].items()}
+    sure = {k: {n for n in names if re.search("(?i)" + v["sure"], n)} if "sure" in v else wide[k] for k, v in data["regions"].items()}
+    anyone = {n for n in names if re.search("(?i)" + data["anyNode"], n)}
+    tier = {n: next((t for t, words in reversed(data["tiers"]) if any(w in n for w in words)), "normal") for n in names}
+
+    def pick(want: dict) -> List[str]:
+        if want.get("all"):
+            return [n for n in names if n in anyone]
+        r = want["region"]
+        good = sure[r] if want.get("sure") else wide[r] - (sure[r] if want.get("sure") is False else set())
+        return [n for n in names if n in good and want.get("tier") in (None, tier[n]) and not (want.get("home") and tier[n] == "normal")]
+    return pick
+
+
+def _mihomo_members(g: dict, names: List[str]) -> List[str]:
+    """YAML 里的一个组在 mihomo 里的成员：写明的，加上几条筛选从订阅里挑的；两种都有、筛选又不止一条时按筛选整体重排（见 _mihomo_effective）。"""
+    own, parts = list(g.get("proxies") or []), [re.compile(x) for x in str(g.get("filter") or "").split("`") if x]
+    picked = list(dict.fromkeys(n for rx in parts for n in names if rx.search(n)))
+    if own and len(parts) > 1:
+        both = own + picked
+        return list(dict.fromkeys([x for rx in parts for x in both if rx.search(x)] + own))
+    return own + picked
+
+
+def check_flclash(text: str, twin: str) -> List[str]:
+    """FlClash 的扩展脚本里的数据和同一版 YAML 说的是同一件事：顶层设置、嗅探、查网站的 DNS（连先后）、规则（补上 UDP 拒绝规则以后）、
+    占位节点、每个组的类型和参数，拿一批名字试时每个组挑出的节点和先后。做事的部分（main）由 tests/test_flclash.py 真跑。"""
+    try:
+        d = flclash_data(text)
+    except ValueError as e:
+        return [f"脚本里的数据读不出来：{e}"]
+    if set(d) != FLCLASH_DATA_KEYS:
+        return [f"脚本里的数据应该正好有 {sorted(FLCLASH_DATA_KEYS)}，实际 {sorted(d)}"]
+    y = yaml.safe_load(twin)
+    problems = [] if "\nfunction main(config) {" in text else ["脚本没有 main(config)（FlClash 只调用它）"]
+    head = {k: v for k, v in y.items() if k not in ("dns", "sniffer", "proxies", "proxy-groups", "proxy-providers", "rules")}
+    servers = d["dnsServers"]
+    dns = {**d["dns"], "nameserver-policy": {k: servers.get(v) for k, v in d["dnsPolicy"]}}
+    rules = []
+    for r in d["rules"]:
+        rules.append(r)
+        parts = r.split(",")
+        cond, target = (parts[:-2], parts[-2]) if parts[-1] == "no-resolve" else (parts[:-1], parts[-1])
+        if parts[0] != "MATCH" and target not in BUILTIN:
+            rules.append(f"AND,((NETWORK,UDP),({','.join(cond + ['no-resolve'] * (parts[-1] == 'no-resolve'))})),REJECT")
+    for what, got, want in (("顶层设置", d["head"], head), ("sniffer", d["sniffer"], y.get("sniffer")), ("dns", dns, y.get("dns")),
+                            ("nameserver-policy 的先后", list(dns["nameserver-policy"]), list(y["dns"].get("nameserver-policy") or {})),
+                            ("规则", rules, y.get("rules")), ("占位节点", d["placeholders"], y.get("proxies") or [])):
+        if got != want:
+            problems.append(f"脚本的{what}和同一版的 YAML 不同")
+    groups = {g["name"]: g for g in y.get("proxy-groups") or []}
+    if [g["name"] for g in d["groups"]] != list(groups):
+        return problems + ["脚本的策略组（组名、先后）和同一版的 YAML 不同"]
+    skip = {"proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type"}
+    pick = _flclash_picker(d, FLCLASH_SAMPLE)
+    for g in d["groups"]:
+        w = groups[g["name"]]
+        if {k: v for k, v in g.items() if k not in skip} != {k: v for k, v in w.items() if k not in skip}:
+            problems.append(f"脚本里 {g['name']} 的类型或参数和同一版的 YAML 不同")
+        got = list(dict.fromkeys(x for m in g["proxies"] for x in ([m] if isinstance(m, str) else pick(m))))
+        want = _mihomo_members(w, FLCLASH_SAMPLE)
+        if got != want:
+            diff = next((a, b) for a, b in itertools.zip_longest(got, want) if a != b)
+            problems.append(f"脚本里 {g['name']} 挑出来的节点和同一版的 YAML 不同：脚本是 {diff[0]}，YAML 是 {diff[1]}")
+    return problems
+
+
 def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optional[dict] = None) -> List[str]:
     """files：{相对路径: 内容}。按文件名判断格式（CONFIG_NAME），返回“文件：问题”列表。
     own：这次生成的自有远程规则文件（own_files 的返回值）；给了才检查配置里对它们的引用。
@@ -1995,14 +2118,27 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
     for rel, text in sorted(files.items()):
         base = rel.rsplit("/", 1)[-1]
         kind = config_kind(base)
+        if base in STASH_ON_AIRPORT:
+            twin = files.get(STASH_ON_AIRPORT[base])
+            out += ([f"{rel}：{p}" for p in check_stash_on_airport(text, twin)] if twin is not None
+                    else [f"{rel}：这次没有生成 {STASH_ON_AIRPORT[base]}，覆写没法核对"])
+            continue
         if base.endswith(".stoverride"):
             if base != STASH_SUB_OVERRIDE:
-                out.append(f"{rel}：认不出这是哪个覆写（只有 {STASH_SUB_OVERRIDE}），没有核对")
+                out.append(f"{rel}：认不出这是哪个覆写（只有 {'、'.join([STASH_SUB_OVERRIDE, *STASH_ON_AIRPORT])}），没有核对")
                 continue
             sims = {r: t for r, t in files.items() if config_kind(r.rsplit("/", 1)[-1]) in (("stash", True, False), ("stash", True, True))}
             if not sims:
                 out.append(f"{rel}：这次没有生成 Stash 简易版，覆写对不上")
             out += [f"{rel}：{p}" for p in check_stash_override(text, sims)]
+            continue
+        if base.endswith(".js"):
+            twin = files.get(FLCLASH_SCRIPTS.get(base, ""))
+            if twin is None:
+                out.append(f"{rel}：" + (f"这次没有生成 {FLCLASH_SCRIPTS[base]}，脚本没法核对" if base in FLCLASH_SCRIPTS
+                                         else f"认不出这是哪个脚本（只有 {'、'.join(FLCLASH_SCRIPTS)}），没有核对"))
+            else:
+                out += [f"{rel}：{p}" for p in check_flclash(text, twin)]
             continue
         if kind is None:
             if base.endswith(CONFIG_SUFFIXES) and base != "manifest.json":

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """从统一源生成五个客户端的配置（mihomo、sing-box、Loon、Quantumult X，2026-10-13 起还有 Stash）。
-2026-10-21 起每个客户端另有简易版（文件名带 -simple，说明见 docs/10），和完整版并存。
+2026-10-21 起每个客户端另有简易版（文件名带 -simple，说明见 docs/10），和完整版并存；2026-12-13 起另有家宽版（-jiakuan，docs/11）。
+2026-12-22 起 FlClash 用扩展脚本（dist/flclash/）：机场的订阅直接导入，再挂上脚本（generator/emit_flclash.py）。
 
 用法：
   python3 build.py                         生成公开产物到 dist/（订阅为占位符，可分享）
@@ -32,7 +33,7 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from generator import emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, home, nodes as nodeconv, regions, strict, verify  # noqa: E402
+from generator import emit_flclash, emit_loon, emit_mihomo, emit_qx, emit_singbox, emit_stash, home, nodes as nodeconv, regions, strict, verify  # noqa: E402
 from generator.audit import render_audit  # noqa: E402
 from generator.model import SourceError, build_plan, load  # noqa: E402
 from generator.util import sha256_text  # noqa: E402
@@ -67,6 +68,9 @@ PUBLIC_OUTPUTS = {
     "stash/stash-simple-strict.yaml": lambda m, p: emit_stash.build(m, p, strict=True, simple=True),
     # Stash 简易版换订阅用的覆写（2026-12-13 使用者定的）：不含订阅，订阅在 App 的“参数”表单里填。说明见 emit_stash.build_sub_override
     "stash/stash-simple-subscription.stoverride": lambda m, p: emit_stash.build_sub_override(m),
+    # 盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，机场给节点用的 DNS 原样留着。说明见 emit_stash.build_on_airport
+    "stash/stash-jiakuan.stoverride": lambda m, p: emit_stash.build_on_airport(*home.derived(m), home=True),
+    "stash/stash-simple.stoverride": lambda m, p: emit_stash.build_on_airport(m, p),
     # 家宽版（2026-12-13，generator/home.py、source/home.yaml）：全新的一版，和简易版并存，文件名带 -jiakuan；
     # 规则、DNS 和简易版相同（Copilot 的规则改交给“其他 AI”），只有策略组不同。按 Loon、Stash、FlClash、Quantumult X、sing-box 的顺序做
     "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True),
@@ -75,6 +79,9 @@ PUBLIC_OUTPUTS = {
     "mihomo/mihomo-jiakuan-profile.yaml": lambda m, p: emit_mihomo.build(*home.derived(m), "profile", home=True),
     # Quantumult X（2026-12-15，总框架第五节 4）：照 Stash 每档一个组；组里放组、写明的成员和筛选混写都没在 App 上看过（docs/09）
     "quantumultx/quantumultx-jiakuan.conf": lambda m, p: emit_qx.build(*home.derived(m), home=True),
+    # FlClash 的扩展脚本（2026-12-22，0.9.7 起）：规则、组、DNS 和上面同一版的 mihomo-*-profile.yaml 相同，机场给节点用的 DNS 原样留着
+    "flclash/flclash-jiakuan.js": lambda m, p: emit_flclash.build(*home.derived(m), home=True),
+    "flclash/flclash-simple.js": lambda m, p: emit_flclash.build(m, p),
     strict.LOON_CN_REL: strict.loon_cn_list,
     strict.QX_CN_REL: strict.qx_cn_list,
     strict.QX_MAX_REL: strict.qx_max_list,
@@ -117,12 +124,12 @@ def render_public(model, plan, root: str = ROOT) -> dict:
 def _source_files(root: str = ROOT) -> list:
     """统一源 + 生成器 + 本文件，返回按相对路径排序的 [(相对路径, 内容)]。不含 source/local.yaml（个人覆盖）。
     路径统一用 “/”，读文件时换行统一为 LF，所以同一份源在 Windows、macOS、Linux 上得到相同的摘要。
-    source/data/ 下的 .txt 是数据文件（严格版的国内域名清单与它的许可全文），同样算在内。"""
+    source/data/ 下的 .txt 是数据文件（严格版的国内域名清单与它的许可全文），generator/ 下的 .js 是 FlClash 脚本里做事的部分，同样算在内。"""
     parts = []
     for base in ("source", "generator"):
         for dirpath, _, names in os.walk(os.path.join(root, base)):
             for n in names:
-                if n.endswith((".yaml", ".py", ".txt")) and not (base == "source" and n == "local.yaml"):
+                if n.endswith((".yaml", ".py", ".txt", ".js")) and not (base == "source" and n == "local.yaml"):
                     fp = os.path.join(dirpath, n)
                     rel = os.path.relpath(fp, root).replace(os.sep, "/")
                     with open(fp, encoding="utf-8") as f:       # 文本模式读取会把 CRLF 转成 LF

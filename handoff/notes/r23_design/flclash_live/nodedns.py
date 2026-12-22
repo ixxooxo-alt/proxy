@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""节点的域名只有机场自己的 DNS 才查得对时，几种导入方式各能连上几个节点；同时看 Claude 的网址都问了谁（2026-12-22）。
+
+假机场照使用者机场的写法（docs/evidence 里 12 月 4 日的 FlClash 报告；这里的名字、地址全是编的）：节点的入口域名在普通 DNS 上查到的是
+错的地址；机场的配置让内核先问自己的 127.0.0.1:7874，按 hosts 把入口域名换成别名，再去问机场自己的 DNS。
+对比四种：机场原配置（对照）、以前的做法（mihomo-jiakuan-profile.yaml，用 proxy-providers 引进订阅）、扩展脚本家宽版、扩展脚本简易版；
+每种都走一遍系统代理（混合端口）和虚拟网卡（TUN）。内核：FlClash 0.9.7 自带的（和 App 一样由内核跑脚本、再套上 App 的那些设置）；
+CORE=mihomo 时用官方 mihomo 跑同一份合成好的配置。
+
+在两个新的网络命名空间里跑：一个放内核和“用户的程序”，默认路由指向另一个；另一个是 nodedns_world.py 扮演的外面的世界。
+不碰真实网络和节点。需要 root、ip 命令、/dev/net/tun。实验里只换掉必须换的：境外、国内 DoH 换成同一地址的 TCP 5300，测速网址换成 http
+（没有证书）。没有测：真的 AnyTLS 握手、Windows 和 Mac 的虚拟网卡、App 界面。
+用法（先 source env.sh）：python3 -I nodedns.py <结果目录> <FlClash 0.9.7 的 FlClashCore>；有一项不过就以非零退出。
+几种方式互不相干，可以各开一个进程同时跑：KINDS=机场原配置（逗号隔开可以写几个），结果目录要分开。
+AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 | 写死地址 | 没写DNS：换机场的写法（STYLES）。"""
+import concurrent.futures
+import json
+import os
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
+sys.path.insert(0, os.path.join(REPO, "handoff", "notes", "simple_mihomo", "scripts"))
+import mh  # noqa: E402
+
+OUT, FL97 = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+CORE = os.environ.get("CORE", "flclash097")
+WORLD, CLIENT = f"ndw{os.getpid()}", f"ndc{os.getpid()}"
+ROUTER_DNS = "10.77.0.53"
+WORLD_IPS = ["223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", ROUTER_DNS, "203.0.113.53", "203.0.113.80", "203.0.113.77"]
+MIX, API = 7890, 9090
+STAND = {**{f"https://{ip}/dns-query": f"tcp://{ip}:5300" for ip in ("1.1.1.1", "8.8.8.8", "223.5.5.5", "1.12.12.12")},
+         "https://www.gstatic.com/generate_204": "http://www.gstatic.com/generate_204"}
+CLAUDE = ["claude.ai", "api.anthropic.com", "console.anthropic.com", "js.stripe.com"]
+# 哪条域名规则都不认识：要先查出地址才能判断归属，用来看境外 DNS 是不是经节点去问（不能用 .example：geosite:private 里有它，会去问路由器）
+UNKNOWN = "www.not-in-any-rule-lab.com"
+REGIONS = [("香港", 15, (13, 15)), ("台湾", 11, (5, 11)), ("日本", 12, (8, 12)), ("新加坡", 14, (12, 12)), ("韩国", 5, (1, 5)),
+           ("美国", 15, (10, 15)), ("英国", 3, None), ("德国", 4, None), ("澳大利亚", 2, None)]
+fails = []
+
+
+def sh(*cmd):
+    subprocess.run(cmd, check=True)
+
+
+DOH = "http://doh.airport-dns.example/dns-query"
+STYLES = {      # 机场怎么让内核查到节点的地址
+    "别名": "使用者的机场：先问自己的 127.0.0.1:7874，按 hosts 换成别名，再问机场的 DNS",
+    "自己的DNS": "proxy-server-nameserver 直接写机场的 DNS",
+    "按域名指定": "没写 proxy-server-nameserver，nameserver-policy 里把节点的域名指给机场的 DNS",
+    "写死地址": "hosts 里把节点的域名写成地址",
+    "没写DNS": "配置里没有 dns，节点的域名哪里都查得对",
+}
+
+
+def airport(style):
+    """（机场的配置, 节点表, 各 DNS 的答案）。81 个节点、5 个入口域名。"""
+    nodes, proxies = [], []
+    for region, count, home in REGIONS:
+        for k in range(1, count + 1):
+            i = len(nodes)
+            name = f"{region} {k:02d}" + (" 家宽" if home and home[0] <= k <= home[1] else "")
+            nodes.append({"name": name, "ip": f"198.51.100.{i % 5 + 1}", "wrong_ip": f"192.0.2.{i % 5 + 1}", "port": 2000 + i})
+            proxies.append({"name": name, "type": "socks5", "server": f"entry{i % 5}.airport.example", "port": 2000 + i})
+    conf = {
+        "mixed-port": 7890, "allow-lan": True, "mode": "rule", "log-level": "info", "external-controller": "0.0.0.0:9090",
+        "dns": {"enable": True, "listen": "0.0.0.0:7874", "ipv6": False, "enhanced-mode": "fake-ip", "fake-ip-range": "198.18.0.1/16",
+                "fake-ip-filter": ["*.lan", "+.airport.example", "+.alias.example"],
+                "default-nameserver": ["223.5.5.5", "119.29.29.29"], "nameserver": ["223.5.5.5", "119.29.29.29"]},
+        "proxies": proxies,
+        "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": [p["name"] for p in proxies]}],
+        "rules": ["DOMAIN-SUFFIX,baidu.com,DIRECT", "MATCH,Proxy"]}
+    entry = {f"entry{j}.airport.example": f"198.51.100.{j + 1}" for j in range(5)}
+    alias = {f"x{j}.alias.example": f"198.51.100.{j + 1}" for j in range(5)}
+    wrong = {f"entry{j}.airport.example": f"192.0.2.{j + 1}" for j in range(5)}
+    answers = {"普通": wrong, "机场": entry, "别名": []}
+    if style == "别名":
+        conf["dns"].update({"proxy-server-nameserver": ["127.0.0.1:7874"], "nameserver-policy": {"+.alias.example": [DOH]}})
+        conf["hosts"] = {f"entry{j}.airport.example": f"x{j}.alias.example" for j in range(5)}
+        answers = {"普通": wrong, "机场": alias, "别名": sorted(alias)}
+    elif style == "自己的DNS":
+        conf["dns"]["proxy-server-nameserver"] = [DOH]
+    elif style == "按域名指定":
+        conf["dns"]["nameserver-policy"] = {"+.airport.example": DOH}
+    elif style == "写死地址":
+        conf["hosts"] = entry
+        answers["机场"] = {}
+    else:
+        del conf["dns"]
+        answers = {"普通": entry, "机场": {}, "别名": []}
+    return conf, nodes, answers
+
+
+def app_patch(tun):
+    """FlClash 0.9.7 桌面版交给内核的设置（lib/common/recipe.dart 的 recipePatchOf，默认设置），加上实验要的控制口和日志。"""
+    rows = {"interface-name": "", "log-level": "info", "routing-mark": 0, "mixed-port": MIX, "port": 0, "socks-port": 0, "redir-port": 0,
+            "tproxy-port": 0, "allow-lan": False, "authentication": [], "skip-auth-prefixes": [], "find-process-mode": "strict",
+            "mode": "rule", "geo-auto-update": False, "external-controller": f"127.0.0.1:{API}", "profile/store-selected": False,
+            "tun/dns-hijack": ["any:53"], "tun/enable": tun, "tun/device": "FlClash", "tun/auto-route": True, "tun/auto-detect-interface": True}
+    return [{"op": "replace", "path": "/" + k, "value": v} for k, v in rows.items()]
+
+
+def stand_in(text):
+    for a, b in STAND.items():
+        text = text.replace(a, b)
+    return text
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def recipe(home, kind, conf, tun):
+    """这一种导入方式的合成单（App 的做法：机场的订阅 + 脚本 + App 的设置）。"""
+    write(os.path.join(home, "sub.yaml"), yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))
+    c = {"source": {"path": "sub.yaml", "inbounds": False, "system": False}, "providers": "providers", "patch": app_patch(tun)}
+    if kind == "以前的做法":
+        old = yaml.safe_load(stand_in(read(os.path.join(REPO, "dist", "mihomo", "mihomo-jiakuan-profile.yaml"))))
+        old["proxy-providers"]["订阅1"]["url"] = "http://203.0.113.80/sub.yaml"
+        write(os.path.join(home, "old.yaml"), yaml.safe_dump(old, allow_unicode=True, sort_keys=False))
+        c["source"] = {"path": "old.yaml"}
+    elif kind.startswith("扩展脚本"):
+        name = "flclash-jiakuan.js" if "家宽" in kind else "flclash-simple.js"
+        write(os.path.join(home, "script.js"), stand_in(read(os.path.join(SCRIPTS, name))))
+        c["script"] = "script.js"
+    path = os.path.join(home, "recipe.yaml")
+    write(path, json.dumps({"compose": c}, ensure_ascii=False))
+    return path
+
+
+def start(home, path):
+    """在“用户的机器”里起内核；0.9.7 直接读合成单，官方 mihomo 读 0.9.7 合成好的那份配置。"""
+    log = open(os.path.join(home, "core.log"), "w", encoding="utf-8")
+    env = {"HOME": home, "PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "SKIP_SAFE_PATH_CHECK": "1"}
+    r = subprocess.run([FL97, "-t", "-c", path, "--document"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60, env=env)
+    made = json.loads(r.stdout)
+    if r.returncode or "error" in made:
+        raise RuntimeError(f"合成失败：{made}")
+    write(os.path.join(home, "composed.yaml"), made["document"])
+    write(os.path.join(home, "compose-warnings.json"), json.dumps(made["warnings"], ensure_ascii=False, indent=1))
+    if CORE == "mihomo":
+        doc = yaml.safe_load(made["document"])
+        doc["tun"].setdefault("stack", "gvisor")
+        doc["tun"].pop("strict-route", None)      # 这个容器的系统内核没有 IPv6 策略路由，带着它官方内核开不了虚拟网卡
+        doc["external-controller"] = f"127.0.0.1:{API}"      # 合成的文档里不带这一项（归 App 管）
+        write(os.path.join(home, "config.yaml"), yaml.safe_dump(doc, allow_unicode=True, sort_keys=False))
+        cmd = [mh.MIHOMO, "-d", home, "-f", os.path.join(home, "config.yaml")]
+    else:
+        cmd = [FL97, "run", "-c", path, "-d", home]
+    p = subprocess.Popen(["ip", "netns", "exec", CLIENT, *cmd], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=home)
+    if not mh.wait_port(API, 60):
+        p.kill()
+        raise RuntimeError("内核没起来：" + read(os.path.join(home, "core.log"))[-1500:])
+    return p, log, made["warnings"]
+
+
+def api(path, timeout=60):
+    with urllib.request.urlopen(f"http://127.0.0.1:{API}" + urllib.parse.quote(path, safe="/?=&:%"), timeout=timeout) as r:
+        return json.loads(r.read() or b"null")
+
+
+def works(node, kind):
+    """单独测一个节点（App 里点一下测速也是这样）。以前的做法里节点在订阅名下，另一个接口。"""
+    path = f"/providers/proxies/订阅1/{node}/healthcheck" if kind == "以前的做法" else f"/proxies/{node}/delay"
+    try:
+        return api(path + "?timeout=5000&url=http://www.gstatic.com/generate_204")["delay"] > 0
+    except urllib.error.HTTPError:               # 不通时内核回 503 / 504
+        return False
+
+
+def ask_router(name):
+    """像普通程序那样问路由器的 DNS（虚拟网卡开着时内核会接过去）。返回地址。"""
+    q = struct.pack("!HHHHHH", 7, 0x0100, 1, 0, 0, 0) + b"".join(bytes([len(x)]) + x.encode() for x in name.split(".")) + b"\0\0\1\0\1"
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(8)
+        s.sendto(q, (ROUTER_DNS, 53))
+        data = s.recv(4096)
+    return socket.inet_ntoa(data[-4:]) if struct.unpack("!H", data[6:8])[0] else None
+
+
+def fetch(name, tun):
+    """打开 http://name/，返回 node=…（经哪个节点）、node=direct，或者失败的原因。"""
+    t0 = time.time()
+    try:
+        if tun:
+            ip = ask_router(name)
+            if ip is None:
+                return "没查到地址"
+            s = socket.create_connection((ip, 80), timeout=10)
+            line = f"GET /hello HTTP/1.1\r\nHost: {name}\r\nConnection: close\r\n\r\n"
+        else:
+            s = socket.create_connection(("127.0.0.1", MIX), timeout=10)
+            line = f"GET http://{name}/hello HTTP/1.1\r\nHost: {name}\r\nConnection: close\r\n\r\n"
+        with s:
+            s.settimeout(10)
+            s.sendall(line.encode())
+            data = b""
+            while b"node=" not in data and len(data) < 65536:
+                part = s.recv(4096)
+                if not part:
+                    break
+                data += part
+        head = data.split(b"\r\n", 1)[0].decode("latin-1")
+        body = data.split(b"\r\n\r\n", 1)[-1].decode("utf-8", "replace")
+        return body if body.startswith("node=") else head or f"断开（{time.time() - t0:.1f} 秒）"
+    except OSError as e:
+        return f"{type(e).__name__}（{time.time() - t0:.1f} 秒）"
+
+
+def events(path, since):
+    rows = [json.loads(x) for x in read(path).splitlines() if x.strip()]
+    return [x for x in rows if x["t"] >= since]
+
+
+def ok(case, what, good, detail):
+    print(("  PASS " if good else "  FAIL ") + what + " | " + json.dumps(detail, ensure_ascii=False)[:300], flush=True)
+    if not good:
+        fails.append(f"{case}：{what}")
+    return {"项": what, "通过": bool(good), "细节": detail}
+
+
+def run(kind, tun, conf, nodes, evfile):
+    case = f"{kind} / {'虚拟网卡' if tun else '系统代理'}"
+    print(case, flush=True)
+    home = os.path.join(OUT, case.replace(" / ", "-"))
+    os.makedirs(home, exist_ok=True)
+    mh.copy_geodata(home)
+    since = time.time()
+    p, log, warnings = start(home, recipe(home, kind, conf, tun))
+    try:
+        time.sleep(3)
+        names = [n["name"] for n in nodes]
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            up = sorted(n for n, good in zip(names, pool.map(lambda n: works(n, kind), names)) if good)
+        got = {h: fetch(h, tun) for h in CLAUDE + ["www.paypal.com", "chatgpt.com", "en.wikipedia.org", "www.baidu.com", UNKNOWN]}
+        listen = {k: api("/configs").get(k) for k in ("mixed-port", "tun")}
+    finally:
+        p.send_signal(signal.SIGTERM)
+        try:
+            p.wait(15)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        log.close()
+    time.sleep(0.5)
+    evs = events(evfile, since)
+    asked = {}
+    for x in evs:
+        if x["kind"] == "dns":
+            asked.setdefault(x["server"], set()).add(x["name"])
+    wrong = sum(x["kind"] == "连到错的节点地址" for x in evs)
+    leaked = {who: sorted(n for n in seen if any(n == c or n.endswith("." + c) for c in ("claude.ai", "anthropic.com", "stripe.com")))
+              for who, seen in asked.items() if who != "境外DNS"}
+    leaked = {k: v for k, v in leaked.items() if v}
+    direct_hosts = sorted({x["host"] for x in evs if x["kind"] == "网站" and x["node"] == "direct"})
+    rec = {"情形": case, "内核": CORE, "合成时的提示": warnings, "连得上的节点": f"{len(up)}/{len(nodes)}", "连到错地址的次数": wrong, "各网址": got,
+           "各 DNS 收到的名字": {k: sorted(v)[:40] for k, v in asked.items()}, "直连的网站": direct_hosts, "内核当时的设置": listen, "判断": []}
+    print("  连得上的节点", rec["连得上的节点"], "；连到错地址", wrong, "次；", json.dumps(got, ensure_ascii=False)[:400], flush=True)
+    add = rec["判断"].append
+    if kind == "以前的做法":
+        add(ok(case, "重现使用者遇到的问题：一个节点都连不上", not up and wrong > 0, {"连得上": len(up), "连到错地址": wrong}))
+        return rec
+    add(ok(case, "每个节点都连得上，没有连到错的地址", len(up) == len(nodes) and not wrong, {"连得上": len(up), "缺": sorted(set(names) - set(up))[:5]}))
+    if kind.startswith("扩展脚本"):
+        own = {"claude.ai": "新加坡", "www.paypal.com": "美国", "chatgpt.com": "台湾" if "家宽" in kind else "日本"}
+        own.update({c: "新加坡" for c in CLAUDE})
+        add(ok(case, "Claude、PayPal、OpenAI 各走自己地区的节点", all(got[h].startswith("node=" + r) for h, r in own.items()), {h: got[h] for h in own}))
+        add(ok(case, "百度直连", got["www.baidu.com"] == "node=direct", got["www.baidu.com"]))
+        add(ok(case, "直连的只有百度", direct_hosts == ["www.baidu.com"], direct_hosts))
+        add(ok(case, "Claude 的网址没有交给国内、路由器、机场的 DNS", not leaked, leaked))
+        seen = asked.get("境外DNS", set())
+        add(ok(case, "境外 DNS 收到了规则不认识的那个名字，并且只经节点去问", UNKNOWN in seen and got[UNKNOWN].startswith("node=")
+               and got[UNKNOWN] != "node=direct" and not any(x["kind"] == "境外DNS被直接连" for x in evs)
+               and not any(x["kind"] == "dns" and x["server"] == "境外DNS" and x["via"].startswith("10.77.") for x in evs), sorted(seen)[:10]))
+        if tun:
+            add(ok(case, "路由器的 DNS 没收到任何查询（都被内核接过去了）", not asked.get("系统DNS"), sorted(asked.get("系统DNS", ()))[:10]))
+    return rec
+
+
+SCRIPTS = os.environ.get("FLCLASH_SCRIPTS", os.path.join(REPO, "dist", "flclash"))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    style = os.environ.get("AIRPORT", "别名")
+    conf, nodes, answers = airport(style)
+    print(f"机场的写法：{style}（{STYLES[style]}）", flush=True)
+    evfile, spec = os.path.join(OUT, "events.jsonl"), os.path.join(OUT, "world.json")
+    write(evfile, "")
+    write(spec, json.dumps({"nodes": nodes, **answers}, ensure_ascii=False))
+    etc = f"/etc/netns/{CLIENT}"
+    world = None
+    results = []
+    try:
+        for ns in (WORLD, CLIENT):
+            sh("ip", "netns", "add", ns)
+        sh("ip", "link", "add", "ndw0", "netns", WORLD, "type", "veth", "peer", "name", "ndc0", "netns", CLIENT)
+        sh("ip", "-n", WORLD, "addr", "add", "10.77.0.1/24", "dev", "ndw0")
+        sh("ip", "-n", CLIENT, "addr", "add", "10.77.0.2/24", "dev", "ndc0")
+        for ns, dev in ((WORLD, "ndw0"), (CLIENT, "ndc0")):
+            sh("ip", "-n", ns, "link", "set", "lo", "up")
+            sh("ip", "-n", ns, "link", "set", dev, "up")
+        for ip in WORLD_IPS + [f"198.51.100.{j + 1}" for j in range(5)] + [f"192.0.2.{j + 1}" for j in range(5)]:
+            sh("ip", "-n", WORLD, "addr", "add", ip + "/32", "dev", "ndw0" if ip == ROUTER_DNS else "lo")
+        sh("ip", "-n", CLIENT, "route", "add", "default", "via", "10.77.0.1")
+        write(os.path.join(etc, "resolv.conf"), f"nameserver {ROUTER_DNS}\n")
+        sub = os.path.join(OUT, "sub.yaml")
+        write(sub, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False))
+        world = subprocess.Popen(["ip", "netns", "exec", WORLD, sys.executable, "-I", os.path.join(HERE, "nodedns_world.py"), evfile, spec, sub])
+        end = time.time() + 20
+        while "就绪" not in read(evfile):
+            if world.poll() is not None or time.time() > end:
+                raise RuntimeError("外面的世界没起来")
+            time.sleep(0.2)
+        fd = os.open(f"/var/run/netns/{CLIENT}", os.O_RDONLY)
+        os.setns(fd, os.CLONE_NEWNET)          # 从这里起，这个程序自己也在“用户的机器”里
+        os.close(fd)
+        for kind in os.environ.get("KINDS", "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版").split(","):
+            for tun in (False, True):
+                results.append(run(kind, tun, conf, nodes, evfile))
+    finally:
+        if world is not None:
+            world.terminate()
+            world.wait(10)
+        for ns in (WORLD, CLIENT):
+            subprocess.run(["ip", "netns", "del", ns], check=False)
+        if os.path.exists(os.path.join(etc, "resolv.conf")):
+            os.remove(os.path.join(etc, "resolv.conf"))
+            os.rmdir(etc)
+        write(os.path.join(OUT, "report.json"),
+              json.dumps({"内核": CORE, "机场的写法": style, "结果": results, "不通过": fails}, ensure_ascii=False, indent=1))
+    print("不通过：", fails or "无")
+    sys.exit(1 if fails else 0)
+
+
+main()

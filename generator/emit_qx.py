@@ -116,6 +116,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         "fallback_udp_policy=reject",
         "",
         "[dns]",
+        # 2026-12-22（问题清单 A3）：Quantumult X 的订阅只有节点，没有 DNS；机场的节点域名要问机场自己的 DNS 才查得对时，
+        # 只能写在主配置这里。写法照官方 sample.conf 的 alias、按域名指定的 doh-server。内容是各人机场的，不能写进公开产物
+        "# 机场自己的 DNS 写在这里：节点大多连不上、机场自己给的配置却能连，多半是节点的域名要问机场的 DNS 才查得对。",
+        "# 把机场给的配置里和节点域名有关的几行照这个写法加进来（去掉行首的 #）；只写在自己的设备上，不要上传、不要发给别人。",
+        "# alias = /节点的域名/机场给它的别名",
+        "# doh-server = /*.别名的后缀/机场的 DoH 地址",
     ]
     if not dns["ipv6_answers"]:
         L.append("no-ipv6")

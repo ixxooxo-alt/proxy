@@ -427,12 +427,111 @@ class StashHeader(unittest.TestCase):
     def test_header_says_what_was_checked(self):
         for client in STASH_CLIENTS:
             head = text(client).split("\n\n", 1)[0]
-            self.assertIn("iOS 3.6", head)        # 2026-12-06 起（proxy-server-nameserver）；以前是 iOS 3.4.0
+            self.assertIn("iOS 3.6", head)        # 完整版：2026-12-06 起（proxy-server-nameserver）；以前是 iOS 3.4.0
+            self.assertIn("Stash 5.1", head)      # 简易版、家宽版（组上的 exclude-type；2026-12-22 起写明，问题清单 B1）
             self.assertIn("docs/09", head)
             self.assertIn("订阅", head)
         self.assertIn("严格版", text("stash-strict").split("\n\n", 1)[0])
         self.assertNotIn("严格版", text("stash"))
         self.assertIn("stash/stash.yaml", outputs())
+
+
+def merge(base, over, marks, path=()):
+    """官方文档“覆写文件”的合并规则（2026-12-22 读）：文字、数字、开关盖掉原值；字典逐项合并；数组默认插在原数组前面；
+    键后面写了 #!replace 的整个换掉（marks：这些键的路径）。"""
+    if path in marks or not isinstance(base, type(over)):
+        return over
+    if isinstance(over, dict):
+        return {**base, **{k: merge(base[k], v, marks, path + (k,)) if k in base else v for k, v in over.items()}}
+    return over + base if isinstance(over, list) else over
+
+
+class OnAirport(unittest.TestCase):
+    """盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，查节点用的那几段一个字都不动，策略组和规则换成我们的。"""
+    FILES = {"stash/stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash/stash-simple.stoverride": "stash/stash-simple.yaml"}
+    MARKS = {("dns", "fake-ip-filter"), ("proxy-groups",), ("rules",)}
+    NAMES = ["香港 01", "台湾 01", "台湾 05 家宽", "日本 01", "日本 08 家宽", "新加坡 01", "新加坡 12 家宽", "韩国 01 家宽", "美国 01", "美国 10 家宽", "英国 01"]
+    AIRPORT = {
+        "mode": "global", "ipv6": False,
+        "dns": {"default-nameserver": ["223.5.5.5"], "nameserver": ["223.5.5.5", "119.29.29.29"], "enhanced-mode": "fake-ip",
+                "proxy-server-nameserver": ["https://doh.airport-dns.example/q"], "proxy-server-nameserver-policy": {"+.airport.example": "203.0.113.53"},
+                "nameserver-policy": {"geosite:cn": "223.5.5.5"}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
+        "hosts": {"entry1.airport.example": "x1.alias.example"},
+        "proxies": [{"name": n, "type": "anytls", "server": "entry1.airport.example", "port": 443} for n in NAMES],
+        "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": ["香港 01"]}], "rules": ["DOMAIN-SUFFIX,claude.ai,DIRECT", "MATCH,Proxy"],
+    }
+
+    def test_merge_like_the_official_example(self):
+        """合并规则先拿文档“合并效果示例”里的那一份核对（#!append 我们没用，不在里面）。"""
+        nums = [1, 2, 3]
+        got = merge({"dict": {"k1": True, "k2": 1, "k3": nums, "k4": nums}}, {"key": "value", "dict": {"k2": 2, "k3": [0], "k4": [1], "k6": None}},
+                    {("dict", "k4")})
+        self.assertEqual(got, {"key": "value", "dict": {"k1": True, "k2": 2, "k3": [0, 1, 2, 3], "k4": [1], "k6": None}})
+
+    def test_nodes_dns_and_hosts_of_the_airport_survive(self):
+        for rel in self.FILES:
+            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            for key in ("default-nameserver", "nameserver", "proxy-server-nameserver", "proxy-server-nameserver-policy"):
+                self.assertEqual(c["dns"][key], self.AIRPORT["dns"][key], f"{rel} {key}")
+            self.assertEqual(c["hosts"], self.AIRPORT["hosts"], rel)
+            self.assertEqual([p for p in c["proxies"] if not p["name"].endswith("·无可用节点")], self.AIRPORT["proxies"], rel)
+            # 机场要真实地址的名单、机场的规则和组都换掉：Claude 的网址不会先拿本机的 DNS 查一遍，也不会按机场的规则直连
+            self.assertNotIn("+.claude.ai", c["dns"]["fake-ip-filter"], rel)
+            self.assertNotIn("DOMAIN-SUFFIX,claude.ai,DIRECT", c["rules"], rel)
+            self.assertNotIn("Proxy", [g["name"] for g in c["proxy-groups"]], rel)
+            self.assertEqual(c["mode"], "rule", rel)
+
+    def test_groups_on_the_airport(self):
+        """照文档“组装与过滤顺序”算每个组有谁（组里写明的在前，后面是按名字排序、过了筛选的节点）：Claude 碰不到直连和香港，
+        PayPal 只有美国家宽，OpenAI 没有香港节点，国外默认是七个地区加全部节点。"""
+        for rel in self.FILES:
+            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
+            names = sorted(p["name"] for p in c["proxies"])
+            groups = {}
+            for g in c["proxy-groups"]:
+                mem = list(g.get("proxies") or [])
+                if g.get("include-all"):
+                    mem += [n for n in names if re.search(g["filter"], n)]
+                self.assertTrue(mem, f"{rel} {g['name']}：空组会被当作直连")
+                groups[g["name"]] = mem
+
+            def reach(name, seen=()):
+                return {name} if name not in groups else set() if name in seen else {y for x in groups[name] for y in reach(x, seen + (name,))}
+            real = lambda name: {x for x in reach(name) if not x.endswith("·无可用节点")}       # noqa: E731
+            home = {"新加坡 12 家宽", "台湾 05 家宽", "日本 08 家宽", "美国 10 家宽", "韩国 01 家宽"}
+            self.assertEqual(real("Claude"), home if "jiakuan" in rel else set(self.NAMES) - {"香港 01", "英国 01"}, rel)
+            self.assertEqual(real("PayPal"), {"美国 10 家宽"}, rel)
+            self.assertEqual(real("OpenAI"), set(self.NAMES) - {"香港 01"}, rel)
+            self.assertEqual((sorted(groups["国外默认"][:7]), groups["国外默认"][7:]),
+                             (sorted(["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]), sorted(self.NAMES)), rel)
+
+    def test_header_and_no_secrets(self):
+        for rel in self.FILES:
+            t = outputs()[rel]
+            head = t.split("\nname:", 1)[0]
+            for words in ("Stash 5.1 起", "从 URL 下载", "各点一个真节点"):
+                self.assertIn(words, head, rel)
+            self.assertNotIn("REPLACE-ME", t, rel)                       # 没有要填的订阅
+
+    def test_verify_catches(self):
+        def swap(a, b):
+            def change(t):
+                self.assertIn(a, t)
+                return t.replace(a, b, 1)
+            return change
+        for rel, twin in self.FILES.items():
+            self.assertEqual(verify.check_stash_on_airport(outputs()[rel], outputs()[twin]), [], rel)
+            for what, change, words in (
+                    ("规则没写整个换掉", swap("rules: #!replace", "rules:"), "整个换掉"),
+                    ("名单没写整个换掉", swap("fake-ip-filter: #!replace", "fake-ip-filter:"), "整个换掉"),
+                    ("改了机场的 DNS", swap("  ipv6: false\n", "  ipv6: false\n  nameserver: [223.5.5.5]\n"), "dns"),
+                    ("盖掉 hosts", lambda t: t + "hosts: {}\n", "正好写这几项"),
+                    ("Claude 直连", swap("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,claude.ai,DIRECT"), "rules"),
+                    ("Claude 组加香港", swap("name: Claude\n    type: select\n    proxies: [", "name: Claude\n    type: select\n    proxies: [香港, "), "Claude"),
+                    ("国外默认不收节点", swap("    include-all: true\n", ""), "和同一版的完整配置不同")):
+                got = verify.check_stash_on_airport(change(outputs()[rel]), outputs()[twin])
+                self.assertTrue(any(words in p for p in got), f"{rel} {what}：{got[:3]}")
+            self.assertTrue(any("没有生成" in p for p in verify.check_outputs({rel: outputs()[rel]})), rel)
 
 
 if __name__ == "__main__":

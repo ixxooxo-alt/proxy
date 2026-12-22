@@ -1,0 +1,269 @@
+"""FlClash 的扩展脚本（dist/flclash/，2026-12-22）：机场的订阅直接导入，再挂上这个脚本。
+脚本在 FlClash 0.9.7 里由内核运行（QuickJS），这里用 node 真跑（tests/flclash_run.js）；机器上没有 node 时这几类跳过并写明。
+真内核的实验在 handoff/notes/r23_design/flclash_live/nodedns.py。假机场、假节点、假 DNS 的名字都是编的。"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import yaml
+
+from helpers import ROOT, outputs, simple_spec
+from generator import verify
+
+NODE = shutil.which("node")
+SCRIPTS = {"家宽版": ("flclash/flclash-jiakuan.js", "mihomo/mihomo-jiakuan-profile.yaml"),
+           "简易版": ("flclash/flclash-simple.js", "mihomo/mihomo-simple-profile.yaml")}
+OUR_NODE_DNS = ["223.5.5.5", "119.29.29.29"]        # source/project.yaml 的 node_server_dns
+SEVEN = ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"]
+
+
+def run(edition, configs):
+    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。"""
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "script.js")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(outputs()[SCRIPTS[edition][0]])
+        r = subprocess.run([NODE, os.path.join(ROOT, "tests", "flclash_run.js"), path], input=json.dumps(configs),
+                           capture_output=True, text=True, encoding="utf-8", timeout=120)
+    if r.returncode:
+        raise AssertionError(r.stderr[-1500:])
+    return json.loads(r.stdout)
+
+
+def node(name, server="entry1.airport.example", **more):
+    return {"name": name, "type": "anytls", "server": server, "port": 443, "password": "x", **more}
+
+
+NODES = [node("香港 01"), node("台湾 01"), node("台湾 05 家宽"), node("日本 01"), node("日本 08 家宽"), node("新加坡 01"),
+         node("新加坡 12 家宽"), node("韩国 01 家宽"), node("美国 10 家宽"), node("美国 01"), node("英国 01")]
+
+
+def airport(dns=None, hosts=None, **more):
+    c = {"mixed-port": 7890, "mode": "rule", "proxies": NODES, "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": ["香港 01"]}],
+         "rules": ["MATCH,Proxy"], **more}
+    return {**c, **({"dns": dns} if dns else {}), **({"hosts": hosts} if hosts else {})}
+
+
+def groups_of(config):
+    return {g["name"]: g for g in config["proxy-groups"]}
+
+
+def reach(config, name, seen=()):
+    """从这个组一路往下能碰到的节点和内置出口。"""
+    groups = groups_of(config)
+    if name not in groups:
+        return {name}
+    return set() if name in seen else {y for x in groups[name]["proxies"] for y in reach(config, x, seen + (name,))}
+
+
+@unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
+class SameAsYaml(unittest.TestCase):
+    """脚本跑出来的组、规则、DNS、顶层设置和同一版的 YAML（mihomo 按它自己的写法筛出来的）完全一样。"""
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import check_icu
+        cls.names = [n for n in check_icu.sample_names()[0] if not n.endswith("·无可用节点")]    # 我们自己的占位节点名除外
+
+    def test_same(self):
+        for edition, (_, twin) in SCRIPTS.items():
+            got = run(edition, [{"proxies": [node(n, f"n{i}.airport.example") for i, n in enumerate(self.names)]}])[0]
+            self.assertNotIn("error", got, edition)
+            want = yaml.safe_load(outputs()[twin])
+            for key in sorted(set(want) - {"proxies", "proxy-providers", "proxy-groups"}):
+                self.assertEqual(got[key], want[key], f"{edition} {key}")
+            self.assertEqual(list(got["dns"]["nameserver-policy"]), list(want["dns"]["nameserver-policy"]), edition)
+            self.assertEqual(sorted(set(got) - set(want) - {"proxies"}), ["hosts"], edition)
+            self.assertEqual([p["name"] for p in got["proxies"]], self.names + [p["name"] for p in want.get("proxies") or []], edition)
+            a, b = groups_of(got), groups_of(want)
+            self.assertEqual(list(a), list(b), edition)
+            for name, g in b.items():
+                self.assertEqual(a[name]["proxies"], verify._mihomo_members(g, self.names) or ["REJECT"], f"{edition} {name}")
+                self.assertEqual({k: v for k, v in a[name].items() if k != "proxies"},
+                                 {k: v for k, v in g.items() if k not in ("proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type")},
+                                 f"{edition} {name}")
+
+
+@unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
+class Groups(unittest.TestCase):
+    def test_claude_openai_paypal(self):
+        """使用者 2026-12-22 定的：Claude 不走直连、不走香港；OpenAI 没有香港节点；PayPal 只有美国家宽；一个节点都没有时拒绝，不直连。"""
+        for edition in SCRIPTS:
+            full, bare = run(edition, [airport(), airport(proxies=[node("香港 01")])])
+            for name in ("Claude", "OpenAI", "PayPal"):
+                self.assertFalse({"香港 01", "DIRECT"} & reach(full, name), f"{edition} {name}")
+                self.assertFalse([x for x in reach(bare, name) if x != "REJECT" and not x.endswith("·无可用节点")], f"{edition} {name}")
+            claude = {x for x in reach(full, "Claude") if not x.endswith("·无可用节点") and x != "REJECT"}
+            home = {"新加坡 12 家宽", "台湾 05 家宽", "日本 08 家宽", "美国 10 家宽", "韩国 01 家宽"}
+            self.assertEqual(claude, home if edition == "家宽版" else {p["name"] for p in NODES} - {"香港 01", "英国 01"}, edition)
+            self.assertEqual({x for x in reach(full, "PayPal") if not x.endswith("·无可用节点") and x != "REJECT"}, {"美国 10 家宽"}, edition)
+            default = groups_of(full)["国外默认"]["proxies"]                     # 七个地区组，后面接全部节点
+            self.assertEqual((sorted(default[:7]), default[7:]), (sorted(SEVEN), [p["name"] for p in NODES]), edition)
+
+    def test_every_member_exists(self):
+        """组里写到的、规则交给的，都是配置里有的组、节点或内置出口：少一个 FlClash 0.9.7 就拒绝整份配置。"""
+        for edition in SCRIPTS:
+            for config in run(edition, [airport(), airport(proxies=[node("香港 01")])]):
+                known = {p["name"] for p in config["proxies"]} | set(groups_of(config)) | {"DIRECT", "REJECT"}
+                self.assertEqual({x for g in config["proxy-groups"] for x in g["proxies"]} - known, set(), edition)
+                self.assertTrue(all(g["proxies"] for g in config["proxy-groups"]), edition)
+                targets = {re.sub(r",no-resolve$", "", r).rsplit(",", 1)[1] for r in config["rules"]}
+                self.assertEqual(targets - known, set(), edition)
+
+
+@unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
+class Airports(unittest.TestCase):
+    """换机场也要能用：各种写法的机场配置，节点怎么查照机场的。"""
+
+    def one(self, config, edition="家宽版"):
+        out = run(edition, [config])[0]
+        self.assertNotIn("error", out)
+        return out
+
+    def test_alias_through_its_own_listener(self):
+        """使用者的机场：内核先问自己的 127.0.0.1:7874，按 hosts 把入口域名换成别名，再去问机场的 DNS。"""
+        theirs = {"enable": True, "listen": "0.0.0.0:7874", "enhanced-mode": "fake-ip", "default-nameserver": ["223.5.5.5"],
+                  "nameserver": ["223.5.5.5", "119.29.29.29"], "proxy-server-nameserver": ["127.0.0.1:7874"],
+                  "nameserver-policy": {"+.alias.example": ["https://doh.airport-dns.example/q"], "+.google.com": ["8.8.8.8"]}}
+        hosts = {"entry1.airport.example": "x1.alias.example", "router.lan": "192.168.1.1", "doh.airport-dns.example": "203.0.113.53",
+                 "claude.ai": "192.0.2.66"}
+        c = self.one(airport(theirs, hosts))
+        dns = c["dns"]
+        self.assertEqual(dns["proxy-server-nameserver"], ["127.0.0.1:7874"])
+        self.assertEqual(dns["listen"], "127.0.0.1:7874")                                     # 只给本机用，不对局域网开
+        first = list(dns["nameserver-policy"].items())[:2]
+        self.assertEqual(first, [("entry1.airport.example", ["223.5.5.5#DIRECT", "119.29.29.29#DIRECT"]),
+                                 ("x1.alias.example", ["https://doh.airport-dns.example/q#DIRECT"])])
+        self.assertEqual(dns["fake-ip-filter"][-2:], ["entry1.airport.example", "x1.alias.example"])
+        self.assertEqual(c["hosts"], {k: hosts[k] for k in ("entry1.airport.example", "doh.airport-dns.example")})  # 别的一条都不留
+        self.assertEqual(dns["nameserver"], yaml.safe_load(outputs()[SCRIPTS["家宽版"][1]])["dns"]["nameserver"])     # 查网站还是我们的
+
+    def test_own_servers(self):
+        c = self.one(airport({"enable": True, "nameserver": ["223.5.5.5"], "default-nameserver": ["119.29.29.29"],
+                              "proxy-server-nameserver": ["https://doh.airport-dns.example/q#Proxy&h3=true", "tls://dot.airport-dns.example#Proxy"],
+                              "proxy-server-nameserver-policy": {"+.airport.example": "https://two.airport-dns.example/q", "rule-set:cn": "223.5.5.5"}},
+                             {"dot.airport-dns.example": "203.0.113.54"}))
+        dns = c["dns"]
+        self.assertEqual(dns["proxy-server-nameserver"], ["https://doh.airport-dns.example/q#h3=true", "tls://dot.airport-dns.example"])
+        self.assertEqual(dns["proxy-server-nameserver-policy"]["+.airport.example"], ["https://two.airport-dns.example/q"])
+        self.assertNotIn("rule-set:cn", dns["proxy-server-nameserver-policy"])
+        self.assertEqual(dns["default-nameserver"][0], "119.29.29.29")
+        self.assertEqual(c["hosts"], {"dot.airport-dns.example": "203.0.113.54"})
+        self.assertNotIn("listen", dns)
+
+    def test_general_servers_are_used_for_nodes(self):
+        """没写 proxy-server-nameserver 的：内核查节点用 nameserver 和 nameserver-policy，照样搬过去；fallback 不搬。"""
+        c = self.one(airport({"enable": True, "nameserver": ["https://doh.airport-dns.example/q"], "fallback": ["8.8.8.8"],
+                              "nameserver-policy": {"+.airport.example": "203.0.113.53"}}))
+        dns = c["dns"]
+        self.assertEqual(dns["proxy-server-nameserver"], ["https://doh.airport-dns.example/q"])
+        self.assertEqual(dns["proxy-server-nameserver-policy"]["+.airport.example"], ["203.0.113.53"])
+        self.assertNotIn("fallback", dns)
+
+    def test_no_dns_section(self):
+        """机场没写 DNS、写了但没打开：用我们写的那两个。"""
+        for theirs in (None, {"enable": False, "nameserver": ["203.0.113.53"]}, {"enable": True}):
+            c = self.one(airport(theirs, {"router.lan": "192.168.1.1", "+.airport.example": "198.51.100.7"}))
+            self.assertEqual(c["dns"]["proxy-server-nameserver"], OUR_NODE_DNS)
+            self.assertEqual(c["hosts"], {"+.airport.example": "198.51.100.7"})
+
+    def test_claude_never_asks_the_airport(self):
+        """不管机场怎么写，查网站的那一套里只多出节点自己的域名；Claude 的网址仍然交给境外 DNS。"""
+        styles = [airport(), airport({"enable": True, "nameserver": ["203.0.113.53"], "nameserver-policy": {"+.claude.ai": "203.0.113.53", "+.ai": "203.0.113.53"}},
+                                     {"claude.ai": "192.0.2.1", "+.anthropic.com": "192.0.2.2"}),
+                  airport({"enable": True, "listen": ":1053", "nameserver": ["203.0.113.53"], "proxy-server-nameserver": ["udp://127.0.0.1:1053"],
+                           "nameserver-policy": {"+.claude.ai": "203.0.113.53"}}, {"claude.ai": "192.0.2.1"})]
+        for edition, (_, twin) in SCRIPTS.items():
+            want = yaml.safe_load(outputs()[twin])["dns"]
+            for c in run(edition, styles):
+                extra = {k: v for k, v in c["dns"]["nameserver-policy"].items() if k not in want["nameserver-policy"]}
+                self.assertLessEqual(set(extra), {"entry1.airport.example"}, edition)
+                self.assertEqual({k: v for k, v in c["dns"]["nameserver-policy"].items() if k not in extra}, want["nameserver-policy"], edition)
+                self.assertEqual(c["dns"]["nameserver"], want["nameserver"], edition)
+                self.assertEqual(c["hosts"], {}, edition)
+
+    def test_airport_groups_rules_and_ports_are_gone(self):
+        """机场自己的分流、规则集、对外开的入口一律不留；认不出来的别的设置原样留着。"""
+        c = self.one(airport(**{"rule-providers": {"x": {}}, "listeners": [{}], "tunnels": ["x"], "sub-rules": {"x": []},
+                                "global-client-fingerprint": "chrome", "tcp-concurrent": False}))
+        for key in ("rule-providers", "listeners", "tunnels", "sub-rules", "proxy-providers"):
+            self.assertNotIn(key, c)
+        self.assertNotIn("Proxy", groups_of(c))
+        self.assertEqual(c["global-client-fingerprint"], "chrome")
+        self.assertIs(c["tcp-concurrent"], True)
+
+    def test_node_named_like_a_group(self):
+        """节点就叫“香港”“DIRECT”：改个名字，不然内核拒绝整份配置；写着它的 dialer-proxy 一起改。"""
+        c = self.one(airport(proxies=[node("香港"), node("日本 01", **{"dialer-proxy": "香港"}), node("DIRECT")]))
+        self.assertEqual([p["name"] for p in c["proxies"]][:3], ["香港（节点）", "日本 01", "DIRECT（节点）"])
+        self.assertEqual(c["proxies"][1]["dialer-proxy"], "香港（节点）")
+        self.assertEqual(groups_of(c)["香港·手动"]["proxies"][0], "香港（节点）")
+
+    def test_node_through_an_airport_group(self):
+        """前置代理写的是机场的组：组已经没有了，这几个节点（和接在它们后面的）去掉，别的照用。"""
+        c = self.one(airport(proxies=[node("日本 01", **{"dialer-proxy": "Proxy"}), node("日本 02", **{"dialer-proxy": "日本 01"}), node("日本 03")]))
+        self.assertEqual([p["name"] for p in c["proxies"] if "·无可用节点" not in p["name"]], ["日本 03"])
+
+    def test_entries_that_are_not_nodes(self):
+        """直连、拒绝这类条目不进任何组：国外默认里不会混进一个直连。"""
+        c = self.one(airport(proxies=[node("日本 01"), {"name": "日本直连", "type": "direct"}, {"name": "日本 DNS", "type": "dns"}]))
+        for g in c["proxy-groups"]:
+            self.assertFalse({"日本直连", "日本 DNS"} & set(g["proxies"]), g["name"])
+
+    def test_no_nodes_is_an_error(self):
+        """没有节点（或者节点写在另外的订阅里）时报错，不把机场原来的配置交回去：那样 Claude 会按机场的规则走。"""
+        for config, words in (({"rules": ["MATCH,DIRECT"]}, "没有节点"), ({"proxy-providers": {"x": {"url": "https://x"}}}, "proxy-providers"),
+                              ({"proxies": [{"name": "直连", "type": "direct"}]}, "没有节点")):
+            for edition in SCRIPTS:
+                self.assertIn(words, run(edition, [config])[0].get("error", ""), edition)
+
+
+class Verifier(unittest.TestCase):
+    """写盘前的检查（verify.check_flclash）抓得住脚本和 YAML 对不上。"""
+
+    def problems(self, edition, change=lambda t: t):
+        rel, twin = SCRIPTS[edition]
+        return verify.check_flclash(change(outputs()[rel]), outputs()[twin])
+
+    def test_clean(self):
+        for edition in SCRIPTS:
+            self.assertEqual(self.problems(edition), [], edition)
+
+    def test_catches(self):
+        def swap(a, b):
+            def change(t):
+                self.assertIn(a, t)
+                return t.replace(a, b, 1)
+            return change
+        for edition in SCRIPTS:
+            for what, change, words in (
+                    ("Claude 的规则改直连", swap('"DOMAIN-SUFFIX,claude.ai,Claude"', '"DOMAIN-SUFFIX,claude.ai,DIRECT"'), "规则"),
+                    ("Claude 组加香港", swap('{"name": "Claude", "type": "select", "proxies": [', '{"name": "Claude", "type": "select", "proxies": ["香港", '), "Claude"),
+                    ("Claude 的网址改问国内 DNS", swap('["+.claude.ai", "foreign"]', '["+.claude.ai", "domestic"]'), "dns"),
+                    ("境外 DNS 不经代理", swap('"https://1.1.1.1/dns-query#境外DNS"', '"https://1.1.1.1/dns-query"'), "dns"),
+                    ("占位节点", swap('"placeholders": [', '"placeholders": [{"name": "x"}, ' if edition == "家宽版" else '"placeholders": [{"name": "x"}'), "占位节点"),
+                    ("地区正则", swap('"sg": {"wide": "', '"sg": {"wide": "香港|'), "新加坡"),
+                    ("少一段", swap('"sniffer": ', '"snifer": '), "应该正好有"),
+                    ("不是 JSON", swap('const DATA = {\n', 'const DATA = {\n,'), "读不出来"),
+                    ("没有 main", swap("function main(config) {", "function run(config) {"), "main")):
+                got = self.problems(edition, change)
+                self.assertTrue(any(words in p for p in got), f"{edition} {what}：{got[:3]}")
+
+    def test_wired_into_check_outputs(self):
+        files = dict(outputs())
+        rel = SCRIPTS["家宽版"][0]
+        files[rel] = files[rel].replace('"DOMAIN-SUFFIX,claude.ai,Claude"', '"DOMAIN-SUFFIX,claude.ai,DIRECT"', 1)
+        got = verify.check_outputs({k: files[k] for k in (rel, SCRIPTS["家宽版"][1], SCRIPTS["简易版"][1])}, None, simple_spec())
+        self.assertTrue(any(p.startswith(rel) and "规则" in p for p in got), got[:3])
+        self.assertTrue(any("没有生成" in p for p in verify.check_outputs({rel: files[rel]}, None, simple_spec())))
+        self.assertTrue(any("认不出" in p for p in verify.check_outputs({"flclash/x.js": files[rel]}, None, simple_spec())))
+
+
+if __name__ == "__main__":
+    unittest.main()

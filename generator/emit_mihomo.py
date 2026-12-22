@@ -379,30 +379,29 @@ def build_rules_text(m: Model, plan: Plan, dns_group: str = "") -> List[str]:
     return lines
 
 
-def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, simple: bool = False,
-          home: bool = False) -> str:
-    """flavor: core（内核直接运行）| profile（Clash Verge Rev / CMFA 托管端口、TUN、控制面）
-    simple：简易版（docs/10，2026-10-21）。和完整版的差别：策略组；境外 DNS 和 GEO 数据的下载走内部的自动测速组
-    （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。
-    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（source/home.yaml）和几行说明。"""
-    p = m.project
-    dns = m.dns
-    hc = m.hc
+def edition_groups(m: Model, simple: bool, home: bool) -> List[GroupSpec]:
+    """这一版的策略组。FlClash 的脚本（emit_flclash.py）和 YAML 用同一份。"""
     if home:
         if simple:
             raise ValueError("mihomo 家宽版不分简易版")
-        groups = home_mod.for_mihomo(m, build_groups(m, MODES, "home"))
-        # 订阅上的检查间隔就是订阅里的节点实际的检查间隔：组上写的测试地址和订阅的相同，不会为订阅再注册一份（v1.19.31
-        # adapter/provider/healthcheck.go 的 registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写
-        # 间隔时用组的）。组里写明的成员（手动层、地区组这些组）另由组自己的检查测，间隔相同（parser.go：写明的成员单独建一个
-        # 兼容来源，带组的检查；家宽版审核第 3 轮 C08，以前这里只说“不另起测速任务”）。
-        # 官方内核实测见 handoff/notes/simple_mihomo（gi-prov300-group30、gi-prov30-group300）
-        interval_s = m.home["health_check_interval_s"]
-    else:
-        groups = build_groups(m, MODES, "simple" if simple else "full", foreign_dns=simple)
-        interval_s = m.simple["health_check_interval_s"] if simple else hc["interval_s"]
-    dns_group = m.simple["foreign_dns_group"] if (simple or home) else ""
+        return home_mod.for_mihomo(m, build_groups(m, MODES, "home"))
+    return build_groups(m, MODES, "simple" if simple else "full", foreign_dns=simple)
 
+
+def edition_interval(m: Model, simple: bool, home: bool) -> int:
+    """健康检查的间隔（秒）。写在订阅上的就是订阅里的节点实际的检查间隔：组上写的测试地址和订阅的相同，不会为订阅再注册一份（v1.19.31
+    adapter/provider/healthcheck.go 的 registerHealthCheckTask：组的测试地址和订阅的相同时直接忽略；不同时也只在订阅没写
+    间隔时用组的）。组里写明的成员（手动层、地区组这些组）另由组自己的检查测，间隔相同（parser.go：写明的成员单独建一个
+    兼容来源，带组的检查；家宽版审核第 3 轮 C08，以前这里只说“不另起测速任务”）。
+    官方内核实测见 handoff/notes/simple_mihomo（gi-prov300-group30、gi-prov30-group300）"""
+    if home:
+        return m.home["health_check_interval_s"]
+    return m.simple["health_check_interval_s"] if simple else m.hc["interval_s"]
+
+
+def head_block(m: Model, flavor: str) -> dict:
+    """顶层设置（端口、控制面、TUN 只有内核通用版写全）。"""
+    p = m.project
     head = {}
     if flavor == "core":
         head.update({
@@ -434,22 +433,30 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
             "strict-route": True,
         }
     else:
-        # 2026-12-22：客户端托管版的 tun 只写这一项。FlClash 的端口、开关由它自己定，配置里的这一项它保留（0.9.6 源码
-        # lib/common/task.dart 的 _applyTunConfig 和它自己的测试）。Windows 上它让发往别的网卡的 53 端口出不去，
+        # 2026-12-22：客户端托管版的 tun 只写这一项。FlClash 的端口、开关由它自己定，配置里的这一项它保留（0.9.7 源码
+        # lib/common/recipe.dart 的 recipePatchOf）。Windows 上它让发往别的网卡的 53 端口出不去，
         # 系统同时问几块网卡的 DNS 时，Claude 的网址不会漏给路由器、运营商的 DNS；Mac、安卓上不起作用
         head["tun"] = {"strict-route": True}
+    return head
 
+
+def dns_servers(m: Model, dns_group: str) -> Tuple[List[str], List[str]]:
+    """（境外 DNS, 国内 DNS）。dns_group：简易版、家宽版的境外 DNS 经内部的自动测速组去问（地址后面的 #组名，v1.19.31 config/config.go
+    的 parseNameServer），不按规则落到“国外默认”——“国外默认”里手选的节点挂了时，DNS 不跟着断（docs/10 第六节的方案 2）。
+    这样写以后 respect-rules 对这几个地址不再起作用（同一个函数：写了组名就不用 RespectRules）。"""
+    foreign = list(m.dns["foreign_doh"])
+    return ([u + "#" + dns_group for u in foreign] if dns_group else foreign), list(m.dns["domestic_doh"])
+
+
+def dns_block(m: Model, plan: Plan, dns_group: str) -> dict:
+    """dns 段的内容（不含最外层的 dns 键）。返回的 dict 里同一份服务器列表是同一个 Python 对象，写 YAML 时变成锚点和别名。"""
+    p, dns = m.project, m.dns
     real_ip = []
     for x in dns["real_ip"]:
         real_ip.append(("+." + x["suffix"]) if "suffix" in x else x["domain"])
-    foreign = list(dns["foreign_doh"])          # nameserver 和产品域名那一层共用这一个列表：写出来是 &dns-foreign / *dns-foreign
-    if simple or home:
-        # 简易版（家宽版同）：境外 DNS 经内部的自动测速组去问（地址后面的 #组名，v1.19.31 config/config.go 的 parseNameServer），
-        # 不按规则落到“国外默认”——“国外默认”里手选的节点挂了时，DNS 不跟着断（docs/10 第六节的方案 2）。
-        # 这样写以后 respect-rules 对这几个地址不再起作用（同一个函数：写了组名就不用 RespectRules）
-        foreign = [u + "#" + dns_group for u in foreign]
-    domestic_layer = list(dns["domestic_doh"])  # 被更宽的代理规则覆盖的直连规则共用：&dns-domestic / *dns-domestic
-    _DnsDumper.ANCHORS = {tuple(foreign): "dns-foreign", tuple(domestic_layer): "dns-domestic"}
+    # nameserver 和产品域名那一层共用 foreign 这一个列表：写出来是 &dns-foreign / *dns-foreign；
+    # 被更宽的代理规则覆盖的直连规则共用 domestic_layer：&dns-domestic / *dns-domestic
+    foreign, domestic_layer = dns_servers(m, dns_group)
     # 局域网后缀和不带点的名字（nas、printer）交给系统 DNS：公共 DNS 不可能认识它们（2026-10-07，待决事项第 14 项方案二：
     # 以前不带点的名字被交给国内的公共 DNS，解析不了）。节点自己的服务器地址另由 proxy-server-nameserver-policy 管，写法相同。
     policy = {",".join("+." + s for s in p["lan"]["domain_suffix"]): ["system"], DOTLESS_NAME: ["system"]}
@@ -473,47 +480,69 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     # 只有路由器才答得对（待决事项第 14 项方案二）；写在 geosite:cn 之前（geosite 条目按书写顺序）。
     policy["geosite:private"] = ["system"]
     policy["geosite:cn"] = list(dns["domestic_doh"])
-    dns_block = {
-        "dns": {
-            "enable": True,
-            "ipv6": bool(dns["ipv6_answers"]),
-            "enhanced-mode": "fake-ip",
-            "fake-ip-range": dns["fakeip_v4"],
-            "fake-ip-filter-mode": "blacklist",
-            "fake-ip-filter": ["geosite:private"] + real_ip,
-            "respect-rules": True,
-            "default-nameserver": list(dns["domestic_plain"]),
-            # 不能清空：respect-rules 依赖它（清空后 mihomo 拒绝加载），公网域名的节点也由它解析。
-            # 2026-12-06 起用 project.yaml 的 node_server_dns（普通 DNS 223.5.5.5、119.29.29.29，和机场自带配置一样；
-            # 使用者定的，docs/00）。以前是国内 DoH：GPT 在 FlClash（Mac）上对照，r22 问 DoH 拿到的入口日本 1/5、美国 0/5，
-            # 改用机场配置那边的解析以后 5/5（docs/08 第 27 轮）。不用 system：Mac 开虚拟网卡时系统 DNS 会绕回内核自己（docs/03）
-            "proxy-server-nameserver": list(dns["node_server_dns"]),
-            "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),
-            "direct-nameserver": list(dns["domestic_doh"]),
-            "nameserver": foreign,
-            # 局域网后缀、不带点的名字交给系统 DNS（路由器 / 公司内网 DNS 才认识这些名字）；要真实地址的名单交给国内 DNS；
-            # 接着是走代理组的产品域名那一层（product_dns_policy）；最后是 geosite:private（系统 DNS）、geosite:cn（国内 DNS）：
-            # geosite 条目按书写顺序匹配，相邻的普通域名写法合成一棵域名树、越具体的越优先。direct-nameserver-follow-policy 让 DIRECT 连接的解析也走这份策略，
-            # 否则 DIRECT 出站会直接用 direct-nameserver（公共 DoH）。与 sing-box / Loon / QX 的做法一致。
-            # 这些管的是“访问的目标”；节点自己的服务器地址另由上面的 proxy-server-nameserver-policy 管。
-            "nameserver-policy": policy,
-            "direct-nameserver-follow-policy": True,
-        }
+    return {
+        "enable": True,
+        "ipv6": bool(dns["ipv6_answers"]),
+        "enhanced-mode": "fake-ip",
+        "fake-ip-range": dns["fakeip_v4"],
+        "fake-ip-filter-mode": "blacklist",
+        "fake-ip-filter": ["geosite:private"] + real_ip,
+        "respect-rules": True,
+        "default-nameserver": list(dns["domestic_plain"]),
+        # 不能清空：respect-rules 依赖它（清空后 mihomo 拒绝加载），公网域名的节点也由它解析。
+        # 这里的两个是普通 DNS（project.yaml 的 node_server_dns，2026-12-06 使用者定的），对用自己的 DNS 才查得到节点的机场不够：
+        # proxy-providers 只读订阅里的节点，机场配置里自带的 dns、hosts 都丢了（2026-12-22 查实，问题清单 A1）。
+        # FlClash 请用脚本（emit_flclash.py）：查节点用机场自己的 DNS，机场没写才用这两个。
+        # 以前是国内 DoH：GPT 在 FlClash（Mac）上对照，r22 问 DoH 拿到的入口日本 1/5、美国 0/5，
+        # 改用机场配置那边的解析以后 5/5（docs/08 第 27 轮）。不用 system：Mac 开虚拟网卡时系统 DNS 会绕回内核自己（docs/03）
+        "proxy-server-nameserver": list(dns["node_server_dns"]),
+        "proxy-server-nameserver-policy": node_server_dns_policy(p["lan"]["domain_suffix"]),
+        "direct-nameserver": list(dns["domestic_doh"]),
+        "nameserver": foreign,
+        # 局域网后缀、不带点的名字交给系统 DNS（路由器 / 公司内网 DNS 才认识这些名字）；要真实地址的名单交给国内 DNS；
+        # 接着是走代理组的产品域名那一层（product_dns_policy）；最后是 geosite:private（系统 DNS）、geosite:cn（国内 DNS）：
+        # geosite 条目按书写顺序匹配，相邻的普通域名写法合成一棵域名树、越具体的越优先。direct-nameserver-follow-policy 让 DIRECT 连接的解析也走这份策略，
+        # 否则 DIRECT 出站会直接用 direct-nameserver（公共 DoH）。与 sing-box / Loon / QX 的做法一致。
+        # 这些管的是“访问的目标”；节点自己的服务器地址另由上面的 proxy-server-nameserver-policy 管。
+        "nameserver-policy": policy,
+        "direct-nameserver-follow-policy": True,
     }
-    sniffer = {
-        "sniffer": {
-            "enable": True,
-            "force-dns-mapping": True,
-            "parse-pure-ip": True,
-            "override-destination": False,
-            "sniff": {
-                "HTTP": {"ports": [80, "8080-8880"], "override-destination": True},
-                "TLS": {"ports": [443, 8443]},
-                "QUIC": {"ports": [443, 8443]},
-            },
-            "skip-domain": ["+.push.apple.com", "Mijia Cloud"],
-        }
+
+
+def sniffer_block() -> dict:
+    return {
+        "enable": True,
+        "force-dns-mapping": True,
+        "parse-pure-ip": True,
+        "override-destination": False,
+        "sniff": {
+            "HTTP": {"ports": [80, "8080-8880"], "override-destination": True},
+            "TLS": {"ports": [443, 8443]},
+            "QUIC": {"ports": [443, 8443]},
+        },
+        "skip-domain": ["+.push.apple.com", "Mijia Cloud"],
     }
+
+
+def dns_group_name(m: Model, simple: bool, home: bool) -> str:
+    """境外 DNS、规则数据的下载走的那个内部组；完整版没有。"""
+    return m.simple["foreign_dns_group"] if (simple or home) else ""
+
+
+def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, simple: bool = False,
+          home: bool = False) -> str:
+    """flavor: core（内核直接运行）| profile（Clash Verge Rev / CMFA 托管端口、TUN、控制面）
+    simple：简易版（docs/10，2026-10-21）。和完整版的差别：策略组；境外 DNS 和 GEO 数据的下载走内部的自动测速组
+    （project.yaml 的 simple.foreign_dns_group，多一段规则）；订阅上的检查间隔用 simple.health_check_interval_s。
+    home：家宽版（2026-12-13；m、plan 用 home.derived 算出来的）。和简易版只差策略组、订阅上的检查间隔（source/home.yaml）和几行说明。"""
+    p = m.project
+    hc = m.hc
+    groups = edition_groups(m, simple, home)
+    interval_s = edition_interval(m, simple, home)
+    dns_group = dns_group_name(m, simple, home)
+    dns = dns_block(m, plan, dns_group)
+    foreign, domestic = dns_servers(m, dns_group)
+    _DnsDumper.ANCHORS = {tuple(foreign): "dns-foreign", tuple(domestic): "dns-domestic"}
     urls = sub_urls or [SUB_PLACEHOLDER]
     providers = {}
     for i, u in enumerate(urls, 1):
@@ -547,14 +576,17 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
         out += simple_header(m, f"mihomo-{flavor}.yaml", foreign_dns=True)
     if home:
         out += home_mod.header(m, f"mihomo-simple-{flavor}.yaml", "mihomo")
+    if (simple or home) and flavor == "profile":
+        out.append(f"# ⚠ FlClash 请改用扩展脚本 flclash/flclash-{'jiakuan' if home else 'simple'}.js（0.9.7 起，用法在它的文件头）。"
+                   + home_mod.PROVIDER_ONLY.format("内核"))
     if not sub_urls:
         out.append("# ⚠ 使用前必须把 proxy-providers 里的 url 换成你的订阅链接（当前是占位符，不可直接使用）。")
     out.append("")
-    out.append(_y(head).rstrip())
+    out.append(_y(head_block(m, flavor)).rstrip())
     out.append("")
-    out.append(_y(dns_block, _DnsDumper).rstrip())
+    out.append(_y({"dns": dns}, _DnsDumper).rstrip())
     out.append("")
-    out.append(_y(sniffer).rstrip())
+    out.append(_y({"sniffer": sniffer_block()}).rstrip())
     out.append("")
     if home:
         # 占位节点（审核第 1 轮 F01，2026-12-14 起；Loon、Stash 2026-12-13 起就有）：连本机 1 号端口，没有程序在听，连接会失败

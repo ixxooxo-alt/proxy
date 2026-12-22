@@ -16,6 +16,7 @@ targets:
     clients:
       - Clash Verge Rev（Windows / macOS，v2.5.x，内置 mihomo）
       - Clash Meta for Android（v2.11.x，内置 mihomo）
+      - FlClash 0.9.7（Windows、Mac、安卓；内核是它自己的 Concord，用扩展脚本 dist/flclash/，不用 YAML）
       - mihomo 内核直接运行（Linux / 路由器等）
   singbox:
     # 1.14 版配置在官方 v1.14.1 上检查并实际运行过；兼容版配置在官方 v1.12.0 和 v1.14.1 上检查过。1.13 没有单独运行过
@@ -32,7 +33,7 @@ targets:
   # 文档用的是用户请另一个模型 2026-10-13 从 stash.wiki 下载的内容：42 个页面、站点的 llms.txt、从“配置样例”页摘出的 YAML，共 44 项
   # （校验值核对过；本机打不开 stash.wiki，没法和原网页比对；GPT 审核 r16 时和当时的官网逐字节比过，44 项都一致）。
   stash:
-    core: "Stash iOS 3.6 / macOS 4.3 及以上（查节点域名用的 proxy-server-nameserver 从这一版起；按 2026-10-13 下载的官方文档写，2026-12-06 又读了现行文档的 DNS、策略组、代理集三页；GPT 真机测试用的是 5.0.0；更早的版本没有核对）"
+    core: "简易版、家宽版和盖在机场配置上的覆写要 Stash 5.1 及以上（组上的 exclude-type，覆写还靠 5.1 起不再丢成员的 include-all）；完整版要 iOS 3.6 / macOS 4.3 及以上（proxy-server-nameserver）。按官方文档写（2026-12-22 又读了一遍现行的全部页面）；GPT 11 月真机测试用的是 5.0.0，5.1 没有在真机上测过"
     clients: [iPhone / iOS, iPad / iPadOS, Mac]
 
 # 地区（香港、日本、韩国、台湾、新加坡、美国、其他地区）与按节点名称分地区的词表：见 source/regions.yaml
