@@ -14,7 +14,8 @@ CORE=mihomo 时用官方 mihomo 跑同一份合成好的配置。
 几种方式互不相干，可以各开一个进程同时跑：KINDS=机场原配置（逗号隔开可以写几个），结果目录要分开。
 AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 | 写死地址 | 没写DNS：换机场的写法（STYLES）。
 SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展脚本里），只跑扩展脚本的两种：两边的节点是不是都在、点谁就是谁、
-主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。"""
+主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。
+SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。"""
 import concurrent.futures
 import json
 import os
@@ -336,7 +337,7 @@ def run(kind, tun, conf, nodes, evfile):
         listen = {k: api("/configs").get(k) for k in ("mixed-port", "tun")}
         memory = {k: int(re.search(k + r":\s+(\d+) kB", read(f"/proc/{p.pid}/status")).group(1)) for k in ("VmHWM", "VmRSS")}
         later = []
-        if SECOND:
+        if SECOND == "1":
             two_airports(case, kind, tun, later.append)
     finally:
         p.send_signal(signal.SIGTERM)
@@ -383,17 +384,19 @@ def run(kind, tun, conf, nodes, evfile):
 
 
 SCRIPTS = os.environ.get("FLCLASH_SCRIPTS", os.path.join(REPO, "dist", "flclash"))
-SECOND = os.environ.get("SECOND") == "1"        # 再加一个备用机场（只跑扩展脚本的两种）
+SECOND = os.environ.get("SECOND", "")           # 1、过期：再加一个备用机场（只跑扩展脚本的两种）
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     style = os.environ.get("AIRPORT", "别名")
     conf, nodes, answers = airport(style)
-    print(f"机场的写法：{style}（{STYLES[style]}）" + ("；另有一个节点名一字不差的备用机场" if SECOND else ""), flush=True)
+    print(f"机场的写法：{style}（{STYLES[style]}）" + (f"；另有一个节点名一字不差的备用机场（SECOND={SECOND}）" if SECOND else ""), flush=True)
     write(os.path.join(OUT, "down.json"), "[]")
     if SECOND:
         conf2, nodes2, plain2 = second_airport()
+        if SECOND == "过期":
+            conf2, nodes2 = "订阅已过期，请续费", []
         nodes, answers["普通"] = nodes + nodes2, {**answers["普通"], **plain2}
         write(os.path.join(OUT, "sub2.yaml"), yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False))
     evfile, spec = os.path.join(OUT, "events.jsonl"), os.path.join(OUT, "world.json")
