@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-23 09:49:49 +0800",
+  "loon_mac_version": "0.6.0 (1030)",
+  "subscription_edit_ui": {
+    "inspected_target": "订阅1 (公开停用占位，未打开用户真实订阅编辑页)",
+    "fields_present": [
+      "URL",
+      "别名",
+      "服务器 DNS",
+      "UDP",
+      "拦截 QUIC",
+      "Fast Open",
+      "Vmess Aead",
+      "跳过证书验证",
+      "灵活 SNI",
+      "图标"
+    ],
+    "has_resource_parser_dropdown": false,
+    "finding": "重大 UX 发现：Mac Loon 0.6.0 (1030) 原生支持订阅解析器，但在未安装任何 #!type=parser 插件时，订阅编辑页会完全隐藏 Parser Plugin 一栏；安装 backup-loon-2.plugin 后重新打开编辑订阅页，最底部“界面 → 图标”下方立刻出现 “Parser Plugin | 未设置” 下拉选项。",
+    "has_parser_plugin_after_install": true,
+    "exact_label_after_install": "Parser Plugin"
+  },
+  "plugin_install_ui": {
+    "sidebar_path": "左侧栏 插件 → 右上角 添加插件 (+) → 填 URL (Name 可选) → 确定",
+    "argument_path": "插件列表点开插件 → 更多操作 → 插件设置 → 机场名字 输入框",
+    "installed_plugin": {
+      "activeProfile": "家宽-Mac-10.conf",
+      "count": 1,
+      "items": [
+        {
+          "enabled": true,
+          "hasLoadError": false,
+          "id": "bc111460c4016c273e0556d4837311a8",
+          "loaded": true,
+          "name": "机场二的名字",
+          "备用机场": "",
+          "updatedAt": "2026-12-23T01:48:27Z"
+        }
+      ],
+      "truncated": false
+    },
+    "plugin_section_in_conf_sanitized": [
+      "https://raw.githubusercontent.com/ixxooxo-alt/proxy/399c2d21a0959e4fca12ae400db1cf1c0ef4efc5/handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-2.plugin, enabled=true"
+    ],
+    "note": "已成功安装 backup-loon-2.plugin（机场二的名字），参数已填入备用机场短后缀。"
+  },
+  "remote_proxy_order_note": "两份新配置中备用机场订阅均排在主机场上面（但 benchmark 返回 dict 顺序中除“其他地区”外均为主机场节点在前）；实际策略页展示顺序与故障回切顺序待下一步复核。",
+  "cli_switch_with_plugin_finding": "安装插件后，loon-cli profile switch 切换配置返回 plugins_and_scripts_disabled（需在 Loon CLI 权限中开启“插件与脚本”权限，或直接用 App 界面切换配置）。"
+}

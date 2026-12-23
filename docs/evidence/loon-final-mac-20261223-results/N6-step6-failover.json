@@ -1,0 +1,144 @@
+{
+  "at": "2026-12-23 11:05:20 +0800",
+  "jiakuan_failover": {
+    "polls": [
+      {
+        "iter": 1,
+        "elapsed_s": 19.5,
+        "at": "11:01:03",
+        "node_list_count": 411,
+        "taiwan_home_selected": "台湾家宽·手动",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "explain": {
+          "policyPath": "Claude ▶ 台湾家宽 ▶ 台湾家宽·手动 ▶ 🇨🇳 台湾 05 家宽",
+          "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+          "matchedRule": "DOMAIN-SUFFIX,claude.ai,Claude"
+        }
+      },
+      {
+        "iter": 2,
+        "elapsed_s": 40.7,
+        "at": "11:01:25",
+        "node_list_count": 411,
+        "taiwan_home_selected": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "explain": {
+          "policyPath": "Claude ▶ 台湾家宽 ▶ 台湾家宽·手动 ▶ 🇹🇼 台湾家宽 01丨2x TW·备用机场",
+          "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+          "matchedRule": "DOMAIN-SUFFIX,claude.ai,Claude"
+        }
+      },
+      {
+        "iter": 3,
+        "elapsed_s": 62.0,
+        "at": "11:01:46",
+        "node_list_count": 411,
+        "taiwan_home_selected": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "explain": {
+          "policyPath": "Claude ▶ 台湾家宽 ▶ 🇹🇼 台湾家宽 01丨2x TW·备用机场",
+          "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+          "matchedRule": "DOMAIN-SUFFIX,claude.ai,Claude"
+        }
+      }
+    ],
+    "hard_fail": false,
+    "passed": true,
+    "after_reenable": {
+      "Claude": "台湾家宽",
+      "台湾家宽": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+      "台湾家宽·手动": "🇨🇳 台湾 05 家宽",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "policyPath": "Claude ▶ 台湾家宽 ▶ 🇹🇼 台湾家宽 01丨2x TW·备用机场"
+    },
+    "after_reenable_and_bench": {
+      "main_ui_status": "已启用 · 174 个节点 (returned from cache, no download needed)",
+      "台湾家宽": "台湾家宽·手动",
+      "台湾家宽·手动": "🇨🇳 台湾 05 家宽",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "policyPath": "Claude ▶ 台湾家宽 ▶ 台湾家宽·手动 ▶ 🇨🇳 台湾 05 家宽"
+    }
+  },
+  "simple_primary_disabled": {
+    "probes": [
+      {
+        "iter": 1,
+        "at": "11:04:08",
+        "taiwan_selected": "🇨🇳 台湾 05 家宽",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "latest_policyPath": "Claude ▶ 台湾 ▶ 🇹🇼 台湾 01丨1x TW·备用机场",
+        "latest_rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+        "latest_statusCode": 0
+      },
+      {
+        "iter": 2,
+        "at": "11:04:25",
+        "taiwan_selected": "🇨🇳 台湾 05 家宽",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "latest_policyPath": "Claude ▶ 台湾 ▶ 🇹🇼 台湾 01丨1x TW·备用机场",
+        "latest_rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+        "latest_statusCode": 0
+      },
+      {
+        "iter": 3,
+        "at": "11:04:42",
+        "taiwan_selected": "🇨🇳 台湾 05 家宽",
+        "trace": {
+          "curl_rc": 0,
+          "http_code": 200,
+          "loc": "TW",
+          "colo": "TPE"
+        },
+        "latest_policyPath": "Claude ▶ 台湾 ▶ 🇹🇼 台湾 01丨1x TW·备用机场",
+        "latest_rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+        "latest_statusCode": 0
+      }
+    ],
+    "after_reenable": {
+      "台湾": "🇨🇳 台湾 05 家宽",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "policyPath": "Claude ▶ 台湾 ▶ 🇨🇳 台湾 05 家宽"
+    },
+    "behavior_note": "Disabling 主 removed 主 nodes from runtime routing; Loon's select group '台湾' kept its saved selection label '🇨🇳 台湾 05 家宽' but natively routed traffic to the first remaining member in '台湾' ('🇹🇼 台湾 01丨1x TW·备用机场', same region TW, 0 DIRECT/CN/HK). Re-enabling 主 restored 174 nodes from cache and resumed routing via '🇨🇳 台湾 05 家宽'. Note: disabling a subscription is distinct from a dead node staying in the group (which does fail closed in select)."
+  }
+}

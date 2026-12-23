@@ -1,0 +1,84 @@
+{
+  "at": "2026-12-23 09:12:26 +0800",
+  "initial": {
+    "vpn_status": "connected",
+    "active_profile": "家宽-Mac-10.conf",
+    "node_count": 181,
+    "policy_count": 66,
+    "no_hk_groups": []
+  },
+  "switches": [
+    {
+      "target": "简易-Mac-10.conf",
+      "rc": 0,
+      "switch_resp": {
+        "activeProfile": "简易-Mac-10.conf",
+        "name": "简易-Mac-10.conf",
+        "revision": "f98d5fe8058c516007b4a82c39f1b15d57e14f8212850549228fc847f4149f00"
+      },
+      "stderr": "",
+      "elapsed_s": 6.76,
+      "after": {
+        "vpn_status": "connected",
+        "active_profile": "简易-Mac-10.conf",
+        "node_count": 181,
+        "policy_count": 51,
+        "no_hk_groups": []
+      },
+      "mitm_disabled": false,
+      "ok": true
+    },
+    {
+      "target": "家宽-Mac-1222-空项对照.conf",
+      "rc": 0,
+      "switch_resp": {
+        "activeProfile": "家宽-Mac-1222-空项对照.conf",
+        "name": "家宽-Mac-1222-空项对照.conf",
+        "revision": "7a5a2c8021cf67e5811fb3d7b37e6cc8868d32810bc7bbf87a13c4e9ca02a290"
+      },
+      "stderr": "",
+      "elapsed_s": 19.48,
+      "after": {
+        "vpn_status": "connected",
+        "active_profile": "家宽-Mac-1222-空项对照.conf",
+        "node_count": 181,
+        "policy_count": 72,
+        "no_hk_groups": [
+          "台湾·无港",
+          "日本·无港",
+          "新加坡·无港",
+          "韩国·无港",
+          "美国·无港",
+          "其他地区·无港"
+        ]
+      },
+      "mitm_disabled": false,
+      "ok": true
+    },
+    {
+      "target": "家宽-Mac-10.conf",
+      "rc": 0,
+      "switch_resp": {
+        "activeProfile": "家宽-Mac-10.conf",
+        "name": "家宽-Mac-10.conf",
+        "revision": "ec89d262cf3f78120130d2959c9feea640915ba8ed218c77d5e2ab4a040ab6ef"
+      },
+      "stderr": "",
+      "elapsed_s": 19.86,
+      "after": {
+        "vpn_status": "connected",
+        "active_profile": "家宽-Mac-10.conf",
+        "node_count": 181,
+        "policy_count": 66,
+        "no_hk_groups": []
+      },
+      "mitm_disabled": false,
+      "ok": true
+    }
+  ],
+  "verdict": {
+    "jiakuan_66_groups": true,
+    "simple_51_groups": true,
+    "all_switches_no_mitm_error": true
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "captured_at": "2026-12-23 08:51:34 +0800",
+  "config_version_target": "2026.12.22-10",
+  "base_commit_target": "8a93fe00a6fbf6ecfa6414f319d918fb620c5902",
+  "os": "macOS 27.0.1 (26A434)",
+  "loon_version": "0.6.0 (1030)",
+  "active_profile_before": "家宽-Mac-1222-空项对照.conf",
+  "vpn_status": "connected",
+  "node_count_before": 181,
+  "selections_before": {
+    "Claude": {
+      "selected": "台湾家宽",
+      "manual": true
+    },
+    "OpenAI": {
+      "selected": null,
+      "manual": true
+    },
+    "国外默认": {
+      "selected": "台湾",
+      "manual": true
+    },
+    "台湾家宽": {
+      "selected": "台湾家宽·手动",
+      "manual": false
+    },
+    "台湾家宽·手动": {
+      "selected": "🇨🇳 台湾 08 家宽",
+      "manual": true
+    },
+    "台湾": {
+      "selected": "台湾·手动",
+      "manual": false
+    },
+    "台湾·手动": {
+      "selected": "🇨🇳 台湾 03",
+      "manual": true
+    }
+  },
+  "request_capture_status": {
+    "state": "stopped"
+  },
+  "cli_modules": {
+    "configuration": false,
+    "connections": true,
+    "network_testing": true,
+    "request_records": true
+  },
+  "routes": {
+    "ipv4_default_if": "utun4",
+    "ipv6_default_if": "utun4"
+  },
+  "memory_mb": {
+    "Loon_rss_mb": 63.2,
+    "LoonTunnelExtension_rss_mb": 27.4
+  },
+  "downloads": {
+    "loon-jiakuan.conf": {
+      "url": "https://raw.githubusercontent.com/ixxooxo-alt/proxy/8a93fe00a6fbf6ecfa6414f319d918fb620c5902/dist/loon/loon-jiakuan.conf",
+      "expected_sha256": "132680d3614d2ee0ca6ce58747f3cbb1a187f3da23b8a99dce2ffcf220355715",
+      "actual_sha256": "132680d3614d2ee0ca6ce58747f3cbb1a187f3da23b8a99dce2ffcf220355715",
+      "match": true,
+      "bytes": 763032
+    },
+    "loon-simple.conf": {
+      "url": "https://raw.githubusercontent.com/ixxooxo-alt/proxy/8a93fe00a6fbf6ecfa6414f319d918fb620c5902/dist/loon/loon-simple.conf",
+      "expected_sha256": "04c58453f44930e3fe8182e1fe629f1ca507451f23bb1efaf18c09ca142d1aed",
+      "actual_sha256": "04c58453f44930e3fe8182e1fe629f1ca507451f23bb1efaf18c09ca142d1aed",
+      "match": true,
+      "bytes": 183004
+    },
+    "backup-loon-1.plugin": {
+      "url": "https://raw.githubusercontent.com/ixxooxo-alt/proxy/399c2d21a0959e4fca12ae400db1cf1c0ef4efc5/handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-1.plugin",
+      "expected_sha256": "94bd52ac4f03628fd489f3f2fe17eae5eec2ebb2634d764bdbdc9d8242ea9198",
+      "actual_sha256": "94bd52ac4f03628fd489f3f2fe17eae5eec2ebb2634d764bdbdc9d8242ea9198",
+      "match": true,
+      "bytes": 675
+    },
+    "backup-loon-2.plugin": {
+      "url": "https://raw.githubusercontent.com/ixxooxo-alt/proxy/399c2d21a0959e4fca12ae400db1cf1c0ef4efc5/handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-2.plugin",
+      "expected_sha256": "c77fa8eea907c56fcdff632a2f68d7f8a1159649497b1bbced201378ffcb5595",
+      "actual_sha256": "c77fa8eea907c56fcdff632a2f68d7f8a1159649497b1bbced201378ffcb5595",
+      "match": true,
+      "bytes": 675
+    }
+  },
+  "profile_validate": {
+    "loon-jiakuan.conf": {
+      "rc": 0,
+      "stdout": "{\"name\":\"loon-jiakuan.conf\",\"valid\":true}",
+      "stderr": ""
+    },
+    "loon-simple.conf": {
+      "rc": 0,
+      "stdout": "{\"name\":\"loon-simple.conf\",\"valid\":true}",
+      "stderr": ""
+    }
+  },
+  "static_check": {
+    "loon-jiakuan.conf": {
+      "hijack_dns": [
+        "hijack-dns = *:53"
+      ],
+      "mitm_lines": [
+        "skip-server-cert-verify = false"
+      ],
+      "has_empty_hostname": false,
+      "group_count": 66,
+      "no_hk_groups": [],
+      "proxy_placeholder_count": 7,
+      "rule_count": 1005,
+      "alipay_rules": [
+        "DOMAIN-SUFFIX,amdc.alipay.com,DIRECT"
+      ],
+      "taobao_rules": [
+        "DOMAIN-SUFFIX,sjarvis.taobao.com,DIRECT"
+      ],
+      "key_groups": {
+        "国外默认": "select,香港,台湾,日本,新加坡,韩国,美国,其他地区,F-ALL,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%9B%BD%E5%A4%96%E9%BB%98%E8%AE%A4.png",
+        "OpenAI": "select,台湾,日本,新加坡,韩国,美国,其他地区,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/OpenAI.png",
+        "Claude": "select,新加坡家宽,台湾家宽,日本家宽,美国家宽,韩国家宽,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Claude.png",
+        "PayPal": "select,美国家宽,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/PayPal.png"
+      }
+    },
+    "loon-simple.conf": {
+      "hijack_dns": [
+        "hijack-dns = *:53"
+      ],
+      "mitm_lines": [
+        "skip-server-cert-verify = false"
+      ],
+      "has_empty_hostname": false,
+      "group_count": 51,
+      "no_hk_groups": [],
+      "proxy_placeholder_count": 7,
+      "rule_count": 1005,
+      "alipay_rules": [
+        "DOMAIN-SUFFIX,amdc.alipay.com,DIRECT"
+      ],
+      "taobao_rules": [
+        "DOMAIN-SUFFIX,sjarvis.taobao.com,DIRECT"
+      ],
+      "key_groups": {
+        "国外默认": "select,日本,香港,韩国,台湾,新加坡,美国,其他地区,F-ALL,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%9B%BD%E5%A4%96%E9%BB%98%E8%AE%A4.png",
+        "OpenAI": "select,日本,韩国,台湾,新加坡,美国,其他地区,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/OpenAI.png",
+        "Claude": "select,新加坡,台湾,日本,美国,韩国,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Claude.png",
+        "PayPal": "select,PayPal·美国固定,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/PayPal.png",
+        "PayPal·美国固定": "select,F-PAYPAL,美国·无可用节点,img-url = https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/PayPal%C2%B7%E7%BE%8E%E5%9B%BD%E5%9B%BA%E5%AE%9A.png"
+      }
+    }
+  },
+  "plugins_raw": {
+    "backup-loon-1.plugin": "#!name=机场一的名字\n#!desc=两个机场同时开时用：在参数里填机场一的名字，再给机场一的订阅选上这个解析器，节点名后面就会加上它。要 Loon 3.5.0 起。\n#!type=parser\n# 统一源版本 2026.12.22-10；由统一源生成，请勿手工修改。\n\n[Argument]\nname = input,\"\",tag=机场名字,desc=例如填 A：“台湾 05 家宽”变成“台湾 05 家宽·A”。别带地区名、“家宽”这类字；空着就不加\n\n[Script]\ngeneric script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/8a93fe00a6fbf6ecfa6414f319d918fb620c5902/dist/backup/backup-parser.js,tag=机场一的名字,timeout=30,argument=[{name}]\n",
+    "backup-loon-2.plugin": "#!name=机场二的名字\n#!desc=两个机场同时开时用：在参数里填机场二的名字，再给机场二的订阅选上这个解析器，节点名后面就会加上它。要 Loon 3.5.0 起。\n#!type=parser\n# 统一源版本 2026.12.22-10；由统一源生成，请勿手工修改。\n\n[Argument]\nname = input,\"\",tag=机场名字,desc=例如填 A：“台湾 05 家宽”变成“台湾 05 家宽·A”。别带地区名、“家宽”这类字；空着就不加\n\n[Script]\ngeneric script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/8a93fe00a6fbf6ecfa6414f319d918fb620c5902/dist/backup/backup-parser.js,tag=机场二的名字,timeout=30,argument=[{name}]\n"
+  }
+}

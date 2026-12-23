@@ -1,0 +1,194 @@
+{
+  "at": "2026-12-23 10:50:18 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "kind": "jiakuan",
+  "plugins": [
+    {
+      "enabled": true,
+      "hasLoadError": false,
+      "id": "bc111460c4016c273e0556d4837311a8",
+      "loaded": true,
+      "name": "机场二的名字",
+      "备用机场": "",
+      "updatedAt": "2026-12-23T02:14:45Z"
+    }
+  ],
+  "node_list_count": 411,
+  "node_list_truncated": true,
+  "global_default_benchmark": {
+    "total_real_nodes": 404,
+    "primary_total": 174,
+    "primary_renamed": 0,
+    "backup_total": 230,
+    "backup_renamed": 230,
+    "overall": {
+      "tested": 404,
+      "reachable": 382,
+      "unreachable": 22,
+      "latency_stats": {
+        "min_ms": 25.0,
+        "median_ms": 42.0,
+        "p90_ms": 194.0,
+        "max_ms": 458.0
+      }
+    },
+    "by_airport": {
+      "主机场": {
+        "tested": 174,
+        "reachable": 170,
+        "unreachable": 4,
+        "latency_stats": {
+          "min_ms": 33.0,
+          "median_ms": 116.0,
+          "p90_ms": 252.0,
+          "max_ms": 458.0
+        }
+      },
+      "备用机场": {
+        "tested": 230,
+        "reachable": 212,
+        "unreachable": 18,
+        "latency_stats": {
+          "min_ms": 25.0,
+          "median_ms": 34.0,
+          "p90_ms": 44.0,
+          "max_ms": 50.0
+        }
+      }
+    },
+    "elapsed_s": 16.7
+  },
+  "regions": {
+    "香港": {
+      "total_real_nodes": 23,
+      "primary_count": 15,
+      "primary_renamed": 0,
+      "backup_count": 8,
+      "backup_renamed": 8,
+      "has_both": true
+    },
+    "台湾": {
+      "total_real_nodes": 18,
+      "primary_count": 11,
+      "primary_renamed": 0,
+      "backup_count": 7,
+      "backup_renamed": 7,
+      "has_both": true
+    },
+    "日本": {
+      "total_real_nodes": 30,
+      "primary_count": 12,
+      "primary_renamed": 0,
+      "backup_count": 18,
+      "backup_renamed": 18,
+      "has_both": true
+    },
+    "新加坡": {
+      "total_real_nodes": 17,
+      "primary_count": 12,
+      "primary_renamed": 0,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "韩国": {
+      "total_real_nodes": 9,
+      "primary_count": 4,
+      "primary_renamed": 0,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "美国": {
+      "total_real_nodes": 47,
+      "primary_count": 15,
+      "primary_renamed": 0,
+      "backup_count": 32,
+      "backup_renamed": 32,
+      "has_both": true
+    },
+    "其他地区": {
+      "total_real_nodes": 260,
+      "primary_count": 105,
+      "primary_renamed": 0,
+      "backup_count": 155,
+      "backup_renamed": 155,
+      "has_both": true
+    }
+  },
+  "extra_groups": {
+    "新加坡家宽": {
+      "total": 3,
+      "primary": 1,
+      "primary_renamed": 0,
+      "backup": 2,
+      "backup_renamed": 2
+    },
+    "台湾家宽": {
+      "total": 11,
+      "primary": 7,
+      "primary_renamed": 0,
+      "backup": 4,
+      "backup_renamed": 4
+    },
+    "日本家宽": {
+      "total": 19,
+      "primary": 5,
+      "primary_renamed": 0,
+      "backup": 14,
+      "backup_renamed": 14
+    },
+    "美国家宽": {
+      "total": 13,
+      "primary": 6,
+      "primary_renamed": 0,
+      "backup": 7,
+      "backup_renamed": 7
+    },
+    "韩国家宽": {
+      "total": 9,
+      "primary": 4,
+      "primary_renamed": 0,
+      "backup": 5,
+      "backup_renamed": 5
+    }
+  },
+  "member_orders": {
+    "台湾家宽·自动": {
+      "error": "loon-cli ('policy', 'get', '台湾家宽·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    },
+    "新加坡家宽·自动": {
+      "error": "loon-cli ('policy', 'get', '新加坡家宽·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    },
+    "台湾·自动": {
+      "error": "loon-cli ('policy', 'get', '台湾·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    }
+  },
+  "home_script_quick_toggle": "OFF (0)",
+  "before_after": {
+    "before_unpatched_8a93fe0": {
+      "script_sha256": "3c276e8518de491a7ee186b91292899c10ae20d8e2cad6023505bc7800daa52e",
+      "backup_node_count": 0,
+      "total_node_count": 181,
+      "alert": "Unable to parse valid nodes in the subscription file",
+      "script_log": "------ Script done -------",
+      "jsc_clash_yaml_check": "382591 -> 349529 bytes (-33062 bytes indentation stripped), HAS_SUF=0",
+      "root_cause": "backup-parser.js line 42 called line.trim() on every line and lacked Clash YAML proxies: name renaming; backup airport subscription URL (query_keys=[token]) returned Clash YAML (9088 lines, 230 block '- name:' entries under proxies:) even with User-Agent: Loon/1030; later fetch also returned 231-line decoded Base64 URI list, confirming both formats occur."
+    },
+    "after_patched": {
+      "script_sha256": "7392a88d2b572486005237e0d800a933731cf1169480494d594c6eaa1db476e8",
+      "backup_node_count": 230,
+      "backup_renamed": "230/230",
+      "primary_changed": "0/174",
+      "total_node_count": 411,
+      "alert": null,
+      "patch_files": [
+        "fix/N6-backup-parser-source.patch",
+        "fix/N6-backup-parser-full.patch"
+      ],
+      "test_backup_unittest": "11/11 OK (node v24.16.0)",
+      "build_check": "build.py && build.py --check OK"
+    },
+    "note_secondary_fetch_format_variance": "In the first structural probe, backup airport returned Clash YAML (9088 lines, 230 block '- name:' entries under proxies:); during the second jsc probe (after patching), it returned 231 lines of Base64 URI list. The patched parser handles both formats cleanly and preserves all indentation for unrecognized lines."
+  }
+}

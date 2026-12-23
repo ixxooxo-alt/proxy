@@ -1,0 +1,98 @@
+{
+  "at": "2026-12-23 16:22:02 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "scope_note": "Full quit & relaunch persistence on 家宽-Mac-10.conf (both airports renamed, 411 nodes). Did NOT refresh subscriptions (10-min download windows closed) or run hosted-config update (imported as local file).",
+  "pre_restart": {
+    "active_profile": "家宽-Mac-10.conf",
+    "node_count": 411,
+    "script_sha256": "7392a88d2b572486005237e0d800a933731cf1169480494d594c6eaa1db476e8",
+    "non_default_set": {
+      "Claude": "台湾家宽",
+      "台湾·手动": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+      "美国家宽·手动": "🇺🇸 美国 11 家宽·主机场",
+      "国外默认": "台湾"
+    },
+    "orig_before_n7": {
+      "Claude": "新加坡家宽",
+      "国外默认": "台湾",
+      "台湾·手动": "🇨🇳 台湾 05 家宽·主机场",
+      "美国家宽·手动": "🇺🇸 美国 11 家宽"
+    }
+  },
+  "restart": {
+    "quit_pid_gone": true,
+    "used_sigterm": false,
+    "vpn_connected": true,
+    "relaunch_to_connected_s": 2.1,
+    "first_policy_get_note": "app_not_ready at t+5s after relaunch; ready on follow-up read",
+    "single_tun_utun4": true
+  },
+  "post_restart": {
+    "active_profile": "家宽-Mac-10.conf",
+    "node_count": 411,
+    "plugins": [
+      {
+        "enabled": true,
+        "hasLoadError": false,
+        "id": "38b26ef3e27f951a055cf849a745a1d2",
+        "loaded": true,
+        "name": "机场一的名字",
+        "备用机场": "",
+        "updatedAt": "2026-12-23T04:48:54Z"
+      },
+      {
+        "enabled": true,
+        "hasLoadError": false,
+        "id": "bc111460c4016c273e0556d4837311a8",
+        "loaded": true,
+        "name": "机场二的名字",
+        "备用机场": "",
+        "updatedAt": "2026-12-23T03:20:52Z"
+      }
+    ],
+    "script_sha256": "7392a88d2b572486005237e0d800a933731cf1169480494d594c6eaa1db476e8",
+    "script_sha256_preserved": true,
+    "selections": {
+      "Claude": "台湾家宽",
+      "国外默认": "台湾",
+      "台湾·手动": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+      "美国家宽·手动": "🇺🇸 美国 11 家宽·主机场"
+    },
+    "selections_persisted": {
+      "Claude": true,
+      "台湾·手动": true,
+      "美国家宽·手动": true
+    },
+    "all_non_default_persisted": true,
+    "suffix_counts": {
+      "total_real_nodes": 404,
+      "primary_total": 174,
+      "primary_renamed": 174,
+      "backup_total": 230,
+      "backup_renamed": 230
+    },
+    "live_claude_trace_tw": {
+      "curl_rc": 0,
+      "http_code": 200,
+      "loc": "TW",
+      "colo": "TPE"
+    },
+    "live_cf_trace_tw": {
+      "curl_rc": 0,
+      "http_code": 200,
+      "loc": "TW",
+      "colo": "TPE"
+    }
+  },
+  "restored": {
+    "Claude": "新加坡家宽",
+    "台湾·手动": "🇨🇳 台湾 05 家宽·主机场",
+    "live_claude_trace_sg": {
+      "curl_rc": 0,
+      "http_code": 200,
+      "loc": "SG",
+      "colo": "SIN"
+    }
+  },
+  "passed": true
+}

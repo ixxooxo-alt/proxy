@@ -1,0 +1,262 @@
+diff --git a/dist/backup/backup-parser.js b/dist/backup/backup-parser.js
+index 21e24a0..aa50241 100644
+--- a/dist/backup/backup-parser.js
++++ b/dist/backup/backup-parser.js
+@@ -30,21 +30,62 @@ function addSuffix(text) {
+     const plain = attempt(() => fromBase64(text), "");
+     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
+   }
++  if (lines.some((line) => /^proxies\s*:\s*(?:#.*)?$/.test(line))) {
++    return renameClashYaml(lines);
++  }
+   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
+   return lines.map((line) => {
+     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+     if (head) section = head[1].trim().toLowerCase();
+     if (head || section !== "proxy" || /^\s*(?:$|#|;|\/\/)/.test(line)) return line;
+-    return attempt(() => rename(line.trim()), line);
++    return attempt(() => rename(line), line);
++  }).join("\n");
++}
++
++function renameClashYaml(lines) {
++  const inQuotes = (text) => JSON.stringify(text).slice(1, -1);
++  const suffix = inQuotes(SUFFIX);
++  let inside = false;
++  let edge;
++  let waiting = false;
++  return lines.map((line) => {
++    if (/^[^\s#-]/.test(line)) {
++      inside = /^proxies\s*:\s*(?:#.*)?$/.test(line);
++      if (!inside) {
++        edge = undefined;
++        waiting = false;
++      }
++      return line;
++    }
++    if (!inside) return line;
++    const item = /^(\s*)-(?:\s|$)/.exec(line);
++    if (item && edge === undefined) edge = item[1];
++    if (item && item[1] === edge) waiting = true;
++    const key = waiting && /(?:^|[\s{,])(["']?)name\1\s*:\s*/.exec(line);
++    if (key) {
++      const before = line.slice(0, key.index + key[0].length);
++      const after = line.slice(before.length);
++      const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
++      const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
++      if (old) {
++        const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
++        waiting = false;
++        return before + '"' + bare + suffix + '"' + after.slice(old.length);
++      }
++    }
++    return line;
+   }).join("\n");
+ }
+ 
+-function rename(line) {
++function rename(raw) {
++  const line = raw.trim();
+   const [, scheme, body] = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(line) || [];
+   if (!scheme) {
+     const tag = /,\s*tag\s*=\s*[^,]*[^,\s]/i; // Quantumult X：协议=主机:端口, …, tag=名字
+     if (tag.test(line)) return line.replace(tag, (x) => x + SUFFIX);
+-    return line.replace(/^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i, (x) => x + SUFFIX); // Loon：名字 = 协议, …
++    const loon = /^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i; // Loon：名字 = 协议, …
++    if (loon.test(line)) return line.replace(loon, (x) => x + SUFFIX);
++    return raw; // 认不出来的原样留着，保留全部缩进和空白
+   }
+   if (/^vmess$/i.test(scheme) && /^[\w+/=-]+$/.test(body)) { // 名字在 Base64 的 JSON 里
+     const node = JSON.parse(fromBase64(body));
+@@ -54,7 +95,7 @@ function rename(line) {
+     const named = fromBase64(body).replace(/([?&]remarks=)([^&]*)/, (_, key, name) => key + forUrl(toBase64(fromBase64(name) + SUFFIX)));
+     return "ssr://" + forUrl(toBase64(named));
+   }
+-  return line.includes("#") ? line + encodeURIComponent(SUFFIX) : line; // 其余的链接：名字在 # 后面，一直到行尾
++  return line.includes("#") ? line + encodeURIComponent(SUFFIX) : raw; // 其余的链接：名字在 # 后面，一直到行尾
+ }
+ 
+ function attempt(make, otherwise) {
+diff --git a/dist/manifest.json b/dist/manifest.json
+index 7146746..bf497fe 100644
+--- a/dist/manifest.json
++++ b/dist/manifest.json
+@@ -4,7 +4,7 @@
+   "simple_version": "2026.12.22-10",
+   "home_version": "2026.12.22-10",
+   "docs_checked": "2026-09-23",
+-  "source_sha256": "b1664ee39757a0c5d9f00354f8b2465c60d5e8481ac9ef29d6deb189d1b5304d",
++  "source_sha256": "db49be2018d4e062b7bf84a6007f9c5e23a7925bed1e20fd047d82e0c34607c8",
+   "rule_counts": {
+     "lan_and_system": 24,
+     "ad_exceptions": 12,
+@@ -28,7 +28,7 @@
+   "outputs": {
+     "backup/backup-loon-1.plugin": "09b0c8069ae97dc358880b5b37f819d81aef2a396bf9be5c6ef6dfc4dcca7ca0",
+     "backup/backup-loon-2.plugin": "a6c6594503788eaf0e37bd67c01a7d72a5a5cf70d721e5aeb16fb7890609dec8",
+-    "backup/backup-parser.js": "3c276e8518de491a7ee186b91292899c10ae20d8e2cad6023505bc7800daa52e",
++    "backup/backup-parser.js": "7392a88d2b572486005237e0d800a933731cf1169480494d594c6eaa1db476e8",
+     "flclash/flclash-jiakuan.js": "2acf632948e6019dd89f4dd6ce709e68801fd05f4301a8843df071910eb933f6",
+     "flclash/flclash-simple.js": "1a0671d9cae7a2b2f7ea372047e8e68ddf20aef370baeae70cd775144b207949",
+     "loon/loon-jiakuan.conf": "132680d3614d2ee0ca6ce58747f3cbb1a187f3da23b8a99dce2ffcf220355715",
+diff --git a/generator/backup_parser.js b/generator/backup_parser.js
+index bc88bee..c2094f8 100644
+--- a/generator/backup_parser.js
++++ b/generator/backup_parser.js
+@@ -22,21 +22,62 @@ function addSuffix(text) {
+     const plain = attempt(() => fromBase64(text), "");
+     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
+   }
++  if (lines.some((line) => /^proxies\s*:\s*(?:#.*)?$/.test(line))) {
++    return renameClashYaml(lines);
++  }
+   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
+   return lines.map((line) => {
+     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+     if (head) section = head[1].trim().toLowerCase();
+     if (head || section !== "proxy" || /^\s*(?:$|#|;|\/\/)/.test(line)) return line;
+-    return attempt(() => rename(line.trim()), line);
++    return attempt(() => rename(line), line);
++  }).join("\n");
++}
++
++function renameClashYaml(lines) {
++  const inQuotes = (text) => JSON.stringify(text).slice(1, -1);
++  const suffix = inQuotes(SUFFIX);
++  let inside = false;
++  let edge;
++  let waiting = false;
++  return lines.map((line) => {
++    if (/^[^\s#-]/.test(line)) {
++      inside = /^proxies\s*:\s*(?:#.*)?$/.test(line);
++      if (!inside) {
++        edge = undefined;
++        waiting = false;
++      }
++      return line;
++    }
++    if (!inside) return line;
++    const item = /^(\s*)-(?:\s|$)/.exec(line);
++    if (item && edge === undefined) edge = item[1];
++    if (item && item[1] === edge) waiting = true;
++    const key = waiting && /(?:^|[\s{,])(["']?)name\1\s*:\s*/.exec(line);
++    if (key) {
++      const before = line.slice(0, key.index + key[0].length);
++      const after = line.slice(before.length);
++      const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
++      const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
++      if (old) {
++        const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
++        waiting = false;
++        return before + '"' + bare + suffix + '"' + after.slice(old.length);
++      }
++    }
++    return line;
+   }).join("\n");
+ }
+ 
+-function rename(line) {
++function rename(raw) {
++  const line = raw.trim();
+   const [, scheme, body] = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(line) || [];
+   if (!scheme) {
+     const tag = /,\s*tag\s*=\s*[^,]*[^,\s]/i; // Quantumult X：协议=主机:端口, …, tag=名字
+     if (tag.test(line)) return line.replace(tag, (x) => x + SUFFIX);
+-    return line.replace(/^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i, (x) => x + SUFFIX); // Loon：名字 = 协议, …
++    const loon = /^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i; // Loon：名字 = 协议, …
++    if (loon.test(line)) return line.replace(loon, (x) => x + SUFFIX);
++    return raw; // 认不出来的原样留着，保留全部缩进和空白
+   }
+   if (/^vmess$/i.test(scheme) && /^[\w+/=-]+$/.test(body)) { // 名字在 Base64 的 JSON 里
+     const node = JSON.parse(fromBase64(body));
+@@ -46,7 +87,7 @@ function rename(line) {
+     const named = fromBase64(body).replace(/([?&]remarks=)([^&]*)/, (_, key, name) => key + forUrl(toBase64(fromBase64(name) + SUFFIX)));
+     return "ssr://" + forUrl(toBase64(named));
+   }
+-  return line.includes("#") ? line + encodeURIComponent(SUFFIX) : line; // 其余的链接：名字在 # 后面，一直到行尾
++  return line.includes("#") ? line + encodeURIComponent(SUFFIX) : raw; // 其余的链接：名字在 # 后面，一直到行尾
+ }
+ 
+ function attempt(make, otherwise) {
+diff --git a/tests/test_backup.py b/tests/test_backup.py
+index 62fc060..6ef1898 100644
+--- a/tests/test_backup.py
++++ b/tests/test_backup.py
+@@ -105,6 +105,77 @@ class Parser(unittest.TestCase):
+         rule = "DOMAIN-SUFFIX,example.com,Claude\na = trojan,b,1"
+         self.assertEqual([loon(rule, kind=k) for k in (0, 2, 3, 4, 5)], [[rule]] * 5)
+ 
++    def test_unknown_preserves_indentation(self):
++        """认不出来的多行文字（例如没匹配到的缩进字段）必须保留原有前导空格，绝不能 trim 破坏缩进。"""
++        indented = "  server: a.example\n  port: 443"
++        self.assertEqual(loon(indented), [indented])
++
++    def test_clash_yaml(self):
++        """有的机场对 Loon 订阅链接仍返回 Clash YAML：只改 proxies: 段里每个节点的 name，其余段和全部缩进原样不动。"""
++        text = "\n".join([
++            "mixed-port: 7890",
++            "dns:",
++            "  enable: true",
++            "  nameserver:",
++            "    - 1.1.1.1",
++            "proxies:",
++            '  - name: "台湾 05 家宽"',
++            "    type: ss",
++            "    server: a.example",
++            "  - name: '香港 01'",
++            "    type: trojan",
++            "    server: b.example",
++            "  - name: 日本 02",
++            "    type: anytls",
++            "    server: c.example",
++            "  - type: trojan",
++            "    name: 新加坡 03",
++            "    server: d.example",
++            "  - {name: 美国 04, type: ss, server: e.example, port: 443}",
++            "proxy-groups:",
++            "  - name: Proxy",
++            "    type: select",
++            "    proxies:",
++            '      - "台湾 05 家宽"',
++            "rules:",
++            "  - MATCH,Proxy",
++            "hosts:",
++            "  a.example: 127.0.0.1",
++        ])
++        want = "\n".join([
++            "mixed-port: 7890",
++            "dns:",
++            "  enable: true",
++            "  nameserver:",
++            "    - 1.1.1.1",
++            "proxies:",
++            '  - name: "台湾 05 家宽·A"',
++            "    type: ss",
++            "    server: a.example",
++            '  - name: "香港 01·A"',
++            "    type: trojan",
++            "    server: b.example",
++            '  - name: "日本 02·A"',
++            "    type: anytls",
++            "    server: c.example",
++            "  - type: trojan",
++            '    name: "新加坡 03·A"',
++            "    server: d.example",
++            '  - {name: "美国 04·A", type: ss, server: e.example, port: 443}',
++            "proxy-groups:",
++            "  - name: Proxy",
++            "    type: select",
++            "    proxies:",
++            '      - "台湾 05 家宽"',
++            "rules:",
++            "  - MATCH,Proxy",
++            "hosts:",
++            "  a.example: 127.0.0.1",
++        ])
++        self.assertEqual(loon(text, b64(text)), [want, want])
++        self.assertEqual([loon(text, kind=k)[0] for k in (0, 2, 3, 4, 5)], [text] * 5)
++        self.assertEqual([loon(text, argument=x)[0] for x in ({"name": ""}, {"name": "  "}, None)], [text] * 3)
++
+     def test_names_land_in_the_same_groups(self):
+         """加了后缀的名字进的组和原来一样：Loon、Quantumult X 每一条筛选都拿一批名字比（FlClash 的在 test_flclash；Stash 不改名）。"""
+         import sys

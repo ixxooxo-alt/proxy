@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-23 09:52:37 +0800",
+  "phase": "before_parser_rename",
+  "region": "台湾",
+  "primary_pick": {
+    "node": "🇨🇳 台湾 05 家宽",
+    "trace": {
+      "rc": 0,
+      "http": "200",
+      "loc": "TW",
+      "colo": "TPE",
+      "requests": [
+        {
+          "id": 556784,
+          "rule": "FINAL,国外默认",
+          "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇨🇳 台湾 05 家宽"
+        },
+        {
+          "id": 556716,
+          "rule": "FINAL,国外默认",
+          "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇹🇼 台湾 01丨1x TW"
+        }
+      ]
+    }
+  },
+  "backup_pick": {
+    "node": "🇹🇼 台湾家宽 01丨2x TW",
+    "trace": {
+      "rc": 0,
+      "http": "200",
+      "loc": "TW",
+      "colo": "TPE",
+      "requests": [
+        {
+          "id": 556789,
+          "rule": "FINAL,国外默认",
+          "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇹🇼 台湾家宽 01丨2x TW"
+        }
+      ]
+    }
+  },
+  "restored": {
+    "国外默认": "台湾",
+    "台湾·手动": null
+  }
+}

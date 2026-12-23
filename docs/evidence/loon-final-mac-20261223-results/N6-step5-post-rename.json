@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-23 10:59:54 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "note": "First run saw 台湾 fallback stick to 🇹🇼 台湾 01丨1x TW·备用机场 because 台湾·手动 still held stale pre-rename node name 🇹🇼 台湾家宽 01丨2x TW; after selecting a valid live node in 台湾·手动 and re-benchmarking 台湾, both picked nodes carried live traffic.",
+  "restored": {
+    "国外默认": "台湾",
+    "台湾·手动": "🇨🇳 台湾 05 家宽"
+  },
+  "probes": [
+    {
+      "role": "主机场",
+      "picked_node": "🇨🇳 台湾 05 家宽",
+      "taiwan_group_selected": "台湾·手动",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "explain": {
+        "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇨🇳 台湾 05 家宽",
+        "rule": "FINAL,国外默认",
+        "matchedRule": "FINAL,国外默认"
+      },
+      "policy_path_matches_picked": true
+    },
+    {
+      "role": "备用机场(已改名)",
+      "picked_node": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+      "taiwan_group_selected": "台湾·手动",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "explain": {
+        "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇹🇼 台湾家宽 01丨2x TW·备用机场",
+        "rule": "FINAL,国外默认",
+        "matchedRule": "FINAL,国外默认"
+      },
+      "policy_path_matches_picked": true
+    }
+  ],
+  "passed": true
+}

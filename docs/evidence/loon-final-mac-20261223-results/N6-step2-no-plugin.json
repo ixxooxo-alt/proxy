@@ -1,0 +1,214 @@
+{
+  "at": "2026-12-23 09:43:44 +0800",
+  "jiakuan": {
+    "profile": "家宽-Mac-10.conf",
+    "kind": "jiakuan",
+    "remote_proxy_order": [
+      {
+        "label": "其他订阅",
+        "disabled": false,
+        "has_parser": false
+      },
+      {
+        "label": "其他订阅",
+        "disabled": false,
+        "has_parser": false
+      },
+      {
+        "label": "订阅1(停用)",
+        "disabled": true,
+        "has_parser": false
+      }
+    ],
+    "node_list_count": 411,
+    "node_list_truncated": true,
+    "exact_duplicates_in_first_400": 0,
+    "global_default_benchmark": {
+      "raw_entries": 411,
+      "tested_real_nodes": 404,
+      "reachable": 386,
+      "unreachable": 18,
+      "latency_stats": {
+        "min_ms": 24.0,
+        "median_ms": 43.0,
+        "p90_ms": 195.0,
+        "max_ms": 757.0
+      },
+      "elapsed_s": 16.1
+    },
+    "regions": {
+      "香港": {
+        "total_real_nodes": 23,
+        "primary_count": 15,
+        "backup_count": 8,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "台湾": {
+        "total_real_nodes": 18,
+        "primary_count": 11,
+        "backup_count": 7,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "日本": {
+        "total_real_nodes": 30,
+        "primary_count": 12,
+        "backup_count": 18,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "新加坡": {
+        "total_real_nodes": 17,
+        "primary_count": 12,
+        "backup_count": 5,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "韩国": {
+        "total_real_nodes": 9,
+        "primary_count": 4,
+        "backup_count": 5,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "美国": {
+        "total_real_nodes": 47,
+        "primary_count": 15,
+        "backup_count": 32,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "其他地区": {
+        "total_real_nodes": 260,
+        "primary_count": 105,
+        "backup_count": 155,
+        "first_in_dict": "备用机场",
+        "has_both": true
+      }
+    },
+    "extra_groups": {
+      "新加坡家宽": {
+        "total": 3,
+        "primary": 1,
+        "backup": 2
+      },
+      "台湾家宽": {
+        "total": 11,
+        "primary": 7,
+        "backup": 4
+      },
+      "日本家宽": {
+        "total": 19,
+        "primary": 5,
+        "backup": 14
+      },
+      "美国家宽": {
+        "total": 13,
+        "primary": 6,
+        "backup": 7
+      },
+      "韩国家宽": {
+        "total": 9,
+        "primary": 4,
+        "backup": 5
+      }
+    }
+  },
+  "simple": {
+    "profile": "简易-Mac-10.conf",
+    "kind": "simple",
+    "remote_proxy_order": [
+      {
+        "label": "其他订阅",
+        "disabled": false,
+        "has_parser": false
+      },
+      {
+        "label": "其他订阅",
+        "disabled": false,
+        "has_parser": false
+      },
+      {
+        "label": "订阅1(停用)",
+        "disabled": true,
+        "has_parser": false
+      }
+    ],
+    "node_list_count": 411,
+    "node_list_truncated": true,
+    "exact_duplicates_in_first_400": 0,
+    "global_default_benchmark": {
+      "raw_entries": 411,
+      "tested_real_nodes": 404,
+      "reachable": 386,
+      "unreachable": 18,
+      "latency_stats": {
+        "min_ms": 26.0,
+        "median_ms": 45.0,
+        "p90_ms": 205.0,
+        "max_ms": 438.0
+      },
+      "elapsed_s": 13.9
+    },
+    "regions": {
+      "香港": {
+        "total_real_nodes": 23,
+        "primary_count": 15,
+        "backup_count": 8,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "台湾": {
+        "total_real_nodes": 18,
+        "primary_count": 11,
+        "backup_count": 7,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "日本": {
+        "total_real_nodes": 30,
+        "primary_count": 12,
+        "backup_count": 18,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "新加坡": {
+        "total_real_nodes": 17,
+        "primary_count": 12,
+        "backup_count": 5,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "韩国": {
+        "total_real_nodes": 9,
+        "primary_count": 4,
+        "backup_count": 5,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "美国": {
+        "total_real_nodes": 47,
+        "primary_count": 15,
+        "backup_count": 32,
+        "first_in_dict": "主机场",
+        "has_both": true
+      },
+      "其他地区": {
+        "total_real_nodes": 260,
+        "primary_count": 105,
+        "backup_count": 155,
+        "first_in_dict": "备用机场",
+        "has_both": true
+      }
+    },
+    "extra_groups": {
+      "PayPal·美国固定": {
+        "total": 13,
+        "primary": 6,
+        "backup": 7
+      }
+    }
+  },
+  "active_after": "家宽-Mac-10.conf"
+}

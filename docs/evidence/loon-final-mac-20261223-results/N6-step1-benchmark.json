@@ -1,0 +1,91 @@
+{
+  "at": "2026-12-23 09:26:34 +0800",
+  "jiakuan_mac_10": {
+    "profile": "家宽-Mac-10.conf",
+    "group": "国外默认",
+    "node_count_total": 181,
+    "benchmark": {
+      "raw_total_entries": 181,
+      "skipped_region_groups": 7,
+      "tested_real_nodes": 174,
+      "reachable": 169,
+      "unreachable": 5,
+      "fail_reasons": {
+        "Timeout, Timeout": 3,
+        "271ms, Timeout": 1,
+        "71ms, Timeout": 1
+      },
+      "fail_samples": [
+        {
+          "name": "🇩🇪 德国 02",
+          "result": "Timeout, Timeout"
+        },
+        {
+          "name": "🇪🇬 埃及",
+          "result": "271ms, Timeout"
+        },
+        {
+          "name": "🇯🇵 日本 10 家宽",
+          "result": "71ms, Timeout"
+        },
+        {
+          "name": "🇺🇸 美国 02",
+          "result": "Timeout, Timeout"
+        },
+        {
+          "name": "🇺🇸 美国 05",
+          "result": "Timeout, Timeout"
+        }
+      ],
+      "latency_stats": {
+        "min_ms": 33.0,
+        "median_ms": 127.0,
+        "p90_ms": 251.0,
+        "max_ms": 468.0
+      },
+      "elapsed_s": 11.1
+    }
+  },
+  "original_airport_config": {
+    "profile": "原机场配置",
+    "group": "Proxy",
+    "node_count_total": 174,
+    "benchmark": {
+      "raw_total_entries": 176,
+      "skipped_region_groups": 0,
+      "tested_real_nodes": 176,
+      "reachable": 174,
+      "unreachable": 2,
+      "fail_reasons": {
+        "Timeout, Timeout": 1,
+        "90ms, Timeout": 1
+      },
+      "fail_samples": [
+        {
+          "name": "🇩🇪 德国 02",
+          "result": "Timeout, Timeout"
+        },
+        {
+          "name": "🇰🇵 朝鲜",
+          "result": "90ms, Timeout"
+        }
+      ],
+      "latency_stats": {
+        "min_ms": 35.0,
+        "median_ms": 114.0,
+        "p90_ms": 228.0,
+        "max_ms": 313.0
+      },
+      "elapsed_s": 7.5,
+      "group_name": "Proxy",
+      "total_nodes_reported": 174
+    }
+  },
+  "restored_state": {
+    "active_profile": "家宽-Mac-10.conf",
+    "vpn_status": "connected",
+    "node_count": 181,
+    "global_default_selected": "台湾",
+    "claude_selected": "新加坡家宽"
+  }
+}

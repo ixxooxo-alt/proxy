@@ -1,0 +1,125 @@
+{
+  "at": "2026-12-23 09:15:08 +0800",
+  "dig_results": [
+    {
+      "label": "system",
+      "rc": 0,
+      "status": "NOERROR",
+      "answers": [
+        "<NON_FAKE_IP>"
+      ],
+      "is_fake_ip": false,
+      "timed_out": false,
+      "reset": false
+    },
+    {
+      "label": "9.9.9.9",
+      "rc": 9,
+      "status": null,
+      "answers": [],
+      "is_fake_ip": false,
+      "timed_out": true,
+      "reset": false
+    },
+    {
+      "label": "208.67.222.222",
+      "rc": 9,
+      "status": null,
+      "answers": [],
+      "is_fake_ip": false,
+      "timed_out": true,
+      "reset": false
+    },
+    {
+      "label": "114.114.114.114",
+      "rc": 9,
+      "status": null,
+      "answers": [],
+      "is_fake_ip": false,
+      "timed_out": true,
+      "reset": false
+    },
+    {
+      "label": "tcp_9.9.9.9",
+      "rc": 0,
+      "status": null,
+      "answers": [],
+      "is_fake_ip": false,
+      "timed_out": false,
+      "reset": true
+    }
+  ],
+  "req_hits_by_ip": {
+    "9.9.9.9": [
+      {
+        "id": 552526,
+        "proto": null,
+        "rule": "DEST-PORT,53,REJECT",
+        "policyPath": "REJECT"
+      },
+      {
+        "id": 552522,
+        "proto": null,
+        "rule": "DEST-PORT,53,REJECT",
+        "policyPath": "REJECT"
+      }
+    ],
+    "208.67.222.222": [
+      {
+        "id": 552524,
+        "proto": null,
+        "rule": "DEST-PORT,53,REJECT",
+        "policyPath": "REJECT"
+      }
+    ],
+    "114.114.114.114": [
+      {
+        "id": 552525,
+        "proto": null,
+        "rule": "DEST-PORT,53,REJECT",
+        "policyPath": "REJECT"
+      }
+    ]
+  },
+  "port53_hits_in_recent30": [
+    {
+      "id": 552526,
+      "target": "9.9.9.9",
+      "rule": "DEST-PORT,53,REJECT",
+      "policyPath": "REJECT"
+    },
+    {
+      "id": 552525,
+      "target": "114.114.114.114",
+      "rule": "DEST-PORT,53,REJECT",
+      "policyPath": "REJECT"
+    },
+    {
+      "id": 552524,
+      "target": "208.67.222.222",
+      "rule": "DEST-PORT,53,REJECT",
+      "policyPath": "REJECT"
+    },
+    {
+      "id": 552522,
+      "target": "9.9.9.9",
+      "rule": "DEST-PORT,53,REJECT",
+      "policyPath": "REJECT"
+    }
+  ],
+  "lan_gateway_ping_ok": true,
+  "extra_check": {
+    "system_answer_detail": [
+      {
+        "ttl": 1,
+        "class": "public_ipv4"
+      }
+    ],
+    "system_server_class": [
+      "utun_fake"
+    ],
+    "dig_8888_rc": 9,
+    "dig_8888_timed_out": true,
+    "dig_8888_answer_classes": []
+  }
+}

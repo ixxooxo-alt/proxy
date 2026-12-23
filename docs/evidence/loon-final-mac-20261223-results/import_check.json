@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-23 08:56:27 +0800",
+  "method": "copied_sha256_verified_public_conf_to_loon_config_dir_no_overwrite",
+  "note": "未用 Loon URL 导入直接下载，因 Loon URL 导入弹窗不提供自定义文件名且目录内已存在 2026-12-19 旧版 loon-jiakuan.conf；改以家宽-Mac-10.conf 与 简易-Mac-10.conf 独立新增，避免覆盖旧配置。此方式为本地配置文件，无托管全覆盖更新风险。",
+  "active_profile": "家宽-Mac-1222-空项对照.conf",
+  "vpn_status": "connected",
+  "request_status": "recording",
+  "new_profiles": {
+    "家宽-Mac-10.conf": {
+      "listed": true,
+      "sha256": "132680d3614d2ee0ca6ce58747f3cbb1a187f3da23b8a99dce2ffcf220355715",
+      "permissions": "0600"
+    },
+    "简易-Mac-10.conf": {
+      "listed": true,
+      "sha256": "04c58453f44930e3fe8182e1fe629f1ca507451f23bb1efaf18c09ca142d1aed",
+      "permissions": "0600"
+    }
+  },
+  "total_profiles_count": 12,
+  "no_existing_config_modified": true
+}

@@ -1,0 +1,78 @@
+{
+  "at": "2026-12-23 09:26:34 +0800",
+  "site": "https://www.dnsleaktest.com/",
+  "test_type": "Standard test",
+  "browser": "isolated incognito Chrome, dns_over_https.mode=off, --disable-features=DnsOverHttps",
+  "control_no_claude_rule": {
+    "rule": "FINAL,国外默认",
+    "exit_region": "其他地区 (Philippines)",
+    "servers_found": 4,
+    "servers": [
+      {
+        "isp": "China Mobile",
+        "country": "China"
+      },
+      {
+        "isp": "China Mobile",
+        "country": "China"
+      },
+      {
+        "isp": "China Mobile",
+        "country": "China"
+      },
+      {
+        "isp": "Alibaba",
+        "country": "Hong Kong, Hong Kong"
+      }
+    ],
+    "has_domestic_cn_dns": true
+  },
+  "formal_with_claude_rule": {
+    "temp_rule": "DOMAIN-SUFFIX,dnsleaktest.com,Claude",
+    "live_request_verified": {
+      "rule": "DOMAIN-SUFFIX,dnsleaktest.com,Claude",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    },
+    "cli_rule_match_note": "GUI 添加规则后流量已实时生效，但 loon-cli rule match 在该未重载态返回 rules_not_ready",
+    "exit_region": "新加坡家宽 (Singapore)",
+    "servers_found": 6,
+    "servers": [
+      {
+        "isp": "Cloudflare",
+        "country": "Singapore, Singapore"
+      },
+      {
+        "isp": "Cloudflare",
+        "country": "Singapore, Singapore"
+      },
+      {
+        "isp": "Cloudflare",
+        "country": "Singapore, Singapore"
+      },
+      {
+        "isp": "Cloudflare",
+        "country": "Singapore, Singapore"
+      },
+      {
+        "isp": "Cloudflare",
+        "country": "Singapore, Singapore"
+      },
+      {
+        "isp": "Google",
+        "country": "Singapore, Singapore"
+      }
+    ],
+    "has_domestic_cn_dns": false,
+    "has_hk_dns": false
+  },
+  "cleanup": {
+    "temp_rule_removed_lines": 1,
+    "local_rule_count_after": 1005,
+    "dnsleaktest_present_after": false,
+    "rule_match_after": {
+      "status": "needs_dns",
+      "revision": "ec89d262cf3f78120130d2959c9feea640915ba8ed218c77d5e2ab4a040ab6ef"
+    }
+  },
+  "verdict": "PASS"
+}

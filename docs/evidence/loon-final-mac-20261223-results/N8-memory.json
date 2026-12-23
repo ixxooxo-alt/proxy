@@ -1,0 +1,136 @@
+{
+  "at": "2026-12-23 12:51:05 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "node_count": 411,
+  "both_airports_renamed": true,
+  "single_tun": "utun4",
+  "processes": [
+    {
+      "pid": 562,
+      "rss_mb": 3.8,
+      "etime": "05:04:42",
+      "comm": "com.loon.Loon.LoonHelper"
+    },
+    {
+      "pid": 8699,
+      "rss_mb": 34.8,
+      "etime": "01:30:34",
+      "comm": "com.loon.Loon.LoonTunnelExtension"
+    },
+    {
+      "pid": 9066,
+      "rss_mb": 79.3,
+      "etime": "01:16:24",
+      "comm": "Loon"
+    }
+  ],
+  "total_loon_rss_mb": 117.9,
+  "note": "Three samples over ~3.5 hours (12:51 -> 13:41 -> 16:19) on 家宽-Mac-10.conf (411 nodes, both parser plugins, single TUN utun4, 0 disconnects). Core RSS dropped 117.9 -> 110.1 -> 78.5 MB.",
+  "samples": [
+    {
+      "at": "2026-12-23 12:51:05 +0800",
+      "profile": "家宽-Mac-10.conf",
+      "node_count": 411,
+      "both_airports_renamed": true,
+      "single_tun": "utun4",
+      "vpn_status": "connected",
+      "processes": [
+        {
+          "pid": 562,
+          "rss_mb": 3.8,
+          "etime": "05:04:42",
+          "comm": "com.loon.Loon.LoonHelper"
+        },
+        {
+          "pid": 8699,
+          "rss_mb": 34.8,
+          "etime": "01:30:34",
+          "comm": "com.loon.Loon.LoonTunnelExtension"
+        },
+        {
+          "pid": 9066,
+          "rss_mb": 79.3,
+          "etime": "01:16:24",
+          "comm": "Loon"
+        }
+      ],
+      "core_rss_mb": 117.9,
+      "dashboard_open": false,
+      "total_rss_with_dashboard_mb": 117.9
+    },
+    {
+      "at": "2026-12-23 13:41:04 +0800",
+      "profile": "家宽-Mac-10.conf",
+      "node_count": 411,
+      "both_airports_renamed": true,
+      "single_tun": "utun4",
+      "vpn_status": "connected",
+      "processes": [
+        {
+          "pid": 562,
+          "rss_mb": 3.9,
+          "etime": "05:55:03",
+          "comm": "com.loon.Loon.LoonHelper"
+        },
+        {
+          "pid": 8699,
+          "rss_mb": 34.9,
+          "etime": "02:20:55",
+          "comm": "com.loon.Loon.LoonTunnelExtension"
+        },
+        {
+          "pid": 9066,
+          "rss_mb": 71.4,
+          "etime": "02:06:45",
+          "comm": "Loon"
+        },
+        {
+          "pid": 10810,
+          "rss_mb": 80.6,
+          "etime": "49:59",
+          "comm": "Loon Dashboard"
+        }
+      ],
+      "core_rss_mb": 110.1,
+      "dashboard_open": true,
+      "total_rss_with_dashboard_mb": 190.8
+    },
+    {
+      "at": "2026-12-23 16:19:22 +0800",
+      "profile": "家宽-Mac-10.conf",
+      "node_count": 411,
+      "both_airports_renamed": true,
+      "single_tun": "utun4",
+      "vpn_status": "connected",
+      "processes": [
+        {
+          "pid": 562,
+          "rss_mb": 3.1,
+          "etime": "08:33:20",
+          "comm": "com.loon.Loon.LoonHelper"
+        },
+        {
+          "pid": 8699,
+          "rss_mb": 29.6,
+          "etime": "04:59:12",
+          "comm": "com.loon.Loon.LoonTunnelExtension"
+        },
+        {
+          "pid": 9066,
+          "rss_mb": 45.8,
+          "etime": "04:45:02",
+          "comm": "Loon"
+        },
+        {
+          "pid": 10810,
+          "rss_mb": 84.4,
+          "etime": "03:28:16",
+          "comm": "Loon Dashboard"
+        }
+      ],
+      "core_rss_mb": 78.5,
+      "dashboard_open": true,
+      "total_rss_with_dashboard_mb": 162.9
+    }
+  ]
+}

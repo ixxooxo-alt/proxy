@@ -1,0 +1,53 @@
+{
+  "at": "2026-12-23 12:51:37 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "both_airports_renamed": true,
+  "probes": [
+    {
+      "role": "主机场(已改名)",
+      "picked": "🇨🇳 台湾 05 家宽·主机场",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "explain": {
+        "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇨🇳 台湾 05 家宽·主机场",
+        "rule": "FINAL,国外默认",
+        "matchedRule": "FINAL,国外默认"
+      },
+      "matched": true
+    },
+    {
+      "role": "备用机场(已改名)",
+      "picked": "🇹🇼 台湾家宽 01丨2x TW·备用机场",
+      "trace": {
+        "curl_rc": 0,
+        "http_code": 200,
+        "loc": "TW",
+        "colo": "TPE"
+      },
+      "explain": {
+        "policyPath": "国外默认 ▶ 台湾 ▶ 台湾·手动 ▶ 🇹🇼 台湾家宽 01丨2x TW·备用机场",
+        "rule": "FINAL,国外默认",
+        "matchedRule": "FINAL,国外默认"
+      },
+      "matched": true
+    }
+  ],
+  "claude_restore_check": {
+    "trace": {
+      "curl_rc": 0,
+      "http_code": 200,
+      "loc": "SG",
+      "colo": "SIN"
+    },
+    "explain": {
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡家宽 01丨10x SG·备用机场",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "matchedRule": "DOMAIN-SUFFIX,claude.ai,Claude"
+    }
+  },
+  "passed": true
+}

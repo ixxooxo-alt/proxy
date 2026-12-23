@@ -1,0 +1,142 @@
+{
+  "at": "2026-12-23 10:57:52 +0800",
+  "profile": "简易-Mac-10.conf",
+  "kind": "simple",
+  "plugins": [
+    {
+      "enabled": true,
+      "hasLoadError": false,
+      "id": "bc111460c4016c273e0556d4837311a8",
+      "loaded": true,
+      "name": "机场二的名字",
+      "备用机场": "",
+      "updatedAt": "2026-12-23T02:52:50Z"
+    }
+  ],
+  "node_list_count": 411,
+  "node_list_truncated": true,
+  "global_default_benchmark": {
+    "total_real_nodes": 404,
+    "primary_total": 174,
+    "primary_renamed": 0,
+    "backup_total": 230,
+    "backup_renamed": 230,
+    "overall": {
+      "tested": 404,
+      "reachable": 388,
+      "unreachable": 16,
+      "latency_stats": {
+        "min_ms": 25.0,
+        "median_ms": 42.0,
+        "p90_ms": 192.0,
+        "max_ms": 821.0
+      }
+    },
+    "by_airport": {
+      "主机场": {
+        "tested": 174,
+        "reachable": 172,
+        "unreachable": 2,
+        "latency_stats": {
+          "min_ms": 33.0,
+          "median_ms": 131.5,
+          "p90_ms": 245.0,
+          "max_ms": 821.0
+        }
+      },
+      "备用机场": {
+        "tested": 230,
+        "reachable": 216,
+        "unreachable": 14,
+        "latency_stats": {
+          "min_ms": 25.0,
+          "median_ms": 37.0,
+          "p90_ms": 44.0,
+          "max_ms": 50.0
+        }
+      }
+    },
+    "elapsed_s": 16.1
+  },
+  "regions": {
+    "香港": {
+      "total_real_nodes": 23,
+      "primary_count": 15,
+      "primary_renamed": 0,
+      "backup_count": 8,
+      "backup_renamed": 8,
+      "has_both": true
+    },
+    "台湾": {
+      "total_real_nodes": 18,
+      "primary_count": 11,
+      "primary_renamed": 0,
+      "backup_count": 7,
+      "backup_renamed": 7,
+      "has_both": true
+    },
+    "日本": {
+      "total_real_nodes": 30,
+      "primary_count": 12,
+      "primary_renamed": 0,
+      "backup_count": 18,
+      "backup_renamed": 18,
+      "has_both": true
+    },
+    "新加坡": {
+      "total_real_nodes": 17,
+      "primary_count": 12,
+      "primary_renamed": 0,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "韩国": {
+      "total_real_nodes": 9,
+      "primary_count": 4,
+      "primary_renamed": 0,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "美国": {
+      "total_real_nodes": 47,
+      "primary_count": 15,
+      "primary_renamed": 0,
+      "backup_count": 32,
+      "backup_renamed": 32,
+      "has_both": true
+    },
+    "其他地区": {
+      "total_real_nodes": 260,
+      "primary_count": 105,
+      "primary_renamed": 0,
+      "backup_count": 155,
+      "backup_renamed": 155,
+      "has_both": true
+    }
+  },
+  "extra_groups": {
+    "PayPal·美国固定": {
+      "total": 13,
+      "primary": 6,
+      "primary_renamed": 0,
+      "backup": 7,
+      "backup_renamed": 7
+    }
+  },
+  "member_orders": {
+    "台湾": {
+      "selected": null,
+      "member_count": 2,
+      "real_count": 1,
+      "first_5_airports": [
+        "主机场"
+      ],
+      "first_5_names": [
+        "F-TW"
+      ]
+    }
+  },
+  "plugin_cache_across_two_plugin_profiles": "kept intact (loaded: true, hasLoadError: false); switching to a profile without the plugin deletes .lpx and scripts/*.js while keeping .arguments"
+}

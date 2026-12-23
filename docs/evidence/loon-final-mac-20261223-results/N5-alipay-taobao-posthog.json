@@ -1,0 +1,57 @@
+{
+  "at": "2026-12-23 09:16:13 +0800",
+  "amdc_alipay_match": {
+    "status": "matched",
+    "revision": "ec89d262cf3f78120130d2959c9feea640915ba8ed218c77d5e2ab4a040ab6ef",
+    "source": "local",
+    "policy": "DIRECT",
+    "key": "amdc.alipay.com",
+    "type": "DOMAIN-SUFFIX",
+    "index": 46
+  },
+  "sjarvis_taobao_match": {
+    "status": "matched",
+    "revision": "ec89d262cf3f78120130d2959c9feea640915ba8ed218c77d5e2ab4a040ab6ef",
+    "source": "local",
+    "policy": "DIRECT",
+    "key": "sjarvis.taobao.com",
+    "type": "DOMAIN-SUFFIX",
+    "index": 47
+  },
+  "clean_claude_ai_window_s": 65,
+  "claude_ai_records_count": 5,
+  "claude_ai_sample": [
+    {
+      "id": 552595,
+      "host": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    },
+    {
+      "id": 552559,
+      "host": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude(Block QUIC)",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    },
+    {
+      "id": 552551,
+      "host": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    },
+    {
+      "id": 552543,
+      "host": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    },
+    {
+      "id": 552534,
+      "host": "claude.ai",
+      "rule": "DOMAIN-SUFFIX,claude.ai,Claude",
+      "policyPath": "Claude ▶ 新加坡家宽 ▶ 新加坡家宽·手动 ▶ 🇸🇬 新加坡 12 家宽"
+    }
+  ],
+  "posthog_records_count": 0,
+  "posthog_records": []
+}

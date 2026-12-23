@@ -1,0 +1,176 @@
+{
+  "at": "2026-12-23 12:50:42 +0800",
+  "profile": "家宽-Mac-10.conf",
+  "kind": "jiakuan",
+  "plugins": [
+    {
+      "enabled": true,
+      "hasLoadError": false,
+      "id": "38b26ef3e27f951a055cf849a745a1d2",
+      "loaded": true,
+      "name": "机场一的名字",
+      "备用机场": "",
+      "updatedAt": "2026-12-23T04:48:54Z"
+    },
+    {
+      "enabled": true,
+      "hasLoadError": false,
+      "id": "bc111460c4016c273e0556d4837311a8",
+      "loaded": true,
+      "name": "机场二的名字",
+      "备用机场": "",
+      "updatedAt": "2026-12-23T03:20:52Z"
+    }
+  ],
+  "node_list_count": 411,
+  "node_list_truncated": true,
+  "global_default_benchmark": {
+    "total_real_nodes": 404,
+    "primary_total": 174,
+    "primary_renamed": 174,
+    "backup_total": 230,
+    "backup_renamed": 230,
+    "overall": {
+      "tested": 404,
+      "reachable": 381,
+      "unreachable": 23,
+      "latency_stats": {
+        "min_ms": 25.0,
+        "median_ms": 41.0,
+        "p90_ms": 199.0,
+        "max_ms": 425.0
+      }
+    },
+    "by_airport": {
+      "主机场": {
+        "tested": 174,
+        "reachable": 171,
+        "unreachable": 3,
+        "latency_stats": {
+          "min_ms": 33.0,
+          "median_ms": 124.0,
+          "p90_ms": 249.0,
+          "max_ms": 425.0
+        }
+      },
+      "备用机场": {
+        "tested": 230,
+        "reachable": 210,
+        "unreachable": 20,
+        "latency_stats": {
+          "min_ms": 25.0,
+          "median_ms": 35.0,
+          "p90_ms": 43.0,
+          "max_ms": 49.0
+        }
+      }
+    },
+    "elapsed_s": 15.9
+  },
+  "regions": {
+    "香港": {
+      "total_real_nodes": 23,
+      "primary_count": 15,
+      "primary_renamed": 15,
+      "backup_count": 8,
+      "backup_renamed": 8,
+      "has_both": true
+    },
+    "台湾": {
+      "total_real_nodes": 18,
+      "primary_count": 11,
+      "primary_renamed": 11,
+      "backup_count": 7,
+      "backup_renamed": 7,
+      "has_both": true
+    },
+    "日本": {
+      "total_real_nodes": 30,
+      "primary_count": 12,
+      "primary_renamed": 12,
+      "backup_count": 18,
+      "backup_renamed": 18,
+      "has_both": true
+    },
+    "新加坡": {
+      "total_real_nodes": 17,
+      "primary_count": 12,
+      "primary_renamed": 12,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "韩国": {
+      "total_real_nodes": 9,
+      "primary_count": 4,
+      "primary_renamed": 4,
+      "backup_count": 5,
+      "backup_renamed": 5,
+      "has_both": true
+    },
+    "美国": {
+      "total_real_nodes": 47,
+      "primary_count": 15,
+      "primary_renamed": 15,
+      "backup_count": 32,
+      "backup_renamed": 32,
+      "has_both": true
+    },
+    "其他地区": {
+      "total_real_nodes": 260,
+      "primary_count": 105,
+      "primary_renamed": 105,
+      "backup_count": 155,
+      "backup_renamed": 155,
+      "has_both": true
+    }
+  },
+  "extra_groups": {
+    "新加坡家宽": {
+      "total": 3,
+      "primary": 1,
+      "primary_renamed": 1,
+      "backup": 2,
+      "backup_renamed": 2
+    },
+    "台湾家宽": {
+      "total": 11,
+      "primary": 7,
+      "primary_renamed": 7,
+      "backup": 4,
+      "backup_renamed": 4
+    },
+    "日本家宽": {
+      "total": 19,
+      "primary": 5,
+      "primary_renamed": 5,
+      "backup": 14,
+      "backup_renamed": 14
+    },
+    "美国家宽": {
+      "total": 13,
+      "primary": 6,
+      "primary_renamed": 6,
+      "backup": 7,
+      "backup_renamed": 7
+    },
+    "韩国家宽": {
+      "total": 9,
+      "primary": 4,
+      "primary_renamed": 4,
+      "backup": 5,
+      "backup_renamed": 5
+    }
+  },
+  "member_orders": {
+    "台湾家宽·自动": {
+      "error": "loon-cli ('policy', 'get', '台湾家宽·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    },
+    "新加坡家宽·自动": {
+      "error": "loon-cli ('policy', 'get', '新加坡家宽·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    },
+    "台湾·自动": {
+      "error": "loon-cli ('policy', 'get', '台湾·自动') rc=1: {} {\"error\":\"policy_group_not_found\"}"
+    }
+  }
+}
