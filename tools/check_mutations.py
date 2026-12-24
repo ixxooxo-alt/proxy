@@ -2398,8 +2398,8 @@ cases = [
     ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
         'if (own && own !== usual && dns.trim() === usual) {', 'if (false) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
-    ('M660 Stash 两个机场：同一个地址又每次都弹通知', [('generator/stash_rename.js', lambda s: s.replace(
-        '  if (wanted && $persistentStore.read() !== wanted) {', '  if (wanted) {', 1))],
+    ('M660 Stash 两个机场：更新一次又弹两条一样的通知', [('generator/stash_rename.js', lambda s: s.replace(
+        '  if (wanted && !$request.url.includes("domains")) {', '  if (wanted) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
         '    elif f\'const usual = "{args.get("backup_dns", {}).get("default")}";\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],

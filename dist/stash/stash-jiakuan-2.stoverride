@@ -79,7 +79,7 @@ script-providers:
       });
 
       // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-      // 别名要去问机场自己的 DNS、你又还没填的，先不换，发一条通知说该填什么
+      // 别名要去问机场自己的 DNS、你又还没填的，先不换，发一条通知说该填什么（来取节点时发，一天一次，填好就不发了）
       function useHosts(nodes, text) {
         const hosts = hostsIn(section(text, "hosts"));
         const theirDns = section(text, "dns");
@@ -101,8 +101,7 @@ script-providers:
           const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
           return lead + [pair("server", to), ...sni].join(next);
         })).join(edge);
-        if (wanted && $persistentStore.read() !== wanted) {
-          $persistentStore.write(wanted); // 同一个地址只提醒一次
+        if (wanted && !$request.url.includes("domains")) {
           $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把这个地址填进这份覆写的参数“备用机场的 DNS”：" + wanted);
         }
         return used;

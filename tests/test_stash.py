@@ -603,14 +603,14 @@ class TwoAirports(unittest.TestCase):
         args = {"backup_url": self.LINK, "backup_name": name, "backup_dns": dns}
         return fill(yaml.safe_load(outputs()[rel]))
 
-    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", stored=None):
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5"):
         """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。"""
         c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
-        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "stored": stored,
+        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"],
                             "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "rename.js")
@@ -684,7 +684,7 @@ class TwoAirports(unittest.TestCase):
 
     def test_the_airports_own_hosts_and_dns(self):
         """填了备用机场的 DNS：节点的域名换成别名，TLS 用的名字补成原来的（写明过的不动），清单里是别名，别的一项都不动。
-        没填：只有写成地址的换，别名照旧，弹一条通知写明该填哪个地址，同一个地址只弹一次。"""
+        没填：只有写成地址的换，别名照旧，弹一条通知写明该填哪个地址；取域名清单时不再弹第二条。"""
         for rel in self.FILES:
             text = self.OWN + self.OWN_NODES + "rules:\n  - MATCH,DIRECT\n"
             before = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text)["proxies"]]
@@ -701,9 +701,9 @@ class TwoAirports(unittest.TestCase):
             got, = self.rename(rel, text)
             self.assertEqual(self.nodes(got), [*before[:3], want[3], before[4]], rel)
             (title, _, body), = got["told"]
-            self.assertEqual((title, body.rsplit("：", 1)[1], got["stored"]), ("备用机场要用它自己的 DNS", self.DOH, self.DOH), rel)
+            self.assertEqual((title, body.rsplit("：", 1)[1]), ("备用机场要用它自己的 DNS", self.DOH), rel)
             self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
-            self.assertEqual(self.rename(rel, text, stored=self.DOH)[0]["told"], [], rel)
+            self.assertEqual(self.rename(rel, text, what="domains")[0]["told"], [], rel)
             # 别名问的就是普通的国内 DNS，或者机场没写 DNS：不用填，直接换，不提醒
             hosts = self.OWN[self.OWN.index("hosts:"):]
             for ordinary in (self.OWN[:self.OWN.index("  nameserver-policy:")] + hosts, hosts):
