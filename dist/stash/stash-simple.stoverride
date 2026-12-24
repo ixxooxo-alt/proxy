@@ -32,58 +32,115 @@ dns:
     '+.hcaptcha.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    hcaptcha.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.anthropic.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    anthropic.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.claude.ai': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claude.ai: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claude.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claude.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.claudeusercontent.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claudeusercontent.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claudemcpclient.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claudemcpclient.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.claudemcpcontent.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claudemcpcontent.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claude.app': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claude.app: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.clau.de': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    clau.de: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.ant.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    ant.dev: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.anthropic.team': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    anthropic.team: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.antspace.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    antspace.dev: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.chatbotclaude.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    chatbotclaude.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claude.dev': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claude.dev: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.claude.new': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claude.new: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claude.site': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claude.site: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.claudeacademy.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claudeacademy.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claudepages.dev': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    claudepages.dev: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.claudestudio.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    claudestudio.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     http-intake.logs.us5.datadoghq.com: #!replace
@@ -98,103 +155,205 @@ dns:
     '+.stripe.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    stripe.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.stripe.network': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    stripe.network: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.stripecdn.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    stripecdn.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.link.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    link.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom.io': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom.io: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercomcdn.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercomcdn.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercomcdn.eu': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercomcdn.eu: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercomassets.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercomassets.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercomassets.eu': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercomassets.eu: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercomusercontent.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercomusercontent.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-messenger.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-messenger.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-chat.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-chat.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments-1.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments-1.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-attachments-2.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-attachments-2.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments-3.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments-3.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-attachments-4.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-attachments-4.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments-5.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments-5.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-attachments-6.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-attachments-6.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments-7.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments-7.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-attachments-8.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-attachments-8.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments-9.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments-9.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-attachments.eu': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-attachments.eu: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-attachments.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-attachments.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom-sheets.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom-sheets.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.intercom-reporting.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    intercom-reporting.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.intercom.help': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    intercom.help: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.sift.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    sift.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.siftscience.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    siftscience.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.arkoselabs.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    arkoselabs.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.withpersona.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    withpersona.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.yoti.com': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    yoti.com: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.workos.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    workos.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
     '+.bun.sh': #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
+    bun.sh: #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
     '+.bun.com': #!replace
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
+    bun.com: #!replace
       - https://1.1.1.1/dns-query
       - https://8.8.8.8/dns-query
   fake-ip-filter: ['+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
@@ -581,6 +740,9 @@ rules: #!replace
   - DOMAIN,wifi.vivo.com.cn,DIRECT
   # ==== 2a App 不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
   - DST-PORT,53,REJECT
+  # ==== 2a-2 Claude 的程序不管连哪里都走 Claude 组（只在 Mac 上起作用，iPhone、iPad 忽略这几条） ====
+  - PROCESS-NAME,claude*,Claude
+  - PROCESS-NAME,/Applications/Claude.app/,Claude
   # ==== 2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连 ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT
@@ -1291,6 +1453,9 @@ rules: #!replace
   - DOMAIN,cdn.playwright.dev,开发下载
   - DOMAIN,dotnetcli.blob.core.windows.net,开发下载
   - DOMAIN,nugetregistryv2prod.blob.core.windows.net,开发下载
+  # -- ip_check --
+  - DOMAIN-SUFFIX,browserleaks.com,国外默认
+  - DOMAIN-SUFFIX,whatismyip.com,国外默认
   # -- paypal --
   - DOMAIN-SUFFIX,paypal.com,PayPal
   - DOMAIN-SUFFIX,paypalobjects.com,PayPal

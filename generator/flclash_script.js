@@ -102,11 +102,12 @@ function backupFilter(wants) {
   }).join("`"); // 境外DNS 有六条，每个地区一条
 }
 
-// 每条交给策略组的规则后面跟一条“同样的条件、并且是 UDP 就拒绝”：选中的节点转发不了 UDP 时停在这里，不换出口、不直连
+// 每条交给策略组的规则后面跟一条“同样的条件、并且是 UDP 就拒绝”：选中的节点转发不了 UDP 时停在这里，不换出口、不直连。
+// 国内直连、广告拦截两个组里只有 DIRECT、REJECT，都能转发 UDP，不用跟
 function withUdpGuard(rule) {
   const parts = rule.split(",");
   const tail = parts[parts.length - 1] === "no-resolve" ? [parts.pop()] : [];
-  if (parts[0] === "MATCH" || BUILTIN.includes(parts[parts.length - 1])) return [rule];
+  if (parts[0] === "MATCH" || [...BUILTIN, "国内直连", "广告拦截"].includes(parts[parts.length - 1])) return [rule];
   return [rule, `AND,((NETWORK,UDP),(${[...parts.slice(0, -1), ...tail].join(",")})),REJECT`];
 }
 

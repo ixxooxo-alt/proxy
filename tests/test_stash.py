@@ -38,15 +38,14 @@ class StashStructure(unittest.TestCase):
         Stash 的规则按书写顺序匹配（文档“规则类型”），和 mihomo 一样，所以不需要像 Loon / Quantumult X 那样另排。
         只差 mihomo 的 UDP 兜底：最后的 MATCH,REJECT（第 28 轮审核），和 2026-12-08 起交给代理组的规则后面紧跟的
         AND,((NETWORK,UDP),(同样的条件)),REJECT。Stash 的 UDP 碰到不能转发的节点怎么办，文档没写，没加（docs/06，待决第 28 项）；
-        再差 mihomo 按程序分流的几条（2026-12-22）：iPhone 上的 Stash 不认。拦 53 端口的那一条两边都有，位置也一样。"""
+        再差按程序分流的几条（2026-12-22）：两边认的写法不同，各写各的（tests/test_claude_first.py）。拦 53 端口的那一条两边都有，位置也一样。"""
         mihomo = conf("mihomo-core")["rules"]
         guards = [r for r in mihomo if r.startswith("AND,((NETWORK,UDP),")]
-        self.assertGreater(len(guards), 1000)
+        self.assertGreater(len(guards), 800)
         self.assertFalse([r for r in conf("stash")["rules"] if r.startswith(("AND,", "OR,", "NOT,"))])
-        process = [r for r in mihomo if r.startswith("PROCESS-")]
-        self.assertEqual(len(process), 5)
-        self.assertEqual(conf("stash")["rules"].count("DST-PORT,53,REJECT"), 1)
-        self.assertEqual(conf("stash")["rules"] + ["MATCH,REJECT"], [r for r in mihomo if r not in guards and r not in process])
+        stash, mihomo = ([r for r in x if not r.startswith("PROCESS-") and r not in guards] for x in (conf("stash")["rules"], mihomo))
+        self.assertEqual(stash.count("DST-PORT,53,REJECT"), 1)
+        self.assertEqual(stash + ["MATCH,REJECT"], mihomo)
 
     def test_groups_are_the_mihomo_groups(self):
         """组名、类型、成员、筛选正则、图标和 mihomo 的相同；只差写法：Stash 用 include-all（文档的例子），完整版没有用 hidden
@@ -472,7 +471,8 @@ class OnAirport(unittest.TestCase):
         "mode": "global", "ipv6": False,
         "dns": {"default-nameserver": ["223.5.5.5"], "nameserver": ["223.5.5.5", "119.29.29.29"], "enhanced-mode": "fake-ip",
                 "proxy-server-nameserver": ["https://doh.airport-dns.example/q"], "proxy-server-nameserver-policy": {"+.airport.example": "203.0.113.53"},
-                "nameserver-policy": {"geosite:cn": "223.5.5.5", "+.claude.ai": ["223.5.5.5"]}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
+                "nameserver-policy": {"geosite:cn": "223.5.5.5", "+.claude.ai": ["223.5.5.5"], "claude.com": ["223.5.5.5"]},
+                "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
         "hosts": {"entry1.airport.example": "x1.alias.example"},
         "proxies": [{"name": n, "type": "anytls", "server": "entry1.airport.example", "port": 443} for n in NAMES],
         "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": ["香港 01"]}], "rules": ["DOMAIN-SUFFIX,claude.ai,DIRECT", "MATCH,Proxy"],
@@ -504,19 +504,20 @@ class OnAirport(unittest.TestCase):
             self.assertEqual(c["mode"], "rule", rel)
 
     def test_claude_names_never_go_to_the_airport_dns(self):
-        """机场的名单里就算有 Claude 的网址，还给它指定了国内的 DNS（上面的 +.claude.ai），本机去查它的地址时也只问国外的 DNS；
-        别的网站照机场的来。"""
+        """机场的名单里就算有 Claude 的网址，还给它指定了国内的 DNS（上面的 +.claude.ai，和不带通配、更优先的 claude.com），
+        本机去查它的地址时也只问国外的 DNS；别的网站照机场的来。"""
         for rel in self.FILES:
             c = self.on_airport(rel)
             policy = c["dns"]["nameserver-policy"]
             claude = [r.split(",") for r in c["rules"] if r.startswith("DOMAIN") and r.split(",")[2] == "Claude"]
             self.assertGreater(len(claude), 50, rel)
-            for kind, name, _ in claude:
-                self.assertEqual(policy.get(("+." if kind == "DOMAIN-SUFFIX" else "") + name), ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"], (rel, name))
-            self.assertIn("+.claude.ai", policy, rel)
+            want = {x for kind, name, _ in claude for x in (["+." + name, name] if kind == "DOMAIN-SUFFIX" else [name])}
+            for name in want:
+                self.assertEqual(policy.get(name), ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"], (rel, name))
+            self.assertTrue({"+.claude.ai", "claude.ai", "claude.com"} <= want, rel)
             self.assertEqual({k: v for k, v in policy.items() if "https://1.1.1.1/dns-query" not in v}, {
                 "geosite:cn": "223.5.5.5", **{x: "system" for x in ("+.lan", "+.local", "+.localdomain", "+.home.arpa", "+.localhost")}}, rel)
-            self.assertEqual(len(policy), len(claude) + 6, rel)
+            self.assertEqual(len(policy), len(want) + 6, rel)
 
     def test_groups_on_the_airport(self):
         """照文档“组装与过滤顺序”算每个组有谁（组里写明的在前，后面是按名字排序、过了筛选的节点）：Claude 碰不到直连和香港，

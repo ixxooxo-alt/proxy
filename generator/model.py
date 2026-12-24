@@ -332,10 +332,9 @@ def _check_simple(sp) -> List[str]:
     return errors
 
 
-# front_rules（2026-12-22）：每一端认的进程规则类型。只登记写出来的那几端；Stash 只有 Mac 版认进程规则（使用者只在 iPhone 上用），
-# Quantumult X 没有进程规则，sing-box 没有写
+# front_rules（2026-12-22）：每一端认的进程规则类型。只登记写出来的那几端；Quantumult X 没有进程规则，sing-box 没有写
 FRONT_KEYS = {"plain_dns_port", "process_group", "process"}
-PROCESS_TYPES = {"loon": {"PROCESS-NAME"}, "mihomo": {"PROCESS-NAME", "PROCESS-NAME-REGEX", "PROCESS-PATH-REGEX"}}
+PROCESS_TYPES = {"loon": {"PROCESS-NAME"}, "stash": {"PROCESS-NAME"}, "mihomo": {"PROCESS-NAME", "PROCESS-NAME-REGEX", "PROCESS-PATH-REGEX"}}
 
 
 def _check_front_rules(fr) -> List[str]:

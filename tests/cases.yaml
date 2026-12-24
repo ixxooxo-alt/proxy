@@ -33,6 +33,8 @@ cases:
   - {host: downloads.cursor.com, expect: Grok, why: Cursor 专属下载归 Grok 组（Cursor 与 Grok 合并）}
   - {host: anysphere-binaries.s3.us-east-1.amazonaws.com, expect: Grok}
   - {host: s3.us-east-1.amazonaws.com, expect: 国外默认, why: 共享云不收}
+  - {host: browserleaks.com, expect: 国外默认, why: 查出口用的国外网站，上游的国内名单收了它；走直连会让人误以为漏了（2026-12-24）}
+  - {host: www.whatismyip.com, expect: 国外默认, why: 同上}
   - {host: abc.cursorvm.com, expect: 远程控制, why: Grok Bot 托管计算机}
   - {host: a.b.cursorvm.com, expect: 远程控制, why: 官方要求 *.*.cursorvm.com}
   - {host: gemini.google.com, expect: Google AI, why: Google AI 在 Google 通用之前}

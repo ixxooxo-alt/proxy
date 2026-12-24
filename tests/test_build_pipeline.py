@@ -705,7 +705,7 @@ class Verifier(unittest.TestCase):
                 if rule.endswith(",Claude"):                       # 交给代理组的，后面都跟一条 UDP 拒绝
                     front.append(f"AND,((NETWORK,UDP),({rule[:-len(',Claude')]})),REJECT")
             conf = {"dns": dns, "find-process-mode": "strict", "tun": {"strict-route": True},
-                    "proxy-groups": [{"name": x, "type": "select", "proxies": ["DIRECT"]} for x in ("国外默认", "Claude")],
+                    "proxy-groups": [{"name": "国外默认", "type": "select", "proxies": ["DIRECT"]}, {"name": "Claude", "type": "select", "proxies": ["国外默认"]}],
                     "rules": front + ["MATCH,国外默认", "MATCH,REJECT"]}
             return "\n".join(verify.check_mihomo(yaml.safe_dump(conf, allow_unicode=True)))
 
@@ -957,7 +957,8 @@ class Review28SimpleDraft3(unittest.TestCase):
         expr = ('(select((.type == "ss" or .type == "vmess" or .type == "vless" or .type == "trojan") '
                 'and (has("udp") | not)) | .udp) = true')
         builtin = {"DIRECT", "REJECT", "REJECT-DROP"}
-        for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml"):
+        no_nodes = {"国内直连": ["DIRECT"], "广告拦截": ["REJECT", "DIRECT"]}      # 选项都能转发 UDP，后面不跟（2026-12-24）
+        for n in ("mihomo-core.yaml", "mihomo-profile.yaml", "mihomo-simple-core.yaml", "mihomo-simple-profile.yaml", "mihomo-jiakuan-profile.yaml"):
             # 这次生成的产物（不读 dist/：变异检查的副本里没有 dist/，读到的也可能是旧的）
             text = outputs()["mihomo/" + n]
             c = yaml.safe_load(text)
@@ -969,16 +970,17 @@ class Review28SimpleDraft3(unittest.TestCase):
             self.assertNotIn("override-expr", text, n)
             # 这里自己按字面重算一遍：交给代理组的规则后面紧跟守卫，别的地方没有守卫
             plain = [r for r in rules if not r.startswith("AND,")]
+            self.assertEqual({g["name"]: g["proxies"] for g in c["proxy-groups"] if g["name"] in no_nodes}, no_nodes, n)
             want = []
             for r in plain:
                 want.append(r)
                 parts = r.split(",")
                 nr = parts[-1] == "no-resolve"
                 core = parts[:-1] if nr else parts
-                if core[0] != "MATCH" and core[-1] not in builtin:
+                if core[0] != "MATCH" and core[-1] not in builtin | set(no_nodes):
                     want.append("AND,((NETWORK,UDP),(" + ",".join(core[:2] + (["no-resolve"] if nr else [])) + ")),REJECT")
             self.assertEqual(rules, want, n)
-            self.assertGreater(len(rules) - len(plain), 1000, n)
+            self.assertGreater(len(rules) - len(plain), 800, n)
             self.assertIn("AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT", rules, n)
             self.assertIn("AND,((NETWORK,UDP),(IP-CIDR,91.108.4.0/22,no-resolve)),REJECT", rules, n)
             self.assertEqual(verify.check_mihomo(text), [], n)
@@ -989,6 +991,10 @@ class Review28SimpleDraft3(unittest.TestCase):
             for other in ("PASS", "COMPATIBLE", "REJECT-DROP", "Google", "国内直连"):
                 self.assertIn("规则最后应该是 MATCH,国外默认", " ".join(verify.check_mihomo(
                     text.replace("  - MATCH,国外默认\n", f"  - MATCH,{other}\n"))), (n, other))
+            # 反例：“国内直连”里多了一个会用节点的选项，交给它的规则后面就要跟守卫了
+            direct = "  - name: 国内直连\n    type: select\n    proxies: [DIRECT"
+            self.assertEqual(text.count(direct), 1, n)
+            self.assertIn("后面应该紧跟", " ".join(verify.check_mihomo(text.replace(direct, direct + ", 国外默认"))), n)
             # 反例 1：少一条守卫
             g = "  - AND,((NETWORK,UDP),(DOMAIN-SUFFIX,claude.ai)),REJECT\n"
             self.assertEqual(text.count(g), 1, n)

@@ -148,7 +148,7 @@ front_rules:
   # 二、按程序分流：Claude 的程序发出的连接不管去哪里都交给这个组（局域网和上面的 53 端口除外）。浏览器里的 Claude 不算程序，仍按网址分流。
   # Loon 只在 Mac 上起作用（官方“进程规则”页 https://nsloon.app/docs/Rule/process_rule：iOS 和 tvOS 忽略进程规则）；
   # mihomo（FlClash）Windows、Mac、安卓都起作用，要开着 TUN / VPN；安卓上“程序”是应用的包名；
-  # Stash 只有 Mac 版认进程规则，使用者只在 iPhone 上用，不写；Quantumult X、sing-box（SFA）没有写
+  # Stash 只有 Mac 版认，iPhone、iPad 上忽略这几条（官方“规则类型”页，2026-12-22 读）；Quantumult X、sing-box（SFA）没有写
   process_group: Claude
   process:
     # PROCESS-NAME 的表达式（同一页）：不以 / 开头的按可执行文件名比，不分大小写，可以用 * 通配；以 / 开头、不以 / 结尾的按完整路径比，
@@ -165,6 +165,12 @@ front_rules:
       - {type: PROCESS-PATH-REGEX, value: '/\.local/share/claude/versions/', note: "Mac 上官方安装器装的 Claude Code：可执行文件用版本号当名字"}
       - {type: PROCESS-PATH-REGEX, value: '/Claude\.app/', note: "Mac 桌面版：Claude.app 里面名字不以 claude 开头的程序"}
       - {type: PROCESS-PATH-REGEX, value: '\\WindowsApps\\Claude_', note: "Windows 桌面版（MSIX 安装包）：安装目录里名字不以 claude 开头的程序"}
+      - {type: PROCESS-PATH-REGEX, value: '\\Packages\\Claude_', note: "同上，它自己下载的程序放在用户目录的这个文件夹里（2026-12-24，docs/08 第 39 轮）"}
+    # 官方“规则类型”页：不以 / 开头的按可执行文件名比，可以用 *；以 / 开头、以 / 结尾的是这个文件夹里的所有程序。文件夹里能不能用 *
+    # 没写，所以官方安装器装的 Claude Code（在用户目录里，文件名是版本号）写不出来，照网址分流
+    stash:
+      - {type: PROCESS-NAME, value: "claude*", note: "命令行的 Claude Code：Homebrew、VS Code 扩展里的可执行文件叫 claude，npm 装的叫 claude.exe（Mac 上也是）"}
+      - {type: PROCESS-NAME, value: /Applications/Claude.app/, note: "Claude 桌面版：主程序和里面的各个小程序"}
 
 # 控制面安全（mihomo 内核通用产物）
 control:

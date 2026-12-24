@@ -30,7 +30,8 @@ import flcore  # noqa: E402
 import mh  # noqa: E402
 
 PLAN = [r"PROCESS-NAME-REGEX,^claude", "PROCESS-NAME,com.anthropic.claude", r"PROCESS-PATH-REGEX,/\.local/share/claude/versions/",
-        r"PROCESS-PATH-REGEX,/Claude\.app/", r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_"]
+        r"PROCESS-PATH-REGEX,/Claude\.app/", r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_",
+        r"PROCESS-PATH-REGEX,\\Packages\\Claude_"]        # 最后一条 2026-12-24 加的
 CORE = os.environ.get("CORE", "mihomo")
 if os.environ.get("FL_IN_NETNS") != "1":
     os.execvpe("unshare", ["unshare", "-n", sys.executable, "-I", os.path.abspath(__file__)] + sys.argv[1:],
@@ -152,6 +153,8 @@ CASES = [
     ("安卓包名（用同名程序代替）", "android/com.anthropic.claude", True),
     ("名字只是带 claude 的别的程序（对照，不该进）", "bin/myclaude", False),
     ("别的程序放在叫 claude 的目录里（对照，不该进）", "home/claude/bin/tool", False),
+    ("Windows 桌面版自己下载的程序", r"win5/C:\Users\a\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\x\helper.exe", True),
+    ("Windows 上别的商店程序的数据（对照，不该进）", r"win6/C:\Users\a\AppData\Local\Packages\NotClaude_abc\x\helper.exe", False),
     ("Windows 上别的商店程序（对照，不该进）", r"win4/C:\Program Files\WindowsApps\NotClaude_1.0_x64__abc\app\other.exe", False),
 ]
 env = {"PATH": "/usr/bin:/bin", "HOME": OUT, "LANG": "C.UTF-8"}

@@ -157,6 +157,7 @@ def rule_line(r: Rule) -> str:
 
 # 内置出口：本身就能接 UDP（DIRECT、REJECT 的 SupportUDP 是 true，v1.19.31 adapter/outbound/direct.go、reject.go），后面不用跟拒绝规则
 BUILTIN_TARGETS = ("DIRECT", "REJECT", "REJECT-DROP")
+UDP_SAFE_TARGETS = BUILTIN_TARGETS + ("国内直连", "广告拦截")     # 这两个组的选项只有 DIRECT、REJECT，都能转发 UDP（verify 核对选项）
 # 订阅上不写 override（使用者 2026-12-16 选的“乙”，docs/00）。节点能不能转发 UDP 照订阅里写的算：
 # SS、VMess、VLESS、Trojan 没写 udp 这个键时 mihomo 当成不能（各协议 udp 默认 false），选中它们时境外的 UDP
 # 被规则后面的拒绝规则拦下，不换出口、不直连（udp_guard）。
@@ -195,7 +196,7 @@ def udp_guard(line: str) -> str:
     no_resolve = parts[-1] == "no-resolve"
     if no_resolve:
         parts = parts[:-1]
-    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in BUILTIN_TARGETS:
+    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in UDP_SAFE_TARGETS:
         raise ValueError(f"不该给这条规则加 UDP 拒绝：{line}")
     cond = ",".join(parts[:2] + (["no-resolve"] if no_resolve else []))
     return f"AND,((NETWORK,UDP),({cond})),REJECT"
@@ -205,7 +206,7 @@ def needs_udp_guard(line: str) -> bool:
     parts = line.split(",")
     if parts[-1] == "no-resolve":
         parts = parts[:-1]
-    return parts[0] != "MATCH" and parts[-1] not in BUILTIN_TARGETS
+    return parts[0] != "MATCH" and parts[-1] not in UDP_SAFE_TARGETS
 
 
 FILTER_MARK = "NODEFILTERPLACEHOLDER"      # 先占位，写出 YAML 后再换成正则或锚点引用（见 _filter_lines）

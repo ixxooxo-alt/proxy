@@ -77,6 +77,17 @@ services:
       - {domain: dotnetcli.blob.core.windows.net, ev: gh-agent-allowlist, note: .NET SDK / 运行时下载；只收这一个存储主机，不收 blob.core.windows.net（2026-09-30 补）}
       - {domain: nugetregistryv2prod.blob.core.windows.net, ev: gh-agent-allowlist, note: NuGet 包文件存储；只收这一个存储主机（2026-09-30 补）}
 
+  # ---------- 查出口用的国外网站 ----------
+  - id: ip_check
+    group: 国外默认
+    title: 查出口 IP、查泄露用的国外网站——上游的国内名单收了它们，走直连会让人误以为漏了（2026-12-24，docs/08 第 39 轮）
+    upstream: {bm7: [ChinaMax]}
+    rules:
+      - {suffix: browserleaks.com, ev: maintainer, note: 真机测试里打开过，走了直连}
+      - {suffix: whatismyip.com, ev: maintainer, note: 查同一类时发现的}
+    notes: >
+      只收在上游国内名单里、又明显是国外的两个；ip138.com、cip.cc、ipip.net 是国内网站，照旧直连。
+
   # ---------- 支付 ----------
   - id: paypal
     group: PayPal

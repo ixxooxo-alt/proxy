@@ -182,6 +182,14 @@ def mihomo_process_hit(kind: str, pattern: str, path: str) -> bool:
     return text.lower() == pattern.lower()
 
 
+def stash_process_hit(pattern: str, path: str) -> bool:
+    """Stash 的 PROCESS-NAME（官方“规则类型”页，2026-12-22 读取；只有 Mac 版认）：不以 / 开头的按可执行文件名比，可以用 * 和 ?；
+    以 / 开头的是完整路径，以 / 结尾的是这个文件夹里的所有程序。分不分大小写没写，这里按分大小写算。"""
+    if not pattern.startswith("/"):
+        return fnmatch.fnmatchcase(path.rsplit("/", 1)[-1], pattern)
+    return path.startswith(pattern) if pattern.endswith("/") else path == pattern
+
+
 def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional[dict] = None) -> str:
     """mihomo 和 Stash 共用：严格按书写顺序，第一条命中的规则决定去向。Stash 另有 RULE-SET（只认 domain 行为的远程域名清单）。
     trace：给了一个字典时，域名连接为了判断 IP 规则在本机解析过，就记 trace["resolved"] = True（Stash 严格版要保证它不发生）。"""
@@ -222,6 +230,9 @@ def _clash_route(conf: dict, c: Conn, fx: Fixtures, client: str, trace: Optional
                 return target
         elif client == "mihomo" and t in MIHOMO_PROCESS:
             if c.process is not None and mihomo_process_hit(t, payload, c.process):
+                return target
+        elif client == "stash" and t == "PROCESS-NAME":
+            if c.process is not None and stash_process_hit(payload, c.process):
                 return target
         elif t in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
             cur = ip

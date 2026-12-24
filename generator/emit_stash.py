@@ -49,8 +49,8 @@
    文档“发布说明”2.6.5）和占位节点上——Stash 按节点测延迟；组上只写 interval、lazy（文档“策略组”的定时延迟测试）。
 4. 国内外域名分类、广告集合用 Stash 自带的 GEOSITE（文档“规则类型”：domain-list-community，不随 App 分发，首次用到时从
    github.com 下载）。
-5. 按程序分流（Claude 的程序整个走 Claude 组，project.yaml 的 front_rules）没有写：文档“规则类型”（2026-12-22 读）说 iPhone、iPad、
-   Apple TV 上的 Stash 不支持 PROCESS-NAME、PROCESS-PATH，会忽略；使用者只在 iPhone 上用 Stash。
+5. 按程序分流（Claude 的程序整个走 Claude 组，project.yaml 的 front_rules）只在 Mac 版上起作用：文档“规则类型”（2026-12-22 读）说
+   iPhone、iPad、Apple TV 上的 Stash 不支持 PROCESS-NAME、PROCESS-PATH，会忽略，所以同一份文件里可以写。
 
 严格版（strict=True）与标准版只差两处：
   1. GEOIP,CN 加 no-resolve（文档“规则类型”：可添加 no-resolve 以避免触发 DNS 解析）。这样全部按 IP 判断的规则都带 no-resolve，
@@ -465,6 +465,10 @@ def build_rules_text(m: Model, plan: Plan, strict: bool) -> List[str]:
     section(f"2a App 不用系统的 DNS、自己指定服务器直接连它的 {m.plain_dns_port} 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；"
             "局域网里的（路由器）上面已经放行")
     add(f"DST-PORT,{m.plain_dns_port},REJECT")
+    process = m.process_rules("stash")
+    section(f"2a-2 {process[0][2]} 的程序不管连哪里都走 {process[0][2]} 组（只在 Mac 上起作用，iPhone、iPad 忽略这几条）")
+    for kind, value, group in process:
+        add(f"{kind},{value},{group}")
     section("2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连")
     emit(plan.real_ip_direct_for("stash"), by_service=False)
     section("3a 广告误杀例外：按没有广告规则时的业务目标放行")
@@ -643,7 +647,8 @@ def claude_dns(m: Model, rules: List[str]) -> dict:
     """规则里归 Claude 的每个网址 → 国外 DNS（文档“内置 DNS 服务”的 nameserver-policy：写明的域名最优先，其次是通配符，最后是集合）。
     从写好的规则里取，不管是哪一段的，一条都不会漏。"""
     found = [re.fullmatch(r"\s*- DOMAIN(-SUFFIX)?,([^,]+),Claude", ln) for ln in rules]
-    return {("+." if x.group(1) else "") + x.group(2): _Whole(m.dns["foreign_doh"]) for x in found if x}
+    # 按后缀的写两行：不带通配的更优先，机场要是写了 claude.ai: 223.5.5.5，只写 +.claude.ai 盖不住它
+    return {name: _Whole(m.dns["foreign_doh"]) for x in found if x for name in ([f"+.{x.group(2)}"] if x.group(1) else []) + [x.group(2)]}
 
 
 def _dns_text(dns: dict) -> str:

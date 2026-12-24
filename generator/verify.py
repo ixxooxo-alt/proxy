@@ -92,12 +92,18 @@ PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美�
 PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
 
 
+def _without_nodes(c: dict) -> Set[str]:
+    """内置出口，和选项只有 DIRECT、REJECT 的组（国内直连、广告拦截）：都能转发 UDP，交给它们的规则后面不跟 UDP 拒绝规则。"""
+    return _MIHOMO_BUILTIN_OUT | {g["name"] for g in c.get("proxy-groups") or [] if g.get("proxies") and set(g["proxies"]) <= _MIHOMO_BUILTIN_OUT
+                                  and not {"use", "include-all", "include-all-providers"} & set(g)}
+
+
 def _check_mihomo_udp(c: dict) -> List[str]:
     """v1.19.31 tunnel/tunnel.go 的 match()：UDP 命中规则、出口选中的节点不能转发 UDP 时跳过这条往下找，最后返回 DIRECT。
     1. 订阅：不能有 override（哪一种都不行，空的也不行）：override-expr 让 FlClash v0.9.6 的订阅为空，
        无条件的 udp 让有 Snell v1 / v2 节点的订阅在官方 mihomo 上读不进来；别的键也不该在这里改节点。
     2. 规则：交给代理组的每一条后面紧跟 AND,((NETWORK,UDP),(同样的条件)),REJECT；拒绝规则不能单独出现、不能条件对不上
-       （写成 OR、换了条件、少了 no-resolve 都算对不上）。
+       （写成 OR、换了条件、少了 no-resolve 都算对不上）。选项只有 DIRECT、REJECT 的组不是代理组：都能转发 UDP，后面不该跟。
     3. 最后是 MATCH,国外默认 再接 MATCH,REJECT（“国外默认”转发不了时拒绝，不直连）。"""
     problems: List[str] = []
     for name, pv in (c.get("proxy-providers") or {}).items():
@@ -112,6 +118,7 @@ def _check_mihomo_udp(c: dict) -> List[str]:
         if not isinstance(et, str) or sorted(x.lower() for x in et.split("|")) != sorted(MIHOMO_EXCLUDE_TYPES.split("|")):
             problems.append(f"订阅 {name} 应该写 exclude-type: \"{MIHOMO_EXCLUDE_TYPES}\"（不是代理节点的条目不进任何组）")
     rules = [str(r) for r in c.get("rules", [])]
+    no_nodes = _without_nodes(c)
     i = 0
     while i < len(rules):
         r = rules[i]
@@ -122,7 +129,7 @@ def _check_mihomo_udp(c: dict) -> List[str]:
             continue
         nr = parts[-1] == "no-resolve"
         core = parts[:-1] if nr else parts
-        if parts[0] != "MATCH" and len(core) == 3 and core[2] not in _MIHOMO_BUILTIN_OUT:
+        if parts[0] != "MATCH" and len(core) == 3 and core[2] not in no_nodes:
             want = "AND,((NETWORK,UDP),(" + ",".join(core[:2] + (["no-resolve"] if nr else [])) + ")),REJECT"
             nxt = rules[i + 1] if i + 1 < len(rules) else None
             if nxt != want:
@@ -644,13 +651,13 @@ def _loon_subscription_problems(lines: List[str]) -> List[str]:
 LOON_FRONT_RULES = ["DEST-PORT,53,REJECT", "PROCESS-NAME,claude*,Claude", "PROCESS-NAME,/*/Claude.app/*,Claude",
                     "PROCESS-NAME,/*/.local/share/claude/versions/*,Claude"]
 LOON_FRONT_TYPES = {"DEST-PORT", "SRC-PORT", "PROCESS-NAME"}
-# Stash：只有拦 53 端口的一条。iPhone、iPad 上的 Stash 不认按程序的规则（官方“规则类型”页），写了也没用
-STASH_FRONT_RULES = ["DST-PORT,53,REJECT"]
+# Stash：按程序的两条只在 Mac 上起作用，iPhone、iPad 忽略（官方“规则类型”页）
+STASH_FRONT_RULES = ["DST-PORT,53,REJECT", "PROCESS-NAME,claude*,Claude", "PROCESS-NAME,/Applications/Claude.app/,Claude"]
 STASH_FRONT_TYPES = {"DST-PORT", "SRC-PORT", "PROCESS-NAME", "PROCESS-PATH"}
 # mihomo（FlClash）：每条交给 Claude 组的后面还跟着自己的 UDP 拒绝规则，那几条由 _check_mihomo_udp 查，这里比的时候先去掉
 MIHOMO_FRONT_RULES = ["DST-PORT,53,REJECT", "PROCESS-NAME-REGEX,^claude,Claude", "PROCESS-NAME,com.anthropic.claude,Claude",
                       r"PROCESS-PATH-REGEX,/\.local/share/claude/versions/,Claude", r"PROCESS-PATH-REGEX,/Claude\.app/,Claude",
-                      r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_,Claude"]
+                      r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_,Claude", r"PROCESS-PATH-REGEX,\\Packages\\Claude_,Claude"]
 MIHOMO_FRONT_TYPES = {"DST-PORT", "SRC-PORT", "IN-PORT"} | {f"PROCESS-{x}{y}" for x in ("NAME", "PATH") for y in ("", "-REGEX", "-WILDCARD")}
 # 必须排在 53 端口那条前面的局域网段（漏了的话，路由器上的 DNS 也被拦掉）
 LAN_BEFORE_PORT = ("10.0.0.0/8", "127.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
@@ -2042,8 +2049,8 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
         problems.append(f"覆写的 dns 只该写 {STASH_ON_AIRPORT_DNS}（机场的 DNS 服务器要原样留着，查节点靠它们），实际 {list(c['dns'])}")
     claude = {}
     for kind, value, target in (x.split(",")[:3] for x in y["rules"] if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))):
-        if target == CLAUDE_GROUP:
-            claude[("+." if kind == "DOMAIN-SUFFIX" else "") + value] = STASH_CLAUDE_DNS
+        if target == CLAUDE_GROUP:      # 按后缀的写两行：文档说不带通配的更优先，机场写了不带通配的一行时，只写通配的盖不住
+            claude.update(dict.fromkeys((["+." + value] if kind == "DOMAIN-SUFFIX" else []) + [value], STASH_CLAUDE_DNS))
     marked = [ln.replace("'", "") for ln in text.splitlines() if "#!" in ln]
     if marked != [f"    {name}: #!replace" for name in claude] + STASH_REPLACED:
         problems.append("覆写里整个换掉的应该正好是归 Claude 的每个网址（dns.nameserver-policy）、proxy-groups、rules"
@@ -2133,12 +2140,12 @@ def check_flclash(text: str, twin: str) -> List[str]:
     head = {k: v for k, v in y.items() if k not in ("dns", "sniffer", "proxies", "proxy-groups", "proxy-providers", "rules")}
     servers = d["dnsServers"]
     dns = {**d["dns"], "nameserver-policy": {k: servers.get(v) for k, v in d["dnsPolicy"]}}
-    rules = []
+    rules, no_nodes = [], _without_nodes(y)
     for r in d["rules"]:
         rules.append(r)
         parts = r.split(",")
         cond, target = (parts[:-2], parts[-2]) if parts[-1] == "no-resolve" else (parts[:-1], parts[-1])
-        if parts[0] != "MATCH" and target not in BUILTIN:
+        if parts[0] != "MATCH" and target not in no_nodes:
             rules.append(f"AND,((NETWORK,UDP),({','.join(cond + ['no-resolve'] * (parts[-1] == 'no-resolve'))})),REJECT")
     for what, got, want in (("顶层设置", d["head"], head), ("sniffer", d["sniffer"], y.get("sniffer")), ("dns", dns, y.get("dns")),
                             ("nameserver-policy 的先后", list(dns["nameserver-policy"]), list(y["dns"].get("nameserver-policy") or {})),

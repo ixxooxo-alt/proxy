@@ -437,6 +437,9 @@ rules:
   - DOMAIN,wifi.vivo.com.cn,DIRECT
   # ==== 2a App 不用系统的 DNS、自己指定服务器直接连它的 53 端口：拒绝，免得 Claude 等国外网址交给国内 DNS；局域网里的（路由器）上面已经放行 ====
   - DST-PORT,53,REJECT
+  # ==== 2a-2 Claude 的程序不管连哪里都走 Claude 组（只在 Mac 上起作用，iPhone、iPad 忽略这几条） ====
+  - PROCESS-NAME,claude*,Claude
+  - PROCESS-NAME,/Applications/Claude.app/,Claude
   # ==== 2b 要真实地址的名单（dns 段 fake-ip-filter 里的那些）：先在本机由国内 DNS 解析，所以固定直连 ====
   - DOMAIN,localhost.ptlogin2.qq.com,DIRECT
   - DOMAIN-SUFFIX,pool.ntp.org,DIRECT
@@ -1147,6 +1150,9 @@ rules:
   - DOMAIN,cdn.playwright.dev,开发下载
   - DOMAIN,dotnetcli.blob.core.windows.net,开发下载
   - DOMAIN,nugetregistryv2prod.blob.core.windows.net,开发下载
+  # -- ip_check --
+  - DOMAIN-SUFFIX,browserleaks.com,国外默认
+  - DOMAIN-SUFFIX,whatismyip.com,国外默认
   # -- paypal --
   - DOMAIN-SUFFIX,paypal.com,PayPal
   - DOMAIN-SUFFIX,paypalobjects.com,PayPal

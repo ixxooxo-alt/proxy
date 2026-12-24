@@ -1949,6 +1949,13 @@
       },
       {
         "domain_suffix": [
+          "browserleaks.com",
+          "whatismyip.com"
+        ],
+        "outbound": "国外默认"
+      },
+      {
+        "domain_suffix": [
           "paypal.com",
           "paypalobjects.com",
           "paypal.me"
@@ -2850,6 +2857,8 @@
               "pkg.dev",
               "k8s.io",
               "getcomposer.org",
+              "browserleaks.com",
+              "whatismyip.com",
               "paypal.com",
               "paypalobjects.com",
               "paypal.me",

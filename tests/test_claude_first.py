@@ -197,8 +197,9 @@ class LoonFrontRules(unittest.TestCase):
 
 
 class StashFrontRules(unittest.TestCase):
-    """第 3 条，Stash 五份都写。第 4 条没有：iPhone、iPad 上的 Stash 不认按程序的规则（官方“规则类型”页）。"""
+    """第 3、4 条，Stash 五份都写。第 4 条只在 Mac 上起作用（2026-12-24 加的）：iPhone、iPad 上的 Stash 忽略按程序的规则（官方“规则类型”页）。"""
     PORT = "DST-PORT,53,REJECT"
+    PROCESS = ["PROCESS-NAME,claude*,Claude", "PROCESS-NAME,/Applications/Claude.app/,Claude"]
 
     def test_position(self):
         files = outputs()
@@ -212,8 +213,9 @@ class StashFrontRules(unittest.TestCase):
                 for need in ("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve", "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
                              "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"):
                     self.assertIn(need, rules[:i])
+                self.assertEqual(rules[i:i + 3], [self.PORT] + self.PROCESS)
                 kinds = [r for r in rules if r.split(",")[0] in ("DST-PORT", "SRC-PORT", "PROCESS-NAME", "PROCESS-PATH")]
-                self.assertEqual(kinds, [self.PORT])
+                self.assertEqual(kinds, [self.PORT] + self.PROCESS)
                 # Stash 自己的 DNS 查询不按规则走，不会被这一条拦（查节点域名用的就是普通 DNS、53 端口）
                 self.assertIs(conf["dns"]["follow-rule"], False)
 
@@ -227,7 +229,14 @@ class StashFrontRules(unittest.TestCase):
                     ("写域名问 DNS", conn(host="dns.google", port=53), "REJECT"),
                     ("问路由器", conn(ip="192.168.1.1", port=53), "DIRECT"),
                     ("同一个地址的别的端口", conn(ip="223.5.5.5", port=443), "国内直连"),
-                    ("打开 claude.ai", conn(host="claude.ai", port=443), "Claude")):
+                    ("打开 claude.ai", conn(host="claude.ai", port=443), "Claude"),
+                    ("Mac 上的 Claude Code 去别的网站", conn(host="www.baidu.com", process="/opt/homebrew/bin/claude"), "Claude"),
+                    ("npm 装的", conn(host="www.baidu.com", process="/usr/local/lib/node_modules/x/claude.exe"), "Claude"),
+                    ("桌面版里的小程序", conn(host="www.baidu.com", process="/Applications/Claude.app/Contents/Frameworks/x/crashpad"), "Claude"),
+                    ("Claude 的程序问路由器", conn(ip="192.168.1.1", port=53, process="/opt/homebrew/bin/claude"), "DIRECT"),
+                    ("Claude 的程序自己问国内 DNS", conn(ip="223.5.5.5", port=53, process="/opt/homebrew/bin/claude"), "REJECT"),
+                    ("别的程序", conn(host="www.baidu.com", process="/Applications/Safari.app/Contents/MacOS/Safari"), "国内直连"),
+                    ("iPhone 上不知道是哪个程序", conn(host="www.baidu.com"), "国内直连")):
                 with self.subTest(rel=rel, what=what):
                     self.assertEqual(emulate.stash_route(conf, c, fx), want)
 
@@ -236,8 +245,11 @@ class StashFrontRules(unittest.TestCase):
         t = outputs()["stash/stash.yaml"]
         self.assertEqual(verify.check_stash(t), [])
         port, lan = f"  - {self.PORT}\n", "  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve\n"
-        self.assertEqual((t.count(port), t.count(lan)), (1, 1))
+        cli = f"  - {self.PROCESS[0]}\n"
+        self.assertEqual((t.count(port), t.count(lan), t.count(cli)), (1, 1, 1))
         bad = {
+            "没有按程序分流": (t.replace(cli, ""), "应正好是"),
+            "Claude 的程序交给了别的组": (t.replace(cli, cli.replace(",Claude", ",国外默认")), "应正好是"),
             "没有拦 53 端口": (t.replace(port, ""), "应正好是"),
             "拦成了直连": (t.replace(port, "  - DST-PORT,53,DIRECT\n"), "应正好是"),
             "写了两条": (t.replace(port, port + "  - DST-PORT,853,REJECT\n"), "应正好是"),
@@ -257,7 +269,7 @@ class MihomoFrontRules(unittest.TestCase):
     （选中的节点不能转发 UDP 时拒绝，不从别的组出去、不直连）。"""
     PORT = "DST-PORT,53,REJECT"
     PROCESS = [r"PROCESS-NAME-REGEX,^claude", "PROCESS-NAME,com.anthropic.claude", r"PROCESS-PATH-REGEX,/\.local/share/claude/versions/",
-               r"PROCESS-PATH-REGEX,/Claude\.app/", r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_"]
+               r"PROCESS-PATH-REGEX,/Claude\.app/", r"PROCESS-PATH-REGEX,\\WindowsApps\\Claude_", r"PROCESS-PATH-REGEX,\\Packages\\Claude_"]
     BLOCK = [PORT] + [x for p in PROCESS for x in (p + ",Claude", f"AND,((NETWORK,UDP),({p})),REJECT")]
 
     def test_position(self):
@@ -315,6 +327,8 @@ class MihomoFrontRules(unittest.TestCase):
                 ("安卓上别的应用", site("com.android.chrome"), "国内直连"),
                 ("名字只是带 claude", site("/usr/local/bin/myclaude"), "国内直连"),
                 ("在名叫 claude 的目录里", site("/home/claude/bin/tool"), "国内直连"),
+                ("Windows 桌面版自己下载的程序", site("C:\\Users\\a\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\x\\helper.exe"), "Claude"),
+                ("Windows 上别的商店程序的数据", site("C:\\Users\\a\\AppData\\Local\\Packages\\NotClaude_abc\\x\\helper.exe"), "国内直连"),
                 ("Windows 上别的商店程序", site(apps + "NotClaude_1.0_x64__abc\\app\\other.exe"), "国内直连"),
                 ("不知道是哪个程序", site(None), "国内直连"),
                 ("浏览器打开 claude.ai", site("/Applications/Safari.app/Contents/MacOS/Safari", "claude.ai"), "Claude"),
