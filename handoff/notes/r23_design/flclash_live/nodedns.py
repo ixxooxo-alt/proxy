@@ -15,12 +15,15 @@ CORE=mihomo 时用官方 mihomo 跑同一份合成好的配置。
 AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 | 写死地址 | 没写DNS：换机场的写法（STYLES）。
 SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展脚本里），只跑扩展脚本的两种：两边的节点是不是都在、点谁就是谁、
 主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。
+备用机场也照使用者的备用机场写（2026-12-24）：入口域名靠它自己的 hosts 换成别名、问它自己的 DNS 才查得对。FILLED=0：不把它的 DNS、hosts 填进
+扩展脚本（Stash 是参数留默认值），这时它的节点应该一个都连不上。
 SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
 MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
 （下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
 STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
 小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。
+ONLYPROXY=1：只走系统代理，不再走一遍虚拟网卡（快一半）。
 LEAKY=1（只用在一个机场）：机场把 claude.ai、anthropic.com 写进要真实地址的名单，还指定用国内的 DNS 查。看 Claude 的网址会不会因此问到国内 DNS。
 Stash 的 DNS 查询是直接出去的（follow-rule 不开），实验里的境外 DNS 直接连不上：这时 Claude 打不开算对，问到国内才算错。"""
 import concurrent.futures
@@ -49,7 +52,7 @@ OUT, FL97 = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 CORE = os.environ.get("CORE", "flclash097")
 WORLD, CLIENT = f"ndw{os.getpid()}", f"ndc{os.getpid()}"
 ROUTER_DNS = "10.77.0.53"
-WORLD_IPS = ["223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", ROUTER_DNS, "203.0.113.53", "203.0.113.80", "203.0.113.77"]
+WORLD_IPS = ["223.5.5.5", "119.29.29.29", "1.12.12.12", "1.1.1.1", "8.8.8.8", ROUTER_DNS, "203.0.113.53", "203.0.113.54", "203.0.113.80", "203.0.113.77"]
 MIX, API = 7890, 9090
 STAND = {**{f"https://{ip}/dns-query": f"tcp://{ip}:5300" for ip in ("1.1.1.1", "8.8.8.8", "223.5.5.5", "1.12.12.12")},
          "https://www.gstatic.com/generate_204": "http://www.gstatic.com/generate_204"}
@@ -118,17 +121,25 @@ MINE, BACKUP = "" if STASH else "·A", "·B"       # 两个机场的名字，加
 INTERVAL = 5                    # 备用机场的实验里检查间隔从 300 秒缩成这么多，只为了快；先后不变
 
 
+SECOND_DOH = "http://doh.second-dns.example/dns-query"
+FILLED = os.environ.get("FILLED", "1") == "1"        # 备用机场的 DNS（FlClash 还有 hosts）填没填
+
+
 def second_airport():
-    """备用机场（使用者 2026-12-22：“我要两个机场全部开启导入”）：节点名和主机场的一字不差，入口域名是它自己的，普通 DNS 查得对。
-    返回（它的订阅, 节点表, 普通 DNS 的答案）。"""
+    """备用机场（使用者 2026-12-22：“我要两个机场全部开启导入”）：节点名和主机场的一字不差；入口域名在普通 DNS 上是错的，
+    要按它自己的 hosts 换成别名、问它自己的 DNS。返回（它的订阅, 节点表, 普通 DNS 的答案）。"""
     nodes, proxies = [], []
     for region, count, home in REGIONS:
         for k in range(1, count + 1):
             i = len(nodes)
             name = f"{region} {k:02d}" + (" 家宽" if home and home[0] <= k <= home[1] else "")
-            nodes.append({"name": name + BACKUP, "ip": f"198.51.100.{i % 3 + 11}", "port": 3000 + i})
+            nodes.append({"name": name + BACKUP, "ip": f"198.51.100.{i % 3 + 11}", "wrong_ip": f"192.0.2.{i % 3 + 11}", "port": 3000 + i})
             proxies.append({"name": name, "type": "socks5", "server": f"gate{i % 3}.second-airport.example", "port": 3000 + i})
-    return {"proxies": proxies, "rules": ["MATCH,DIRECT"]}, nodes, {f"gate{j}.second-airport.example": f"198.51.100.{j + 11}" for j in range(3)}
+    conf = {"dns": {"enable": True, "listen": "0.0.0.0:7874", "ipv6": False, "enhanced-mode": "fake-ip", "fake-ip-range": "198.18.0.1/16",
+                    "default-nameserver": ["223.5.5.5", "119.29.29.29"], "nameserver": ["223.5.5.5", "119.29.29.29"],
+                    "proxy-server-nameserver": ["udp://127.0.0.1:7874"], "nameserver-policy": {"+.alias-two.example": [SECOND_DOH]}},
+            "hosts": {f"gate{j}.second-airport.example": f"y{j}.alias-two.example" for j in range(3)}, "proxies": proxies, "rules": ["MATCH,DIRECT"]}
+    return conf, nodes, {f"gate{j}.second-airport.example": f"192.0.2.{j + 11}" for j in range(3)}
 
 
 def app_patch(tun):
@@ -164,7 +175,7 @@ def override(kind):
 def stash(kind, conf):
     """机场的配置盖上 Stash 的覆写，再换成这个内核认得的写法（测速网址、代理集的地址和类型）。"""
     from test_stash import marks, merge
-    text = stand_in(read(override(kind)))
+    text = stand_in(read(override(kind))).replace("${args.backup_dns}", SECOND_DOH if FILLED else "223.5.5.5")
     c = merge(conf, yaml.safe_load(text), marks(text))
     for g in c["proxy-groups"]:
         if g["type"] != "select":
@@ -179,7 +190,7 @@ def stash(kind, conf):
 def renamed(text):
     """备用机场的订阅经过覆写里的小脚本（tests/test_stash.py 的跑法，node 真跑）以后：（改好名字的节点, 它们的域名）；它报错时世界回 502。"""
     from test_stash import TwoAirports
-    return [TwoAirports().rename("stash/stash-jiakuan-2.stoverride", text, name=BACKUP[1:], what=what)[0]["response"]["body"] for what in ("nodes", "domains")]
+    return [TwoAirports().rename("stash/stash-jiakuan-2.stoverride", text, name=BACKUP[1:], what=what, dns=SECOND_DOH if FILLED else "223.5.5.5")[0]["response"]["body"] for what in ("nodes", "domains")]
 
 
 def recipe(home, kind, conf, tun):
@@ -202,6 +213,13 @@ def recipe(home, kind, conf, tun):
                 text, n = re.subn(rf'^const {what} = ".*?";', f'const {what} = "{value}";', text, flags=re.M)
                 if n != 1:
                     raise RuntimeError(f"脚本里没有 {what} 那一行")
+            if FILLED:
+                theirs, _, _ = second_airport()
+                rows = "\n".join(f"  {k}: {v}" for k, v in theirs["hosts"].items())
+                for x, y in (('const 备用机场DNS = "";', f'const 备用机场DNS = "{SECOND_DOH}";'), ("const 备用机场hosts = ``;", f"const 备用机场hosts = `\n{rows}\n`;")):
+                    if text.count(x) != 1:
+                        raise RuntimeError(f"脚本里没有 {x}")
+                    text = text.replace(x, y)
             text, k = re.subn(r'"interval": (?:300|3600)\b', f'"interval": {INTERVAL}', text)
             if not k:
                 raise RuntimeError("脚本里没找到检查间隔")
@@ -461,6 +479,8 @@ def main():
         if SECOND == "过期":
             conf2, nodes2 = "订阅已过期，请续费", []
         nodes, answers["普通"] = nodes + nodes2, {**answers["普通"], **plain2}
+        answers["机场2"] = {f"y{j}.alias-two.example": f"198.51.100.{j + 11}" for j in range(3)}
+        answers["别名"] = [*answers["别名"], *answers["机场2"]]
         text2 = yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False)
         text2, domains2 = renamed(text2) if STASH else (text2, "")
         write(os.path.join(OUT, "sub2.yaml"), text2)
@@ -480,7 +500,7 @@ def main():
         for ns, dev in ((WORLD, "ndw0"), (CLIENT, "ndc0")):
             sh("ip", "-n", ns, "link", "set", "lo", "up")
             sh("ip", "-n", ns, "link", "set", dev, "up")
-        for ip in WORLD_IPS + [f"198.51.100.{j + 1}" for j in range(5)] + [f"192.0.2.{j + 1}" for j in range(5)] + [f"198.51.100.{j + 11}" for j in range(3)]:
+        for ip in WORLD_IPS + [f"198.51.100.{j + 1}" for j in range(5)] + [f"192.0.2.{j + 1}" for j in range(5)] + [f"198.51.100.{j + 11}" for j in range(3)] + [f"192.0.2.{j + 11}" for j in range(3)]:
             sh("ip", "-n", WORLD, "addr", "add", ip + "/32", "dev", "ndw0" if ip == ROUTER_DNS else "lo")
         sh("ip", "-n", CLIENT, "route", "add", "default", "via", "10.77.0.1")
         write(os.path.join(etc, "resolv.conf"), f"nameserver {ROUTER_DNS}\n")
@@ -498,7 +518,7 @@ def main():
         os.close(fd)
         kinds = "Stash覆写家宽版,Stash覆写简易版" if STASH else "扩展脚本家宽版,扩展脚本简易版" if SECOND or MAIN else "机场原配置,以前的做法,扩展脚本家宽版,扩展脚本简易版"
         for kind in os.environ.get("KINDS", kinds).split(","):
-            for tun in (False, True):
+            for tun in ((False,) if os.environ.get("ONLYPROXY") else (False, True)):
                 results.append(run(kind, tun, conf, nodes, evfile))
     finally:
         if world is not None:

@@ -62,12 +62,15 @@ def reply(query: bytes, who: str, via: str) -> bytes:
     if who == "机场DNS":
         ip = SPEC["机场"].get(name)
         rcode = 0 if ip else 3
+    elif who == "备用机场DNS":
+        ip = SPEC["机场2"].get(name)
+        rcode = 0 if ip else 3
     elif who == "境外DNS":
         ip = FOREIGN_SITE
     elif name in SPEC["别名"]:
         rcode = 3
     else:
-        ip = SPEC["普通"].get(name) or (AIRPORT_DNS if name == AIRPORT_DNS_NAME else DIRECT_SITE)
+        ip = SPEC["普通"].get(name) or ({AIRPORT_DNS_NAME: AIRPORT_DNS, "doh.second-dns.example": "203.0.113.54"}.get(name, DIRECT_SITE))
     answer = ip if (qtype == 1 and ip) else None
     ev(kind="dns", server=who, via=via, name=name, qtype=qtype, answer=answer, rcode=rcode)
     tail = b"\xc0\x0c" + struct.pack("!HHIH", 1, 1, 60, 4) + ipaddress.IPv4Address(answer).packed if answer else b""
@@ -129,7 +132,7 @@ async def web(reader, writer, node, dst):
         await writer.drain()
 
 
-async def airport_doh(reader, writer, via):
+async def airport_doh(reader, writer, via, who="机场DNS"):
     while True:
         head, rest = await http_head(reader)
         if head is None:
@@ -143,7 +146,7 @@ async def airport_doh(reader, writer, via):
             while len(rest) < size:
                 rest += await reader.read(4096)
             query = rest[:size]
-        out = reply(query, "机场DNS", via)
+        out = reply(query, who, via)
         writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/dns-message\r\nContent-Length: %d\r\n\r\n" % len(out) + out)
         await writer.drain()
 
@@ -197,6 +200,7 @@ async def main():
         for port in (53, SECURE):
             keep.append(await asyncio.start_server(closing(foreign_direct), ip, port))
     keep.append(await asyncio.start_server(closing(lambda r, w, a, d: airport_doh(r, w, a)), AIRPORT_DNS, 80))
+    keep.append(await asyncio.start_server(closing(lambda r, w, a, d: airport_doh(r, w, a, "备用机场DNS")), "203.0.113.54", 80))
     for ip in (DIRECT_SITE, FOREIGN_SITE):
         keep.append(await asyncio.start_server(closing(lambda r, w, a, d: web(r, w, "direct", d)), ip, 80))
 
