@@ -2299,7 +2299,7 @@ cases = [
         'error || response.status !== 200 ? "" :', 'error ? "" :', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     ('M628 Stash 两个机场：备用机场的规则、策略组又一起交给 Stash', [('generator/stash_rename.js', lambda s: s.replace(
-        'useHosts(section(renameNodes(text, "·" + name.trim()), "proxies"), text)', 'useHosts(renameNodes(text, "·" + name.trim()), text)', 1))],
+        'section(renameNodes(text, "·" + name.trim()), "proxies")', 'renameNodes(text, "·" + name.trim())', 1))],
      'test_stash.TwoAirports.test_names'),
     ('M629 Stash 两个机场：节点里面别的 name（例如请求头里的）也被改了', [('generator/clash_text.js', lambda s: s.replace(
         '    waiting = false;\n', '', 1))],
@@ -2396,10 +2396,10 @@ cases = [
         '.test(node) ? [] : [pair', '.test("") ? [] : [pair', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (own && own !== usual && dns.trim() === usual) {', 'if (false) {', 1))],
+        '      if (dns.trim() === usual) return all;\n', '', 1))],
      'test_the_airports_own_hosts_and_dns'),
-    ('M660 Stash 两个机场：更新一次又弹两条一样的通知', [('generator/stash_rename.js', lambda s: s.replace(
-        '  if (wanted && !$request.url.includes("domains")) {', '  if (wanted) {', 1))],
+    ('M660 Stash 两个机场：机场换了 DNS，填过的人又收不到提醒', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (own && own !== dns.trim()) {', 'if (own && own !== dns.trim() && dns.trim() === usual) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
         '    elif f\'const usual = "{args.get("backup_dns", {}).get("default")}";\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],
@@ -2465,7 +2465,10 @@ cases = [
         '      - {suffix: browserleaks.com, ev: maintainer, note: 真机测试里打开过，走了直连}\n', '', 1))],
      'test_real_data.RealRoutes.test_expectations_hold_with_real_sets'),
     ('M682 Stash 两个机场：备用机场用的就是普通 DNS 时，又让人去填同一个地址（填了也没用，别名一直不换）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (own && own !== usual && dns.trim() === usual) {', 'if (own && dns.trim() === usual) {', 1))],
+        'if (own && own !== dns.trim()) {', 'if (own) {', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M683 Stash 两个机场：域名的清单里又没有别名（填好 DNS、更新了节点还是连不上，要再等清单更新）', [('generator/stash_rename.js', lambda s: s.replace(
+        '[x, hosts[x] || ""]', '[x]', 1))],
      'test_the_airports_own_hosts_and_dns'),
 ]
 

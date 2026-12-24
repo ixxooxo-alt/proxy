@@ -684,7 +684,8 @@ class TwoAirports(unittest.TestCase):
 
     def test_the_airports_own_hosts_and_dns(self):
         """填了备用机场的 DNS：节点的域名换成别名，TLS 用的名字补成原来的（写明过的不动），清单里是别名，别的一项都不动。
-        没填：只有写成地址的换，别名照旧，弹一条通知写明该填哪个地址；取域名清单时不再弹第二条。"""
+        没填：只有写成地址的换，别名照旧，弹一条通知写明该填哪个地址；取域名清单时不再弹第二条。填的和机场现在写的不一样（机场换过 DNS）：照换，也提醒。
+        清单里原来的域名和别名都有，填没填都一样：填好以后只更新节点就行。"""
         for rel in self.FILES:
             text = self.OWN + self.OWN_NODES + "rules:\n  - MATCH,DIRECT\n"
             before = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text)["proxies"]]
@@ -696,14 +697,18 @@ class TwoAirports(unittest.TestCase):
                     moved(before[3], "203.0.113.9", *both), before[4]]
             got, = self.rename(rel, text, dns=" " + self.DOH + " ")
             self.assertEqual((self.nodes(got), got["told"]), (want, []), rel)
-            names = self.rename(rel, text, dns=self.DOH, what="domains")[0]["response"]["body"].split("\n")
-            self.assertEqual(names, ["y1.alias-two.example", "y2.alias-two.example", "other.second-airport.example"], rel)
-            got, = self.rename(rel, text)
-            self.assertEqual(self.nodes(got), [*before[:3], want[3], before[4]], rel)
-            (title, _, body), = got["told"]
-            self.assertEqual((title, body.rsplit("：", 1)[1]), ("备用机场要用它自己的 DNS", self.DOH), rel)
-            self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
-            self.assertEqual(self.rename(rel, text, what="domains")[0]["told"], [], rel)
+            for dns, now in (("223.5.5.5", [*before[:3], want[3], before[4]]), ("https://doh.old-dns.example/dns-query", want)):
+                got, = self.rename(rel, text, dns=dns)
+                self.assertEqual(self.nodes(got), now, rel)
+                self.assertEqual([title for title, _, _ in got["told"]], ["备用机场要用它自己的 DNS"], rel)
+                body = got["told"][0][2]
+                self.assertEqual(body.rsplit("：", 1)[1], self.DOH, rel)
+                self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
+            for dns in ("223.5.5.5", self.DOH):
+                got, = self.rename(rel, text, dns=dns, what="domains")
+                self.assertEqual((got["response"]["body"].split("\n"), got["told"]),
+                                 (["gate1.second-airport.example", "y1.alias-two.example", "gate2.second-airport.example", "y2.alias-two.example",
+                                   "gate3.second-airport.example", "other.second-airport.example"], []), rel)
             # 别名问的就是普通的国内 DNS，或者机场没写 DNS：不用填，直接换，不提醒
             hosts = self.OWN[self.OWN.index("hosts:"):]
             for ordinary in (self.OWN[:self.OWN.index("  nameserver-policy:")] + hosts, hosts):

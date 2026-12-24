@@ -5,31 +5,30 @@ const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === 
 
 $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
   const text = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
-  const nodes = useHosts(section(renameNodes(text, "·" + name.trim()), "proxies"), text);
+  const nodes = section(renameNodes(text, "·" + name.trim()), "proxies");
+  const answer = $request.url.includes("domains") ? domains : useHosts;
   if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
   // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
   $done({ response: {
     status: nodes ? 200 : 502,
     headers: { "Content-Type": "text/plain; charset=utf-8" },
-    body: !nodes ? "failed" : $request.url.includes("domains") ? domains(nodes) : nodes,
+    body: nodes ? answer(nodes, hostsIn(section(text, "hosts")), section(text, "dns")) : "failed",
   } });
 });
 
 // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-// 别名要去问机场自己的 DNS、你又还没填的，先不换，发一条通知说该填什么（来取节点时发，一天一次，填好就不发了）
-function useHosts(nodes, text) {
-  const hosts = hostsIn(section(text, "hosts"));
-  const theirDns = section(text, "dns");
+// 别名要去问机场自己的 DNS：你还没填的先不换；没填、填的和机场现在写的不一样，都发一条通知说该填什么（一天一次，填对就不发了）
+function useHosts(nodes, hosts, theirDns) {
   const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
   const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
   let wanted = "";
   const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
     const to = hosts[from.toLowerCase()];
     if (!to) return all;
-    const own = /[a-z]/.test(to) && !to.includes(":") ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
-    if (own && own !== usual && dns.trim() === usual) {
+    const own = isDomain(to) ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
+    if (own && own !== dns.trim()) {
       wanted = own;
-      return all;
+      if (dns.trim() === usual) return all;
     }
     const start = node.lastIndexOf("\n", at) + 1;
     const line = node.slice(start, at + 1);
@@ -38,13 +37,19 @@ function useHosts(nodes, text) {
     const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
     return lead + [pair("server", to), ...sni].join(next);
   })).join(edge);
-  if (wanted && !$request.url.includes("domains")) {
-    $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把这个地址填进这份覆写的参数“备用机场的 DNS”：" + wanted);
+  if (wanted) {
+    $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把下面的地址填进这份覆写的参数“备用机场的 DNS”，再更新一次备用机场的节点：" + wanted);
   }
   return used;
 }
 
-function domains(nodes) {
-  const found = [...nodes.matchAll(/(?:^|[\s{,])(["']?)server\1\s*:\s*(["']?)([\w.-]+\.[a-z][\w-]*)\2/gim)].map((x) => x[3].toLowerCase());
+// 节点的域名连同它们的别名：节点上换没换成别名，都问你填的那个 DNS
+function domains(nodes, hosts) {
+  const names = [...nodes.matchAll(/(?:^|[\s{,])(["']?)server\1\s*:\s*(["']?)([\w.-]+)\2/gim)].map((x) => x[3].toLowerCase());
+  const found = names.flatMap((x) => [x, hosts[x] || ""]).filter(isDomain);
   return [...new Set(found)].join("\n") || "none.invalid"; // 节点全写地址的，没有域名要查
+}
+
+function isDomain(x) {
+  return /[a-z]/.test(x) && !x.includes(":");
 }

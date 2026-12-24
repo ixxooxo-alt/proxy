@@ -669,7 +669,7 @@ def _second_airport(m: Model) -> List[str]:
             BACKUP_NAME_ARG: {"type": "input", "title": "备用机场的名字", "default": "备用", "required": True,
                               "description": "加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。"},
             BACKUP_DNS_ARG: {"type": "input", "title": "备用机场的 DNS", "default": m.dns["node_server_dns"][0], "required": True,
-                             "description": "一般不用改。备用机场的节点要靠它自己的 DNS 才连得上时会弹一条通知，把通知里的地址填进来。"},
+                             "description": "一般不用改。备用机场的节点要靠它自己的 DNS 才连得上时会弹一条通知，把通知里的地址填进来，再更新一次备用机场的节点。"},
         }}).rstrip(), "",
         "# 备用机场：下面两个 example.com 的地址是假的，Stash 来取的时候由小脚本接住，换成你填的链接去下载，改好名字再交给 Stash；",
         "# 第二个取的是备用机场节点的域名，dns 段用它",
