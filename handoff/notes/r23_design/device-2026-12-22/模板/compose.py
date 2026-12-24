@@ -27,7 +27,7 @@ FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
 VERSION = "2026.12.24-1"
-SCRIPT = "6551bc3"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
+SCRIPT = "ce1500e"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
 COMMIT = "6551bc3"  # 提示词里的地址全部固定到这个提交
 
 # 看断不断（共同.md 的“断不断”一节）

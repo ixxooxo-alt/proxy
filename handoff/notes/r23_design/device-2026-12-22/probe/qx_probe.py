@@ -35,7 +35,7 @@ import urllib.error
 import urllib.request
 
 PHONE = os.environ.get("PHONE", "").strip().rstrip("/")
-PARSER = "https://raw.githubusercontent.com/ixxooxo-alt/proxy/927e19110bda3ceb03198a1eb838518a6a2f85d5/dist/backup/backup-parser.js"
+PARSER = "https://raw.githubusercontent.com/ixxooxo-alt/proxy/ce1500eaf868b1fd86658f8f53655d3c342251db/dist/backup/backup-parser.js"
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 手机在局域网，不经过代理
 WANT = {"新加坡": "SG", "台湾": "TW", "日本": "JP", "美国": "US", "韩国": "KR", "香港": "HK"}
 HOLDER = "·无可用节点"

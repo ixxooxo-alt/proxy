@@ -1,10 +1,10 @@
 #!name=机场一的名字
 #!desc=两个机场同时开时用：在参数里填机场一的名字，再给机场一的订阅选上这个解析器，节点名后面就会加上它。要 Loon 3.5.0 起。
 #!type=parser
-# 统一源版本 2026.12.22-10；由统一源生成，请勿手工修改。
+# 统一源版本 2026.12.24-1；由统一源生成，请勿手工修改。
 
 [Argument]
 name = input,"",tag=机场名字,desc=例如填 A：“台湾 05 家宽”变成“台湾 05 家宽·A”。别带地区名、“家宽”这类字；空着就不加
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/8a93fe00a6fbf6ecfa6414f319d918fb620c5902/dist/backup/backup-parser.js,tag=机场一的名字,timeout=30,argument=[{name}]
+generic script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/ce1500eaf868b1fd86658f8f53655d3c342251db/dist/backup/backup-parser.js,tag=机场一的名字,timeout=30,argument=[{name}]
