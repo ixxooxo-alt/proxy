@@ -4,7 +4,7 @@
   "simple_version": "2026.12.24-1",
   "home_version": "2026.12.24-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "a6552e92917dcfd1fdb2c555589a2113c3d93f672a55e978e9eefa82b79698b5",
+  "source_sha256": "7de1f6419df5f00af043ba498c3ec51c6a319f58bdd1dc96b0bb6e0377b053b3",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 12,
@@ -48,7 +48,7 @@
     "quantumultx/quantumultx-simple.conf": "c0522b5736f35f39e2aa7585b974f430f77e89d73304e5d7bb846e70dfe59e7d",
     "quantumultx/quantumultx-strict.conf": "d6f5da534032f926efa98714dcc183af28c5f3e2d74216d38c8bcd969df6c12e",
     "quantumultx/quantumultx.conf": "f5f369000169dd24b5e677262def6b6746f034698fd3c880bf5dedc42a63737f",
-    "quantumultx/rules/cn-domains-max.list": "a2e1f8c1566a9790202033cc365c2a741046e4471d82cdd6f9cf36904433fcd0",
+    "quantumultx/rules/cn-domains-max.list": "4ae915abeed78d054a6e6126dce5cdb001074659ce4488828ae83a19a8a1235a",
     "quantumultx/rules/cn-domains.list": "d4f8bebf36d4ec3c67126b8fea6ea1ec57ccfa08c6e98ae99694f53b03983a74",
     "quantumultx/rules/domain-fallback.list": "c15975930f5d0e8097dd7d9330ca24b29438d07c7374eca5beb90e47b685e4c6",
     "sing-box/sing-box-1.12.json": "0cf3fbe1d69e9249ac56db1137a58175cba1675cccf0a0f87c0a6b41f3083105",

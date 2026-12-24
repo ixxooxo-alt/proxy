@@ -1590,7 +1590,7 @@ class RunChecksToolCoverage(unittest.TestCase):
         self.assertIn("mihomo/mihomo-jiakuan-profile.yaml", want)
         self.assertEqual(sorted(check_official.MIHOMO_FILES), want, "tools/check_official.py 交给 mihomo -t 的")
         self.assertEqual(sorted(vus.MIHOMO_FILES), want, "tools/verify_with_upstream_source.py 对照字段名的")
-        self.assertEqual(sorted(check_official.FLCLASH_FILES), sorted(r for r in build.PUBLIC_OUTPUTS if r.startswith("flclash/")), "FlClash 的扩展脚本")
+        self.assertEqual(sorted(check_official.FLCLASH_FILES), sorted(r for r in build.PUBLIC_OUTPUTS if r.startswith("flclash/") and r.endswith(".js")), "FlClash 的扩展脚本")
 
 
 if __name__ == "__main__":

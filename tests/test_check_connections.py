@@ -356,10 +356,10 @@ class ConnectionLogTool(unittest.TestCase):
 
     def test_payload_case_follows_the_kernel(self):
         """F04：内核把 GeoIP、GeoSite、域名类的内容改成小写（v1.19.31 NewGEOIP 的 strings.ToLower），日志里是 GeoIP,cn；
-        以前按配置原样（GEOIP,CN）找守卫，找不到，判“命中了统一源里没有的规则”。"""
-        self.assertTrue(self.facts.guard_groups("((Network,udp) && (GeoIP,cn))"))
-        line = "[UDP] 127.0.0.1:50114 --> 203.0.113.20:443 match AND(((Network,udp) && (GeoIP,cn))) using REJECT"
-        self.assertEqual([c[0] for c in self._lines("f04-geoip", [line])[3]], ["udp_rejected"])
+        以前按配置原样（GEOIP,CN）找，找不到，判“命中了统一源里没有的规则”。原来拿国内 IP 那条的守卫试，2026-12-24 起它没有守卫了
+        （“国内直连”转发 UDP 不会失败），改成试规则自己。"""
+        line = "[UDP] 127.0.0.1:50114 --> 203.0.113.20:443 match GeoIP(cn) using 国内直连[DIRECT]"
+        self.assertEqual([c[0] for c in self._lines("f04-geoip", [line])[3]], ["fallback_cn"])
         self.assertTrue(cc.condition_matches("DomainSuffix", "Claude.AI", "api.claude.ai"))
         self.assertTrue(cc.condition_matches("IPCIDR", "91.108.4.1/22", "91.108.5.9"))
         self.assertIsNone(cc.condition_matches("IPCIDR", "91.108.4.0/22", "telegram.org"))
