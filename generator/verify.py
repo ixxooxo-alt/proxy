@@ -2027,7 +2027,7 @@ def _check_two_airports(c: dict) -> List[str]:
             or set(scripts[hook["name"]]) != {"interval", "payload"} or "${" in scripts[hook["name"]]["payload"] \
             or hook.get("argument") != '{"url":${args.backup_url|json},"name":${args.backup_name|json},"dns":${args.backup_dns|json}}':
         problems.append("改名的脚本应该正好一个，写在覆写里，链接、名字、DNS 从参数来（|json：写成带引号的文字）")
-    elif f'dns.trim() !== "{args.get("backup_dns", {}).get("default")}"' not in scripts[hook["name"]]["payload"]:
+    elif f'const usual = "{args.get("backup_dns", {}).get("default")}";' not in scripts[hook["name"]]["payload"]:
         problems.append("脚本拿来判断“DNS 填没填”的地址，应该和参数 backup_dns 的默认值一样")
     return problems
 

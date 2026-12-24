@@ -704,6 +704,12 @@ class TwoAirports(unittest.TestCase):
             self.assertEqual((title, body.rsplit("：", 1)[1], got["stored"]), ("备用机场要用它自己的 DNS", self.DOH, self.DOH), rel)
             self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
             self.assertEqual(self.rename(rel, text, stored=self.DOH)[0]["told"], [], rel)
+            # 别名问的就是普通的国内 DNS，或者机场没写 DNS：不用填，直接换，不提醒
+            hosts = self.OWN[self.OWN.index("hosts:"):]
+            for ordinary in (self.OWN[:self.OWN.index("  nameserver-policy:")] + hosts, hosts):
+                self.assertNotIn(self.DOH, ordinary)
+                got, = self.rename(rel, ordinary + self.OWN_NODES)
+                self.assertEqual((self.nodes(got), got["told"]), (want, []), rel)
             plain = "proxies:\n" + self.OWN_NODES
             got = self.rename(rel, plain, "\ufeff" + plain, dns=self.DOH)
             self.assertEqual([x["response"]["status"] for x in got], [200, 200], f"{rel}：开头带着看不见的记号（BOM）的也要认")
@@ -772,8 +778,8 @@ class TwoAirports(unittest.TestCase):
                     ("链接有默认值", swap("title: 备用机场的订阅链接\n", "title: 备用机场的订阅链接\n    default: https://x/sub\n"), "必填的参数"),
                     ("名字可以空着", swap("default: 备用\n    required: true\n", "default: 备用\n"), "必填的参数"),
                     ("DNS 的默认值不是普通的国内 DNS", lambda t: swap("default: 223.5.5.5\n", "default: 1.1.1.1\n")(
-                        swap('dns.trim() !== "223.5.5.5"', 'dns.trim() !== "1.1.1.1"')(t)), "backup_dns 的默认值应该是"),
-                    ("脚本认的默认值和参数的不一样", swap('dns.trim() !== "223.5.5.5"', 'dns.trim() !== ""'), "默认值"),
+                        swap('const usual = "223.5.5.5"', 'const usual = "1.1.1.1"')(t)), "backup_dns 的默认值应该是"),
+                    ("脚本认的默认值和参数的不一样", swap('const usual = "223.5.5.5"', 'const usual = "119.29.29.29"'), "默认值"),
                     ("填的 DNS 没交给脚本", swap(',"dns":${args.backup_dns|json}', ""), "改名的脚本"),
                     ("参数没写成带引号的文字", swap("${args.backup_name|json}", "${args.backup_name}"), "改名的脚本"),
                     ("脚本改从网上下", swap("  备用机场改名:\n    interval: 86400\n", "  备用机场改名:\n    url: https://x/a.js\n    interval: 86400\n"), "改名的脚本"),

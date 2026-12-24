@@ -2396,13 +2396,13 @@ cases = [
         '.test(node) ? [] : [pair', '.test("") ? [] : [pair', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
-        'const filled = dns.trim() !== "223.5.5.5";', 'const filled = true;', 1))],
+        'if (own && own !== usual && dns.trim() === usual) {', 'if (false) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M660 Stash 两个机场：同一个地址又每次都弹通知', [('generator/stash_rename.js', lambda s: s.replace(
-        '  if (address && $persistentStore.read() !== address) {', '  if (address) {', 1))],
+        '  if (wanted && $persistentStore.read() !== wanted) {', '  if (wanted) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
-        '    elif f\'dns.trim() !== "{args.get("backup_dns", {}).get("default")}"\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],
+        '    elif f\'const usual = "{args.get("backup_dns", {}).get("default")}";\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],
      'test_stash.TwoAirports.test_verify_catches'),
     ('M662 写盘前检查又不查备用机场 DNS 的默认值', [('generator/verify.py', lambda s: s.replace(
         '        if c["arguments"].get("backup_dns", {}).get("default") != y["dns"]["proxy-server-nameserver"][0]:\n', '        if False:\n', 1))],
@@ -2464,6 +2464,9 @@ cases = [
     ('M681 查出口用的国外网站又走直连（让人误以为漏了）', [('source/services/misc.yaml', lambda s: s.replace(
         '      - {suffix: browserleaks.com, ev: maintainer, note: 真机测试里打开过，走了直连}\n', '', 1))],
      'test_real_data.RealRoutes.test_expectations_hold_with_real_sets'),
+    ('M682 Stash 两个机场：备用机场用的就是普通 DNS 时，又让人去填同一个地址（填了也没用，别名一直不换）', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (own && own !== usual && dns.trim() === usual) {', 'if (own && dns.trim() === usual) {', 1))],
+     'test_the_airports_own_hosts_and_dns'),
 ]
 
 

@@ -79,17 +79,19 @@ script-providers:
       });
 
       // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-      // 别名只有机场自己的 DNS 查得到，你还没填的话先不换，发一条通知说该填什么
+      // 别名要去问机场自己的 DNS、你又还没填的，先不换，发一条通知说该填什么
       function useHosts(nodes, text) {
         const hosts = hostsIn(section(text, "hosts"));
-        const filled = dns.trim() !== "223.5.5.5"; // 参数的默认值
+        const theirDns = section(text, "dns");
+        const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
         const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
         let wanted = "";
         const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
           const to = hosts[from.toLowerCase()];
           if (!to) return all;
-          if (!filled && /[a-z]/.test(to) && !to.includes(":")) {
-            wanted = to;
+          const own = /[a-z]/.test(to) && !to.includes(":") ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
+          if (own && own !== usual && dns.trim() === usual) {
+            wanted = own;
             return all;
           }
           const start = node.lastIndexOf("\n", at) + 1;
@@ -99,10 +101,9 @@ script-providers:
           const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
           return lead + [pair("server", to), ...sni].join(next);
         })).join(edge);
-        const address = wanted && serverFor(section(text, "dns"), wanted);
-        if (address && $persistentStore.read() !== address) {
-          $persistentStore.write(address); // 同一个地址只提醒一次
-          $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把这个地址填进这份覆写的参数“备用机场的 DNS”：" + address);
+        if (wanted && $persistentStore.read() !== wanted) {
+          $persistentStore.write(wanted); // 同一个地址只提醒一次
+          $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把这个地址填进这份覆写的参数“备用机场的 DNS”：" + wanted);
         }
         return used;
       }
