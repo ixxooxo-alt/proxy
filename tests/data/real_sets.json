@@ -6,7 +6,7 @@
  },
  "consistency": {
   "mihomo": {
-   "consistent": 222348,
+   "consistent": 222344,
    "default_direct": [
     {
      "host": "aaplimg.com",
@@ -91,7 +91,7 @@
    ],
    "mismatch": [],
    "official_checked": 216,
-   "product_layer_checked": 134,
+   "product_layer_checked": 138,
    "swept": {
     "from_rules": 1749,
     "from_sets": 222448,
@@ -104,8 +104,8 @@
      "regex": 0
     }
    },
-   "to_domestic": 222364,
-   "without_product_dns_rules": 134
+   "to_domestic": 222360,
+   "without_product_dns_rules": 138
   },
   "singbox": {
    "consistent": 17705,
@@ -113,9 +113,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1662,
+    "from_rules": 1666,
     "from_sets": 17996,
-    "hosts": 19658,
+    "hosts": 19662,
     "sets": {
      "geosite-cn": 9303
     },
@@ -133,9 +133,9 @@
    "mismatch": [],
    "official_checked": 200,
    "swept": {
-    "from_rules": 1662,
+    "from_rules": 1666,
     "from_sets": 17996,
-    "hosts": 19658,
+    "hosts": 19662,
     "sets": {
      "geosite-cn": 9303
     },
@@ -147,7 +147,7 @@
    "to_domestic": 17705
   }
  },
- "generated": "2026-12-22",
+ "generated": "2026-12-24",
  "hosts": {
   "0.pool.ntp.org": {
    "loon": {},
@@ -977,6 +977,23 @@
    "quantumultx": {},
    "singbox": {},
    "stash": {}
+  },
+  "browserleaks.com": {
+   "loon": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/ChinaMax/ChinaMax_Domain.list": "suffix:browserleaks.com"
+   },
+   "mihomo": {
+    "cn": "suffix:browserleaks.com",
+    "geolocation-!cn": "suffix:browserleaks.com"
+   },
+   "quantumultx": {},
+   "singbox": {
+    "geosite-geolocation-!cn": "suffix:browserleaks.com"
+   },
+   "stash": {
+    "geolocation-!cn": "suffix:browserleaks.com",
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "suffix:browserleaks.com"
+   }
   },
   "bun.com": {
    "loon": {},
@@ -4110,6 +4127,19 @@
     "geolocation-!cn": "suffix:twitch.tv"
    }
   },
+  "www.whatismyip.com": {
+   "loon": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/ChinaMax/ChinaMax_Domain.list": "suffix:whatismyip.com"
+   },
+   "mihomo": {
+    "cn": "suffix:whatismyip.com"
+   },
+   "quantumultx": {},
+   "singbox": {},
+   "stash": {
+    "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain_For_Clash.txt": "suffix:whatismyip.com"
+   }
+  },
   "www.youtube.com": {
    "loon": {},
    "mihomo": {
@@ -4657,7 +4687,7 @@
  "official": {
   "mihomo": {
    "config": "mihomo/mihomo-core.yaml",
-   "config_sha256": "18edbbe61bba82241149f5a7b523356524fa417793213e9f8962ff83b8fd3407",
+   "config_sha256": "32e6448453c45847954f6679f72747d8369fb495a3cd18e90ef0e8df02b1a580",
    "dial": {
     "direct nas.lan": "system",
     "direct www.baidu.com": "domestic",
@@ -4680,7 +4710,7 @@
     "unlisted never-listed-site.org": "foreign",
     "unlisted r1.test.dnsleaktest.com": "foreign"
    },
-   "dial_sha256": "789b4fddfd9b5152eb927db76ca5577f2176e5ad029a731b411f853fa7251481",
+   "dial_sha256": "1200f3cc71239040f35d56f8227597b9f08d5a744ead66ac60370536bf2c500c",
    "dial_without_follow_policy": {
     "direct nas.lan": "domestic",
     "direct www.baidu.com": "domestic",
@@ -5220,6 +5250,10 @@
     "browser-intake-us5-datadoghq.com": [
      "Domain(browser-intake-us5-datadoghq.com)",
      "Claude"
+    ],
+    "browserleaks.com": [
+     "DomainSuffix(browserleaks.com)",
+     "国外默认"
     ],
     "bun.com": [
      "DomainSuffix(bun.com)",
@@ -6189,6 +6223,10 @@
      "DomainSuffix(twitch.tv)",
      "Twitch"
     ],
+    "www.whatismyip.com": [
+     "DomainSuffix(whatismyip.com)",
+     "国外默认"
+    ],
     "www.youtube.com": [
      "DomainSuffix(youtube.com)",
      "YouTube"
@@ -6230,12 +6268,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "44a92bb30029d93b60eb39ad27e07c6c652ea11acd41d6aaed7df5b8424d3c5c",
+   "routing_sha256": "779bcdc410e9d0d6a06924d0e54870da6d5b3bc1610f632e778dab3c90ad3a08",
    "version": "Mihomo Meta v1.19.31 linux amd64 with go1.26.8 Mon Sep 14 13:20:43 UTC 2026"
   },
   "singbox": {
    "config": "sing-box/sing-box-1.14.json",
-   "config_sha256": "a6afc5336cffed66a02637a0f0cc10ff298683f8c4f78910ee3b1512ff4d5f64",
+   "config_sha256": "39b07929da76fd4d82aa107534442423646d192ef178ef65072f26e2d79c210e",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -6258,7 +6296,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "bfa011719eb150a8d02555a6420c3eb461098106e3a11f75fe2ae9a2e0a23d6e",
+   "dial_sha256": "1c625cfadc57e6973fc36f10f3f9b076986f006564dfe8303fb83d84990b4b06",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -6714,6 +6752,10 @@
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
+    "browserleaks.com": [
+     "domain_suffix=[browserleaks.com whatismyip.com]",
+     "国外默认"
+    ],
     "bun.com": [
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
@@ -7682,6 +7724,10 @@
      "domain_suffix=[twitch.tv ttvnw.net jtvnw.net...]",
      "Twitch"
     ],
+    "www.whatismyip.com": [
+     "domain_suffix=[browserleaks.com whatismyip.com]",
+     "国外默认"
+    ],
     "www.youtube.com": [
      "domain=[youtubei.googleapis.com youtube.googleapis.com yt3.ggpht.com...] domain_suffix=[youtube.com youtu.be yt.be...]",
      "YouTube"
@@ -7723,12 +7769,12 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "be5abc66d8334a12ed9644d9fe4933736544330a04c29ba9dcf1a39492df878a",
+   "routing_sha256": "2c1a137e5a49ec34b24069cf45c7e4be38cde51629052d31a174d09de6d705f0",
    "version": "sing-box version 1.14.1"
   },
   "singbox112": {
    "config": "sing-box/sing-box-1.12.json",
-   "config_sha256": "6b24780ada8496f350ef27aba336279b20d10da93733bc9d715dd6713fd00e0f",
+   "config_sha256": "0cf3fbe1d69e9249ac56db1137a58175cba1675cccf0a0f87c0a6b41f3083105",
    "dial": {
     "direct nas.lan": "dns-local",
     "direct www.baidu.com": "dns-cn",
@@ -7751,7 +7797,7 @@
     "unlisted never-listed-site.org": "dns-foreign",
     "unlisted r1.test.dnsleaktest.com": "dns-foreign"
    },
-   "dial_sha256": "d5bc8c577cfc8a289541a43d1d39a742a6baaac57f1ce7786751488e5839530c",
+   "dial_sha256": "f184dc28d358acc1f466df0b62654589dad47433b5bde5b49737f4075d10c948",
    "dial_without_fix": {
     "direct nas.lan": "dns-cn",
     "direct www.baidu.com": "dns-cn",
@@ -8207,6 +8253,10 @@
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
     ],
+    "browserleaks.com": [
+     "domain_suffix=[browserleaks.com whatismyip.com]",
+     "国外默认"
+    ],
     "bun.com": [
      "domain=[http-intake.logs.us5.datadoghq.com browser-intake-us5-datadoghq.com storage.googleapis.com] domain_suffix=[anthr",
      "Claude"
@@ -9175,6 +9225,10 @@
      "domain_suffix=[twitch.tv ttvnw.net jtvnw.net...]",
      "Twitch"
     ],
+    "www.whatismyip.com": [
+     "domain_suffix=[browserleaks.com whatismyip.com]",
+     "国外默认"
+    ],
     "www.youtube.com": [
      "domain=[youtubei.googleapis.com youtube.googleapis.com yt3.ggpht.com...] domain_suffix=[youtube.com youtu.be yt.be...]",
      "YouTube"
@@ -9216,7 +9270,7 @@
      "国内直连"
     ]
    },
-   "routing_sha256": "01e50ddc6ec70889a0b093cc274cfd2edc517b823f65fa069145c9b9490b6411",
+   "routing_sha256": "67ebedd9097631fcabeddbb1dcdb42875d7a69af9f261c13a2ddbc6d5f80371d",
    "version": "sing-box version 1.12.0"
   }
  },
@@ -9293,7 +9347,7 @@
    "geolocation-!cn": 23905
   }
  },
- "source_version": "2026.12.22-10",
+ "source_version": "2026.12.22-13",
  "sources": {
   "loon": {
    "AdvertisingLite.list": {
