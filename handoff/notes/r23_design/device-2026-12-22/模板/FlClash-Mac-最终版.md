@@ -92,6 +92,7 @@
 {{电脑-S9}}
 
 {{电脑-S10}}
+{{电脑-S10网站}}
 4. **看系统平常问的是谁、网卡上有没有漏**：
    ```
    dscacheutil -q host -a name claude.ai

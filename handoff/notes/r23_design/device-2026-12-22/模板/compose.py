@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""把几份共同部分和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录。
+"""把几份共同部分和每个软件自己的那一份拼成能直接交出去的真机提示词，写到上一级目录，文件名里带版本号。
 
-- {{要求}}、{{修复}} 这类：换成 APPS 的 shared 里那几份共同部分中同名的一节；
-- {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面 APPS 里填的，SHA-256 从写死的那个提交里现算，不手抄；
-- Loon 最终版的两个小插件：正式的那两份指向 main，main 更新以前用不了，所以测试用的是 ../loon-two/ 里把地址固定到提交的副本
-  （--plugins 重写它们；改完要先提交，再把那个提交填进 PLUGINS）；
-- 配置文件头的版本号对不上（dist/ 里的才查，小工具没有版本号）、还剩没换掉的占位、共同的节没用上，都直接停下。
+- {{要求}}、{{修复}} 这类：换成 APPS 的 shared 里那几份共同部分中同名的一节。故意不用的，写在模板的第一行 <!-- 不用：… -->；
+- {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面填的，SHA-256 从写死的那个提交里现算，不手抄；
+- 名字写着“补测”的是上次已经测过一遍的平台，只测改过的和上次没做成的；
+- 以前那几份（*-提示词.md，名字里没有版本号）是发出去的记录，不再重写，它们的模板看 Git 历史；
+- 配置文件头的版本号对不上（dist/ 里的才查，没写版本号的除外）、还剩没换掉的占位、共同的节没用上，都直接停下。
+
+出一版时：先提交新版 → SCRIPT 填那个提交，跑 --pin，再提交 → COMMIT 填这第二个提交，不带参数跑一遍，读一遍写出来的，提交。
 
 用法（仓库根目录）：
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py                  # 全部重写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py FlClash-Windows-最终版  # 只重写写出来的这几份
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check          # 只核对，不写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --plugins        # 重写 Loon 两个小插件的测试副本"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py               # 全部重写
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py Stash-iPhone  # 只重写写出来的这几份
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check       # 只核对，不写
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写固定到 SCRIPT 的几处（下面 pins）"""
 import hashlib
 import os
 import re
@@ -21,82 +23,77 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 RAW = "https://raw.githubusercontent.com/ixxooxo-alt/proxy"
+FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
+PARSER = "dist/backup/backup-parser.js"
 
-PLUGINS = "399c2d21a0959e4fca12ae400db1cf1c0ef4efc5"  # 放着 ../loon-two/ 那两份副本的提交
-LOON_FINAL = {
-    "commit": "8a93fe00a6fbf6ecfa6414f319d918fb620c5902",
-    "version": "2026.12.22-10",
+VERSION = "2026.12.22-13"
+SCRIPT = "6551bc3"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
+COMMIT = "6551bc3"  # 提示词里的地址全部固定到这个提交
+
+LOON = {
     "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
-              "ONE": (PLUGINS, "handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-1.plugin"),
-              "TWO": (PLUGINS, "handoff/notes/r23_design/device-2026-12-22/loon-two/backup-loon-2.plugin")},
-    "shared": ["Loon-最终版-共同.md"],
+              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin"},
+    "shared": ["共同.md", "Loon-共同.md"], "SHORT": VERSION.split(".", 1)[1],
+    "MODE": "Loon 的模式不是“自动分流”。",
+    "EMITTER": "Loon 的写法在 `generator/emit_loon.py`，家宽版的组在 `generator/home.py`，网址在 `source/`，"
+               "小插件在 `generator/backup.py`，它用的脚本是 `generator/backup_parser.js` 加 `generator/clash_text.js`。",
+    "EXTRA": "插件、脚本",
 }
-STASH_FINAL = {
-    "commit": "7cbe33fc9aebcf2803b75516e70b7e989ff2f8fc",
-    "version": "2026.12.22-11",
+STASH = {
     "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
-              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/clash_probe.py"},
-    "shared": ["最终版-共同.md"],
+              "TOOL": FOLDER + "probe/clash_probe.py"},
+    "shared": ["共同.md"],
     "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
-    "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js` 加 `generator/clash_text.js`，"
+               "家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "覆写、脚本",
 }
-FLCLASH_FINAL = {
-    "commit": "927e19110bda3ceb03198a1eb838518a6a2f85d5",
-    "version": "2026.12.22-12",
-    "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js",
-              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/clash_probe.py"},
-    "shared": ["最终版-共同.md", "FlClash-最终版-共同.md"],
+FLCLASH = {
+    "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
+              "TOOL": FOLDER + "probe/clash_probe.py"},
+    "shared": ["共同.md", "FlClash-共同.md"],
     "MODE": "FlClash 的出站模式不是“规则”（`look` 第一行会显示）。",
-    "EMITTER": "脚本由 `generator/emit_flclash.py` 生成，做事的部分是 `generator/flclash_script.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "EMITTER": "脚本由 `generator/emit_flclash.py` 生成，做事的部分是 `generator/flclash_script.js`，小网页是 `generator/flclash_fill.html` 加 "
+               "`generator/clash_text.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "脚本、配置", "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
-QX_FINAL = {
-    "commit": "53dd043589db8f50719499ca95d0f046dea5b390",
-    "version": "2026.12.22-12",
+QX = {
     "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
-              "TOOL": "handoff/notes/r23_design/device-2026-12-22/probe/qx_probe.py",
-              "BRIDGE": "handoff/notes/r23_design/device-2026-12-22/probe/qx_bridge.js"},
-    "shared": ["最终版-共同.md"],
+              "TOOL": FOLDER + "probe/qx_probe.py", "BRIDGE": FOLDER + "probe/qx_bridge.js"},
+    "shared": ["共同.md"],
     "MODE": "圈叉的模式不是“规则分流”（`look` 第一行会显示）。",
-    "EMITTER": "配置的写法在 `generator/emit_qx.py`，加后缀的解析器是 `generator/backup_parser.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "EMITTER": "配置的写法在 `generator/emit_qx.py`，加后缀的解析器是 `generator/backup_parser.js` 加 `generator/clash_text.js`，"
+               "家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "脚本、配置",
 }
 COMPUTER = dict(
-    FLCLASH_FINAL, shared=FLCLASH_FINAL["shared"] + ["FlClash-最终版-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）",
-    S3PUSH="", S3PAGES="再运行 `python3 clash_probe.py pages`。", S4MEM="", REBOOT="重启电脑", S16DAY="FlClash 占的内存有没有越来越大",
+    FLCLASH, shared=FLCLASH["shared"] + ["FlClash-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）",
+    S3PUSH="", S3PAGES="再运行 `python3 clash_probe.py pages`。", S4PUT="", S4MEM="", REBOOT="重启电脑", S16DAY="FlClash 占的内存有没有越来越大",
+    S4GET="在 FlClash 里，打开“备用机场”那份的菜单，点“更多 → 导出文件”，存到刚才下载脚本的文件夹，名字改成 `backup.yaml`。",
     S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。")
 APPS = {
-    "Loon-iPhone-最终版": dict(LOON_FINAL, TITLE="Loon（iPhone）", BRANCH="audit/loon-final-iphone-20261223"),
-    "Loon-Mac-最终版": dict(LOON_FINAL, TITLE="Loon（Mac）", BRANCH="audit/loon-final-mac-20261223"),
-    "Stash-iPhone-最终版": dict(STASH_FINAL, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-20261223"),
-    "QX-iPhone-最终版": dict(QX_FINAL, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone-20261223"),
-    "FlClash-Windows-最终版": dict(
-        COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows-20261223", PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
+    "Loon-Mac-补测": dict(LOON, TITLE="Loon（Mac）", BRANCH="audit/loon-mac-" + VERSION, T_PLUGIN="M1、M4", T_ORDER="M3"),
+    "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-" + VERSION),
+    "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone-" + VERSION),
+    "FlClash-Windows-补测": dict(
+        COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows-" + VERSION, PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”把 IPv6 整个挡住",
         S3PAGES="再运行 `python clash_probe.py pages`。", MEM="`Get-Process FlClashCore | ForEach-Object { [int]($_.WorkingSet64 / 1MB) }`，单位是 MB",
         BROWSER="'chrome|msedge|firefox'", HOSTS=" `C:\\Windows\\System32\\drivers\\etc\\hosts` ",
         ROUTER="路由器地址在 `ipconfig` 里看，物理网卡那一段的“默认网关”；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
         ASKNO="没有的话，看“严格路由”是不是被覆写项关掉了。", GAPNET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动",
         GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden"),
-    "FlClash-Mac-最终版": dict(
-        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac-20261223",
-        DOWNLOAD="苹果芯片选 Apple Silicon，老的选 Intel，要 macOS 12 以上；没有装过的，拖进“应用程序”再打开。它没有经过苹果公证，第一次会被拦住，"
-                 "要在“系统设置 → 隐私与安全性”里点“仍要打开”，点不点由使用者决定",
-        A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6。Mac 上没有“严格路由”兜底，全看 App 里的开关，见 S11",
-        MEM="`ps -axo rss,comm | awk '/FlClashCore/ {print int($1 / 1024) \" MB\"}'`", BROWSER="'Chrome|WebKit|firefox'", HOSTS=" `/etc/hosts` ",
-        ROUTER="路由器地址用 `networksetup -getinfo Wi-Fi` 看“Router”那一行（用网线的，换成那块网卡的名字）；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
-        ASKNO="只有路由器那一台拿到真地址的，是已经想到的一种：FlClash 默认不管去局域网的连接，专门去问路由器的程序就会这样。系统平常不这样问，"
-              "看“程序平常的查法”那一行就知道。记下来，再关掉“绕过私有路由地址”重测一次，同时看打印机、投屏还能不能用。",
-        GAPNET="关 Wi-Fi 再打开", LOGIN="系统设置 → 通用 → 登录项", GAPRUN="nohup python3 clash_probe.py gap 1800 > gap.txt 2>&1 &"),
-    "FlClash-安卓-最终版": dict(
-        FLCLASH_FINAL, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android-20261223", DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
+    "FlClash-安卓": dict(
+        FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android-" + VERSION, DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
         API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）",
         A4="FlClash 的 VPN 默认只管 IPv4，IPv6 由安卓系统挡住，见 S11", MEM="`adb shell dumpsys meminfo com.follow.clash | grep TOTAL`",
         S3PUSH="运行 `adb push to-phone/none.yaml /sdcard/Download/` 传到手机，",
         S3PAGES="再在手机的无痕标签页里依次打开 `https://www.cloudflare.com/cdn-cgi/trace`、`https://chatgpt.com/cdn-cgi/trace`、`https://www.baidu.com`；"
                 "前两个都打不开，才打开 `https://claude.ai/cdn-cgi/trace`。",
+        S4GET="在手机的 FlClash 里，打开“备用机场”那份的菜单，点“更多 → 导出文件”，存到 Download，名字改成 `backup.yaml`。你在电脑上运行 "
+              "`adb pull /sdcard/Download/backup.yaml .`，再运行 `adb shell rm /sdcard/Download/backup.yaml`。",
+        S4PUT="运行 `adb push flclash-jiakuan-filled.js flclash-simple-filled.js /sdcard/Download/` 传到手机，再在手机上",
         S4MEM="锁屏 10 分钟以后再记一次。手机内存小，FlClash 被系统关掉过的话（`adb shell dumpsys activity exit-info com.follow.clash` 里看），写在报告最前面。",
         REBOOT="重启手机", S16PRE="“工具 → 网络 → 系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。",
         S16DAY="VPN 图标消失过几次，FlClash 有没有被系统关掉，耗不耗电"),
@@ -118,50 +115,65 @@ def show(commit: str, path: str) -> bytes:
     return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=HERE, capture_output=True, check=True).stdout
 
 
-def pinned(name: str) -> bytes:
-    """正式的小插件，只把脚本地址里的 main 换成最终版的那个提交。"""
-    text = show(LOON_FINAL["commit"], "dist/backup/" + name).decode("utf-8")
-    assert text.count("/proxy/main/") == 1, name
-    return text.replace("/proxy/main/", f"/proxy/{LOON_FINAL['commit']}/").encode("utf-8")
+def full(commit: str) -> str:
+    return subprocess.run(["git", "rev-parse", commit + "^{commit}"], cwd=HERE, capture_output=True, check=True, text=True).stdout.strip()
+
+
+def pins() -> dict:
+    """固定到 SCRIPT 的几处：Loon 两个小插件的测试副本（只把正式那份脚本地址里的 main 换掉），圈叉小工具里解析器的地址。"""
+    out = {}
+    for name in ("backup-loon-1.plugin", "backup-loon-2.plugin"):
+        text = show(SCRIPT, "dist/backup/" + name).decode("utf-8")
+        assert text.count("/proxy/main/") == 1, name
+        out["loon-two/" + name] = text.replace("/proxy/main/", f"/proxy/{full(SCRIPT)}/").encode("utf-8")
+    with open(os.path.join(OUT, "probe/qx_probe.py"), encoding="utf-8") as f:
+        text, n = re.subn(r'^PARSER = ".*"$', f'PARSER = "{RAW}/{full(SCRIPT)}/{PARSER}"', f.read(), flags=re.M)
+    assert n == 1
+    out["probe/qx_probe.py"] = text.encode("utf-8")
+    return out
 
 
 def build(name: str) -> str:
-    app = APPS[name]
+    app, commit = APPS[name], full(COMMIT)
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
         t = f.read()
-    for key, body in shared(app["shared"]).items():
-        assert t.count("{{%s}}" % key) == 1, f"{name}：共同的“{key}”应该正好用一次"
+    skip = re.match(r"<!-- 不用：(.+?) -->\n", t)
+    t, skip = (t[skip.end():], skip.group(1).split()) if skip else (t, [])
+    parts = shared(app["shared"])
+    assert set(skip) <= set(parts), f"{name}：“不用”里写了没有的节 {set(skip) - set(parts)}"
+    for key, body in parts.items():
+        assert t.count("{{%s}}" % key) == (key not in skip), f"{name}：共同的“{key}”应该正好用一次（不用的写进第一行）"
         t = t.replace("{{%s}}" % key, body)
     fill = {k: v for k, v in app.items() if k.isupper()}
-    fill.update(VERSION=app["version"], COMMIT=app["commit"], COMMIT7=app["commit"][:7])
+    fill.update(VERSION=VERSION, COMMIT=commit, COMMIT7=commit[:7])
+    assert show(SCRIPT, PARSER) == show(COMMIT, PARSER), "SCRIPT 和 COMMIT 里改名的脚本不一样"
+    pinned = pins()
     for tag, path in app["files"].items():
-        commit, path = path if isinstance(path, tuple) else (app["commit"], path)
-        blob = show(commit, path)
-        if path.startswith("dist/"):
-            assert app["version"] in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {app['version']}"
-        if "/loon-two/" in path:
-            assert blob == pinned(os.path.basename(path)), f"{path} 和 {app['commit'][:7]} 里的正式插件对不上，先跑 --plugins"
+        blob = show(COMMIT, path)
+        if path.startswith("dist/") and not path.endswith(".html"):
+            assert VERSION in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {VERSION}"
+        if path.replace(FOLDER, "") in pinned:
+            assert blob == pinned[path.replace(FOLDER, "")], f"{path} 没有固定到 SCRIPT，先跑 --pin、提交"
         fill["URL_" + tag] = f"{RAW}/{commit}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
-    left = re.findall(r"\{\{.+?\}\}|\{[A-Z][A-Z0-9_]*\}", t)
+    left = re.findall(r"\{\{.+?\}\}|\{[A-Z][A-Z0-9_]*\}|<!--.*?-->", t)
     assert not left, f"{name}：还有没换掉的 {left}"
     return t
 
 
 def main() -> int:
-    if sys.argv[1:] == ["--plugins"]:
-        os.makedirs(os.path.join(OUT, "loon-two"), exist_ok=True)
-        for name in ("backup-loon-1.plugin", "backup-loon-2.plugin"):
-            with open(os.path.join(OUT, "loon-two", name), "wb") as f:
-                f.write(pinned(name))
+    if sys.argv[1:] == ["--pin"]:
+        for path, blob in pins().items():
+            with open(os.path.join(OUT, path), "wb") as f:
+                f.write(blob)
         return 0
     check, bad = "--check" in sys.argv[1:], []
     names = [x for x in sys.argv[1:] if x != "--check"]
     if set(names) - set(APPS):
         sys.exit("没有这几份：" + "、".join(sorted(set(names) - set(APPS))))
     for name in names or APPS:
-        path, t = os.path.join(OUT, name + "-提示词.md"), build(name)
+        path, t = os.path.join(OUT, f"{name}-提示词-{VERSION}.md"), build(name)
         if check:
             with open(path, encoding="utf-8") as f:
                 if f.read() != t:
