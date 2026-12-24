@@ -32,14 +32,15 @@
 1. FlClash 还是要 0.9.7 以上，虚拟网卡开着，出站模式是“规则”。**看一眼“工具 → 常规 → 内核 → 覆写项”**：有“IPv6”这一条的，请使用者点“移除”，再暂停、启动一次。它盖掉脚本里的设置，IPv6 可能绕过去。
 2. 上次建的“主机场-家宽”“主机场-简易”“备用机场”三份还在的话接着用，不在就请使用者重新导入（主机场的链接导两次，一份给家宽版，一份给简易版；备用机场导一次，不选脚本）。每一份都关掉“自动更新”。
 3. 打开“工具 → 常规 → 入站”里的“外部控制器”，在放小工具的文件夹里建 `clash_probe.env`，写三行：`API={API}`、`PROXY={PROXY}`、`KEY=外部控制器密钥`。有密钥就能完全控制 FlClash，不要写进报告、截图；测完关掉，删掉这个文件。
-4. 下载四个文件，核对 SHA-256。命令都在 PowerShell 里跑：
+4. 下载五个文件，核对 SHA-256。命令都在 PowerShell 里跑：
    ```
    [Console]::OutputEncoding = [Text.Encoding]::UTF8
    curl.exe -fsSLO {URL_HOME}
    curl.exe -fsSLO {URL_SIMPLE}
    curl.exe -fsSLO {URL_PAGE}
    curl.exe -fsSLO {URL_TOOL}
-   Get-FileHash -Algorithm SHA256 flclash-jiakuan.js, flclash-simple.js, flclash-fill.html, clash_probe.py | Format-List Hash, Path
+   curl.exe -fsSLO {URL_STEADY}
+   Get-FileHash -Algorithm SHA256 flclash-jiakuan.js, flclash-simple.js, flclash-fill.html, clash_probe.py, steady.py | Format-List Hash, Path
    ```
    没有 Python 的，从 `https://www.python.org/downloads/windows/` 下载“embeddable package”，解压就能用；这时把 `python` 写成解压出来的 `python.exe` 的完整位置。
 5. {{电脑-现状}}
@@ -101,6 +102,8 @@
 {{FL-S14}}
 
 {{FL-S16}}
+
+{{断不断}}
 
 **收尾**：恢复原来的选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；删掉 `clash_probe.env`、`to-phone`、`backup.yaml`、改过的副本和临时的记录文件，在 FlClash 里删掉测试用的配置和副本。**两份 `-filled.js` 留给使用者**：以后换新版，小网页第 2 步要选它；里面有机场的链接，别发给别人。
 

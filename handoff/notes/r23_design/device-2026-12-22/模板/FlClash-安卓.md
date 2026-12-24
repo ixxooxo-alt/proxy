@@ -45,13 +45,14 @@
    第二、三条把手机上的端口接到电脑上；换成 19090、17890，是因为电脑自己可能也开着 FlClash。拔过线、重启过手机，要重新运行。`pm list users` 多于一个的，用 `adb shell pm list packages --user 编号 com.anthropic` 看那里面有没有 Claude。电脑是 Windows 的，下面的 `python3` 写成 `python`，`curl` 写成 `curl.exe`。
 4. {{FL控制}}
 5. {{FL导入}}
-6. **下载四个文件，核对 SHA-256，两份脚本传到手机**（Windows 用 `Get-FileHash -Algorithm SHA256 文件名`）：
+6. **下载五个文件，核对 SHA-256，两份脚本传到手机**（Windows 用 `Get-FileHash -Algorithm SHA256 文件名`）：
    ```
    curl -fsSLO '{URL_HOME}'
    curl -fsSLO '{URL_SIMPLE}'
    curl -fsSLO '{URL_PAGE}'
    curl -fsSLO '{URL_TOOL}'
-   shasum -a 256 flclash-jiakuan.js flclash-simple.js flclash-fill.html clash_probe.py
+   curl -fsSLO '{URL_STEADY}'
+   shasum -a 256 flclash-jiakuan.js flclash-simple.js flclash-fill.html clash_probe.py steady.py
    adb push flclash-jiakuan.js flclash-simple.js /sdcard/Download/
    ```
    再导入脚本：“配置”页上方的“配置资源 → 脚本 → 添加 → 通过文件导入”，两个都导。备用机场先不填，S4 再填。
@@ -173,6 +174,8 @@ adb shell sh /data/local/tmp/gap.sh 900
 {{FL-S15}}
 
 {{FL-S16}}
+
+{{断不断}}
 
 **收尾**：恢复原来的配置、选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；电脑上删掉 `clash_probe.env`、`to-phone`、`backup.yaml`、改过的副本和临时的记录文件，**两份 `-filled.js` 留给使用者**（以后换新版，小网页第 2 步要选它；里面有机场的链接，别发给别人）；运行 `adb shell rm -f /data/local/tmp/ask53.sh /data/local/tmp/gap.sh /sdcard/Download/flclash-jiakuan.js /sdcard/Download/flclash-simple.js /sdcard/Download/flclash-jiakuan-filled.js /sdcard/Download/flclash-simple-filled.js /sdcard/Download/none.yaml /sdcard/Download/maindead.yaml`；在 FlClash 里删掉测试用的配置和副本；请使用者关掉“USB 调试”。
 

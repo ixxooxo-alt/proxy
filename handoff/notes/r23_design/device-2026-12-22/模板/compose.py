@@ -30,10 +30,21 @@ VERSION = "2026.12.24-1"
 SCRIPT = "6551bc3"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
 COMMIT = "6551bc3"  # 提示词里的地址全部固定到这个提交
 
+# 看断不断（共同.md 的“断不断”一节）
+STEADY = {"STEADY": FOLDER + "probe/steady.py"}
+PAGE = ("在电脑上运行 `python3 steady.py page`，手机连同一个 Wi-Fi，用无痕标签页打开它写的地址，点“开始”。这 30 分钟让网页一直在屏幕上，不锁屏，"
+        "不切到别的 App（离开过的那几次它不算，会写明）；看完截一张图。")
+RUN = "放后台跑：`{0}`，它靠虚拟网卡接管，和普通程序一样；看完换一个文件名再跑下一次。跑的时候电脑不要睡眠。"
+MAC = RUN.format("nohup python3 steady.py 30 > steady-1.txt 2>&1 &")
+JETSAM = ("iPhone 上看“设置 → 隐私与安全性 → 分析与改进 → 分析数据”里，那个时间有没有 `JetsamEvent` 开头的：有的话用右上角的分享发到电脑上，"
+          "搜 `per-process-limit`，看被系统关掉的是不是它。文件不要上传。")
+ROUNDS = "看每两段之间隔的是不是 5 分钟的倍数，我们每 5 分钟测一轮节点。候选：在副本里把 {0} 全部改成 3600，再看 30 分钟。"
+
 LOON = {
     "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
-              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin"},
+              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin", **STEADY},
     "shared": ["共同.md", "Loon-共同.md"], "SHORT": VERSION.split(".", 1)[1],
+    "STEADYBASE": "主机场自己的 Loon 配置（没有的话，请使用者从机场网站导入一份）", "STEADYOURS": ROUNDS.format("`interval = 300`"),
     "MODE": "Loon 的模式不是“自动分流”。",
     "EMITTER": "Loon 的写法在 `generator/emit_loon.py`，家宽版的组在 `generator/home.py`，网址在 `source/`，"
                "小插件在 `generator/backup.py`，它用的脚本是 `generator/backup_parser.js` 加 `generator/clash_text.js`。",
@@ -42,8 +53,9 @@ LOON = {
 STASH = {
     "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
-              "TOOL": FOLDER + "probe/clash_probe.py"},
-    "shared": ["共同.md"],
+              "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
+    "shared": ["共同.md"], "STEADYNO": "S17", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
+    "STEADYOURS": ROUNDS.format("`interval: 300`"),
     "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
     "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js` 加 `generator/clash_text.js`，"
                "家宽版的组在 `generator/home.py`，网址在 `source/`。",
@@ -51,8 +63,9 @@ STASH = {
 }
 FLCLASH = {
     "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
-              "TOOL": FOLDER + "probe/clash_probe.py"},
-    "shared": ["共同.md", "FlClash-共同.md"],
+              "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
+    "shared": ["共同.md", "FlClash-共同.md"], "STEADYNO": "S17", "STEADYP": "P1",
+    "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),
     "MODE": "FlClash 的出站模式不是“规则”（`look` 第一行会显示）。",
     "EMITTER": "脚本由 `generator/emit_flclash.py` 生成，做事的部分是 `generator/flclash_script.js`，小网页是 `generator/flclash_fill.html` 加 "
                "`generator/clash_text.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
@@ -60,8 +73,10 @@ FLCLASH = {
 }
 QX = {
     "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
-              "TOOL": FOLDER + "probe/qx_probe.py", "BRIDGE": FOLDER + "probe/qx_bridge.js"},
-    "shared": ["共同.md"],
+              "TOOL": FOLDER + "probe/qx_probe.py", "BRIDGE": FOLDER + "probe/qx_bridge.js", **STEADY},
+    "shared": ["共同.md"], "STEADYNO": "S16", "STEADYP": "P1", "STEADY": PAGE, "STEADYKILL": JETSAM,
+    "STEADYBASE": "使用者原来在用的那份圈叉配置（里面没有主机场的，换成 Loon 或 Stash 里主机场自己的配置）",
+    "STEADYOURS": "看断的那一刻，请求记录里走的是哪个节点、是不是刚换过。圈叉不定时测节点，和 5 分钟没有关系。",
     "MODE": "圈叉的模式不是“规则分流”（`look` 第一行会显示）。",
     "EMITTER": "配置的写法在 `generator/emit_qx.py`，加后缀的解析器是 `generator/backup_parser.js` 加 `generator/clash_text.js`，"
                "家宽版的组在 `generator/home.py`，网址在 `source/`。",
@@ -71,9 +86,14 @@ COMPUTER = dict(
     FLCLASH, shared=FLCLASH["shared"] + ["FlClash-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）",
     S3PUSH="", S3PAGES="再运行 `python3 clash_probe.py pages`。", S4PUT="", S4MEM="", REBOOT="重启电脑", S16DAY="FlClash 占的内存有没有越来越大",
     S4GET="在 FlClash 里，打开“备用机场”那份的菜单，点“更多 → 导出文件”，存到刚才下载脚本的文件夹，名字改成 `backup.yaml`。",
-    S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。")
+    S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", STEADY=MAC,
+    STEADYKILL="看内核是不是重新启动过：`ps -axo lstart,comm | grep FlClashCore`。")
 APPS = {
-    "Loon-Mac-补测": dict(LOON, TITLE="Loon（Mac）", BRANCH="audit/loon-mac-" + VERSION, T_PLUGIN="M1、M4", T_ORDER="M3"),
+    "Loon-iPhone-补测": dict(LOON, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone-" + VERSION, T_PLUGIN="N2、N3", T_ORDER="N2、N8",
+                          STEADYNO="N7", STEADYP="P0", STEADY=PAGE, STEADYKILL=JETSAM),
+    "Loon-Mac-补测": dict(LOON, TITLE="Loon（Mac）", BRANCH="audit/loon-mac-" + VERSION, T_PLUGIN="M1、M4", T_ORDER="M3",
+                        STEADYNO="M5", STEADYP="P0", STEADY=MAC,
+                        STEADYKILL="看 Loon 是不是重新启动过：`ps -axo lstart,comm | grep -i loon`。"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-" + VERSION),
     "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone-" + VERSION),
     "FlClash-Windows-补测": dict(
@@ -83,7 +103,18 @@ APPS = {
         BROWSER="'chrome|msedge|firefox'", HOSTS=" `C:\\Windows\\System32\\drivers\\etc\\hosts` ",
         ROUTER="路由器地址在 `ipconfig` 里看，物理网卡那一段的“默认网关”；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
         ASKNO="没有的话，看“严格路由”是不是被覆写项关掉了。", GAPNET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动",
-        GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden"),
+        GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden",
+        STEADY=RUN.format("Start-Process python -ArgumentList 'steady.py 30' -RedirectStandardOutput steady-1.txt -WindowStyle Hidden"), STEADYKILL="看内核是不是重新启动过：`Get-Process FlClashCore | Select-Object StartTime`（看不到就用管理员的 PowerShell）。"),
+    "FlClash-Mac": dict(
+        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac-" + VERSION,
+        DOWNLOAD="苹果芯片选 Apple Silicon，老的选 Intel，要 macOS 12 以上；没有装过的，拖进“应用程序”再打开。它没有经过苹果公证，第一次会被拦住，"
+                 "要在“系统设置 → 隐私与安全性”里点“仍要打开”，点不点由使用者决定",
+        A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6。Mac 上没有“严格路由”兜底，全看 App 里的开关，见 S11",
+        MEM="`ps -axo rss,comm | awk '/FlClashCore/ {print int($1 / 1024) \" MB\"}'`", BROWSER="'Chrome|WebKit|firefox'", HOSTS=" `/etc/hosts` ",
+        ROUTER="路由器地址用 `networksetup -getinfo Wi-Fi` 看“Router”那一行（用网线的，换成那块网卡的名字）；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
+        ASKNO="只有路由器那一台拿到真地址的，是已经想到的一种：FlClash 默认不管去局域网的连接，专门去问路由器的程序就会这样。系统平常不这样问，"
+              "看“程序平常的查法”那一行就知道。记下来，再关掉“绕过私有路由地址”重测一次，同时看打印机、投屏还能不能用。",
+        GAPNET="关 Wi-Fi 再打开", LOGIN="系统设置 → 通用 → 登录项", GAPRUN="nohup python3 clash_probe.py gap 1800 > gap.txt 2>&1 &"),
     "FlClash-安卓": dict(
         FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android-" + VERSION, DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
         API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）",
@@ -96,7 +127,9 @@ APPS = {
         S4PUT="运行 `adb push flclash-jiakuan-filled.js flclash-simple-filled.js /sdcard/Download/` 传到手机，再在手机上",
         S4MEM="锁屏 10 分钟以后再记一次。手机内存小，FlClash 被系统关掉过的话（`adb shell dumpsys activity exit-info com.follow.clash` 里看），写在报告最前面。",
         REBOOT="重启手机", S16PRE="“工具 → 网络 → 系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。",
-        S16DAY="VPN 图标消失过几次，FlClash 有没有被系统关掉，耗不耗电"),
+        S16DAY="VPN 图标消失过几次，FlClash 有没有被系统关掉，耗不耗电",
+        STEADY=PAGE + "插着数据线的，先运行 `adb reverse tcp:8010 tcp:8010`，手机直接打开 `http://127.0.0.1:8010`，不用同一个 Wi-Fi。",
+        STEADYKILL="看它有没有被系统关掉过：`adb shell dumpsys activity exit-info com.follow.clash`。"),
 }
 
 

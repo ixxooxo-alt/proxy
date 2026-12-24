@@ -1,6 +1,6 @@
 # 请在 Mac 上测 FlClash（{VERSION}）
 
-这份配置**从来没有在真的 FlClash 上用过**，要从头测。以前发的 FlClash 提示词（配置 2026.12.22-3）不要再用：那一版导入机场以后，大半的节点连不上，做法已经整个换掉了。
+这份配置**还没有在 Mac 上用过**，要从头测；Windows 上测过一遍，核心都通过了。以前发的 FlClash 提示词（配置 2026.12.22-3、2026.12.22-12）不要再用。**已经照旧的测了一部分的**：结果留着写进报告，注明是哪一版，换上第 3 节的新文件，只重测第 2 节最后那张表里点到的几项。
 
 使用者不是技术人员：用简体中文回答，先说结论；要使用者动手的，一次说一步，说清楚按钮叫什么、点完应该看到什么。FlClash 没有 MCP，但有一个只在本机监听的控制接口，你用第 3 节的小工具自己切换、查看，少麻烦使用者。**Windows、安卓上的 FlClash 由别的 AI 测，你只管这一台。**
 
@@ -9,6 +9,8 @@
 {{要求}}
 
 {{FL做法}}
+
+{{FL改动}}
 
 {{FL文件}}
 
@@ -33,8 +35,10 @@
    ```
    curl -fsSLO '{URL_HOME}'
    curl -fsSLO '{URL_SIMPLE}'
+   curl -fsSLO '{URL_PAGE}'
    curl -fsSLO '{URL_TOOL}'
-   shasum -a 256 flclash-jiakuan.js flclash-simple.js clash_probe.py
+   curl -fsSLO '{URL_STEADY}'
+   shasum -a 256 flclash-jiakuan.js flclash-simple.js flclash-fill.html clash_probe.py steady.py
    ```
 6. {{电脑-现状}}
 7. {{电脑-自己的网}}
@@ -131,7 +135,9 @@ Windows 上有“严格路由”兜底，Mac 上没有。IPv6 归不归 FlClash 
 
 {{FL-S16}}
 
-**收尾**：恢复原来的配置、选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；删掉 `clash_probe.env`、`box`、几个测试程序、`to-phone`、脚本的副本和临时的记录文件，在 FlClash 里删掉测试用的配置和副本。
+{{断不断}}
+
+**收尾**：恢复原来的配置、选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；删掉 `clash_probe.env`、`box`、几个测试程序、`to-phone`、`backup.yaml`、改过的副本和临时的记录文件，在 FlClash 里删掉测试用的配置和副本。**两份 `-filled.js` 留给使用者**：以后换新版，小网页第 2 步要选它；里面有机场的链接，别发给别人。
 
 {{修复}}
 
