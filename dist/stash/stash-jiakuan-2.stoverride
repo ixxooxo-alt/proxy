@@ -2,7 +2,7 @@
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
 #   2. 装上这份覆写，在“参数”里填备用机场的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
-#      弹出通知“备用机场要用它自己的 DNS”的，把通知里的地址填进“备用机场的 DNS”，更新一次备用机场的节点；
+#      弹出通知“备用机场的 DNS 要改一下”的，把通知里的地址填进“备用机场的 DNS”，更新一次备用机场的节点；
 #   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。
 # 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。
 # 自动换的时候先主机场、后备用机场，都在同一个地区里。
@@ -32,7 +32,7 @@ arguments:
     title: 备用机场的 DNS
     default: 223.5.5.5
     required: true
-    description: 一般不用改。备用机场的节点要靠它自己的 DNS 才连得上时会弹一条通知，把通知里的地址填进来，再更新一次备用机场的节点。
+    description: 先不用改。要改的时候会弹一条通知，把通知里的地址填进来，再更新一次备用机场的节点。
 
 # 备用机场：下面两个 example.com 的地址是假的，Stash 来取的时候由小脚本接住，换成你填的链接去下载，改好名字再交给 Stash；
 # 第二个取的是备用机场节点的域名，dns 段用它
@@ -80,17 +80,17 @@ script-providers:
       });
 
       // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-      // 别名要去问机场自己的 DNS：你还没填的先不换；没填、填的和机场现在写的不一样，都发一条通知说该填什么（一天一次，填对就不发了）
+      // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
       function useHosts(nodes, hosts, theirDns) {
         const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
         const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
-        let wanted = "";
+        let right = theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
         const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
           const to = hosts[from.toLowerCase()];
           if (!to) return all;
           const own = isDomain(to) ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
           if (own && own !== dns.trim()) {
-            wanted = own;
+            right = own;
             if (dns.trim() === usual) return all;
           }
           const start = node.lastIndexOf("\n", at) + 1;
@@ -100,8 +100,8 @@ script-providers:
           const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
           return lead + [pair("server", to), ...sni].join(next);
         })).join(edge);
-        if (wanted) {
-          $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把下面的地址填进这份覆写的参数“备用机场的 DNS”，再更新一次备用机场的节点：" + wanted);
+        if (right !== dns.trim()) {
+          $notification.post("备用机场的 DNS 要改一下", "", "不改的话有些节点连不上。把这份覆写的参数“备用机场的 DNS”改成下面的地址，再更新一次备用机场的节点：" + right);
         }
         return used;
       }

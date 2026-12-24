@@ -700,7 +700,7 @@ class TwoAirports(unittest.TestCase):
             for dns, now in (("223.5.5.5", [*before[:3], want[3], before[4]]), ("https://doh.old-dns.example/dns-query", want)):
                 got, = self.rename(rel, text, dns=dns)
                 self.assertEqual(self.nodes(got), now, rel)
-                self.assertEqual([title for title, _, _ in got["told"]], ["备用机场要用它自己的 DNS"], rel)
+                self.assertEqual([title for title, _, _ in got["told"]], ["备用机场的 DNS 要改一下"], rel)
                 body = got["told"][0][2]
                 self.assertEqual(body.rsplit("：", 1)[1], self.DOH, rel)
                 self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
@@ -716,9 +716,17 @@ class TwoAirports(unittest.TestCase):
                 got, = self.rename(rel, ordinary + self.OWN_NODES)
                 self.assertEqual((self.nodes(got), got["told"]), (want, []), rel)
             plain = "proxies:\n" + self.OWN_NODES
-            got = self.rename(rel, plain, "\ufeff" + plain, dns=self.DOH)
+            got = self.rename(rel, plain, "\ufeff" + plain)
             self.assertEqual([x["response"]["status"] for x in got], [200, 200], f"{rel}：开头带着看不见的记号（BOM）的也要认")
             self.assertEqual([(self.nodes(x), x["told"]) for x in got], [(before, [])] * 2, rel)
+
+    def test_another_backup_airport(self):
+        """换了备用机场，DNS 那格还填着上一家的：新机场的配置里没有它，提醒改回默认的；配置里有它（自己查到填上的）就不提醒。"""
+        for rel in self.FILES:
+            plain = "proxies:\n" + self.OWN_NODES
+            theirs = "dns:\n  proxy-server-nameserver:\n    - " + self.DOH + "\n" + plain
+            got = self.rename(rel, plain, theirs, dns=self.DOH)
+            self.assertEqual([[body.rsplit("：", 1)[1] for _, _, body in x["told"]] for x in got], [["223.5.5.5"], []], rel)
 
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
         """没下载下来、机场回的不是节点表：回一个错误，让 Stash 留着上一次的节点。回空的节点表会被当作直连（文档“远程代理集”）。"""

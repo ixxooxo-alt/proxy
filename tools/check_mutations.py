@@ -2398,7 +2398,7 @@ cases = [
     ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
         '      if (dns.trim() === usual) return all;\n', '', 1))],
      'test_the_airports_own_hosts_and_dns'),
-    ('M660 Stash 两个机场：机场换了 DNS，填过的人又收不到提醒', [('generator/stash_rename.js', lambda s: s.replace(
+    ('M660 Stash 两个机场：机场换了 DNS，提醒里又不是该填的那个地址', [('generator/stash_rename.js', lambda s: s.replace(
         'if (own && own !== dns.trim()) {', 'if (own && own !== dns.trim() && dns.trim() === usual) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
@@ -2426,7 +2426,7 @@ cases = [
         'const keys = labels.slice(0, -1).map', 'const keys = labels.slice(0, 1).map', 1))],
      'test_first_time'),
     ('M669 填脚本的网页又不把旧脚本里填过的搬过来', [('generator/flclash_fill.html', lambda s: s.replace(
-        '.exec(text) || [])[2] || ""]);', '.exec("") || [])[2] || ""]);', 1))],
+        '.exec(text) || [])[2] || ""])', '.exec("") || [])[2] || ""])', 1))],
      'test_new_version'),
     ('M670 填脚本的网页又把机场的 hosts 整段搬进来', [('generator/flclash_fill.html', lambda s: s.replace(
         'Object.entries(all).filter(([name]) => servers.includes(name))', 'Object.entries(all)', 1))],
@@ -2470,6 +2470,15 @@ cases = [
     ('M683 Stash 两个机场：域名的清单里又没有别名（填好 DNS、更新了节点还是连不上，要再等清单更新）', [('generator/stash_rename.js', lambda s: s.replace(
         '[x, hosts[x] || ""]', '[x]', 1))],
      'test_the_airports_own_hosts_and_dns'),
+    ('M684 填脚本的网页：换了备用机场，上一家的 DNS、hosts 又留在格子里', [('generator/flclash_fill.html', lambda s: s.replace(
+        '{ at(name).value = value; }', '{ if (value) at(name).value = value; }', 1))],
+     'test_page_for_another_backup_airport'),
+    ('M685 Stash 两个机场：换了备用机场，DNS 还填着上一家的，又不提醒', [('generator/stash_rename.js', lambda s: s.replace(
+        'theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'dns.trim();', 1))],
+     'test_another_backup_airport'),
+    ('M686 Stash 两个机场：自己从机场的配置里抄来填上的 DNS，又天天让人改回默认的', [('generator/stash_rename.js', lambda s: s.replace(
+        'theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'usual;', 1))],
+     'test_another_backup_airport'),
 ]
 
 

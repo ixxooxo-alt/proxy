@@ -424,6 +424,13 @@ class FillPage(unittest.TestCase):
         three = f'const 备用机场链接 = {json.dumps(LINK)};\nconst 备用机场名字 = "B"; // 说明\nconst 主机场名字 = "A"; // 说明\n'
         self.assertEqual(self.page(["old", {"name": "x.js", "text": three}])["text"], filled("家宽版", LINK, ("B", "A")))
 
+    def test_page_for_another_backup_airport(self):
+        """换了备用机场：选上它的配置文件以后，上一家的 DNS、hosts 不能留着（留着的话，新机场节点的域名会拿去问上一家的 DNS）。"""
+        old = filled("家宽版", LINK, ("B", "A"), "https://doh.second-dns.example/q", self.HOSTS)
+        got = self.page(["old", {"name": "x.js", "text": old}], ["airport", {"name": "x.yaml", "text": "proxies:\n- {name: a, server: x.example}\n"}],
+                        ["备用机场链接", LINK + "3"])
+        self.assertEqual(got["text"], filled("家宽版", LINK + "3", ("B", "A")))
+
     def test_says_what_is_wrong(self):
         link = ["备用机场链接", LINK]
         for steps, words in (([], "链接"), ([["备用机场链接", "x"]], "链接"), ([link, ["备用机场名字", ""]], "名字"), ([link, ["主机场名字", "备用"]], "不能一样"),

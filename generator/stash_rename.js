@@ -17,17 +17,17 @@ $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ?
 });
 
 // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-// 别名要去问机场自己的 DNS：你还没填的先不换；没填、填的和机场现在写的不一样，都发一条通知说该填什么（一天一次，填对就不发了）
+// 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
 function useHosts(nodes, hosts, theirDns) {
   const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
   const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
-  let wanted = "";
+  let right = theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
   const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
     const to = hosts[from.toLowerCase()];
     if (!to) return all;
     const own = isDomain(to) ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
     if (own && own !== dns.trim()) {
-      wanted = own;
+      right = own;
       if (dns.trim() === usual) return all;
     }
     const start = node.lastIndexOf("\n", at) + 1;
@@ -37,8 +37,8 @@ function useHosts(nodes, hosts, theirDns) {
     const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
     return lead + [pair("server", to), ...sni].join(next);
   })).join(edge);
-  if (wanted) {
-    $notification.post("备用机场要用它自己的 DNS", "", "不填的话有些节点连不上。把下面的地址填进这份覆写的参数“备用机场的 DNS”，再更新一次备用机场的节点：" + wanted);
+  if (right !== dns.trim()) {
+    $notification.post("备用机场的 DNS 要改一下", "", "不改的话有些节点连不上。把这份覆写的参数“备用机场的 DNS”改成下面的地址，再更新一次备用机场的节点：" + right);
   }
   return used;
 }

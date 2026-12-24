@@ -50,7 +50,7 @@
 const FIELDS = ["备用机场链接", "备用机场名字", "主机场名字", "备用机场DNS", "备用机场hosts"];
 const at = (id) => document.getElementById(id);
 const typed = (name) => new RegExp("^(const " + name + " = )(\"(?:[^\"\\\\\\n]|\\\\.)*\"|`[^`]*`);", "m");
-const show = (values) => Object.entries(values).forEach(([name, value]) => { if (value) at(name).value = value; });
+const show = (values) => Object.entries(values).forEach(([name, value]) => { at(name).value = value; });
 const picked = (id, use) => { at(id).onchange = async () => use(await at(id).files[0].text()); };
 let script = "";
 
@@ -80,13 +80,13 @@ function problem(text, values) {
   return bad ? "名字“" + bad + "”里带了地区名或者“家宽”这类字，节点会分错组，换一个。" : "";
 }
 
-// 脚本开头你填过的那几行
+// 脚本开头你填过的那几行（空着的不算）
 function readTyped(text) {
-  const found = FIELDS.map((name) => [name, (typed(name).exec(text) || [])[2] || ""]);
+  const found = FIELDS.map((name) => [name, (typed(name).exec(text) || [])[2] || ""]).filter(([, raw]) => raw.length > 2);
   return Object.fromEntries(found.map(([name, raw]) => [name, raw[0] === '"' ? JSON.parse(raw) : raw.slice(1, -1).trim()]));
 }
 
-// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪个服务器查
+// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪个服务器查。没有的也写成空的：换了备用机场时，上一家的不能留着
 function readAirport(text) {
   const all = hostsIn(section(text, "hosts"));
   const servers = [...section(text, "proxies").matchAll(/[\s{,]["']?server["']?\s*:\s*["']?([\w.-]+)/g)].map((x) => x[1].toLowerCase());
