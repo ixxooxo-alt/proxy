@@ -604,7 +604,7 @@ def build(m: Model, plan: Plan, flavor: str, sub_urls: List[str] | None = None, 
     out.append("")
     out.append("# 节点筛选（filter）：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。")
     if home:
-        out.append("# 家宽版：每个地区按名字里的词分四档（普通、家宽、蜂窝、星链；词表在 source/home.yaml，繁体也认；有几档的词时按更贵的算）。")
+        out.append("# 家宽版：每个地区按名字里的词分四档（普通、家宽、蜂窝、星链；词表在 source/home.yaml，“住宅”算家宽，繁体也认；有几档的词时按更贵的算）。")
         out.append("# 一个组的几条筛选用反引号连成一条：mihomo 按反引号拆开、按先后排节点（v1.19.31 adapter/outboundgroup/groupbase.go）。")
         out.append("# X·手动、X家宽·手动：先是名字只指向这个地区的节点（严的，按档排），再是占位节点（组自己写的成员，筛选里另有一条")
         out.append("# 只选中它的名字，mihomo 按筛选的先后整体重排后它就排在这里），最后是名字说不清落地的（宽有严无，你点了才用）。")

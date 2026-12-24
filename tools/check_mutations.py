@@ -660,7 +660,7 @@ cases = [
     ("M139 结构检查不看筛选能不能选中占位节点", [("generator/verify.py", lambda s: s.replace(
         "            elif len(hit) != 1:\n", "            elif False:\n", 1))], "test_missing_placeholder"),
     ("M140 Stash 的 DNS 段里 +. 开头的写法又不加引号（和文档的例子不一样）", [("generator/emit_stash.py", lambda s: s.replace(
-        '    style = "\'" if data.startswith(("+", "*", "rule-set:")) else None\n', "    style = None\n", 1))], "test_wildcard_keys_are_quoted_like_the_docs"),
+        '    style = "\'" if data.startswith(("+", "*", "rule-set:", "${")) else None\n', "    style = None\n", 1))], "test_wildcard_keys_are_quoted_like_the_docs"),
     ("M141 模拟器不记 Stash 为了判断 IP 规则在本机解析过（严格版“不在本机解析”的检查失灵）", [("tests/emulate.py", lambda s: s.replace(
         '                if trace is not None:\n                    trace["resolved"] = True\n', "", 1))], "标准版里没被域名规则接住的域名应该要先解析"),
     # ---- GPT 审核 r16（2026-10-14，r17）----
@@ -1180,8 +1180,7 @@ cases = [
      "test_every_replace_must_hit"),
     # 节点服务器域名只用一组普通 DNS（2026-12-06 使用者定的）
     ("M293 Stash 又不写 proxy-server-nameserver（节点域名交给访问目标用的加密 DNS）", [("generator/emit_stash.py", lambda s: s.replace(
-        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '', 1).replace(
-        '= dns["proxy-server-nameserver"]\n', '= dns.get("proxy-server-nameserver")\n', 1))],
+        '        "proxy-server-nameserver": list(dns["node_server_dns"]),\n', '', 1))],
      "test_mihomo_and_stash"),
     # 2026-12-21 改写（第三轮真机 L-DNS-01）：Loon 订阅行改成不写 server-dns，以前这一类是“又不带”
     ("M294 Loon 的订阅行又写上 server-dns（盖掉机场订阅自带的 DNS，查不到也不往下退）", [("generator/emit_loon.py", lambda s: s.replace(
@@ -1325,8 +1324,8 @@ cases = [
         '        if not isinstance(pv, dict) or set(pv.get("override") or {}) - {"udp"}:\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     ("M335 交给 DIRECT 的规则后面也加 UDP 守卫（直连能转发 UDP，守卫多余；写盘前检查当成孤立的守卫）", [("generator/emit_mihomo.py", lambda s: s.replace(
-        '    return parts[0] != "MATCH" and parts[-1] not in BUILTIN_TARGETS\n', '    return parts[0] != "MATCH" and parts[-1] != "REJECT"\n', 1).replace(
-        '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in BUILTIN_TARGETS:\n',
+        '    return parts[0] != "MATCH" and parts[-1] not in UDP_SAFE_TARGETS\n', '    return parts[0] != "MATCH" and parts[-1] != "REJECT"\n', 1).replace(
+        '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] in UDP_SAFE_TARGETS:\n',
         '    if len(parts) != 3 or parts[0] in ("MATCH", "AND", "OR", "NOT", "SUB-RULE") or parts[2] == "REJECT":\n', 1))],
      "test_mihomo_udp_never_falls_through_to_direct"),
     # 第 32 轮 R03 起 classify 先核对守卫对应的组，变异改成整段不认守卫
@@ -2157,7 +2156,7 @@ cases = [
         '            members=[n.of("manual", r)], tiered=tier_filters(hm, r, tids),\n', '            members=[n.of("manual", r)], tiered=[f for x in [r] + [y for y in order if y != r] for f in tier_filters(hm, x, tids)],\n', 1))],
      'test_region_groups.OneRegionPerGroup.test_home_edition'),
     ('M582 家宽版的“国外默认”又只有七个地区、没有全部节点', [('generator/home.py', lambda s: s.replace(
-        'NO_PLACEHOLDER)) if foreign else None))\n', 'NO_PLACEHOLDER)) if False else None))\n', 1))],
+        'NO_PLACEHOLDER)) if foreign else None)\n', 'NO_PLACEHOLDER)) if False else None)\n', 1))],
      'test_region_groups.OneRegionPerGroup.test_foreign_default_has_every_node'),
     ('M583 家宽版的“国外默认”又把占位节点也收进来（点了连不上；生成 Stash 时那道核对也关掉）', [('generator/home.py', lambda s: s.replace(
         'with_condition(hm.node_regex_any(), NO_PLACEHOLDER)', 'hm.node_regex_any()', 1)),
@@ -2239,19 +2238,19 @@ cases = [
         '  if (theirs.enable === true && (', '  if ((', 1))],
      'test_flclash.Airports.test_no_dns_section'),
     ('M608 FlClash 脚本：机场自己问自己的那个端口又对局域网开着', [('generator/flclash_script.js', lambda s: s.replace(
-        '      dns.listen = "127.0.0.1:" + port;\n', '      dns.listen = "0.0.0.0:" + port;\n', 1))],
+        '    dns.listen = "127.0.0.1:" + port;\n', '    dns.listen = "0.0.0.0:" + port;\n', 1))],
      'test_alias_through_its_own_listener'),
     ('M609 FlClash 脚本：节点别名的查询又不写明直连（会绕回节点自己）', [('generator/flclash_script.js', lambda s: s.replace(
-        'serversFor(name, theirs).map(direct)]));\n', 'serversFor(name, theirs)]));\n', 1))],
+        'serversOf(name).map(direct)]));\n', 'serversOf(name)]));\n', 1))],
      'test_alias_through_its_own_listener'),
     ('M610 FlClash 脚本：节点的域名又不进“给真实地址”的名单', [('generator/flclash_script.js', lambda s: s.replace(
-        '      dns["fake-ip-filter"] = [...dns["fake-ip-filter"], ...all];\n', '', 1))],
+        '    dns["fake-ip-filter"] = [...dns["fake-ip-filter"], ...all];\n', '', 1))],
      'test_alias_through_its_own_listener'),
     ('M611 FlClash 脚本：机场的 hosts 又整份留着（可以把 Claude 的网址指到别处）', [('generator/flclash_script.js', lambda s: s.replace(
         '.filter(([key]) => used.includes(lower(key))));\n', ');\n', 1))],
      'test_claude_never_asks_the_airport'),
     ('M612 FlClash 脚本：机场给网站指定的 DNS 又搬进来（Claude 的网址去问机场写的）', [('generator/flclash_script.js', lambda s: s.replace(
-        '      dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"] };\n', '      dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"], ...dict(theirs["nameserver-policy"]) };\n', 1))],
+        '    dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"] };\n', '    dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"], ...dict(theirs["nameserver-policy"]) };\n', 1))],
      'test_claude_never_asks_the_airport'),
     ('M613 FlClash 脚本：两个机场时又不写明主机场的节点问谁', [('generator/flclash_script.js', lambda s: s.replace(
         '  if (link) {\n    const theirPolicy', '  if (false) {\n    const theirPolicy', 1))],
@@ -2269,7 +2268,7 @@ cases = [
         '名字 = "备用"; // 加在备用机场', '名字 = ""; // 加在备用机场', 1))],
      'test_flclash.Verifier.test_clean'),
     ('M618 写盘前检查又不查公开的脚本里带没带链接', [('generator/verify.py', lambda s: s.replace(
-        '        if len(re.findall(rf\'^const {name} = "{value}";\', text, re.M)) != 1 or text.count(f"const {name} = ") != 1:\n', '        if False:\n', 1))],
+        '        if len(re.findall(rf"^const {name} = {value};", text, re.M)) != 1 or text.count(f"const {name} = ") != 1:\n', '        if False:\n', 1))],
      'test_flclash.Verifier.test_catches'),
     ('M619 写盘前检查又不比扩展脚本和 YAML 的规则、DNS', [('generator/verify.py', lambda s: s.replace(
         '        if got != want:\n            problems.append(f"脚本的{what}和同一版的 YAML 不同")\n', '        if False:\n            problems.append(f"脚本的{what}和同一版的 YAML 不同")\n', 1))],
@@ -2291,7 +2290,7 @@ cases = [
         'ON_AIRPORT_DNS = ("follow-rule", ', 'ON_AIRPORT_DNS = ("nameserver", "follow-rule", ', 1))],
      'test_nodes_dns_and_hosts_of_the_airport_survive'),
     ('M625 Stash 两个机场：备用机场节点的域名又不单独指定用哪个 DNS 查', [('generator/emit_stash.py', lambda s: s.replace(
-        '        dns["nameserver-policy"]["rule-set:" + DOMAINS_SET] = dns["proxy-server-nameserver"]\n', '', 1))],
+        '        dns["nameserver-policy"]["rule-set:" + DOMAINS_SET] = f"${{args.{BACKUP_DNS_ARG}}}"\n', '', 1))],
      'test_the_domains_of_the_nodes'),
     ('M626 Stash 两个机场：备用机场没下载下来时又回空的节点表（Stash 当成直连）', [('generator/stash_rename.js', lambda s: s.replace(
         '    status: nodes ? 200 : 502,\n', '    status: 200,\n', 1))],
@@ -2300,13 +2299,13 @@ cases = [
         'error || response.status !== 200 ? "" :', 'error ? "" :', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     ('M628 Stash 两个机场：备用机场的规则、策略组又一起交给 Stash', [('generator/stash_rename.js', lambda s: s.replace(
-        '    if (!inside) continue;\n', '', 1))],
+        'useHosts(section(renameNodes(text, "·" + name.trim()), "proxies"), text)', 'useHosts(renameNodes(text, "·" + name.trim()), text)', 1))],
      'test_stash.TwoAirports.test_names'),
-    ('M629 Stash 两个机场：节点里面别的 name（例如请求头里的）也被改了', [('generator/stash_rename.js', lambda s: s.replace(
-        '      waiting = false;\n', '', 1))],
+    ('M629 Stash 两个机场：节点里面别的 name（例如请求头里的）也被改了', [('generator/clash_text.js', lambda s: s.replace(
+        '    waiting = false;\n', '', 1))],
      'test_stash.TwoAirports.test_names'),
-    ('M630 Stash 两个机场：备用机场的节点名又不加后缀', [('generator/stash_rename.js', lambda s: s.replace(
-        '      line = before + \'"\' + bare + suffix + \'"\'', '      line = before + \'"\' + bare + \'"\'', 1))],
+    ('M630 Stash 两个机场：备用机场的节点名又不加后缀', [('generator/clash_text.js', lambda s: s.replace(
+        'bare + inQuotes(suffix) + ', 'bare + ', 1))],
      'test_stash.TwoAirports.test_names'),
     ('M631 写盘前检查又放过覆写里多写的几项（会改到机场的配置）', [('generator/verify.py', lambda s: s.replace(
         '    if not isinstance(c, dict) or list(c) != keys:\n', '    if not isinstance(c, dict):\n', 1))],
@@ -2365,6 +2364,106 @@ cases = [
     ("M648 变异改完以后有语法错误又不报（M138 就这样，测试连程序都读不进来）", [("tools/check_mutations.py", lambda s: s.replace(
         '        if rel.endswith(".py"):\n', "        if False:\n", 1))],
      "test_every_replace_must_hit"),
+    # 2026-12-24：使用者定的“住宅”、排序，和第 39 轮（两份真机报告）的修改
+    ('M649 “住宅”又不算家宽', [('source/home.yaml', lambda s: s.replace(
+        'words: [家宽, 家寬, 住宅]', 'words: [家宽, 家寬]', 1))],
+     'test_home.Tiers.test_hand_written_samples'),
+    ('M650 常用的几个组又不排在最前', [('generator/model.py', lambda s: s.replace(
+        'return [self.group(x) for x in self.front], [g for g in self.groups if g.name not in self.front]', 'return [], list(self.groups)', 1))],
+     'test_order_counts_and_business_groups'),
+    ('M651 groups.yaml 的 front 写了没有的组、写重了又不报', [('generator/model.py', lambda s: s.replace(
+        '    if len(set(m.front)) != len(m.front) or not set(m.front) <= names:\n', '    if False:\n', 1))],
+     'test_front_groups_must_exist_once'),
+    ('M652 版本对比又看不出“挪了位置又改了内容”的组', [('tools/compare_versions.py', lambda s: s.replace(
+        '        same_name = {k for k, _ in added} & set(rk)', '        same_name = set()', 1))],
+     'test_moved_group_whose_content_also_changed_is_reported'),
+    ('M653 Loon、圈叉的改名脚本又不认 Clash 格式（230 个节点变成 0 个）', [('generator/backup_parser.js', lambda s: s.replace(
+        '  if (clash) return clash;\n', '', 1))],
+     'test_backup.Parser.test_clash_yaml'),
+    ('M654 Loon、圈叉的改名脚本又不去掉开头的 BOM', [('generator/backup_parser.js', lambda s: s.replace(
+        '.replace(/^\\uFEFF/, "")', '', 1))],
+     'test_backup.Parser.test_clash_yaml'),
+    ('M655 Stash 两个机场：又不去掉开头的 BOM', [('generator/stash_rename.js', lambda s: s.replace(
+        '.replace(/^\\uFEFF/, "")', '', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M656 Stash 两个机场：备用机场的 hosts 别名又不用', [('generator/stash_rename.js', lambda s: s.replace(
+        '    const to = hosts[from.toLowerCase()];\n', '    const to = null;\n', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M657 Stash 两个机场：换成别名以后又不补握手用的名字', [('generator/stash_rename.js', lambda s: s.replace(
+        '[pair("sni", from), pair("servername", from)]', '[]', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M658 Stash 两个机场：节点自己写了 sni 的又被多写一个', [('generator/stash_rename.js', lambda s: s.replace(
+        '.test(node) ? [] : [pair', '.test("") ? [] : [pair', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
+        'const filled = dns.trim() !== "223.5.5.5";', 'const filled = true;', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M660 Stash 两个机场：同一个地址又每次都弹通知', [('generator/stash_rename.js', lambda s: s.replace(
+        '  if (address && $persistentStore.read() !== address) {', '  if (address) {', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
+        '    elif f\'dns.trim() !== "{args.get("backup_dns", {}).get("default")}"\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],
+     'test_stash.TwoAirports.test_verify_catches'),
+    ('M662 写盘前检查又不查备用机场 DNS 的默认值', [('generator/verify.py', lambda s: s.replace(
+        '        if c["arguments"].get("backup_dns", {}).get("default") != y["dns"]["proxy-server-nameserver"][0]:\n', '        if False:\n', 1))],
+     'test_stash.TwoAirports.test_verify_catches'),
+    ('M663 FlClash 两个机场：填的备用机场 DNS 又不用', [('generator/flclash_script.js', lambda s: s.replace(
+        '备用机场DNS.trim() ? [备用机场DNS.trim()] : ', '', 1))],
+     'test_the_backup_airports_own_hosts_and_dns'),
+    ('M664 FlClash 两个机场：备用机场的别名又没交给它的 DNS（只修好一半）', [('generator/flclash_script.js', lambda s: s.replace(
+        'withAliases(entries, backupHosts)', 'entries', 1))],
+     'test_the_backup_airports_own_hosts_and_dns'),
+    ('M665 FlClash 两个机场：填的 hosts 又没写进配置', [('generator/flclash_script.js', lambda s: s.replace(
+        'hosts: { ...backupHosts, ...hosts }', 'hosts', 1))],
+     'test_the_backup_airports_own_hosts_and_dns'),
+    ('M666 FlClash 两个机场：备用机场的域名又不先问内核自己（换不成别名）', [('generator/flclash_script.js', lambda s: s.replace(
+        '      for (const name of entries) dns["proxy-server-nameserver-policy"][name] = [dns.listen];\n', '', 1))],
+     'test_the_backup_airports_own_hosts_and_dns'),
+    ('M667 读 hosts 又把注释里的也算上', [('generator/clash_text.js', lambda s: s.replace(
+        'const rows = text.replace(/#.*/g, "").matchAll', 'const rows = text.matchAll', 1))],
+     'test_the_backup_airports_own_hosts_and_dns'),
+    ('M668 读机场的 DNS 又只认写明这个域名的，不认写它上一级的', [('generator/clash_text.js', lambda s: s.replace(
+        'const keys = labels.slice(0, -1).map', 'const keys = labels.slice(0, 1).map', 1))],
+     'test_first_time'),
+    ('M669 填脚本的网页又不把旧脚本里填过的搬过来', [('generator/flclash_fill.html', lambda s: s.replace(
+        '.exec(text) || [])[2] || ""]);', '.exec("") || [])[2] || ""]);', 1))],
+     'test_new_version'),
+    ('M670 填脚本的网页又把机场的 hosts 整段搬进来', [('generator/flclash_fill.html', lambda s: s.replace(
+        'Object.entries(all).filter(([name]) => servers.includes(name))', 'Object.entries(all)', 1))],
+     'test_first_time'),
+    ('M671 填脚本的网页又不管名字里带地区名、家宽', [('generator/flclash_fill.html', lambda s: s.replace(
+        '  return bad ? "名字', '  return false ? "名字', 1))],
+     'test_says_what_is_wrong'),
+    ('M672 写盘前检查又不查网页有没有写明禁止联网', [('generator/verify.py', lambda s: s.replace(
+        'script-src \'unsafe-inline\'; style-src \'unsafe-inline\'">""") != 1:\n', 'script-src \'unsafe-inline\'; style-src \'unsafe-inline\'">""") > 1:\n', 1))],
+     'test_cannot_send_anything'),
+    ('M673 写盘前检查又不查网页里有没有联网、保存的代码', [('generator/verify.py', lambda s: s.replace(
+        '"eval(", "import(") if x in text]\n    if bad:\n        problems.append(f"网页只该', '"eval(", "import(") if x in text]\n    if False:\n        problems.append(f"网页只该', 1))],
+     'test_cannot_send_anything'),
+    ('M674 写盘前检查又不比网页认的几行和脚本开头的', [('generator/verify.py', lambda s: s.replace(
+        '    if not scripts or any(', '    if False and any(', 1))],
+     'test_cannot_send_anything'),
+    ('M675 FlClash 又不认 Windows 桌面版自己下载的程序', [('source/project.yaml', lambda s: s.replace(
+        '      - {type: PROCESS-PATH-REGEX, value: \'\\\\Packages\\\\Claude_\', note: "同上，它自己下载的程序放在用户目录的这个文件夹里（2026-12-24，docs/08 第 39 轮）"}\n', '', 1))],
+     'test_claude_first.MihomoFrontRules.test_position'),
+    ('M676 Stash 又不写按程序分流的规则（Mac 版）', [('generator/emit_stash.py', lambda s: s.replace(
+        '    for kind, value, group in process:\n        add(f"{kind},{value},{group}")\n', '', 1))],
+     'test_claude_first.StashFrontRules.test_position'),
+    ('M677 Stash 归 Claude 的网址又只写带通配的（机场写了不带通配的就盖不住）', [('generator/emit_stash.py', lambda s: s.replace(
+        'for name in ([f"+.{x.group(2)}"] if x.group(1) else []) + [x.group(2)]}', 'for name in ([f"+.{x.group(2)}"] if x.group(1) else [x.group(2)])}', 1))],
+     'test_claude_names_never_go_to_the_airport_dns'),
+    ('M678 mihomo 又给“国内直连”“广告拦截”的规则跟上不会触发的 UDP 拒绝', [('generator/emit_mihomo.py', lambda s: s.replace(
+        'UDP_SAFE_TARGETS = BUILTIN_TARGETS + ("国内直连", "广告拦截")', 'UDP_SAFE_TARGETS = BUILTIN_TARGETS + ()', 1))],
+     'test_mihomo_udp_never_falls_through_to_direct'),
+    ('M679 写盘前检查把有节点的组也当成没有节点的（“国内直连”里加了节点看不出来）', [('generator/verify.py', lambda s: s.replace(
+        'set(g["proxies"]) <= _MIHOMO_BUILTIN_OUT\n', 'set(g["proxies"]) & _MIHOMO_BUILTIN_OUT\n', 1))],
+     'test_mihomo_udp_never_falls_through_to_direct'),
+    ('M680 FlClash 脚本又给“国内直连”“广告拦截”的规则跟上不会触发的 UDP 拒绝', [('generator/flclash_script.js', lambda s: s.replace(
+        '[...BUILTIN, "国内直连", "广告拦截"].includes(', 'BUILTIN.includes(', 1))],
+     'test_flclash.SameAsYaml.test_same'),
+    ('M681 查出口用的国外网站又走直连（让人误以为漏了）', [('source/services/misc.yaml', lambda s: s.replace(
+        '      - {suffix: browserleaks.com, ev: maintainer, note: 真机测试里打开过，走了直连}\n', '', 1))],
+     'test_real_data.RealRoutes.test_expectations_hold_with_real_sets'),
 ]
 
 

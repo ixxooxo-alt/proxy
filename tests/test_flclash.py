@@ -341,7 +341,7 @@ class TwoAirports(unittest.TestCase):
         self.assertEqual(got[0]["hosts"], {"entry1.airport.example": "x1.alias.example"})
 
     # 备用机场配置里 hosts: 下面那几行，原样粘进来；连 hosts: 这一行、注释一起粘的也行
-    PASTED = "\nhosts:\n  gate1.second-airport.example: y1.alias-two.example\n  # 说明: 不算\n  'Gate2.second-airport.example': \"y2.alias-two.example\" # 二\n"
+    PASTED = "\nhosts:\n  gate1.second-airport.example: y1.alias-two.example\n  # gate9.second-airport.example: y9.alias-two.example\n  'Gate2.second-airport.example': \"y2.alias-two.example\" # 二\n"
     PASTED_HOSTS = {"gate1.second-airport.example": "y1.alias-two.example", "gate2.second-airport.example": "y2.alias-two.example"}
 
     def test_the_backup_airports_own_hosts_and_dns(self):

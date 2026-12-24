@@ -406,7 +406,7 @@ def homes(*regs):
         manual, option = (r + "家宽·手动", r + "家宽") if r + "家宽·手动" in g else (r, r)
         with Restore("Claude", manual):
             pick("Claude", option)
-            for n in [x for x in g[manual]["all"] if re.search("家宽|家寬", x) and HOLDER not in x]:
+            for n in [x for x in g[manual]["all"] if re.search("家宽|家寬|住宅", x) and HOLDER not in x]:
                 pick(manual, n)
                 loc, sec = trace(wait=15)
                 print(f"{'通过' if loc == WANT[r] else '注意'} | {n} | loc={loc} | {sec} 秒")

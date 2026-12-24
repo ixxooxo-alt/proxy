@@ -383,11 +383,11 @@ def main(argv=None) -> int:
     for x in problems[:20]:
         print("  " + x)
     failed = failed or bool(problems)
-    # 配置里实际写着的（2026-12-22）：名字另加占位节点和家宽、蜂窝、星链这几种
+    # 配置里实际写着的（2026-12-22）：名字另加占位节点和家宽、住宅、蜂窝、星链这几种
     written = written_filters()
     if written:
         places = [r.name for r in model.region_spec.regions + [model.region_spec.other]]
-        more = names + [r + end for r in places for end in ("·无可用节点", " 01 家宽", " 02 家寬", " 03 蜂窝", " 04 星链")]
+        more = names + [r + end for r in places for end in ("·无可用节点", " 01 家宽", " 02 家寬", " 03 蜂窝", " 04 星链", " 05 住宅")]
         diffs = compare(lib, suf, written, more, None)[0]
         print(f"Loon、Quantumult X 的配置里实际写着的 {len(written)} 条筛选（最长 {max(len(x.encode('utf-8')) for x in written.values())} 字节）"
               f"× {len(more)} 个节点名：ICU 与 Python {'完全一致' if not diffs else f'有 {len(diffs)} 处不一致'}")

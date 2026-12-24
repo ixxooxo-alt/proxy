@@ -705,7 +705,9 @@ class TwoAirports(unittest.TestCase):
             self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
             self.assertEqual(self.rename(rel, text, stored=self.DOH)[0]["told"], [], rel)
             plain = "proxies:\n" + self.OWN_NODES
-            self.assertEqual([(self.nodes(x), x["told"]) for x in self.rename(rel, plain, "\ufeff" + plain, dns=self.DOH)], [(before, [])] * 2, rel)
+            got = self.rename(rel, plain, "\ufeff" + plain, dns=self.DOH)
+            self.assertEqual([x["response"]["status"] for x in got], [200, 200], f"{rel}：开头带着看不见的记号（BOM）的也要认")
+            self.assertEqual([(self.nodes(x), x["told"]) for x in got], [(before, [])] * 2, rel)
 
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
         """没下载下来、机场回的不是节点表：回一个错误，让 Stash 留着上一次的节点。回空的节点表会被当作直连（文档“远程代理集”）。"""
@@ -769,7 +771,8 @@ class TwoAirports(unittest.TestCase):
                     ("没让 HTTP 引擎处理", swap("- 'example.com:80'", "- 'example.com:443'"), "假地址"),
                     ("链接有默认值", swap("title: 备用机场的订阅链接\n", "title: 备用机场的订阅链接\n    default: https://x/sub\n"), "必填的参数"),
                     ("名字可以空着", swap("default: 备用\n    required: true\n", "default: 备用\n"), "必填的参数"),
-                    ("DNS 的默认值不是普通的国内 DNS", swap("default: 223.5.5.5\n", "default: 1.1.1.1\n"), "默认值"),
+                    ("DNS 的默认值不是普通的国内 DNS", lambda t: swap("default: 223.5.5.5\n", "default: 1.1.1.1\n")(
+                        swap('dns.trim() !== "223.5.5.5"', 'dns.trim() !== "1.1.1.1"')(t)), "backup_dns 的默认值应该是"),
                     ("脚本认的默认值和参数的不一样", swap('dns.trim() !== "223.5.5.5"', 'dns.trim() !== ""'), "默认值"),
                     ("填的 DNS 没交给脚本", swap(',"dns":${args.backup_dns|json}', ""), "改名的脚本"),
                     ("参数没写成带引号的文字", swap("${args.backup_name|json}", "${args.backup_name}"), "改名的脚本"),
