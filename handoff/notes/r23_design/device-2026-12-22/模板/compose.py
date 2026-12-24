@@ -84,7 +84,7 @@ QX = {
 }
 COMPUTER = dict(
     FLCLASH, shared=FLCLASH["shared"] + ["FlClash-电脑.md"], DEVICE="电脑", CLAUDES="（桌面版、网页、Claude Code）",
-    S3PUSH="", S3PAGES="再运行 `python3 clash_probe.py pages`。", S4PUT="", S4MEM="", REBOOT="重启电脑", S16DAY="FlClash 占的内存有没有越来越大",
+    S3PUSH="", S7PUSH="", S7EMPTY="和“空”两份", CUTS="S1–S3、S5–S7、S13、S15", S3PAGES="再运行 `python3 clash_probe.py pages`。", S4PUT="", S4MEM="", REBOOT="重启电脑", S16DAY="FlClash 占的内存有没有越来越大",
     S4GET="在 FlClash 里，打开“备用机场”那份的菜单，点“更多 → 导出文件”，存到刚才下载脚本的文件夹，名字改成 `backup.yaml`。",
     S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", STEADY=MAC,
     STEADYKILL="看内核是不是重新启动过：`ps -axo lstart,comm | grep FlClashCore`。")
@@ -102,7 +102,7 @@ APPS = {
         S3PAGES="再运行 `python clash_probe.py pages`。", MEM="`Get-Process FlClashCore | ForEach-Object { [int]($_.WorkingSet64 / 1MB) }`，单位是 MB",
         BROWSER="'chrome|msedge|firefox'", HOSTS=" `C:\\Windows\\System32\\drivers\\etc\\hosts` ",
         ROUTER="路由器地址在 `ipconfig` 里看，物理网卡那一段的“默认网关”；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
-        ASKNO="没有的话，看“严格路由”是不是被覆写项关掉了。", GAPNET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动",
+        ASKNO="没有的话，看“严格路由”是不是被覆写项关掉了。", GAPNET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动", S7EMPTY="那一份", CUTS="S1、S4、S5、S7、S13",
         GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden",
         STEADY=RUN.format("Start-Process python -ArgumentList 'steady.py 30' -RedirectStandardOutput steady-1.txt -WindowStyle Hidden"), STEADYKILL="看内核是不是重新启动过：`Get-Process FlClashCore | Select-Object StartTime`（看不到就用管理员的 PowerShell）。"),
     "FlClash-Mac": dict(
@@ -120,6 +120,7 @@ APPS = {
         API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）",
         A4="FlClash 的 VPN 默认只管 IPv4，IPv6 由安卓系统挡住，见 S11", MEM="`adb shell dumpsys meminfo com.follow.clash | grep TOTAL`",
         S3PUSH="运行 `adb push to-phone/none.yaml /sdcard/Download/` 传到手机，",
+        S7PUSH="运行 `adb push to-phone/maindead.yaml /sdcard/Download/` 传到手机，", S7EMPTY="和“空”两份",
         S3PAGES="再在手机的无痕标签页里依次打开 `https://www.cloudflare.com/cdn-cgi/trace`、`https://chatgpt.com/cdn-cgi/trace`、`https://www.baidu.com`；"
                 "前两个都打不开，才打开 `https://claude.ai/cdn-cgi/trace`。",
         S4GET="在手机的 FlClash 里，打开“备用机场”那份的菜单，点“更多 → 导出文件”，存到 Download，名字改成 `backup.yaml`。你在电脑上运行 "

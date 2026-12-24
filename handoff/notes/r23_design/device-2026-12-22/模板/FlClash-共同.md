@@ -156,12 +156,12 @@
 <!-- FL-S7 -->
 ### S7 主机场整个挂了（P0；两版；A2、B2、C2）
 
-1. 选中“主机场-家宽”、两个机场都好的时候，运行 `{PY} clash_probe.py copies 名字`。这次的 `to-phone/maindead.yaml` 里，主机场的节点只抄了名字，全都连不上。照 S3 的办法导入，名字写“主机场挂了”，先把扩展脚本选成 `flclash-jiakuan-filled`，再选中它。
+1. 选中“主机场-家宽”、两个机场都好的时候，运行 `{PY} clash_probe.py copies 名字`。这次的 `to-phone/maindead.yaml` 里，主机场的节点只抄了名字，全都连不上。{S7PUSH}用“添加配置 → 文件”导入，名字写“主机场挂了”，**先**把扩展脚本选成 `flclash-jiakuan-filled`，再选中它。
 2. 等 1 分钟，运行 `{PY} clash_probe.py regions`；再等 5 分钟，运行一次。
 3. 扩展脚本换成 `flclash-simple-filled`，运行 `{PY} clash_probe.py regions`，再运行 `{PY} clash_probe.py homes 台湾`。
 
 - **通过**：家宽版里，备用机场有家宽节点的地区 `loc` 对，经过的节点带“·名字”；没有的地区打不开。简易版里，`regions` 都打不开（点着的是主机场的节点，它不会自己换）；`homes` 里主机场的打不开，带“·名字”的是 `loc=TW`。没有 CN、没有 HK、没有别的地区。
-- 做完选回“主机场-家宽”，把“空”“主机场挂了”两份删掉。
+- 做完选回“主机场-家宽”，删掉测试用的“主机场挂了”{S7EMPTY}。
 <!-- FL-S12 -->
 - **记什么**：哪个打不开、变慢；没走“国内直连”、DIRECT 的国内网址，走了哪条规则、哪个组；去别人 53 端口被拦下来的，是哪个程序；`amdc.alipay.com`、`sjarvis.taobao.com` 应该是直连。偶尔一两个分错不算不通过。
 <!-- FL-S14 -->

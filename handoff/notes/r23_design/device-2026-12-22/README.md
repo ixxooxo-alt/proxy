@@ -1,14 +1,21 @@
 # 真机提示词
 
-**下一版出来以后，文件名里带版本号**（`Stash-iPhone-提示词-版本号.md`）；同一个软件、同一个平台，用版本号最新的那份。名字写着“补测”的，是上次已经测过一遍的平台，只测改过的和上次没做成的。
+**用文件名里带版本号的**（`Stash-iPhone-提示词-版本号.md`）；同一个软件、同一个平台，用版本号最新的那份。名字写着“补测”的，是上次已经测过一遍的平台，只测改过的和上次没做成的。
 
-| 现在有的 | 现在还用不用 |
+| 现在用这七份（配置 2026.12.24-1） | 从头测还是补测 | 报告推到 |
+|---|---|---|
+| `Loon-iPhone-补测-提示词-2026.12.24-1.md` | 补测 | `audit/loon-iphone-2026.12.24-1` |
+| `Loon-Mac-补测-提示词-2026.12.24-1.md` | 补测 | `audit/loon-mac-2026.12.24-1` |
+| `Stash-iPhone-提示词-2026.12.24-1.md` | 从头，第一次上真机 | `audit/stash-iphone-2026.12.24-1` |
+| `QX-iPhone-提示词-2026.12.24-1.md` | 从头，第一次上真机 | `audit/quantumultx-iphone-2026.12.24-1` |
+| `FlClash-Windows-补测-提示词-2026.12.24-1.md` | 补测 | `audit/flclash-windows-2026.12.24-1` |
+| `FlClash-Mac-提示词-2026.12.24-1.md` | 从头 | `audit/flclash-mac-2026.12.24-1` |
+| `FlClash-安卓-提示词-2026.12.24-1.md` | 从头 | `audit/flclash-android-2026.12.24-1` |
+
+| 以前的，都不用了 | |
 |---|---|
-| `Loon-iPhone-最终版-提示词.md`（配置 2026.12.22-10）、`FlClash-Mac-最终版-提示词.md`（-12） | 正在测，等报告 |
-| `Loon-Mac-最终版-提示词.md`（-10）、`FlClash-Windows-最终版-提示词.md`（-12） | 测完了，报告在分支 `audit/loon-final-mac-20261223`、`audit/flclash-windows-20261224` |
-| `Stash-iPhone-最终版-提示词.md`（-11）、`FlClash-安卓-最终版-提示词.md`、`QX-iPhone-最终版-提示词.md`（-12） | 下一版出来以前用这三份；已经照它测过的，下一版不用从头重测 |
-| `Loon-iPhone-提示词.md`、`Loon-Mac-提示词.md` | 不用了。中午那版（2026.12.22-1），已经测完，报告在分支 `audit/loon-mac-20261222` |
-| `Stash-iPhone-提示词.md`、`QX-iPhone-提示词.md`、`FlClash-Windows-提示词.md`、`FlClash-Mac-提示词.md`、`FlClash-Android-提示词.md` | 不用了。里面的配置有“导入机场就连不上”的问题，已经改了写法 |
+| 名字里有“最终版”的七份（配置 2026.12.22-10 到 -12） | 收到报告的：Loon iPhone（`audit/loon-final-iphone-20261223`）、Loon Mac（`audit/loon-final-mac-20261223`）、FlClash Windows（`audit/flclash-windows-20261224`）。已经照 Stash、圈叉、FlClash Mac、安卓那几份测了一部分的，新提示词里写了哪几项不用重测 |
+| 名字里什么都没有的七份（`Loon-iPhone-提示词.md` 这样的） | 中午那版。Loon 的报告在 `audit/loon-mac-20261222`；Stash、圈叉、FlClash 的配置有“导入机场就连不上”的问题，已经改了写法 |
 
 - 提示词由 `模板/compose.py` 拼出来，不要直接改；出一版的步骤写在它开头。文件地址都固定在一个提交上。发出去过的提示词留着当记录，它们的模板看 Git 历史。
 - `loon-two/`：Loon 两个小插件的测试副本。和 `dist/backup/` 里的只差脚本地址：正式的指向 `main`，`main` 更新以前用不了。圈叉的小工具里也写死了同一个脚本的地址。
