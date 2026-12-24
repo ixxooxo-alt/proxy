@@ -26,7 +26,7 @@ RAW = "https://raw.githubusercontent.com/ixxooxo-alt/proxy"
 FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
-VERSION = "2026.12.22-13"
+VERSION = "2026.12.24-1"
 SCRIPT = "6551bc3"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
 COMMIT = "6551bc3"  # 提示词里的地址全部固定到这个提交
 
