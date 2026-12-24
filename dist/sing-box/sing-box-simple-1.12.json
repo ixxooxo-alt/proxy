@@ -130,17 +130,15 @@
   "outbounds": [
     {
       "type": "selector",
-      "tag": "国外默认",
+      "tag": "Claude",
       "outbounds": [
-        "日本",
-        "香港",
-        "韩国",
-        "台湾",
         "新加坡",
+        "台湾",
+        "日本",
         "美国",
-        "其他地区"
+        "韩国"
       ],
-      "default": "日本"
+      "default": "新加坡"
     },
     {
       "type": "selector",
@@ -157,19 +155,7 @@
     },
     {
       "type": "selector",
-      "tag": "Claude",
-      "outbounds": [
-        "新加坡",
-        "台湾",
-        "日本",
-        "美国",
-        "韩国"
-      ],
-      "default": "新加坡"
-    },
-    {
-      "type": "selector",
-      "tag": "Grok",
+      "tag": "Google AI",
       "outbounds": [
         "日本",
         "国外默认",
@@ -185,7 +171,85 @@
     },
     {
       "type": "selector",
-      "tag": "Google AI",
+      "tag": "PayPal",
+      "outbounds": [
+        "PayPal·美国固定"
+      ],
+      "default": "PayPal·美国固定"
+    },
+    {
+      "type": "selector",
+      "tag": "国外默认",
+      "outbounds": [
+        "日本",
+        "香港",
+        "韩国",
+        "台湾",
+        "新加坡",
+        "美国",
+        "其他地区"
+      ],
+      "default": "日本"
+    },
+    {
+      "type": "selector",
+      "tag": "PayPal·美国固定",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "香港",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "日本",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "韩国",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "台湾",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "新加坡",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "美国",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "其他地区",
+      "outbounds": [
+        "无可用节点"
+      ]
+    },
+    {
+      "type": "selector",
+      "tag": "Grok",
       "outbounds": [
         "日本",
         "国外默认",
@@ -761,75 +825,11 @@
     },
     {
       "type": "selector",
-      "tag": "PayPal",
-      "outbounds": [
-        "PayPal·美国固定"
-      ],
-      "default": "PayPal·美国固定"
-    },
-    {
-      "type": "selector",
       "tag": "国内直连",
       "outbounds": [
         "DIRECT"
       ],
       "default": "DIRECT"
-    },
-    {
-      "type": "selector",
-      "tag": "PayPal·美国固定",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "香港",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "日本",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "韩国",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "台湾",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "新加坡",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "美国",
-      "outbounds": [
-        "无可用节点"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "其他地区",
-      "outbounds": [
-        "无可用节点"
-      ]
     },
     {
       "type": "urltest",

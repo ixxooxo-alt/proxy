@@ -1,5 +1,6 @@
 """tools/compare_versions.py：上一版与当前版的对比工具。
 它只出报告、不参与生成，但报告是交给审核方看“这一版到底改了什么”的依据，所以拆分和比较的逻辑也要有检查。"""
+import collections
 import contextlib
 import io
 import os
@@ -69,6 +70,13 @@ class Units(unittest.TestCase):
                                    "DOMAIN-SUFFIX,b.example,乙\nDOMAIN-SUFFIX,a.example,甲\n")
         rows, _ = self.diff(LOON_OLD, swapped)
         self.assertEqual(rows["Rule"], ([], [], [], False), "两条规则换了先后：没有新增和删除，但顺序变了")
+
+    def test_moved_group_whose_content_also_changed_is_reported(self):
+        """策略组换了位置、内容又改了：以前先后只比内容没改的条目，Stash 简易版 51 个组全改过，挪了位置也报“顺序不变”（2026-12-24 查到）。"""
+        old, new = ("甲 = select,F-HK\n", "乙 = select,F-HK\n"), ("乙 = select,F-HK,DIRECT\n", "甲 = select,F-HK,DIRECT\n")
+        for rows, ok in ((new, False), (new[::-1], True)):
+            got = self.diff("[Proxy Group]\n" + "".join(old), "[Proxy Group]\n" + "".join(rows))[0]["Proxy Group"]
+            self.assertEqual((sorted(k for k, _, _ in got[2]), got[3]), (["乙", "甲"], ok))
 
     def test_change_that_only_reorders_an_item_says_so(self):
         """策略组只换了成员的先后（2026-10-07 的 Bilibili 港澳台：默认出口从台湾改成 DIRECT）：以前报告里只有一个空的“改动 X：”。"""
@@ -315,7 +323,11 @@ class AgainstItself(unittest.TestCase):
             # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
             # （2026-12-22 起），两份 Loon 简易版各列出八条改动（六个地区、其他地区、PayPal 固定入口）、新增一条全部节点；Quantumult X 的写在 [policy] 里
             simple_part = out.split("## 七、", 1)[1]
-            self.assertNotIn("顺序变了", out)
+            # 策略组的先后两种布局不同（2026-12-24 起简易版把常用的组和选节点的组排在最前面）：十对都报；Loon 的筛选跟着组的先后写，
+            # “其他地区”那条在完整版里排在各地区前面，也报（筛选的先后不影响用法）
+            self.assertNotIn("顺序变了", out.split("## 七、", 1)[0])
+            moved = collections.Counter(x.split("**")[1] for x in simple_part.splitlines() if "顺序变了" in x)
+            self.assertEqual(moved, {"Proxy Group": 2, "Remote Filter": 2, "policy": 2, "策略组（proxy-groups）": 4, "出站与策略组（outbounds）": 2})
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 part = simple_part.split(f"### `{simple_rel}` 对照 `{full_rel}`", 1)[1].split("\n### ", 1)[0]
                 # Loon 九条筛选（六个地区、其他地区、PayPal 固定入口、全部节点）；Quantumult X 的正则直接写在组里：“国外默认”一条，

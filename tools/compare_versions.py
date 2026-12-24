@@ -562,6 +562,7 @@ def diff_units(old_units, new_units):
         added = [(k, t) for k, t in b if cb[t] > ca[t]]
         changed = []
         rk = {k: t for k, t in removed if k is not None}
+        same_name = {k for k, _ in added} & set(rk)      # 名字没变、内容改了的，先后也要比
         for k, t in list(added):
             if k is not None and k in rk:
                 changed.append((k, rk[k], t))
@@ -576,8 +577,8 @@ def diff_units(old_units, new_units):
                 changed.append((_short(best[1][:60]) + "…", best[1], t))
                 removed.remove((None, best[1]))
                 added.remove((k, t))
-        common_a = [t for _, t in a if cb[t] >= ca[t] and t in cb]
-        common_b = [t for _, t in b if ca[t] >= cb[t] and t in ca]
+        common_a = [k if k in same_name else t for k, t in a if k in same_name or cb[t] >= ca[t] and t in cb]
+        common_b = [k if k in same_name else t for k, t in b if k in same_name or ca[t] >= cb[t] and t in ca]
         order_ok = common_a == common_b
         if removed or added or changed or not order_ok:
             rows.append((sec, [t for _, t in added], [t for _, t in removed], changed, order_ok))

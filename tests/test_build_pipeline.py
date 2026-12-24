@@ -1473,7 +1473,7 @@ class Decisions1212Build(unittest.TestCase):
         import re as _re
         files = outputs()
         spec = simple_spec()
-        takes = ("美国 11 家宽", "美國 家寬 02", "US 蜂窝 1", "🇺🇸 星链 01", "美国家宽-01")
+        takes = ("美国 11 家宽", "美國 家寬 02", "US 蜂窝 1", "🇺🇸 星链 01", "美国家宽-01", "US 住宅 02")
         leaves = ("美国 01", "US 02", "日本 08 家宽", "香港 13 家宽", "新加坡 12 家宽", "美国→日本 家宽", "套餐到期 美国家宽", "家宽")
         name = "PayPal·美国固定"
 

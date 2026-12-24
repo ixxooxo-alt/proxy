@@ -1,8 +1,8 @@
 """家宽版（2026-12-13，handoff/notes/r23_design/总框架.md）：五端共用的部分——节点分档、组的结构、Copilot 并进其他 AI。
 期望按使用者 2026-12-13 的原话人工写在下面，不从生成结果反推。各端的产物做出来以后，再加各端自己的检查。
 
-档：名字里有“家宽 / 家寬”是家宽档，“蜂窝 / 蜂窩”是蜂窝档，“星链 / 星鏈”是星链档，都没有是普通档；
-一个名字里有几档的词，按更贵的那档算（星链 > 蜂窝 > 家宽）。别的叫法（住宅、Starlink、只写 5G）不认。"""
+档：名字里有“家宽 / 家寬 / 住宅”是家宽档，“蜂窝 / 蜂窩”是蜂窝档，“星链 / 星鏈”是星链档，都没有是普通档；
+一个名字里有几档的词，按更贵的那档算（星链 > 蜂窝 > 家宽）。“住宅”从 2026-12-24 起算家宽（使用者定的）；别的叫法（Residential、Starlink、只写 5G）不认。"""
 import copy
 import re
 import unittest
@@ -13,14 +13,14 @@ from generator.model import SourceError
 from test_regions import expected as region_expected, expected_auto
 
 # ---- 人工写的期望 ----
-WORDS = {"home": ["家宽", "家寬"], "cell": ["蜂窝", "蜂窩"], "sat": ["星链", "星鏈"]}
+WORDS = {"home": ["家宽", "家寬", "住宅"], "cell": ["蜂窝", "蜂窩"], "sat": ["星链", "星鏈"]}
 TIER_SAMPLES = [
     ("香港 01", "normal"), ("香港 IPLC 01", "normal"), ("日本 普通 01", "normal"),
-    ("香港 家宽 01", "home"), ("香港 家寬 01", "home"), ("家宽 香港 01", "home"),
+    ("香港 家宽 01", "home"), ("香港 家寬 01", "home"), ("香港 住宅 01", "home"), ("美国 01 原生住宅", "home"), ("家宽 香港 01", "home"),
     ("日本 蜂窝 01", "cell"), ("日本 蜂窩 01", "cell"), ("美国 星链 01", "sat"), ("美国 星鏈 01", "sat"),
     ("新加坡 家宽 蜂窝 01", "cell"), ("台湾 蜂窝 家宽", "cell"), ("韩国 星链 家宽", "sat"), ("美国 家宽 蜂窝 星链", "sat"),
     ("美国 蜂窝 星鏈", "sat"),
-    ("日本 住宅 01", "normal"), ("美国 Starlink 01", "normal"), ("香港 5G 01", "normal"),
+    ("日本 住宅 01", "home"), ("韩国 住宅 蜂窝 01", "cell"), ("日本 Residential 01", "normal"), ("美国 Starlink 01", "normal"), ("香港 5G 01", "normal"),
 ]
 TIER_ORDER = ["normal", "home", "cell", "sat"]
 REGION = {"hk": "香港", "tw": "台湾", "jp": "日本", "sg": "新加坡", "kr": "韩国", "us": "美国", "other": "其他地区"}
@@ -48,6 +48,11 @@ BUSINESS = ["国外默认", "OpenAI", "Claude", "Grok", "Google AI", "Apple AI",
             "Telegram", "X", "Meta 社交", "WhatsApp", "LINE", "Discord", "Reddit", "LinkedIn",
             "Apple", "Apple Music/TV", "Apple Push", "Google", "Microsoft", "GitHub", "开发下载", "远程控制",
             "PayPal", "广告拦截", "国内直连"]
+# 界面上的先后（2026-12-24 使用者定的：常用的组和选节点的组挪到最前面）：这五个，Claude、PayPal 用的家宽手动层，地区手动层，再是其余的业务组
+FRONT = ["Claude", "OpenAI", "Google AI", "PayPal", "国外默认"]
+MANUAL = [REGION[r] + "家宽·手动" for r in HOME_REGIONS] + [REGION[r] + "·手动" for r in ORDER]
+VISIBLE = FRONT + MANUAL + [x for x in BUSINESS if x not in FRONT]
+PH_ORDER = HOME_REGIONS + ["hk", "other"]                              # 占位节点按第一次用到的先后写
 
 
 def my_tier(name):
@@ -110,7 +115,7 @@ class Tiers(unittest.TestCase):
         wide, strict = region_expected(), expected_auto()
         checked = 0
         for base in wide:
-            for extra in ["", " 家宽", " 家寬", " 蜂窝", " 蜂窩", " 星链", " 星鏈", " 家宽 蜂窝", " 蜂窝 星链"]:
+            for extra in ["", " 家宽", " 家寬", " 住宅", " 蜂窝", " 蜂窩", " 星链", " 星鏈", " 家宽 蜂窝", " 蜂窝 星链"]:
                 name = base + extra
                 t = my_tier(name)
                 auto_regions = strict[base] or (["other"] if wide[base] == ["other"] else [])
@@ -134,9 +139,8 @@ class Groups(unittest.TestCase):
 
     def test_names_and_order(self):
         biz = [g.name for g in self.m.groups if g.name != "Copilot"]
-        manual = [f"{REGION[r]}·手动" for r in ORDER] + [f"{REGION[r]}家宽·手动" for r in HOME_REGIONS]
         hidden = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-        self.assertEqual([g.name for g in self.gs if not g.hidden], biz + manual)
+        self.assertEqual([g.name for g in self.gs if not g.hidden], VISIBLE)
         self.assertEqual([g.name for g in self.gs if g.hidden], hidden)
         self.assertEqual(len(biz), 42)
         self.assertEqual(biz, BUSINESS)
@@ -281,11 +285,11 @@ TIER_UP = {"normal": "NORMAL", "home": "HOME", "cell": "CELL", "sat": "SAT"}
 # 档的条件，照使用者的话手写（插在地区正则的 (?i)^ 后面，前面先排除占位节点“地区名·无可用节点”）。
 # “名字里有”写成双重否定 (?!(?!…))，不用 (?=…)：项目给各端定的正则写法不许有等号（审核第 1 轮 F07，2026-12-14）
 NO_PH = "(?!.*·无可用节点$)"
-COND = {"normal": "(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈))",
-        "home": "(?!(?!.*(?:家宽|家寬)))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
+COND = {"normal": "(?!.*(?:家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈))",
+        "home": "(?!(?!.*(?:家宽|家寬|住宅)))(?!.*(?:蜂窝|蜂窩|星链|星鏈))",
         "cell": "(?!(?!.*(?:蜂窝|蜂窩)))(?!.*(?:星链|星鏈))",
         "sat": "(?!(?!.*(?:星链|星鏈)))"}
-ANY_HOME = "(?!(?!.*(?:家宽|家寬|蜂窝|蜂窩|星链|星鏈)))"
+ANY_HOME = "(?!(?!.*(?:家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈)))"
 
 
 def all_rx(m):
@@ -352,10 +356,7 @@ class Loon(unittest.TestCase):
             self.assertNotIn("=", rx, name)
 
     def test_groups_in_order_with_icons(self):
-        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
-        self.assertEqual(self.order[:len(biz)], biz)
-        self.assertEqual(self.order[len(biz):], [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
-                         + [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS])
+        self.assertEqual(self.order, VISIBLE + [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS])
         self.assertEqual(len(self.order), 66)       # 2026-12-22 起地区组只有自己地区的节点，没有“X·无港”
         for name, (_, _, params) in self.groups.items():
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
@@ -373,7 +374,7 @@ class Loon(unittest.TestCase):
 
     def test_placeholders(self):
         """七个占位节点，连本机 1 号端口；任何筛选都不挑中它们。"""
-        want = [REGION[r] + "·无可用节点 = HTTP,127.0.0.1,1" for r in ORDER]
+        want = [REGION[r] + "·无可用节点 = HTTP,127.0.0.1,1" for r in PH_ORDER]
         self.assertEqual(self.sections["Proxy"], want)
         for name in (REGION[r] + "·无可用节点" for r in ORDER):
             self.assertEqual([k for k, v in self.filters.items() if re.search(v, name)], [], name)
@@ -487,7 +488,7 @@ class Stash(unittest.TestCase):
 
     def test_placeholders(self):
         want = [{"name": REGION[r] + "·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1,
-                 "benchmark-url": "http://www.gstatic.com/generate_204", "benchmark-timeout": 5} for r in ORDER]
+                 "benchmark-url": "http://www.gstatic.com/generate_204", "benchmark-timeout": 5} for r in PH_ORDER]
         self.assertEqual(self.conf["proxies"], want)
 
     def check_filter_group(self, name, kind, rx, hidden, r):
@@ -551,13 +552,11 @@ class Stash(unittest.TestCase):
         self.assertEqual([x["name"] for x in self.conf["proxy-groups"] if "use" in x], ["国外默认"])
 
     def test_order_counts_and_business_groups(self):
-        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
-        manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
         auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-        self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz) + len(manual), len(pools) + len(auto)), (94, 54, 40))
-        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
+        self.assertEqual(self.order, VISIBLE + pools + auto)
+        self.assertEqual((len(self.order), len(VISIBLE), len(pools) + len(auto)), (94, 54, 40))
+        for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查
             g = dict(self.groups[name])
             self.assertTrue(g.pop("icon").startswith(ICON), name)
             self.assertEqual((g["type"], g["interval"], set(g) - {"name", "type", "proxies", "interval"}), ("select", 3600, set()), name)
@@ -706,7 +705,7 @@ class Mihomo(unittest.TestCase):
         """七个占位节点写在顶层 proxies，连本机 1 号端口；只有手动层写明了它（没有组用 include-all / include-all-proxies / use
         把顶层节点整个拉进来），家宽版自己的分档筛选也都不挑中它（NO_PH；“境外DNS”照抄简易版，只收订阅，看不到它）。"""
         self.assertEqual(self.conf["proxies"], [{"name": REGION[r] + "·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1}
-                                                for r in ORDER])
+                                                for r in PH_ORDER])
         holders = {REGION[r] + "·无可用节点" for r in ORDER}
         for g in self.conf["proxy-groups"]:
             self.assertFalse({"include-all", "include-all-proxies", "use"} & set(g), g["name"])
@@ -786,12 +785,10 @@ class Mihomo(unittest.TestCase):
         self.assertEqual(self.order[-1], "境外DNS")
 
     def test_order_counts_and_business_groups(self):
-        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
-        manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-        self.assertEqual(self.order, biz + manual + auto + ["境外DNS"])
+        self.assertEqual(self.order, VISIBLE + auto + ["境外DNS"])
         self.assertEqual((len(self.order), sum(1 for g in self.conf["proxy-groups"] if not g.get("hidden"))), (67, 54))
-        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
+        for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查
             g = dict(self.groups[name])
             self.assertTrue(g.pop("icon").startswith(ICON), name)
             self.assertEqual(set(g), {"name", "type", "proxies"}, name)
@@ -905,7 +902,7 @@ class QuantumultX(unittest.TestCase):
 
     def test_placeholders(self):
         """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个（国外默认的一个都不收）。"""
-        want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in ORDER]
+        want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in PH_ORDER]
         self.assertEqual(self.sections["server_local"], want)
         for name, (_, mem, params) in self.groups.items():
             if name == "国外默认":
@@ -970,15 +967,12 @@ class QuantumultX(unittest.TestCase):
         self.assertLess(line.index("其他地区"), line.index("server-tag-regex="))
 
     def test_order_counts_and_business_groups(self):
-        biz = [g.name for g in self.m.groups if g.name != "Copilot"]
-        manual = [REGION[r] + "·手动" for r in ORDER] + [REGION[r] + "家宽·手动" for r in HOME_REGIONS]
         pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
         auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-        self.assertEqual(self.order, biz + manual + pools + auto)
-        self.assertEqual((len(self.order), len(biz), len(manual), len(pools), len(auto)), (94, 42, 12, 28, 12))
-        self.assertEqual(biz, BUSINESS)
+        self.assertEqual(self.order, VISIBLE + pools + auto)
+        self.assertEqual((len(self.order), len(BUSINESS), len(MANUAL), len(pools), len(auto)), (94, 42, 12, 28, 12))
         builtin = {"DIRECT": "direct", "REJECT": "reject"}
-        for name in biz[1:]:                        # 国外默认在 test_foreign_default 里查
+        for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查
             kind, mem, params = self.groups[name]
             self.assertEqual((kind, set(params)), ("static", {"img-url"}), name)
             self.assertTrue(params["img-url"].startswith(ICON), name)
@@ -1096,7 +1090,7 @@ class QuantumultX(unittest.TestCase):
         first = [x for x in t.split("\n") if x.startswith("http=127.0.0.1:1,")][0]
         bad["同一个占位写两行，前一行是坏的"] = (
             t.replace(first + "\n", first.replace("http=127.0.0.1:1,", "http=192.0.2.1:443,") + "\n" + first + "\n", 1),
-            "[server_local] 里 香港·无可用节点 写了不止一行")
+            f"[server_local] 里 {REGION[PH_ORDER[0]]}·无可用节点 写了不止一行")
         bad["[server_local] 多一行"] = (
             t.replace(first + "\n", first + "\nhttp=127.0.0.1:1, fast-open=false, udp-relay=false, tag=多余\n", 1),
             "[server_local] 应该正好 7 行")

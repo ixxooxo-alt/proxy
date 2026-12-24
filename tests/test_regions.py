@@ -41,7 +41,7 @@ DECOR = ["{w} 01", "{w}01", "01 {w}", "[{w}] 01", "{w}-01", "{w}_01", "{w}|01", 
 
 
 # PayPal 的固定入口只收美国的家宽、蜂窝、星链（使用者 2026-12-22）：名字里要有这几个词（手写，不取 source/home.yaml 的）
-RESIDENTIAL = re.compile("家宽|家寬|蜂窝|蜂窩|星链|星鏈")
+RESIDENTIAL = re.compile("家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈")
 
 
 def expected_paypal():

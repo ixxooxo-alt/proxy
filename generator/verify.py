@@ -88,7 +88,7 @@ OPENAI_GROUP = "OpenAI"                                      # 组里不放香�
 OPENAI_REGIONS = ["日本", "韩国", "台湾", "新加坡", "美国", "其他地区"]
 PAYPAL_GROUP = "PayPal"                                      # 固定美国家宽，只有那一个入口（special_entries.paypal_fixed）
 # 那个入口的筛选按名字试：该收的、不该收的
-PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美国 星链 04")
+PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美国 星链 04", "美国 住宅 05")
 PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
 
 
@@ -2071,7 +2071,7 @@ FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regio
 FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
                   for i, t in enumerate(("", "家宽 ", "蜂窝 ", "星链 "), 1)] + [
     "Hong Kong 05", "US 06", "JP-07 家寬", "🇸🇬 08", "台灣 蜂窩 09", "Los Angeles 10", "香港→日本 11", "日本中转 家宽 12", "美国 家宽 星链 13",
-    "Germany 14", "澳大利亚 家宽 15", "剩余流量：10 GB", "套餐到期：2026-12-31", "官网 example", "自动选择"]
+    "Germany 14", "澳大利亚 家宽 15", "台湾 住宅 16", "US 住宅 17", "剩余流量：10 GB", "套餐到期：2026-12-31", "官网 example", "自动选择"]
 
 
 def flclash_data(text: str) -> dict:

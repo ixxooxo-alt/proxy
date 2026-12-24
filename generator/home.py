@@ -350,8 +350,8 @@ def validate(hm: Model) -> None:
 # ---------------------------------------------------------------------------
 
 def build_groups(hm: Model) -> List[GroupSpec]:
-    """家宽版的策略组。hm 是 derive() 得到的模型。顺序：业务组、地区手动层、家宽手动层、地区组、家宽组。
-    看得到的在前（业务组、手动层），藏起来的在后。每个地区组只有自己地区的节点；国外默认另接全部节点（2026-12-22 使用者定的）。"""
+    """家宽版的策略组。hm 是 derive() 得到的模型。顺序（使用者 2026-12-24 定的）：常用的几个业务组（groups.yaml 的 front）、
+    家宽手动层、地区手动层、其余的业务组，藏起来的地区组、家宽组在最后。每个地区组只有自己地区的节点；国外默认另接全部节点（2026-12-22 使用者定的）。"""
     h = hm.home
     n = Names(hm)
     iv = h["health_check_interval_s"]
@@ -360,24 +360,18 @@ def build_groups(hm: Model) -> List[GroupSpec]:
     home_tids = tids[1:]
     order = h["region_order"]
     other = hm.other_region["id"]
-    out: List[GroupSpec] = []
-    for g in hm.groups:
+
+    def business(g: Group) -> GroupSpec:
         foreign = g.special == "foreign_default"
-        out.append(GroupSpec(
+        return GroupSpec(
             name=g.name, kind="select", members=g.members, role="foreign_default" if foreign else "business", comment=g.note,
-            nodes=NodeFilter(ALL_LABEL, with_condition(hm.node_regex_any(), NO_PLACEHOLDER)) if foreign else None))
-    # 地区手动层（审核第 1 轮 F01，2026-12-14 改）：先是名字只指向这个地区的节点（严筛选，按档排），再是占位（连不上），
+            nodes=NodeFilter(ALL_LABEL, with_condition(hm.node_regex_any(), NO_PLACEHOLDER)) if foreign else None)
+
+    front, rest = hm.front_and_rest()
+    out: List[GroupSpec] = [business(g) for g in front]
+    # 两种手动层（审核第 1 轮 F01，2026-12-14 改）；Claude、PayPal 用的家宽手动层在前：先是名字只指向这个地区的节点（严筛选，按档排），再是占位（连不上），
     # 最后是名字说不清落地的（宽有严无，只有你点了才用）。没点过时用排第一的：严的一个都没有时排第一的是占位，
     # 不会自动用上说不清落地的节点（以前整列按宽筛选分档排，说不清落地的可能排第一、被自动用上）
-    for r in order:
-        unsure = unsure_filter(hm, r, home_only=False)
-        out.append(GroupSpec(
-            name=n.of("manual", r), kind="select", role="home_region_manual", region=r,
-            tiered=tier_filters(hm, r, tids), placeholder=placeholder_name(hm, r),
-            after_placeholder=[unsure] if unsure else [],
-            comment="在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的节点（按 普通 → 家宽 → 蜂窝 → 星链 排），"
-                    "再是占位（连不上；这个地区一个这样的节点都没有时排第一的就是它，连接失败而不是直连）"
-                    + ("，最后是名字说不清落地的（只有你点了才用）" if unsure else "")))
     for r in h["home_regions"]:
         unsure = unsure_filter(hm, r, home_only=True)
         out.append(GroupSpec(
@@ -387,6 +381,16 @@ def build_groups(hm: Model) -> List[GroupSpec]:
             comment="家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点"
                     "（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连）"
                     + ("，最后是名字说不清落地的（只有你点了才用）" if unsure else "")))
+    for r in order:
+        unsure = unsure_filter(hm, r, home_only=False)
+        out.append(GroupSpec(
+            name=n.of("manual", r), kind="select", role="home_region_manual", region=r,
+            tiered=tier_filters(hm, r, tids), placeholder=placeholder_name(hm, r),
+            after_placeholder=[unsure] if unsure else [],
+            comment="在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的节点（按 普通 → 家宽 → 蜂窝 → 星链 排），"
+                    "再是占位（连不上；这个地区一个这样的节点都没有时排第一的就是它，连接失败而不是直连）"
+                    + ("，最后是名字说不清落地的（只有你点了才用）" if unsure else "")))
+    out += [business(g) for g in rest]
     # 地区组：先用手动层，再按档换（严筛选：App 自己挑的不收名字说不清落地的）
     for r in order:
         out.append(GroupSpec(

@@ -204,7 +204,7 @@ def paypal_problems(model, names: list, expect: dict, have: set) -> list:
     if have != py:
         out.append(f"{e.name}：mihomo 与 Python 不一致（只在 mihomo：{sorted(have - py)[:5]}；只在 Python：{sorted(py - have)[:5]}）")
     if not e.nodes.pinned:
-        want = {n for n, groups in expect.items() if "us" in groups and re.search("家宽|家寬|蜂窝|蜂窩|星链|星鏈", n)}
+        want = {n for n, groups in expect.items() if "us" in groups and re.search("家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈", n)}
         if have & set(expect) != want or not want:
             out.append(f"{e.name}：和手写期望不符（多：{sorted((have & set(expect)) - want)[:5]}；少：{sorted(want - have)[:5]}）")
     return out

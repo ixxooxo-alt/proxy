@@ -97,6 +97,7 @@ class Model:
     services: List[Service]
     adblock: dict
     region_spec: Optional[region_rules.Spec] = None      # 节点名称分地区的词表（source/regions.yaml + 本地补充）
+    front: List[str] = field(default_factory=list)       # 家宽版、简易版排在最前面的组（source/groups.yaml 的 front）
     icons: dict = field(default_factory=dict)            # 策略组图标的登记（source/icons.yaml 的 icons 一节；没有这个文件时为空）
     icons_strict: bool = True                            # 公开模型：启用图标后每个策略组都必须有图；带本地覆盖的私密模型不强求
     strict: dict = field(default_factory=dict)           # 严格版的设定（source/strict.yaml 的 strict 一节）
@@ -113,6 +114,10 @@ class Model:
     @property
     def group_names(self) -> List[str]:
         return [g.name for g in self.groups]
+
+    def front_and_rest(self) -> Tuple[List[Group], List[Group]]:
+        """业务组分两段：front 里的（照 front 的先后）、其余的（照 groups.yaml 的先后）。家宽版、简易版把选节点的组放在两段中间。"""
+        return [self.group(x) for x in self.front], [g for g in self.groups if g.name not in self.front]
 
     def group(self, name: str) -> Group:
         for g in self.groups:
@@ -649,7 +654,7 @@ def load(root: str, include_local: bool = True) -> Model:
         raise SourceError("统一源校验失败：\n  - " + "\n  - ".join(schema_errors))
     has_local = include_local and os.path.exists(local_path)
     model = Model(root=root, project=project, groups=groups, special_entries=special,
-                  evidence=evidence, services=services, adblock=adblock, region_spec=region_spec,
+                  evidence=evidence, services=services, adblock=adblock, region_spec=region_spec, front=list(g["front"]),
                   icons=icons, icons_strict=not has_local, strict=strict_conf, home=home_conf,
                   cn_domains=cn_domains, cn_data_header=cn_header, max_domains=max_domains, max_data_header=max_header)
     validate(model)
@@ -699,6 +704,8 @@ def validate(m: Model) -> None:
             errors.append(f"有组把 {DOMESTIC_GROUP} 当成员，它自己却不是只有 DIRECT 的固定直连组（选它就不等于直连了）")
     if len(names) != len(m.groups):
         errors.append("存在重名策略组")
+    if len(set(m.front)) != len(m.front) or not set(m.front) <= names:
+        errors.append(f"groups.yaml front 应是不重复的已有业务组：{m.front}")
     if m.project["front_rules"]["process_group"] not in names:
         errors.append(f"project.yaml front_rules.process_group 的 {m.project['front_rules']['process_group']!r} 不是已有的业务组")
     # 简易版的内部组（“境外DNS”）不能和已有的组、地区、专用入口重名

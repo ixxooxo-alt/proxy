@@ -14,12 +14,13 @@ HOMES = ["新加坡", "台湾", "日本", "美国", "韩国"]
 HOLDER = "·无可用节点"
 # 节点名（手写）→ 它在哪个地区。写了两个地区的，名字说不清落地：两个地区的手动层都收，自动换的组都不收
 NODES = {"香港 01": "香港", "香港 13 家宽": "香港", "台湾 01": "台湾", "台湾 08 家宽": "台湾", "台灣 家寬 03": "台湾", "台湾 蜂窝 01": "台湾",
+         "台湾 住宅 02": "台湾", "US 住宅 05": "美国", "住宅 日本 02": "日本",
          "日本 01": "日本", "日本 08 家宽": "日本", "日本 星链 01": "日本", "新加坡 01": "新加坡", "新加坡 12 家宽": "新加坡",
          "韩国 02": "韩国", "韩国 01 家宽": "韩国", "美国 01": "美国", "美国 10 家宽": "美国", "美国 蜂窝 星链 02": "美国",
          "英国 01": "其他地区", "德国 家宽 01": "其他地区", "日本-美国 01 家宽": "日本、美国"}
 INFO = ["剩余流量：99.5 GB", "套餐到期：2027-01-01"]
 SURE = [n for n, r in NODES.items() if "、" not in r]
-EXPENSIVE = re.compile("家宽|家寬|蜂窝|星链")
+EXPENSIVE = re.compile("家宽|家寬|住宅|蜂窝|星链")
 
 
 def section(t, name):
@@ -60,6 +61,11 @@ def read_yaml(t):
 
 READ = {"loon": read_loon, "stash": read_yaml, "mihomo": read_yaml, "quantumultx": read_qx}
 FILES = {"loon/loon-%s.conf": 66, "stash/stash-%s.yaml": 94, "mihomo/mihomo-%s-profile.yaml": 67, "quantumultx/quantumultx-%s.conf": 94}
+# 2026-12-24 使用者定的先后：常用的组和选节点的组在最前面
+FRONT = ["Claude", "OpenAI", "Google AI", "PayPal", "国外默认"]
+PICK = {"jiakuan": [r + "家宽·手动" for r in HOMES] + [r + "·手动" for r in SEVEN],
+        "simple": ["PayPal·美国固定", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区"]}
+SIMPLE_COUNT = {"loon": 51, "stash": 51, "mihomo": 52, "quantumultx": 51}
 
 
 def nodes_of(groups, name, seen=()):
@@ -112,6 +118,16 @@ class OneRegionPerGroup(unittest.TestCase):
                     self.assertEqual(groups[r][0], "select", r)
                     self.assertFalse([x for x in groups[r][1] if x in groups], r)      # 里面直接是节点，没有别的组
                     self.only(nodes_of(groups, r), [n for n, where in NODES.items() if r in where.split("、")], r, r)
+
+    def test_common_and_pick_groups_come_first(self):
+        """常用的五个组、选节点的组排在最前面，其余的网站组接在后面，一个没少（使用者 2026-12-24：只挪位置，不删组、不改名）。"""
+        for edition, pick in PICK.items():
+            for rel, groups, count in self.each(edition):
+                with self.subTest(rel):
+                    names = list(groups)
+                    self.assertEqual(names[:len(FRONT + pick)], FRONT + pick)
+                    self.assertEqual(names[len(FRONT + pick)], "Grok")
+                    self.assertEqual(len(names), count if edition == "jiakuan" else SIMPLE_COUNT[rel.split("/")[0]])
 
     def test_foreign_default_has_every_node(self):
         """国外默认：七个地区排在前面，后面是全部节点（提示行、占位节点不直接放）；别的业务组不直接放节点。"""

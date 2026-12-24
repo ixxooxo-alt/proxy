@@ -13,10 +13,10 @@ home:
   # 使用者 2026-12-13 先定“8 分钟测一次吧”，后来说“改成 5 分钟试一下吧”（记在 handoff/notes/r23_design/使用者原话-2026-12-13.md）
   health_check_interval_s: 300
   # 档：按名字里的词分。顺序即组里的排序（普通在最前，不用写）；名字里有几档的词时，按排在后面（更贵）的那档算。
-  # 繁体也认。别的叫法（住宅、Starlink、只写 5G）不认——使用者没说要认（总框架第 4.1 节）。
+  # 繁体也认。“住宅”从 2026-12-24 起算家宽（使用者定的：“住宅算”）。别的叫法（Residential、Starlink、只写 5G）不认——使用者没说要认。
   normal_tier: 普通
   tiers:
-    - {id: home, name: 家宽, words: [家宽, 家寬]}
+    - {id: home, name: 家宽, words: [家宽, 家寬, 住宅]}
     - {id: cell, name: 蜂窝, words: [蜂窝, 蜂窩]}
     - {id: sat,  name: 星链, words: [星链, 星鏈]}
   # 地区的统一先后（写组的先后、国外默认列表的先后）。写地区 id（regions.yaml），other 是其他地区

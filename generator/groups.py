@@ -186,7 +186,7 @@ def paypal_entry(m: Model, placeholder: bool) -> GroupSpec:
 
 def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
     """简易版（使用者 2026-10-21 定的，docs/10）：
-      业务组：和完整版一样（组名、成员、默认都相同；说明有 note_simple 的用它）；
+      业务组：和完整版一样（组名、成员、默认都相同；说明有 note_simple 的用它），先后不同（见下）；
       国外默认：成员是七个地区（和完整版一样，首次默认日本），后面接全部节点（不含提示行）；
       PayPal·美国固定（paypal_entry）、其他地区：和完整版一样；
       六个地区：选择组，里面直接是这个地区的全部节点（宽筛选，和完整版的“X·手动”是同一条），没有模式组，不自动换；
@@ -199,13 +199,16 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
     sp = m.simple
     node_rx = m.node_regexes()
     node_rx_strict = m.node_regexes_strict()
-    out: List[GroupSpec] = []
-    for g in m.groups:
+    def business(g) -> GroupSpec:
         role = "foreign_default" if g.special == "foreign_default" else "business"
         spec = GroupSpec(name=g.name, kind="select", members=g.members, role=role, comment=g.note_simple or g.note)
         if role == "foreign_default":
             spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.node_regex_any())
-        out.append(spec)
+        return spec
+
+    # 先后（使用者 2026-12-24 定的）：常用的几个组、选节点的组，再是其余的业务组
+    front, rest = m.front_and_rest()
+    out = [business(g) for g in front]
     out.append(paypal_entry(m, placeholder=True))
     for r in m.regions:
         out.append(GroupSpec(
@@ -217,6 +220,7 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
         name=other["name"], kind="select", role="other_region", region=other["id"], placeholder=placeholder_name(m, other["id"]),
         nodes=NodeFilter(label=other["id"], regex=node_rx[other["id"]]),
         comment="纯手动；不提供跨国自动模式。名称里认不出六个地区的节点、落地在其他国家的节点都在这里"))
+    out += [business(g) for g in rest]
     if foreign_dns:
         out.append(GroupSpec(
             name=sp["foreign_dns_group"], kind="url-test", role="foreign_dns", hidden=True,

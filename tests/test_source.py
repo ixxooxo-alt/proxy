@@ -106,6 +106,11 @@ class SourceValidation(unittest.TestCase):
                     g["options"].append("国外默认")
         self.assertRejected("groups.yaml", fn, "PayPal 组只能有")
 
+    def test_front_groups_must_exist_once(self):
+        """排在最前面的组（2026-12-24）：写了没有的组名、同一个写两次都报错，不然界面上会少一个或者重复一个。"""
+        for bad in (["Claude", "ChatGPT"], ["Claude", "Claude"]):
+            self.assertRejected("groups.yaml", lambda data: data.update(front=bad), "groups.yaml front 应是不重复的已有业务组")
+
     def test_group_member_must_be_region_or_entry(self):
         def fn(data):
             for g in data["groups"]:
