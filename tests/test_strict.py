@@ -47,7 +47,7 @@ class StrictOutputs(unittest.TestCase):
         files = outputs()
         want = (set(CLIENT_FILES.values()) | set(strict_mod.OWN_FILES) | {"manifest.json", "stash/stash-simple-subscription.stoverride"}
                 | {"flclash/flclash-simple.js", "stash/stash-simple.stoverride", "stash/stash-simple-2.stoverride"} | set(HOME_FILES)
-                | {"backup/backup-parser.js", "backup/backup-loon-1.plugin", "backup/backup-loon-2.plugin"})
+                | {"backup/backup-parser.js", "backup/backup-loon-1.plugin", "backup/backup-loon-2.plugin", "flclash/flclash-fill.html"})
         self.assertEqual(set(files), want)
         # 2026-10-07 多了 Quantumult X 严格版的上游大清单副本（待决事项第 19 项）；2026-10-13 多了 Stash 的标准版和严格版（共 15 个）；
         # 2026-10-21 多了十份简易版（docs/10），严格版的简易版和完整版共用那 4 个规则文件；
@@ -55,8 +55,9 @@ class StrictOutputs(unittest.TestCase):
         # 同一天起多了家宽版（tests/helpers.py 的 HOME_FILES，按端依次加：Loon、Stash、FlClash、Quantumult X 这四个）；
         # 2026-12-22 多了 FlClash 的扩展脚本、盖在机场配置上的 Stash 覆写，简易版各一份（家宽版的在 HOME_FILES 里）；
         # 同一天晚上多了两个机场同时开用的：Loon、Quantumult X 给节点名加后缀的三个文件（generator/backup.py，家宽版、简易版共用），
-        # Stash 的覆写另出一份（文件名多一个 -2，家宽版、简易版各一份）
-        self.assertEqual(len(files), 32 + len(HOME_FILES))
+        # Stash 的覆写另出一份（文件名多一个 -2，家宽版、简易版各一份）；
+        # 2026-12-24 多了给 FlClash 脚本填备用机场、换新版时搬过去用的小网页（家宽版、简易版共用）
+        self.assertEqual(len(files), 33 + len(HOME_FILES))
 
     def test_standard_configs_do_not_use_any_strict_part(self):
         """标准版不引用自有远程规则文件、不订阅国内域名集合；Loon 标准版的 GEOIP,CN 仍然会解析（没有 no-resolve）。"""

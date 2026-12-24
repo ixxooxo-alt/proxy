@@ -25,11 +25,13 @@ function typedName() {
 }
 
 function addSuffix(text) {
-  let lines = text.split(/\r?\n/);
+  let lines = text.replace(/^\uFEFF/, "").split(/\r?\n/); // 有的文件开头带一个看不见的记号（BOM）
   if (/^[\w+/=\s-]+$/.test(text)) { // 整份 Base64 的订阅：解开再改
     const plain = attempt(() => fromBase64(text), "");
     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
   }
+  const clash = renameNodes(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
+  if (clash) return clash;
   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
   return lines.map((line) => {
     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
@@ -95,4 +97,29 @@ function toBase64(text) {
 
 function forUrl(text) {
   return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的
+function renameNodes(text, suffix) {
+  const inQuotes = (x) => JSON.stringify(x).slice(1, -1);
+  let inside = false; // 在 proxies: 这一段里
+  let edge; // 每个节点开头那个“-”前面的空格
+  let waiting = false; // 这个节点的名字还没改
+  const lines = text.split(/\r?\n/).map((line) => {
+    if (/^[^\s#-]/.test(line)) inside = /^proxies\s*:\s*(?:#|$)/.test(line);
+    if (!inside) return line;
+    const item = /^(\s*)-(?:\s|$)/.exec(line);
+    if (item && edge === undefined) edge = item[1];
+    if (item && item[1] === edge) waiting = true;
+    const key = waiting && /(?:^|[\s{,])(["']?)name\1\s*:\s*/.exec(line);
+    if (!key) return line;
+    waiting = false;
+    const before = line.slice(0, key.index + key[0].length);
+    const after = line.slice(before.length);
+    const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
+    const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
+    const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
+    return before + '"' + bare + inQuotes(suffix) + '"' + after.slice(old.length);
+  });
+  return edge === undefined ? "" : lines.join("\n");
 }

@@ -17,11 +17,13 @@ function typedName() {
 }
 
 function addSuffix(text) {
-  let lines = text.split(/\r?\n/);
+  let lines = text.replace(/^\uFEFF/, "").split(/\r?\n/); // 有的文件开头带一个看不见的记号（BOM）
   if (/^[\w+/=\s-]+$/.test(text)) { // 整份 Base64 的订阅：解开再改
     const plain = attempt(() => fromBase64(text), "");
     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
   }
+  const clash = renameNodes(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
+  if (clash) return clash;
   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
   return lines.map((line) => {
     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);

@@ -22,6 +22,7 @@ from .model import Model, Plan
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "flclash_script.js")
+FILL_PAGE = "flclash-fill.html"     # 填开头那几行、换新版时把填过的搬过去的小网页（FlClash 里没有地方能长期存这几行）
 # 组上这几项是给“按名字从订阅里筛”用的；脚本写的是明确的名单，不需要
 _FILTER_KEYS = ("proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type")
 EDITION = {"home": "家宽版", "simple": "简易版"}
@@ -30,6 +31,8 @@ AIRPORT_LINES = [
     f'const {backup.NAME}链接 = "";',
     f'const {backup.NAME}名字 = "备用"; // 加在备用机场的节点名后面：台湾 05 家宽·备用',
     'const 主机场名字 = ""; // 加在主机场的节点名后面；空着就不加',
+    f'const {backup.NAME}DNS = ""; // 备用机场的配置里 dns: 那一段给节点单独写的服务器；没有就空着',
+    f'const {backup.NAME}hosts = ``; // 备用机场的配置里 hosts: 下面那几行，原样粘在两个反引号中间；没有就空着',
 ]
 
 
@@ -149,11 +152,12 @@ def header(m: Model, home: bool) -> List[str]:
         "// 不含订阅、节点、密码，可以公开。",
         "",
         "// ---- 有两个机场、想同时开的，才看这一段 ----",
-        "// 1. 上面第 2 步改成：先把这个文件下载到设备上，再点 添加 → 通过文件导入（按地址导入的每天会自动更新，填的就没了）。",
-        "// 2. 点开它，填下面三行，写在引号里，保存。机场名字会加在节点名后面，两个机场有同名的节点也分得清。",
-        "//    两个名字要不一样，别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。",
-        "// 每个组里主机场的节点在前，备用机场的在后。",
-        "// 哪个机场的节点要用它自己的 DNS 才连得上，就把哪个当主机场导入：备用机场只读节点，读不到它的 DNS 设置。",
+        f"// 1. 把这个文件和同一个文件夹里的 {FILL_PAGE} 下载到电脑上，用浏览器打开后面这个，照着选、照着填，点“生成”。它不联网。",
+        "// 2. 上面第 2 步改成：添加 → 通过文件导入，选生成的那个文件（按地址导入的每天会自动更新，填的就没了）。",
+        "// 换新版时再用一次那个网页，选上旧的，填过的自动搬过去。填好的文件手机、别的电脑也能直接导入。",
+        "// 也可以自己填下面五行。机场名字会加在节点名后面，两个机场有同名的节点也分得清；两个名字要不一样，",
+        "// 别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。每个组里主机场的节点在前，备用机场的在后。",
+        "// 备用机场的配置里有 hosts 这一段的，后两行要填，不然它的节点多半连不上。",
         "// 填过链接的脚本只留在自己的设备上，别发给别人。",
         *AIRPORT_LINES,
     ]
@@ -207,4 +211,15 @@ def build(m: Model, plan: Plan, home: bool = False) -> str:
     out.append("")
     with open(SCRIPT, encoding="utf-8") as f:
         out.append(f.read().rstrip())
+    out += ["", backup.clash_js("hostsIn")]
     return "\n".join(out) + "\n"
+
+
+def fill_page() -> str:
+    """两个机场同时开的人用的小网页：在浏览器里打开，选脚本、填几行、存成新脚本。不联网（页面自己写明禁止，verify.check_fill_page 核对）。"""
+    with open(os.path.join(HERE, "flclash_fill.html"), encoding="utf-8") as f:
+        text = f.read()
+    mark = "/* clash_text.js */\n"
+    if text.count(mark) != 1:
+        raise ValueError("flclash_fill.html 里要正好有一行 /* clash_text.js */")
+    return text.replace(mark, backup.clash_js("section", "hostsIn", "serverFor") + "\n")

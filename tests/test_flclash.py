@@ -24,11 +24,20 @@ SEVEN = ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他�
 LINK = "https://REPLACE-ME.invalid/backup"
 
 
-def run(edition, configs, link="", names=("备用", "")):
-    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。link、names：填进脚本里的备用机场链接、备用机场和主机场的名字。"""
+def run(edition, configs, link="", names=("备用", ""), dns="", hosts=""):
+    """每份机场配置交给脚本的 main 跑一遍，返回 [改好的配置，或者 {"error": 说明}]。link、names：填进脚本里的备用机场链接、备用机场和主机场的名字；
+    dns、hosts：备用机场自己的 DNS、hosts 那几行。"""
+    return run_text(filled(edition, link, names, dns, hosts), configs)
+
+
+def filled(edition, link="", names=("备用", ""), dns="", hosts=""):
     text = outputs()[SCRIPTS[edition][0]]
-    for what, value in zip(("备用机场链接", "备用机场名字", "主机场名字"), (link, *names)):
+    for what, value in zip(("备用机场链接", "备用机场名字", "主机场名字", "备用机场DNS"), (link, *names, dns)):
         text = re.sub(rf'^const {what} = ".*?";', lambda _, a=what, b=value: f"const {a} = {json.dumps(b)};", text, flags=re.M)
+    return text.replace("const 备用机场hosts = ``;", f"const 备用机场hosts = `{hosts}`;")
+
+
+def run_text(text, configs):
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "script.js")
         with open(path, "w", encoding="utf-8") as f:
@@ -331,6 +340,109 @@ class TwoAirports(unittest.TestCase):
         self.assertEqual(got[0]["dns"]["listen"], "127.0.0.1:7874")
         self.assertEqual(got[0]["hosts"], {"entry1.airport.example": "x1.alias.example"})
 
+    # 备用机场配置里 hosts: 下面那几行，原样粘进来；连 hosts: 这一行、注释一起粘的也行
+    PASTED = "\nhosts:\n  gate1.second-airport.example: y1.alias-two.example\n  # 说明: 不算\n  'Gate2.second-airport.example': \"y2.alias-two.example\" # 二\n"
+    PASTED_HOSTS = {"gate1.second-airport.example": "y1.alias-two.example", "gate2.second-airport.example": "y2.alias-two.example"}
+
+    def test_the_backup_airports_own_hosts_and_dns(self):
+        """备用机场也靠自己的 hosts 别名和 DNS（使用者的两个机场都是）：它的域名和主机场一样先问内核自己、换成别名，域名和别名都只问它的 DNS，
+        给真实地址。主机场的一个字都不变，不管主机场自己用没用这一路。"""
+        doh, doh2 = "https://doh.airport-dns.example/q", "https://doh.second-dns.example/q"
+        listener = {"enable": True, "listen": ":1053", "proxy-server-nameserver": ["127.0.0.1:1053"], "nameserver": ["223.5.5.5"],
+                    "nameserver-policy": {"+.alias.example": [doh]}}
+        own = {"enable": True, "listen": ":53", "proxy-server-nameserver": [doh], "nameserver": ["223.5.5.5"]}
+        configs = [airport(d, {"entry1.airport.example": "x1.alias.example"}, proxies=[node("新加坡 12 家宽")]) for d in (listener, own, None)]
+        for edition in SCRIPTS:
+            before, after = run(edition, configs, LINK), run(edition, configs, LINK, dns=f" {doh2} ", hosts=self.PASTED)
+            for a, b, port in zip(before, after, ("1053", "7874", "7874")):
+                ask = ["127.0.0.1:" + port]
+                self.assertEqual(b["dns"]["listen"], ask[0], edition)
+                self.assertEqual(b["dns"]["proxy-server-nameserver"], [doh2], edition)
+                self.assertEqual(b["dns"]["proxy-server-nameserver-policy"], {**a["dns"]["proxy-server-nameserver-policy"], **{k: ask for k in self.PASTED_HOSTS}}, edition)
+                self.assertEqual(b["hosts"], {**self.PASTED_HOSTS, **a["hosts"]}, edition)
+                names = [*self.PASTED_HOSTS, *self.PASTED_HOSTS.values()]
+                self.assertEqual(b["dns"]["nameserver-policy"], {**a["dns"]["nameserver-policy"], **{n: [doh2 + "#DIRECT"] for n in names}}, edition)
+                self.assertEqual(b["dns"]["fake-ip-filter"], a["dns"]["fake-ip-filter"] + names, edition)
+                same = ("listen", "proxy-server-nameserver", "proxy-server-nameserver-policy", "nameserver-policy", "fake-ip-filter")
+                self.assertEqual({k: v for k, v in b["dns"].items() if k not in same}, {k: v for k, v in a["dns"].items() if k not in same}, edition)
+                self.assertEqual({k: v for k, v in b.items() if k not in ("dns", "hosts")}, {k: v for k, v in a.items() if k not in ("dns", "hosts")}, edition)
+
+    def test_only_one_of_them_filled(self):
+        """只填了 DNS：备用机场的域名直接问它。只填了 hosts：别名用我们写的那两个国内 DNS 查。没填链接的，填了什么都不起作用。"""
+        doh2 = "https://doh.second-dns.example/q"
+        plain = run("家宽版", [airport()], LINK)[0]
+        got = run("家宽版", [airport()], LINK, dns=doh2)[0]
+        self.assertEqual({**plain, "dns": {**plain["dns"], "proxy-server-nameserver": [doh2]}}, got)
+        got = run("家宽版", [airport()], LINK, hosts=self.PASTED)[0]["dns"]
+        self.assertEqual((got["proxy-server-nameserver"], got["nameserver-policy"]["y1.alias-two.example"]), (OUR_NODE_DNS, [x + "#DIRECT" for x in OUR_NODE_DNS]))
+        self.assertEqual(run("家宽版", [airport()], dns=doh2, hosts=self.PASTED), run("家宽版", [airport()]))
+
+
+@unittest.skipUnless(NODE, "这台机器上没有 node，脚本没有真跑")
+class FillPage(unittest.TestCase):
+    """填脚本开头那几行的小网页（使用者 2026-12-24：换新版脚本不想重填）。真的浏览器里点过一遍，记在 handoff/notes/r23_design/核实-2026-12-24.md。"""
+    BLOCK = ("mixed-port: 7890\ndns:\n  enable: true\n  listen: 0.0.0.0:7874\n  proxy-server-nameserver:\n    - 127.0.0.1:7874\n  nameserver: [223.5.5.5]\n"
+             "  nameserver-policy:\n    '+.alias-two.example':\n      - https://doh.second-dns.example/q\nhosts:\n  router.lan: 192.168.1.1\n"
+             "  gate1.second-airport.example: y1.alias-two.example\n  gate2.second-airport.example: y2.alias-two.example\nproxies:\n"
+             "  - name: 台湾 05 家宽\n    server: gate1.second-airport.example\n  - {name: 香港 01, server: 'Gate2.second-airport.example', port: 1}\n")
+    HOSTS = "gate1.second-airport.example: y1.alias-two.example\ngate2.second-airport.example: y2.alias-two.example"
+
+    def page(self, *steps):
+        steps = [["new", {"name": "flclash-jiakuan (1).js", "text": outputs()["flclash/flclash-jiakuan.js"]}], *steps, ["make", None]]
+        r = subprocess.run([NODE, os.path.join(ROOT, "tests", "flclash_fill_run.js")], capture_output=True, text=True, encoding="utf-8", timeout=60,
+                           input=json.dumps({"page": outputs()["flclash/flclash-fill.html"], "steps": steps}))
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        return json.loads(r.stdout)
+
+    def test_first_time(self):
+        """选脚本、选备用机场的配置文件、填链接和名字：出来的脚本和自己填五行的一字不差，只有节点用到的 hosts。"""
+        link = LINK + "?a=1&b=\"$2\""
+        got = self.page(["airport", {"name": "x.yaml", "text": self.BLOCK}], ["备用机场链接", f" {link} "], ["备用机场名字", "B"], ["主机场名字", "A"])
+        want = filled("家宽版", link, ("B", "A"), "https://doh.second-dns.example/q", self.HOSTS)
+        self.assertEqual((got["say"], got["done"], got["name"]), ("", True, "flclash-jiakuan-filled.js"))
+        self.assertEqual(got["text"], want)
+        self.assertNotIn("error", run_text(got["text"], [airport()])[0])
+
+    def test_what_it_reads_from_the_airport(self):
+        """给节点查地址的服务器：机场单独写明的（不是问内核自己的）、别名归谁查、都没写的空着。"""
+        for text, dns, hosts in (
+                ("dns: {enable: true, proxy-server-nameserver: [https://a.example/q, 1.1.1.1], nameserver: [223.5.5.5]}\nproxies:\n- {name: a, server: x.example}\n",
+                 "https://a.example/q", ""),
+                ("dns:\n  nameserver:\n    - 119.29.29.29\n    - 223.5.5.5\nproxies:\n- {name: a, server: x.example}\n", "119.29.29.29", ""),
+                ("hosts: {x.example: 203.0.113.9, y.example: 203.0.113.8}\nproxies: [{name: a, server: x.example}]\n", "", "x.example: 203.0.113.9"),
+                ("proxies:\n- {name: a, server: 203.0.113.9}\n", "", "")):
+            typed = self.page(["airport", {"name": "x.yaml", "text": text}])["typed"]
+            self.assertEqual((typed["备用机场DNS"], typed["备用机场hosts"]), (dns, hosts), text)
+
+    def test_new_version(self):
+        """换新版：旧脚本选文件或者粘进去，填过的都搬过来；2026.12.22-12 只有前三行的也认。"""
+        args = (LINK, ("B", "A"), "https://doh.second-dns.example/q", self.HOSTS)
+        old = "// 旧版\n" + filled("家宽版", *args).replace("Claude", "旧")
+        want = filled("家宽版", *args)
+        for step in (["old", {"name": "x.js", "text": old}], ["pasted", old.replace("\n", "\r\n")]):
+            self.assertEqual(self.page(step)["text"].replace("\r\n", "\n"), want)
+        three = f'const 备用机场链接 = {json.dumps(LINK)};\nconst 备用机场名字 = "B"; // 说明\nconst 主机场名字 = "A"; // 说明\n'
+        self.assertEqual(self.page(["old", {"name": "x.js", "text": three}])["text"], filled("家宽版", LINK, ("B", "A")))
+
+    def test_says_what_is_wrong(self):
+        link = ["备用机场链接", LINK]
+        for steps, words in (([], "链接"), ([["备用机场链接", "x"]], "链接"), ([link, ["备用机场名字", ""]], "名字"), ([link, ["主机场名字", "备用"]], "不能一样"),
+                             ([link, ["备用机场名字", "香港云"]], "分错组"), ([link, ["主机场名字", "住宅"]], "分错组"),
+                             ([["new", {"name": "x.js", "text": "main"}], link], "不是我们的脚本")):
+            got = self.page(*steps)
+            self.assertEqual((got["done"], words in got["say"]), (False, True), f"{steps} {got['say']}")
+
+    def test_cannot_send_anything(self):
+        """使用者会把订阅链接填进去：页面自己写明禁止联网，写盘前的检查也不许出现联网、保存的代码，认的几行要和脚本一样。"""
+        page, script = outputs()["flclash/flclash-fill.html"], outputs()["flclash/flclash-simple.js"]
+        self.assertEqual(verify.check_fill_page(page, [script]), [])
+        for what, text, js in (("去掉禁止联网", page.replace("default-src 'none'; ", ""), script), ("联网", page.replace("let script", 'fetch("x"); let script'), script),
+                               ("存下来", page.replace("let script", "localStorage.x = 1; let script"), script), ("外面的东西", page.replace("<h1>", "<img src=x><h1>"), script),
+                               ("脚本少一行", page, script.replace("const 备用机场DNS", "const 备用DNS")), ("没有脚本", page, None)):
+            self.assertTrue(verify.check_fill_page(text, [js] if js else []), what)
+        files = {**outputs(), "flclash/flclash-fill.html": page.replace("default-src 'none'; ", "")}
+        self.assertTrue(any(p.startswith("flclash/flclash-fill.html") for p in verify.check_outputs(files, None, simple_spec())))
+
 
 class Verifier(unittest.TestCase):
     """写盘前的检查（verify.check_flclash）抓得住脚本和 YAML 对不上。"""
@@ -359,6 +471,8 @@ class Verifier(unittest.TestCase):
                     ("地区正则", swap('"sg": {"wide": "', '"sg": {"wide": "香港|'), "新加坡"),
                     ("公开的脚本里带着链接", swap('const 备用机场链接 = "";', 'const 备用机场链接 = "https://x";'), "备用机场链接"),
                     ("备用机场没有名字", swap('const 备用机场名字 = "备用";', 'const 备用机场名字 = "";'), "备用机场名字"),
+                    ("公开的脚本里带着备用机场的 DNS", swap('const 备用机场DNS = "";', 'const 备用机场DNS = "https://x";'), "备用机场DNS"),
+                    ("公开的脚本里带着备用机场的 hosts", swap("const 备用机场hosts = ``;", "const 备用机场hosts = `a.b: c.d`;"), "备用机场hosts"),
                     ("备用机场的条目收进直连", swap('"exclude-type": "', '"exclude-type": "http|'), "备用机场"),
                     ("少一段", swap('"sniffer": ', '"snifer": '), "应该正好有"),
                     ("不是 JSON", swap('const DATA = {\n', 'const DATA = {\n,'), "读不出来"),

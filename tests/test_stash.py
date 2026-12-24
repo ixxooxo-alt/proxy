@@ -588,25 +588,28 @@ class TwoAirports(unittest.TestCase):
     LINK = 'https://second-airport.example/sub?a=1&b="c\\d"'
     DEAD = "·无可用节点"
 
-    def over(self, rel, name="B"):
+    DOH = "https://doh.second-dns.example/dns-query"
+
+    def over(self, rel, name="B", dns="223.5.5.5"):
         """装上覆写、填好参数以后的样子（文档“覆写参数”：读成 YAML 以后代入；|json 写成带引号的 JSON 文字）。"""
         def fill(x):
             if isinstance(x, dict):
                 return {k: fill(v) for k, v in x.items()}
             if isinstance(x, list):
                 return [fill(v) for v in x]
-            return re.sub(r"\$\{args\.(\w+)\|json\}", lambda m: json.dumps(args[m.group(1)], ensure_ascii=False), x) if isinstance(x, str) else x
-        args = {"backup_url": self.LINK, "backup_name": name}
+            return re.sub(r"\$\{args\.(\w+)(\|json)?\}", lambda m: json.dumps(args[m.group(1)], ensure_ascii=False) if m.group(2) else args[m.group(1)], x) \
+                if isinstance(x, str) else x
+        args = {"backup_url": self.LINK, "backup_name": name, "backup_dns": dns}
         return fill(yaml.safe_load(outputs()[rel]))
 
-    def rename(self, rel, *answers, name="B", headers=None, what="nodes"):
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", stored=None):
         """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。"""
-        c = self.over(rel, name)
+        c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
-        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"],
+        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "stored": stored,
                             "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "rename.js")
@@ -663,9 +666,45 @@ class TwoAirports(unittest.TestCase):
         self.assertEqual([(x["response"]["status"], x["response"]["body"]) for x in got],
                          [(200, "entry1.airport.example\nentry-2.airport.example"), (200, "none.invalid"), (502, "failed")])
         for rel in self.FILES:
-            dns, alone = self.over(rel)["dns"], yaml.safe_load(outputs()[rel.replace("-2.", ".")])["dns"]
-            self.assertEqual(dns, {**alone, "fake-ip-filter": ["rule-set:backup-airport-domains", *alone["fake-ip-filter"]],
-                                   "nameserver-policy": {**alone["nameserver-policy"], "rule-set:backup-airport-domains": ["223.5.5.5", "119.29.29.29"]}}, rel)
+            alone = yaml.safe_load(outputs()[rel.replace("-2.", ".")])["dns"]
+            for dns in ("223.5.5.5", self.DOH):
+                self.assertEqual(self.over(rel, dns=dns)["dns"], {**alone, "fake-ip-filter": ["rule-set:backup-airport-domains", *alone["fake-ip-filter"]],
+                                 "nameserver-policy": {**alone["nameserver-policy"], "rule-set:backup-airport-domains": dns}}, rel)
+
+    # 备用机场自己的 hosts、DNS（使用者的两个机场都这样写）：入口域名在 hosts 里换成别名，别名只有它自己的 DNS 查得到
+    OWN = ("dns:\n  enable: true\n  fake-ip-filter:\n    - '+.alias-two.example'\n  nameserver: [223.5.5.5]\n  nameserver-policy:\n"
+           "    '+.alias-two.example': # 专用\n      - " + DOH + "\nhosts:\n  gate1.second-airport.example: y1.alias-two.example\n"
+           "  'gate2.second-airport.example': 'y2.alias-two.example'\n  gate3.second-airport.example: 203.0.113.9\nproxies:\n")
+    OWN_NODES = ("  - name: 台湾 05 家宽\n    type: anytls\n    server: gate1.second-airport.example\n    port: 443\n    alpn:\n      - h2\n"
+                 "  - {name: 香港 01, type: anytls, server: 'gate2.second-airport.example', port: 1, sni: a.example}\n"
+                 "  - server: Gate1.second-airport.example\n    name: 日本 01\n    type: trojan\n"
+                 "  - {name: 美国 01, type: ss, server: gate3.second-airport.example, port: 2}\n"
+                 "  - {name: 韩国 01, type: ss, server: other.second-airport.example, port: 3}\n")
+
+    def test_the_airports_own_hosts_and_dns(self):
+        """填了备用机场的 DNS：节点的域名换成别名，TLS 用的名字补成原来的（写明过的不动），清单里是别名，别的一项都不动。
+        没填：只有写成地址的换，别名照旧，弹一条通知写明该填哪个地址，同一个地址只弹一次。"""
+        for rel in self.FILES:
+            text = self.OWN + self.OWN_NODES + "rules:\n  - MATCH,DIRECT\n"
+            before = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text)["proxies"]]
+
+            def moved(p, to, *sni):
+                return {**p, "server": to, **{k: p["server"] for k in sni}}
+            both = ("sni", "servername")
+            want = [moved(before[0], "y1.alias-two.example", *both), moved(before[1], "y2.alias-two.example"), moved(before[2], "y1.alias-two.example", *both),
+                    moved(before[3], "203.0.113.9", *both), before[4]]
+            got, = self.rename(rel, text, dns=" " + self.DOH + " ")
+            self.assertEqual((self.nodes(got), got["told"]), (want, []), rel)
+            names = self.rename(rel, text, dns=self.DOH, what="domains")[0]["response"]["body"].split("\n")
+            self.assertEqual(names, ["y1.alias-two.example", "y2.alias-two.example", "other.second-airport.example"], rel)
+            got, = self.rename(rel, text)
+            self.assertEqual(self.nodes(got), [*before[:3], want[3], before[4]], rel)
+            (title, _, body), = got["told"]
+            self.assertEqual((title, body.rsplit("：", 1)[1], got["stored"]), ("备用机场要用它自己的 DNS", self.DOH, self.DOH), rel)
+            self.assertIn(self.over(rel)["arguments"]["backup_dns"]["title"], body, rel)
+            self.assertEqual(self.rename(rel, text, stored=self.DOH)[0]["told"], [], rel)
+            plain = "proxies:\n" + self.OWN_NODES
+            self.assertEqual([(self.nodes(x), x["told"]) for x in self.rename(rel, plain, "\ufeff" + plain, dns=self.DOH)], [(before, [])] * 2, rel)
 
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
         """没下载下来、机场回的不是节点表：回一个错误，让 Stash 留着上一次的节点。回空的节点表会被当作直连（文档“远程代理集”）。"""
@@ -729,9 +768,12 @@ class TwoAirports(unittest.TestCase):
                     ("没让 HTTP 引擎处理", swap("- 'example.com:80'", "- 'example.com:443'"), "假地址"),
                     ("链接有默认值", swap("title: 备用机场的订阅链接\n", "title: 备用机场的订阅链接\n    default: https://x/sub\n"), "必填的参数"),
                     ("名字可以空着", swap("default: 备用\n    required: true\n", "default: 备用\n"), "必填的参数"),
+                    ("DNS 的默认值不是普通的国内 DNS", swap("default: 223.5.5.5\n", "default: 1.1.1.1\n"), "默认值"),
+                    ("脚本认的默认值和参数的不一样", swap('dns.trim() !== "223.5.5.5"', 'dns.trim() !== ""'), "默认值"),
+                    ("填的 DNS 没交给脚本", swap(',"dns":${args.backup_dns|json}', ""), "改名的脚本"),
                     ("参数没写成带引号的文字", swap("${args.backup_name|json}", "${args.backup_name}"), "改名的脚本"),
                     ("脚本改从网上下", swap("  备用机场改名:\n    interval: 86400\n", "  备用机场改名:\n    url: https://x/a.js\n    interval: 86400\n"), "改名的脚本"),
-                    ("备用机场的节点域名不单独指定", swap("    'rule-set:backup-airport-domains': [223.5.5.5, 119.29.29.29]\n", ""), "nameserver-policy"),
+                    ("备用机场的节点域名不单独指定", swap("    'rule-set:backup-airport-domains': '${args.backup_dns}'\n", ""), "nameserver-policy"),
                     ("域名的清单从别处下", swap("url: http://example.com/backup-airport-domains.txt", "url: https://x/list.txt"), "只该加一个规则集"),
                     ("多加一个订阅", swap("proxy-providers:\n", "proxy-providers:\n  别的:\n    url: https://x/sub\n"), "这一个订阅"),
                     ("组只收主机场的", swap("    include-all: true\n", "    include-all-proxies: true\n"), "和同一版的完整配置不同"),

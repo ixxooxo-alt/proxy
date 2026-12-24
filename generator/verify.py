@@ -2004,9 +2004,9 @@ def _check_two_airports(c: dict) -> List[str]:
     """两个机场的那份多出来的几段：备用机场的假地址由脚本接住，真的链接只在参数里——所以公开的文件里没有链接，也不会拿它去连别的地方。"""
     args, subs, http, scripts = c["arguments"], c["proxy-providers"], c["http"], c["script-providers"]
     problems = []
-    if c["arguments-version"] != 1 or list(args) != ["backup_url", "backup_name"] \
+    if c["arguments-version"] != 1 or list(args) != ["backup_url", "backup_name", "backup_dns"] \
             or any(a.get("type") != "input" or a.get("required") is not True for a in args.values()) or "default" in args["backup_url"]:
-        problems.append("两个机场的覆写应该正好有两个必填的参数：backup_url（没有默认值）、backup_name")
+        problems.append("两个机场的覆写应该正好有三个必填的参数：backup_url（没有默认值）、backup_name、backup_dns")
     sub = subs.get("备用机场") or {}
     if list(subs) != ["备用机场"] or set(sub) != {"url", "interval", "benchmark-url", "benchmark-timeout"}:
         problems.append("两个机场的覆写只该加“备用机场”这一个订阅，只写地址、更新间隔和测速两项")
@@ -2018,8 +2018,10 @@ def _check_two_airports(c: dict) -> List[str]:
         problems.append("备用机场的地址应该是 example.com 上的假地址，正好由脚本在请求发出去以前接住")
     if list(http) != ["force-http-engine", "script"] or len(http["script"]) != 1 or list(scripts) != [hook.get("name")] \
             or set(scripts[hook["name"]]) != {"interval", "payload"} or "${" in scripts[hook["name"]]["payload"] \
-            or hook.get("argument") != '{"url":${args.backup_url|json},"name":${args.backup_name|json}}':
-        problems.append("改名的脚本应该正好一个，写在覆写里，链接和名字从参数来（|json：写成带引号的文字）")
+            or hook.get("argument") != '{"url":${args.backup_url|json},"name":${args.backup_name|json},"dns":${args.backup_dns|json}}':
+        problems.append("改名的脚本应该正好一个，写在覆写里，链接、名字、DNS 从参数来（|json：写成带引号的文字）")
+    elif f'dns.trim() !== "{args.get("backup_dns", {}).get("default")}"' not in scripts[hook["name"]]["payload"]:
+        problems.append("脚本拿来判断“DNS 填没填”的地址，应该和参数 backup_dns 的默认值一样")
     return problems
 
 
@@ -2047,8 +2049,10 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
         problems.append("覆写里整个换掉的应该正好是归 Claude 的每个网址（dns.nameserver-policy）、proxy-groups、rules"
                         f"（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面，机场写的还留着），实际 {len(marked)} 处：{marked[:2]} … {marked[-3:]}")
     want_dns = {**y["dns"], "nameserver-policy": {**y["dns"]["nameserver-policy"], **claude}}
-    if two:         # 备用机场的节点域名：给真实地址、用普通的 DNS 查（主机场的 DNS 可能只认自己的节点）
-        want_dns["nameserver-policy"]["rule-set:backup-airport-domains"] = y["dns"]["proxy-server-nameserver"]
+    if two:         # 备用机场的节点域名：给真实地址、问参数里填的 DNS（主机场的可能只认自己的节点）；默认是普通的国内 DNS
+        want_dns["nameserver-policy"]["rule-set:backup-airport-domains"] = "${args.backup_dns}"
+        if c["arguments"].get("backup_dns", {}).get("default") != y["dns"]["proxy-server-nameserver"][0]:
+            problems.append(f"参数 backup_dns 的默认值应该是 {y['dns']['proxy-server-nameserver'][0]}（和同一版的完整配置查节点用的一样）")
         want_dns["fake-ip-filter"] = ["rule-set:backup-airport-domains", *y["dns"]["fake-ip-filter"]]
     for key in STASH_ON_AIRPORT_DNS:
         if c["dns"].get(key) != want_dns[key]:
@@ -2066,6 +2070,7 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
 
 # FlClash 的扩展脚本（2026-12-22，emit_flclash.py）→ 同一版的 YAML。YAML 按上面的全部要求查过，脚本只要和它对得上
 FLCLASH_SCRIPTS = {"flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml", "flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
+FLCLASH_FILL_PAGE = "flclash-fill.html"
 FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
 # 拿这些名字试每个组挑出哪些节点：每个地区每一档、别的写法、中转（名字说不清落地）、别的地区、提示行
 FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
@@ -2119,9 +2124,9 @@ def check_flclash(text: str, twin: str) -> List[str]:
         return [f"脚本里的数据应该正好有 {sorted(FLCLASH_DATA_KEYS)}，实际 {sorted(d)}"]
     y = yaml.safe_load(twin)
     problems = [] if "\nfunction main(config) {" in text else ["脚本没有 main(config)（FlClash 只调用它）"]
-    for name, value in (("备用机场链接", ""), ("备用机场名字", "备用"), ("主机场名字", "")):
-        if len(re.findall(rf'^const {name} = "{value}";', text, re.M)) != 1 or text.count(f"const {name} = ") != 1:
-            problems.append(f"脚本开头要正好有一行 const {name} = \"{value}\";（由使用者自己在设备上填，公开的脚本里不能带链接）")
+    for name, value in (("备用机场链接", '""'), ("备用机场名字", '"备用"'), ("主机场名字", '""'), ("备用机场DNS", '""'), ("备用机场hosts", "``")):
+        if len(re.findall(rf"^const {name} = {value};", text, re.M)) != 1 or text.count(f"const {name} = ") != 1:
+            problems.append(f"脚本开头要正好有一行 const {name} = {value};（由使用者自己在设备上填，公开的脚本里不能带链接）")
     sub = {k: v for k, v in next(iter(y["proxy-providers"].values())).items() if k not in ("url", "path")}
     if d["backup"] != {"name": "备用机场", "provider": sub}:
         problems.append("脚本里备用机场的参数和同一版 YAML 里订阅的不同")
@@ -2154,6 +2159,22 @@ def check_flclash(text: str, twin: str) -> List[str]:
         if got != want:
             diff = next((a, b) for a, b in itertools.zip_longest(got, want) if a != b)
             problems.append(f"脚本里 {g['name']} 挑出来的节点和同一版的 YAML 不同：脚本是 {diff[0]}，YAML 是 {diff[1]}")
+    return problems
+
+
+def check_fill_page(text: str, scripts: List[str]) -> List[str]:
+    """填脚本开头那几行的小网页（emit_flclash.fill_page）：使用者会把订阅链接填进去，所以页面自己写明禁止联网，代码里也没有联网、保存的东西；
+    认的那几行和两份脚本里的一样多。"""
+    problems = []
+    if text.count("""<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">""") != 1:
+        problems.append("网页要写明禁止联网（Content-Security-Policy）")
+    bad = [x for x in ("://", "fetch(", "XMLHttpRequest", "WebSocket", "sendBeacon", "Storage", "cookie", "src=", "<form", "eval(", "import(") if x in text]
+    if bad:
+        problems.append(f"网页只该在本机改文字，出现了 {bad}")
+    m = re.search(r"^const FIELDS = (\[.*\]);$", text, re.M)
+    fields = json.loads(m.group(1)) if m else []
+    if not scripts or any(re.findall(r"^const (\S+) = [\"`]", x, re.M) != fields for x in scripts):
+        problems.append(f"网页认的那几行 {fields} 和脚本开头要填的不一样")
     return problems
 
 
@@ -2201,6 +2222,9 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
             if not sims:
                 out.append(f"{rel}：这次没有生成 Stash 简易版，覆写对不上")
             out += [f"{rel}：{p}" for p in check_stash_override(text, sims)]
+            continue
+        if base == FLCLASH_FILL_PAGE:
+            out += [f"{rel}：{p}" for p in check_fill_page(text, [t for r, t in files.items() if r.rsplit("/", 1)[-1] in FLCLASH_SCRIPTS])]
             continue
         if base.endswith(".js"):
             twin = files.get(FLCLASH_SCRIPTS.get(base, ""))

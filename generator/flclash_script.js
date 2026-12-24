@@ -118,6 +118,15 @@ function nodeDns(source, nodes, link) {
   const theirs = dict(source.dns);
   const names = [...new Set(nodes.map((p) => lower(p.server)).filter(isDomain))];
   const theirHosts = dict(source.hosts);
+  // 有的机场让内核问它自己（127.0.0.1:端口）：先按 hosts 把节点域名换成别名，再去问机场指定的服务器。这一路照样留着，
+  // 只是端口改成只给本机用；这些名字在查网站的那一套里单独写明问机场的服务器、直连、给真实地址。返回问到的服务器
+  const askItself = (port, all, serversOf) => {
+    const exact = Object.fromEntries(all.map((name) => [name, serversOf(name).map(direct)]));
+    dns.listen = "127.0.0.1:" + port;
+    dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"] };
+    dns["fake-ip-filter"] = [...dns["fake-ip-filter"], ...all];
+    return Object.values(exact).flat();
+  };
   let ask = [];
   // 机场没开自己的 DNS 时用我们写的那两个（DATA.dns 里的 proxy-server-nameserver）
   if (theirs.enable === true && (list(theirs["proxy-server-nameserver"]).length || list(theirs.nameserver).length)) {
@@ -130,31 +139,32 @@ function nodeDns(source, nodes, link) {
     dns["proxy-server-nameserver-policy"] = { ...DATA.dns["proxy-server-nameserver-policy"], ...Object.fromEntries(policy) };
     dns["default-nameserver"] = [...new Set([...list(theirs["default-nameserver"]).map(plain), ...DATA.dns["default-nameserver"]])];
     ask = [...ask, ...policy.flatMap(([, to]) => to)];
-    // 有的机场让内核问它自己（127.0.0.1:端口）：先按 hosts 把节点域名换成别名，再去问机场指定的服务器。这一路照样留着，
-    // 只是端口改成只给本机用；这些名字在查网站的那一套里单独写明问机场的服务器、直连、给真实地址
     const port = (/:(\d+)$/.exec(String(theirs.listen || "")) || [])[1];
     if (port && ask.some((x) => isListener(x, port))) {
-      const all = withAliases(names, theirHosts);
-      const exact = Object.fromEntries(all.map((name) => [name, serversFor(name, theirs).map(direct)]));
-      dns.listen = "127.0.0.1:" + port;
-      dns["nameserver-policy"] = { ...exact, ...dns["nameserver-policy"] };
-      dns["fake-ip-filter"] = [...dns["fake-ip-filter"], ...all];
-      ask = [...ask, ...Object.values(exact).flat()];
+      ask = [...ask, ...askItself(port, withAliases(names, theirHosts), (name) => serversFor(name, theirs))];
     }
   }
-  // 备用机场的节点域名脚本看不到：主机场的写明问主机场的 DNS，其余的（就是备用机场的）用我们写的那两个
+  // 备用机场的节点域名脚本看不到：主机场的写明问主机场的 DNS，其余的（就是备用机场的）问你填的 DNS，没填用我们写的那两个
+  let backupHosts = {};
   if (link) {
     const theirPolicy = dns["proxy-server-nameserver-policy"];
     const covered = keyTable(theirPolicy);
     const rest = names.filter((name) => matchKey(covered, name) === undefined);
     dns["proxy-server-nameserver-policy"] = { ...theirPolicy, ...Object.fromEntries(rest.map((name) => [name, dns["proxy-server-nameserver"]])) };
-    dns["proxy-server-nameserver"] = DATA.dns["proxy-server-nameserver"];
+    dns["proxy-server-nameserver"] = 备用机场DNS.trim() ? [备用机场DNS.trim()] : DATA.dns["proxy-server-nameserver"];
+    // 你填的 hosts 给它们写了别名：和主机场一样，先问内核自己、换成别名，域名和别名都问备用机场的 DNS
+    backupHosts = hostsIn(备用机场hosts);
+    const entries = Object.keys(backupHosts);
+    if (entries.length) {
+      askItself(dns.listen ? dns.listen.split(":")[1] : "7874", withAliases(entries, backupHosts), () => dns["proxy-server-nameserver"]);
+      for (const name of entries) dns["proxy-server-nameserver-policy"][name] = [dns.listen];
+    }
   }
   // hosts 只留查节点用得到的：节点的域名、它们的别名、上面那些 DNS 服务器自己的域名
   const table = keyTable(theirHosts);
   const used = [...withAliases(names, theirHosts), ...ask.map(serverHost).filter(isDomain)].map((name) => matchKey(table, name));
   const hosts = Object.fromEntries(Object.entries(theirHosts).filter(([key]) => used.includes(lower(key))));
-  return { dns, hosts };
+  return { dns, hosts: { ...backupHosts, ...hosts } };
 }
 
 function isDomain(name) {

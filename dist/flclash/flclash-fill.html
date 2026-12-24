@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>FlClash 脚本：填备用机场、换新版</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; font: 16px/1.7 system-ui, sans-serif; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1rem; margin: 1.6rem 0 .2rem; }
+  p, label { display: block; margin: .3rem 0; }
+  small { opacity: .75; }
+  input, textarea { box-sizing: border-box; width: 100%; font: inherit; }
+  textarea { height: 5.5rem; }
+  button { font: inherit; padding: .4rem 1.6rem; margin-top: 1rem; }
+  #say { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>FlClash 脚本：填备用机场、换新版</h1>
+<p>两个机场同时开的才用得到；只有一个机场的，直接用脚本就行。只在这台设备上处理：不联网、不保存，填的东西不会发到任何地方。</p>
+
+<h2>1. 新版脚本</h2>
+<small>GitHub 上下载的 flclash-jiakuan.js 或 flclash-simple.js</small>
+<input type="file" id="new">
+
+<h2>2. 以前填过的脚本</h2>
+<small>第一次填就跳过。手里没有文件的，在 FlClash 里打开那个脚本，全选、复制，粘到下面</small>
+<input type="file" id="old">
+<textarea id="pasted"></textarea>
+
+<h2>3. 备用机场的配置文件</h2>
+<small>第一次填、换了备用机场才要选：把备用机场的链接也导入 FlClash，在它的菜单里点“导出文件”</small>
+<input type="file" id="airport">
+
+<h2>4. 看一遍，缺的补上</h2>
+<label>备用机场链接 <input id="备用机场链接"></label>
+<label>备用机场名字 <small>加在它的节点名后面，别带地区名、“家宽”这类字</small> <input id="备用机场名字" value="备用"></label>
+<label>主机场名字 <small>可以空着</small> <input id="主机场名字"></label>
+<label>备用机场DNS <small>选了配置文件会自动填；没有就空着</small> <input id="备用机场DNS"></label>
+<label>备用机场hosts <small>同上</small> <textarea id="备用机场hosts"></textarea></label>
+<button id="make">生成</button>
+<p id="say"></p>
+<p id="result" hidden>点 <a id="save"></a> 存下来，在 FlClash 的“脚本”里通过文件导入，再把订阅的“扩展脚本”换成它。下次换新版，第 2 步选这个文件。存不下来的，把下面的全选复制，粘进 FlClash 的脚本里：
+<textarea id="text" readonly></textarea></p>
+
+<script>
+const FIELDS = ["备用机场链接", "备用机场名字", "主机场名字", "备用机场DNS", "备用机场hosts"];
+const at = (id) => document.getElementById(id);
+const typed = (name) => new RegExp("^(const " + name + " = )(\"(?:[^\"\\\\\\n]|\\\\.)*\"|`[^`]*`);", "m");
+const show = (values) => Object.entries(values).forEach(([name, value]) => { if (value) at(name).value = value; });
+const picked = (id, use) => { at(id).onchange = async () => use(await at(id).files[0].text()); };
+let script = "";
+
+picked("new", (text) => { script = text; });
+picked("old", (text) => show(readTyped(text)));
+picked("airport", (text) => show(readAirport(text)));
+at("pasted").oninput = () => show(readTyped(at("pasted").value));
+
+at("make").onclick = () => {
+  const values = Object.fromEntries(FIELDS.map((name) => [name, at(name).value.trim()]));
+  const wrong = problem(script, values);
+  at("say").textContent = wrong;
+  at("result").hidden = Boolean(wrong);
+  if (wrong) return;
+  const text = fill(script, values);
+  at("text").value = text;
+  at("save").download = at("save").textContent = at("new").files[0].name.replace(/( \(\d+\))?\.js$/, "") + "-filled.js";
+  at("save").href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+};
+
+function problem(text, values) {
+  if (!text) return "先在第 1 步选新版脚本。";
+  if (!FIELDS.every((name) => typed(name).test(text))) return "第 1 步选的不是我们的脚本，或者太旧了。";
+  if (!/^https?:\/\/\S+$/.test(values.备用机场链接)) return "备用机场链接还没填，或者不是 http 开头的链接。";
+  if (!values.备用机场名字 || values.备用机场名字 === values.主机场名字) return "备用机场要有一个名字，和主机场的不能一样。";
+  const bad = [values.备用机场名字, values.主机场名字].find((name) => /家宽|家寬|住宅|蜂窝|星链|香港|台湾|日本|新加坡|韩国|美国/.test(name));
+  return bad ? "名字“" + bad + "”里带了地区名或者“家宽”这类字，节点会分错组，换一个。" : "";
+}
+
+// 脚本开头你填过的那几行
+function readTyped(text) {
+  const found = FIELDS.map((name) => [name, (typed(name).exec(text) || [])[2] || ""]);
+  return Object.fromEntries(found.map(([name, raw]) => [name, raw[0] === '"' ? JSON.parse(raw) : raw.slice(1, -1).trim()]));
+}
+
+// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪个服务器查
+function readAirport(text) {
+  const all = hostsIn(section(text, "hosts"));
+  const servers = [...section(text, "proxies").matchAll(/[\s{,]["']?server["']?\s*:\s*["']?([\w.-]+)/g)].map((x) => x[1].toLowerCase());
+  const hosts = Object.entries(all).filter(([name]) => servers.includes(name));
+  const dns = section(text, "dns");
+  const [, own = ""] = /[\s{,'"]proxy-server-nameserver["']?\s*:[\s\["'-]*([^\s"',{}\[\]]+)/.exec(dns) || [];
+  const ask = hosts.length ? hosts[0][1] : servers.find((name) => /[a-z]/.test(name)) || "";
+  return {
+    备用机场hosts: hosts.map(([name, to]) => name + ": " + to).join("\n"),
+    备用机场DNS: hosts.length || !own || /127\.|localhost/.test(own) ? serverFor(dns, ask) : own,
+  };
+}
+
+function fill(text, values) {
+  return FIELDS.reduce((done, name) => {
+    const value = name.endsWith("hosts") ? "`" + values[name].replace(/[`$\\]/g, "") + "`" : JSON.stringify(values[name]);
+    return done.replace(typed(name), (_, head) => head + value + ";");
+  }, text);
+}
+
+// 顶层的一段（proxies、hosts、dns），连同开头那一行；没有就是空的
+function section(text, key) {
+  let inside = false;
+  return text.split(/\r?\n/).filter((line) => {
+    if (/^[^\s#-]/.test(line)) inside = new RegExp("^" + key + "\\s*:").test(line);
+    return inside;
+  }).join("\n");
+}
+
+// hosts 里的“域名: 别名或地址”（写了几个地址的只取第一个）；别的行不算
+function hostsIn(text) {
+  const rows = text.replace(/#.*/g, "").matchAll(/(?:^|[\s{,])["']?([\w*+-]*(?:\.[\w*-]+)+)["']?[ \t]*:[ \t]*(?:\[|\n\s*-[ \t])?[ \t]*["']?([\w:][\w.:-]*)/g);
+  return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
+}
+
+// 机场的 dns 那一段里，这个域名归哪个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 的第一个
+function serverFor(dns, name) {
+  const text = dns.replace(/(^|\s)#.*/g, "$1");
+  const labels = name.split(".");
+  const keys = labels.slice(0, -1).map((_, i) => labels.slice(i).join("\\."));
+  for (const key of [...keys, "[\\s{,'\"]nameserver"]) {
+    const [, server] = new RegExp(key + "(?![\\w.-])[^:\\n\\[\\]{}]*:[\\s\\[\"'-]*([^\\s\"',{}\\[\\]]+)", "i").exec(text) || [];
+    if (server) return server;
+  }
+  return "";
+}
+</script>
+</body>
+</html>

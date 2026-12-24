@@ -92,7 +92,7 @@ class _QuotedWildcards(_Dumper):
 
 
 def _repr_str(dumper, data):
-    style = "'" if data.startswith(("+", "*", "rule-set:")) else None
+    style = "'" if data.startswith(("+", "*", "rule-set:", "${")) else None
     return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
 
 
@@ -629,12 +629,14 @@ ON_AIRPORT_DNS = ("follow-rule", "ipv6", "nameserver-policy", "fake-ip-filter")
 # 脚本写在覆写里（文档“管理脚本”的 payload，3.2.5 起），第一次用不必先连得上 GitHub；参数用 |json 写成带引号的文字（文档“覆写参数”）。
 # 备用机场的节点域名：主机场的 DNS 可能只认自己的节点（使用者的主机场就让内核先问本机的监听端口，备用机场的名字在那里会得到假地址，
 # 官方 mihomo 上试过，备用机场 81 个节点一个都连不上）。同一个脚本再交出一份这些域名的清单（BACKUP_DOMAINS），当规则集引用：
-# 给真实地址、用普通的国内 DNS 查。不写 proxy-server-nameserver-policy：文档说主机场没写 proxy-server-nameserver 时带着它整份配置报错；
-# 所以主机场写了 proxy-server-nameserver、那个服务器又查不到别人的域名时，备用机场仍然连不上，只能换过来当主机场（没有上过真机）。
+# 给真实地址、问参数“备用机场的 DNS”里填的那个（默认是普通的国内 DNS）。不写 proxy-server-nameserver-policy：文档说主机场没写
+# proxy-server-nameserver 时带着它整份配置报错；所以主机场写了 proxy-server-nameserver、那个服务器又查不到别人的域名时，备用机场仍然连不上（没有上过真机）。
+# 备用机场自己的 hosts、DNS（2026-12-24，使用者的两个机场都要靠它们）：远程代理集只读节点，所以别名由小脚本换到节点上；DNS 要填一次——
+# 覆写里只有参数能写进 nameserver-policy，脚本改不了配置。没让脚本自己去问那个 DNS、把地址写死在节点上：那样换网络、机场换地址以后，要等下一次更新才跟上。
 FAKE_HOST = "example.com"
 BACKUP_NODES, BACKUP_DOMAINS = f"http://{FAKE_HOST}/backup-airport.yaml", f"http://{FAKE_HOST}/backup-airport-domains.txt"
 DOMAINS_SET, RENAME_SCRIPT = "backup-airport-domains", "备用机场改名"
-BACKUP_URL_ARG, BACKUP_NAME_ARG = "backup_url", "backup_name"
+BACKUP_URL_ARG, BACKUP_NAME_ARG, BACKUP_DNS_ARG = "backup_url", "backup_name", "backup_dns"
 
 
 def claude_dns(m: Model, rules: List[str]) -> dict:
@@ -651,9 +653,9 @@ def _dns_text(dns: dict) -> str:
 
 def _second_airport(m: Model) -> List[str]:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stash_rename.js"), encoding="utf-8") as f:
-        code = f.read().rstrip("\n").split("\n")
-    if any("${" in ln for ln in code):
-        raise ValueError("Stash：stash_rename.js 里不能有 ${，会被当成覆写的参数")
+        code = f.read() + "\n" + backup.clash_js("renameNodes", "section", "hostsIn", "serverFor")
+    if "${" in code:
+        raise ValueError("Stash：stash_rename.js、clash_text.js 里不能有 ${，会被当成覆写的参数")
     sub = {"url": BACKUP_NODES, "interval": 86400, "benchmark-url": m.hc["url_http"], "benchmark-timeout": m.hc["timeout_ms"] // 1000}
     return [
         _y({"arguments-version": 1, "arguments": {
@@ -661,6 +663,8 @@ def _second_airport(m: Model) -> List[str]:
                              "description": "机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。"},
             BACKUP_NAME_ARG: {"type": "input", "title": "备用机场的名字", "default": "备用", "required": True,
                               "description": "加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。"},
+            BACKUP_DNS_ARG: {"type": "input", "title": "备用机场的 DNS", "default": m.dns["node_server_dns"][0], "required": True,
+                             "description": "一般不用改。备用机场的节点要靠它自己的 DNS 才连得上时会弹一条通知，把通知里的地址填进来。"},
         }}).rstrip(), "",
         "# 备用机场：下面两个 example.com 的地址是假的，Stash 来取的时候由小脚本接住，换成你填的链接去下载，改好名字再交给 Stash；",
         "# 第二个取的是备用机场节点的域名，dns 段用它",
@@ -674,12 +678,12 @@ def _second_airport(m: Model) -> List[str]:
         "      match: '^" + BACKUP_NODES.removesuffix(".yaml").replace(".", "\\.") + "'",
         "      type: request",
         "      timeout: 60",
-        f"      argument: '{{\"url\":${{args.{BACKUP_URL_ARG}|json}},\"name\":${{args.{BACKUP_NAME_ARG}|json}}}}'",
+        f"      argument: '{{\"url\":${{args.{BACKUP_URL_ARG}|json}},\"name\":${{args.{BACKUP_NAME_ARG}|json}},\"dns\":${{args.{BACKUP_DNS_ARG}|json}}}}'",
         "script-providers:",
         f"  {RENAME_SCRIPT}:",
         "    interval: 86400",
         "    payload: |",
-        *(("      " + ln).rstrip() for ln in code),
+        *(("      " + ln).rstrip() for ln in code.split("\n")),
         "",
     ]
 
@@ -692,15 +696,15 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
     dns, rules = _dns(m), build_rules_text(m, plan, False)
     dns["nameserver-policy"] = {**dns["nameserver-policy"], **claude_dns(m, rules)}
     if two:
-        dns["nameserver-policy"]["rule-set:" + DOMAINS_SET] = dns["proxy-server-nameserver"]
+        dns["nameserver-policy"]["rule-set:" + DOMAINS_SET] = f"${{args.{BACKUP_DNS_ARG}}}"
         dns["fake-ip-filter"] = ["rule-set:" + DOMAINS_SET, *dns["fake-ip-filter"]]
     kind, version = ("家宽版", m.home["version"]) if home else ("简易版", m.simple["version"])
     how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
            else "每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。")
     steps = [
-        "#   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它。哪个机场的节点要用它自己的 DNS",
-        "#      才连得上，就把哪个当主机场：备用机场只读节点，读不到它的 DNS 设置；",
-        "#   2. 装上这份覆写，在“参数”里填备用机场的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份；",
+        "#   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",
+        "#   2. 装上这份覆写，在“参数”里填备用机场的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。",
+        "#      弹出通知“备用机场要用它自己的 DNS”的，把通知里的地址填进“备用机场的 DNS”，更新一次备用机场的节点；",
         "#   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。",
         "# 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。",
         *(["# 自动换的时候先主机场、后备用机场，都在同一个地区里。"] if home else []),
@@ -726,7 +730,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
     out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())
     out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（机场给同一个网址写过的",
             "# 整个换掉）：机场的名单里就算有它们，也不会拿去问国内的 DNS",
-            *(["# 备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点"] if two else []), _dns_text(dns)]
+            *(["# 备用机场节点的域名问参数里填的 DNS：主机场的可能只认自己的节点"] if two else []), _dns_text(dns)]
     out += ["", "# 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连",
             "# （文档“策略组”：一个代理都没有的组当作直连）。会插在机场的节点前面，不影响机场的节点。"]
     out.append(_y({"proxies": _placeholder_nodes(m, names)}).rstrip())

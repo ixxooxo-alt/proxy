@@ -19,6 +19,13 @@ PLUGIN_RELS = {"一": "backup/backup-loon-1.plugin", "二": "backup/backup-loon-
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def clash_js(*names: str) -> str:
+    """clash_text.js 里的这几个函数（连同上面的说明）。几份产物都要读 Clash 格式的订阅，只写一遍。"""
+    with open(os.path.join(HERE, "clash_text.js"), encoding="utf-8") as f:
+        blocks = f.read().rstrip("\n").split("\n\n")
+    return "\n\n".join(next(b for b in blocks if f"\nfunction {name}(" in b) for name in names)
+
+
 def parser_url(m: Model) -> str:
     return m.strict["publish_base"] + PARSER_REL
 
@@ -38,7 +45,7 @@ def parser(m: Model) -> str:
         "// Loon：装同一目录的 backup-loon-1.plugin、backup-loon-2.plugin，用法写在它们的说明里。",
         f"// Quantumult X：在配置文件的 [general] 里加一行 resource_parser_url={parser_url(m)}；",
         "//   两个机场的订阅标签各写自己的名字，打开资源解析器（opt-parser=true）。",
-        code])
+        code, clash_js("renameNodes"), ""])
 
 
 def loon_plugin(m: Model, which: str) -> str:

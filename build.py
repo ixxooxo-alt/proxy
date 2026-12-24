@@ -85,6 +85,7 @@ PUBLIC_OUTPUTS = {
     # FlClash 的扩展脚本（2026-12-22，0.9.7 起）：规则、组、DNS 和上面同一版的 mihomo-*-profile.yaml 相同，机场给节点用的 DNS 原样留着
     "flclash/flclash-jiakuan.js": lambda m, p: emit_flclash.build(*home.derived(m), home=True),
     "flclash/flclash-simple.js": lambda m, p: emit_flclash.build(m, p),
+    "flclash/" + emit_flclash.FILL_PAGE: lambda m, p: emit_flclash.fill_page(),     # 两个机场同时开的，用它填脚本开头那几行、换新版
     # 两个机场同时开（2026-12-22 傍晚使用者提的）：Loon、Quantumult X 给节点名加后缀用的，家宽版、简易版共用。说明见 generator/backup.py
     backup.PARSER_REL: lambda m, p: backup.parser(m),
     **{rel: lambda m, p, which=which: backup.loon_plugin(m, which) for which, rel in backup.PLUGIN_RELS.items()},

@@ -98,6 +98,19 @@ class Parser(unittest.TestCase):
                          [{"content": x} for x in (want, want, text, b64(text))])
         self.assertEqual([qx((text, "机场A"), type=x)[0]["content"] for x in ("server", "filter", "rewrite")], [want, text, text])
 
+    def test_clash_yaml(self):
+        """有的机场同一个链接有时发 Clash 格式（2026-12-23 Mac 真机抓到：每行开头的空格被去掉，230 个节点变成 0 个）：只有节点名变，
+        别的一个字都不动，缩进也在；整份 Base64 的先解开；开头带看不见的记号（BOM）的也认。"""
+        text = "\n".join(["mixed-port: 7890", "dns:", "  enable: true", "hosts:", "  entry1.airport.example: x1.alias.example", "proxies: # 节点",
+                          "  - name: 台湾 05 家宽", "    type: anytls", "    server: entry1.airport.example", "    tls-opts:", "      name: 别改我",
+                          "  - {name: '香港 01', type: ss, server: b.example, password: 'a, name: b'}", "proxy-groups:", "  - name: Proxy", "    type: select",
+                          "    proxies:", "      - 台湾 05 家宽", "rules:", "  - MATCH,Proxy", ""])
+        want = text.replace("- name: 台湾 05 家宽", '- name: "台湾 05 家宽·A"').replace("{name: '香港 01'", '{name: "香港 01·A"')
+        self.assertEqual(loon(text, b64(text), "\ufeff" + text, text.replace("\n", "\r\n")), [want] * 4)
+        first = text[text.index("proxies: #"):]                                 # 第一行就是 proxies:，前面带着 BOM
+        self.assertEqual(loon("\ufeff" + first), [want[want.index("proxies: #"):]])
+        self.assertEqual(qx((text, "A")), [{"content": want}])
+
     def test_what_it_does_not_know_stays(self):
         """认不出来的一个字都不动（节点照样能用，只是没有后缀）；规则、插件这些别的资源也不动。"""
         odd = ["", "<html><body>404</body></html>", "vmess://%%%", "vmess://AAAA", "ssr://AAAA", "STATUS=剩余流量 100G", "aGVsbG8=", "ss://YWVz@a.example:443"]
