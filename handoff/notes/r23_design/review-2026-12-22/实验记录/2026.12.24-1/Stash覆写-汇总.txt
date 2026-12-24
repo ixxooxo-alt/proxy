@@ -1,0 +1,8 @@
+一个-简易 退出 0 ；PASS 13，FAIL 0
+一个-家宽 退出 0 ；PASS 13，FAIL 0
+两个-简易 退出 0 ；PASS 17，FAIL 0
+两个-家宽 退出 0 ；PASS 25，FAIL 0
+两个-简易-fl97 退出 0 ；PASS 17，FAIL 0
+过期-家宽 退出 0 ；PASS 13，FAIL 0
+两个-家宽-fl97 退出 0 ；PASS 25，FAIL 0
+done

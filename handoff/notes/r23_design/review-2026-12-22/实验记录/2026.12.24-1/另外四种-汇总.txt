@@ -1,0 +1,5 @@
+机场给Claude指定国内DNS-FlClash 退出 0 ；PASS 13，FAIL 0 连得上的节点 81/81
+机场给Claude指定国内DNS-Stash 退出 0 ；PASS 13，FAIL 0 连得上的节点 81/81
+没填-FlClash 退出 1 ；PASS 9，FAIL 3 连得上的节点 81/162
+没填-Stash 退出 1 ；PASS 9，FAIL 3 连得上的节点 81/162
+done

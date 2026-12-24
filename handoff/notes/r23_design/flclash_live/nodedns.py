@@ -159,8 +159,9 @@ def stand_in(text):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path + ".new", "w", encoding="utf-8") as f:
         f.write(text)
+    os.replace(path + ".new", path)     # 一下子换上：另一头正在读的，读到的不是旧的就是新的，不会读到写了一半的
 
 
 def read(path):

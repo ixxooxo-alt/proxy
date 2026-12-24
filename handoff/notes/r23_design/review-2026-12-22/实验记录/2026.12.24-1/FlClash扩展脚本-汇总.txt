@@ -1,0 +1,12 @@
+空-家宽 退出 0 ；PASS 6，FAIL 0
+空-简易 退出 0 ；PASS 6，FAIL 0
+空备用-简易 退出 0 ；PASS 13，FAIL 0
+空备用-家宽 退出 0 ；PASS 13，FAIL 0
+一个-家宽 退出 0 ；PASS 13，FAIL 0
+一个-简易 退出 0 ；PASS 13，FAIL 0
+空备用-家宽-mihomo 退出 0 ；PASS 13，FAIL 0
+空-家宽-mihomo 退出 0 ；PASS 6，FAIL 0
+两个-简易 退出 0 ；PASS 17，FAIL 0
+过期-家宽 退出 0 ；PASS 13，FAIL 0
+两个-家宽 退出 0 ；PASS 25，FAIL 0
+done
