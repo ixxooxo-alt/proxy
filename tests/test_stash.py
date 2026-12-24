@@ -603,14 +603,15 @@ class TwoAirports(unittest.TestCase):
         args = {"backup_url": self.LINK, "backup_name": name, "backup_dns": dns}
         return fill(yaml.safe_load(outputs()[rel]))
 
-    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5"):
-        """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。"""
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False):
+        """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。
+        saved 是以前存在这台设备上的，full 是存不进去了。"""
         c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
-        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"],
+        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "saved": saved, "full": full,
                             "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "rename.js")
@@ -620,12 +621,15 @@ class TwoAirports(unittest.TestCase):
                                capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         got = json.loads(r.stdout)
-        for x in got:
-            self.assertEqual([y["url"] for y in x["asked"]], [self.LINK], rel)                              # 只去下载你填的链接，一次
+        kept = what == "domains" and saved and json.loads(saved["backup-airport"])["link"] == self.LINK
+        for x in got:       # 只去下载你填的链接，一次；域名从存着的那份里取，不下载
+            self.assertEqual([y["url"] for y in x["asked"]], [] if kept else [self.LINK], rel)
         return got
 
     def nodes(self, answer):
-        return yaml.safe_load(answer["response"]["body"])["proxies"]
+        got = yaml.safe_load(answer["response"]["body"])
+        self.assertEqual(list(got), ["proxies"])          # 只交节点：机场的组、规则、hosts、dns 不带过来
+        return got["proxies"]
 
     def merged(self, rel, theirs):
         """照文档合并，再照“组装与过滤顺序”算每个组有谁：写明的、主机场的（按名字排序）、备用机场的。"""
@@ -653,7 +657,6 @@ class TwoAirports(unittest.TestCase):
             want = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text_)["proxies"]]
             self.assertEqual(self.nodes(got), want)
             self.assertEqual(got["response"]["status"], 200)
-            self.assertEqual(list(yaml.safe_load(got["response"]["body"])), ["proxies"])                      # 机场的组、规则不带过来
         odd = 'A "1"\\ 🐔 '
         self.assertEqual([p["name"] for p in self.nodes(self.rename(rel, texts[0], name=odd)[0])], ["台湾 05 家宽·" + odd.strip(), "香港 01·" + odd.strip()])
         self.assertEqual(self.rename(rel, texts[0], headers={"user-agent": "S/1"})[0]["asked"][0]["headers"], {"User-Agent": "S/1"})
@@ -728,11 +731,43 @@ class TwoAirports(unittest.TestCase):
             got = self.rename(rel, plain, theirs, dns=self.DOH)
             self.assertEqual([[body.rsplit("：", 1)[1] for _, _, body in x["told"]] for x in got], [["223.5.5.5"], []], rel)
 
+    # 机场的链接平时关着：没连上、403、登录页、不是 Clash 格式的、空的节点表
+    CLOSED = ({"error": "timeout", "status": 0, "data": None}, {"error": None, "status": 403, "data": "proxies:\n- name: a\n"},
+              "<html>请先登录</html>", "dmxlc3M6Ly8=", "proxies: []\n", "proxies:\nrules:\n- MATCH,DIRECT\n")
+
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
-        """没下载下来、机场回的不是节点表：回一个错误，让 Stash 留着上一次的节点。回空的节点表会被当作直连（文档“远程代理集”）。"""
-        for got in self.rename("stash/stash-simple-2.stoverride", {"error": "timeout", "status": 0, "data": None}, {"error": None, "status": 403, "data": "proxies:\n- name: a\n"},
-                               "<html>请先登录</html>", "dmxlc3M6Ly8=", "proxies: []\n", "proxies:\nrules:\n- MATCH,DIRECT\n"):
-            self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"))
+        """从来没下载成功过：回一个错误。回空的节点表会被当作直连（文档“远程代理集”）。"""
+        for got in self.rename("stash/stash-simple-2.stoverride", *self.CLOSED):
+            self.assertEqual((got["response"]["status"], got["response"]["body"], got["saved"]), (502, "failed", {}))
+
+    def test_the_last_good_download_is_kept(self):
+        """下载成功的在设备上留一份，下不来时交回它：节点、域名两样都是，存着的那份不动。名字、DNS 改过的，照新的来（填 DNS 时窗口多半已经关了）。"""
+        text = self.OWN + self.OWN_NODES + "proxy-groups:\n  - name: 机场的组\nrules:\n  - MATCH,DIRECT\n"
+        for rel in self.FILES:
+            for what in ("nodes", "domains"):
+                good, = self.rename(rel, text, what=what)
+                self.assertNotIn("机场的组", json.dumps(good["saved"], ensure_ascii=False), rel)                  # 组、规则用不上，不存
+                for bad in self.rename(rel, *self.CLOSED, what=what, saved=good["saved"]):
+                    self.assertEqual((bad["response"], bad["saved"]), (good["response"], good["saved"]), rel)
+            changed = {"name": "C", "dns": self.DOH}
+            self.assertEqual(self.rename(rel, self.CLOSED[1], saved=good["saved"], **changed)[0]["response"], self.rename(rel, text, **changed)[0]["response"], rel)
+            newer = "proxies:\n  - {name: 法国 01, type: ss, server: other.second-airport.example}\n"
+            again, = self.rename(rel, newer, saved=good["saved"])
+            self.assertEqual([p["name"] for p in self.nodes(self.rename(rel, self.CLOSED[0], saved=again["saved"])[0])], ["法国 01·B"], rel)
+            for link in (self.CLOSED[1], text):          # 只更新了节点：域名跟着存着的那份走
+                self.assertEqual(self.rename(rel, link, what="domains", saved=again["saved"])[0]["response"]["body"], "other.second-airport.example", rel)
+
+    def test_what_is_kept_belongs_to_the_link(self):
+        """换了备用机场的链接，上一家存着的不能拿来用；存不进去的时候，下载到的照用。"""
+        text, before = "proxies:\n" + self.OWN_NODES, TwoAirports()
+        before.LINK = "https://last-airport.example/sub"
+        for rel in self.FILES:
+            old = before.rename(rel, text)[0]["saved"]
+            self.assertEqual(before.rename(rel, self.CLOSED[1], saved=old)[0]["response"]["status"], 200, rel)
+            for what in ("nodes", "domains"):
+                got, = self.rename(rel, self.CLOSED[1], saved=old, what=what)
+                self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"), rel)
+            self.assertEqual(self.rename(rel, text, full=True)[0]["response"], self.rename(rel, text)[0]["response"], rel)
 
     def test_the_same_groups_with_everything_in_them(self):
         """组和只有一个机场的那份一字不差；两个机场的节点都在同一个组里，没有同名的；自动换的组里主机场的都排在备用机场的前面。"""
@@ -796,6 +831,9 @@ class TwoAirports(unittest.TestCase):
                     ("填的 DNS 没交给脚本", swap(',"dns":${args.backup_dns|json}', ""), "改名的脚本"),
                     ("参数没写成带引号的文字", swap("${args.backup_name|json}", "${args.backup_name}"), "改名的脚本"),
                     ("脚本改从网上下", swap("  备用机场改名:\n    interval: 86400\n", "  备用机场改名:\n    url: https://x/a.js\n    interval: 86400\n"), "改名的脚本"),
+                    ("节点没写存在哪里，重新打开时链接关着就没了", swap("    path: ./providers/backup-airport.yaml\n", ""), "这一个订阅"),
+                    ("存到 Stash 管不到的地方", swap("path: ./providers/backup-airport.yaml", "path: ../backup-airport.yaml"), "这一个订阅"),
+                    ("域名没写存在哪里", swap("    path: ./rules/backup-airport-domains.txt\n", ""), "只该加一个规则集"),
                     ("备用机场的节点域名不单独指定", swap("    'rule-set:backup-airport-domains': '${args.backup_dns}'\n", ""), "nameserver-policy"),
                     ("域名的清单从别处下", swap("url: http://example.com/backup-airport-domains.txt", "url: https://x/list.txt"), "只该加一个规则集"),
                     ("多加一个订阅", swap("proxy-providers:\n", "proxy-providers:\n  别的:\n    url: https://x/sub\n"), "这一个订阅"),

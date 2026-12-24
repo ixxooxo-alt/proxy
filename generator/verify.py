@@ -2015,9 +2015,10 @@ def _check_two_airports(c: dict) -> List[str]:
             or any(a.get("type") != "input" or a.get("required") is not True for a in args.values()) or "default" in args["backup_url"]:
         problems.append("两个机场的覆写应该正好有三个必填的参数：backup_url（没有默认值）、backup_name、backup_dns")
     sub = subs.get("备用机场") or {}
-    if list(subs) != ["备用机场"] or set(sub) != {"url", "interval", "benchmark-url", "benchmark-timeout"}:
-        problems.append("两个机场的覆写只该加“备用机场”这一个订阅，只写地址、更新间隔和测速两项")
-    if c["rule-providers"] != {"backup-airport-domains": {"behavior": "domain", "format": "text", "url": "http://example.com/backup-airport-domains.txt", "interval": 86400}}:
+    if list(subs) != ["备用机场"] or set(sub) != {"url", "path", "interval", "benchmark-url", "benchmark-timeout"} or sub["path"] != "./providers/backup-airport.yaml":
+        problems.append("两个机场的覆写只该加“备用机场”这一个订阅，只写地址、存在哪里、更新间隔和测速两项")
+    if c["rule-providers"] != {"backup-airport-domains": {"behavior": "domain", "format": "text", "url": "http://example.com/backup-airport-domains.txt",
+                                                          "path": "./rules/backup-airport-domains.txt", "interval": 3600}}:
         problems.append("两个机场的覆写只该加一个规则集：备用机场节点的域名（backup-airport-domains，由脚本交出来）")
     hook = (http.get("script") or [{}])[0]
     if sub.get("url") != "http://example.com/backup-airport.yaml" or http.get("force-http-engine") != ["example.com:80"] \

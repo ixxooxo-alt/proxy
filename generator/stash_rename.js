@@ -1,20 +1,42 @@
 // 接住 Stash 来取备用机场的两个假地址：下载你填的订阅，每个节点名后面加上你填的名字，只把节点交回去（订阅里的规则、策略组用不上）；
 // 地址里带 domains 的那个，交回这些节点的域名：它们问你填的 DNS，不问主机场的（主机场的可能只认自己的节点）
 const { url, name, dns } = JSON.parse($argument);
+const link = url.trim();
 const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
+const wantsDomains = $request.url.includes("domains");
 
-$httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
-  const text = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+// 机场的链接平时关着，只在网站上打开的那几分钟下得来：下载成功的在这台设备上留一份，下不来时用它；换了链接就不用。
+// 域名直接从留着的那份里取，不多下载一次：这样它一小时跟上一次，机场换了入口的域名、你换了备用机场，都不用等一天
+const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
+const kept = last.link === link ? last.used : "";
+if (wantsDomains && kept) reply(kept);
+else $httpClient.get({ url: link, timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
+  const fresh = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+  if (renameNodes(fresh, "")) return reply(keep(fresh));
+  console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅") + (kept ? "。用上次下载的" : ""));
+  reply(kept);
+});
+
+function keep(text) {
+  const used = ["proxies", "hosts", "dns"].map((key) => section(text, key)).join("\n"); // 只留用得到的三段
+  try {
+    $persistentStore.write(JSON.stringify({ link, used }), "backup-airport");
+  } catch (e) {
+    console.log("备用机场的节点没存下来：" + e); // 这次下载的照用
+  }
+  return used;
+}
+
+// 从来没下载成功过，就回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+function reply(text) {
   const nodes = section(renameNodes(text, "·" + name.trim()), "proxies");
-  const answer = $request.url.includes("domains") ? domains : useHosts;
-  if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
-  // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+  const answer = wantsDomains ? domains : useHosts;
   $done({ response: {
     status: nodes ? 200 : 502,
     headers: { "Content-Type": "text/plain; charset=utf-8" },
     body: nodes ? answer(nodes, hostsIn(section(text, "hosts")), section(text, "dns")) : "failed",
   } });
-});
+}
 
 // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
 // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了

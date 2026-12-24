@@ -2298,9 +2298,9 @@ cases = [
     ('M627 Stash 两个机场：机场回的不是 200 也照收', [('generator/stash_rename.js', lambda s: s.replace(
         'error || response.status !== 200 ? "" :', 'error ? "" :', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
-    ('M628 Stash 两个机场：备用机场的规则、策略组又一起交给 Stash', [('generator/stash_rename.js', lambda s: s.replace(
+    ('M628 Stash 两个机场：交给 Stash 的又不只是节点（机场自己的 hosts、dns 也带上了）', [('generator/stash_rename.js', lambda s: s.replace(
         'section(renameNodes(text, "·" + name.trim()), "proxies")', 'renameNodes(text, "·" + name.trim())', 1))],
-     'test_stash.TwoAirports.test_names'),
+     'test_the_airports_own_hosts_and_dns'),
     ('M629 Stash 两个机场：节点里面别的 name（例如请求头里的）也被改了', [('generator/clash_text.js', lambda s: s.replace(
         '    waiting = false;\n', '', 1))],
      'test_stash.TwoAirports.test_names'),
@@ -2479,6 +2479,28 @@ cases = [
     ('M686 Stash 两个机场：自己从机场的配置里抄来填上的 DNS，又天天让人改回默认的', [('generator/stash_rename.js', lambda s: s.replace(
         'theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'usual;', 1))],
      'test_another_backup_airport'),
+    # ---- Stash 两个机场：链接平时关着，下载成功的留一份（代码审核 S2），2026-12-24 ----
+    ('M687 Stash 两个机场：机场的链接关着时，又不用上次下载成功的', [('generator/stash_rename.js', lambda s: s.replace(
+        '  reply(kept);\n', '  reply("");\n', 1))],
+     'test_the_last_good_download_is_kept'),
+    ('M688 Stash 两个机场：换了备用机场的链接，还拿上一家存着的节点来用', [('generator/stash_rename.js', lambda s: s.replace(
+        'last.link === link ? last.used : "";', 'last.used || "";', 1))],
+     'test_what_is_kept_belongs_to_the_link'),
+    ('M689 Stash 两个机场：没下载成功也去存，把上次好的那份盖掉', [('generator/stash_rename.js', lambda s: s.replace(
+        '  if (renameNodes(fresh, "")) return reply(keep(fresh));', '  if (keep(fresh) && renameNodes(fresh, "")) return reply(fresh);', 1))],
+     'test_the_last_good_download_is_kept'),
+    ('M690 Stash 两个机场：只存了节点，没存机场自己的 hosts、DNS（用存着的那份时节点连不上）', [('generator/stash_rename.js', lambda s: s.replace(
+        '["proxies", "hosts", "dns"].map(', '["proxies"].map(', 1))],
+     'test_the_airports_own_hosts_and_dns'),
+    ('M691 Stash 两个机场：存不进去的时候，下载到的节点也不要了', [('generator/stash_rename.js', lambda s: s.replace(
+        '    console.log("备用机场的节点没存下来：" + e);', '    throw e;', 1))],
+     'test_what_is_kept_belongs_to_the_link'),
+    ('M692 Stash 两个机场：又不写节点存在哪里（重新打开 Stash 时链接关着就没有节点）', [('generator/emit_stash.py', lambda s: s.replace(
+        '"path": "./providers/backup-airport.yaml", ', '', 1))],
+     'test_stash.TwoAirports.test_verify_catches'),
+    ('M693 写盘前检查又不管备用机场的节点存在哪里', [('generator/verify.py', lambda s: s.replace(
+        ' or sub["path"] != "./providers/backup-airport.yaml"', '', 1))],
+     'test_stash.TwoAirports.test_verify_catches'),
 ]
 
 

@@ -1,12 +1,14 @@
 # Stash 覆写【家宽版，两个机场同时开】（2026.12.22-13）。统一源版本 2026.12.22-13；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
-#   2. 装上这份覆写，在“参数”里填备用机场的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
+#   2. 先去备用机场的网站上把订阅打开；装上这份覆写，在“参数”里填它的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
+#      下载成功一次就行，以后链接关着，用的是存在这台设备上的那份；
 #      弹出通知“备用机场的 DNS 要改一下”的，把通知里的地址填进“备用机场的 DNS”，更新一次备用机场的节点；
+#      以后换了链接：备用机场的节点、规则集 backup-airport-domains 各更新一次（规则集不管它，一小时内也会自己跟上）；
 #   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。
 # 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。
 # 自动换的时候先主机场、后备用机场，都在同一个地区里。
-# 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西。
+# 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西；下载到的节点只存在这台设备的 Stash 里。
 # 没有上过真机：小脚本接不接得住；主机场的配置给查节点另外指定了 DNS 时，备用机场的节点查不查得到地址。
 # 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。
 # 每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。
@@ -20,13 +22,13 @@ arguments:
     type: input
     title: 备用机场的订阅链接
     required: true
-    description: 机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。
+    description: 机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。以后换了链接，备用机场的节点、规则集 backup-airport-domains 各更新一次。
   backup_name:
     type: input
     title: 备用机场的名字
     default: 备用
     required: true
-    description: 加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。
+    description: 加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。改了要更新一次备用机场的节点。
   backup_dns:
     type: input
     title: 备用机场的 DNS
@@ -39,6 +41,7 @@ arguments:
 proxy-providers:
   备用机场:
     url: http://example.com/backup-airport.yaml
+    path: ./providers/backup-airport.yaml
     interval: 86400
     benchmark-url: http://www.gstatic.com/generate_204
     benchmark-timeout: 5
@@ -47,7 +50,8 @@ rule-providers:
     behavior: domain
     format: text
     url: http://example.com/backup-airport-domains.txt
-    interval: 86400
+    path: ./rules/backup-airport-domains.txt
+    interval: 3600
 http:
   force-http-engine:
     - 'example.com:80'
@@ -64,20 +68,42 @@ script-providers:
       // 接住 Stash 来取备用机场的两个假地址：下载你填的订阅，每个节点名后面加上你填的名字，只把节点交回去（订阅里的规则、策略组用不上）；
       // 地址里带 domains 的那个，交回这些节点的域名：它们问你填的 DNS，不问主机场的（主机场的可能只认自己的节点）
       const { url, name, dns } = JSON.parse($argument);
+      const link = url.trim();
       const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
+      const wantsDomains = $request.url.includes("domains");
 
-      $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
-        const text = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+      // 机场的链接平时关着，只在网站上打开的那几分钟下得来：下载成功的在这台设备上留一份，下不来时用它；换了链接就不用。
+      // 域名直接从留着的那份里取，不多下载一次：这样它一小时跟上一次，机场换了入口的域名、你换了备用机场，都不用等一天
+      const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
+      const kept = last.link === link ? last.used : "";
+      if (wantsDomains && kept) reply(kept);
+      else $httpClient.get({ url: link, timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
+        const fresh = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+        if (renameNodes(fresh, "")) return reply(keep(fresh));
+        console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅") + (kept ? "。用上次下载的" : ""));
+        reply(kept);
+      });
+
+      function keep(text) {
+        const used = ["proxies", "hosts", "dns"].map((key) => section(text, key)).join("\n"); // 只留用得到的三段
+        try {
+          $persistentStore.write(JSON.stringify({ link, used }), "backup-airport");
+        } catch (e) {
+          console.log("备用机场的节点没存下来：" + e); // 这次下载的照用
+        }
+        return used;
+      }
+
+      // 从来没下载成功过，就回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+      function reply(text) {
         const nodes = section(renameNodes(text, "·" + name.trim()), "proxies");
-        const answer = $request.url.includes("domains") ? domains : useHosts;
-        if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
-        // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+        const answer = wantsDomains ? domains : useHosts;
         $done({ response: {
           status: nodes ? 200 : 502,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
           body: nodes ? answer(nodes, hostsIn(section(text, "hosts")), section(text, "dns")) : "failed",
         } });
-      });
+      }
 
       // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
       // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
