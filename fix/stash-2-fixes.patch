@@ -1,0 +1,1484 @@
+diff --git a/dist/manifest.json b/dist/manifest.json
+index f51d80d..64fee83 100644
+--- a/dist/manifest.json
++++ b/dist/manifest.json
+@@ -4,7 +4,7 @@
+   "simple_version": "2026.12.22-11",
+   "home_version": "2026.12.22-11",
+   "docs_checked": "2026-09-23",
+-  "source_sha256": "9727b207f276308046a53feb9c9f619d161f5e9c70169579142a7ac455165422",
++  "source_sha256": "83e644a9a627596ce9bb3b9b233709a1236bf85444b5c56ac32e27a148a6b698",
+   "rule_counts": {
+     "lan_and_system": 24,
+     "ad_exceptions": 12,
+@@ -54,13 +54,13 @@
+     "sing-box/sing-box-1.14.json": "a6afc5336cffed66a02637a0f0cc10ff298683f8c4f78910ee3b1512ff4d5f64",
+     "sing-box/sing-box-simple-1.12.json": "4f59ab93561a539b2d895803e80f0b1c7405047a5cc739124e22153b9fe60ce7",
+     "sing-box/sing-box-simple-1.14.json": "26fcadfff462402d7faa9633e1b624ed3ea042fa3b5789164f0a4476bc3b54bb",
+-    "stash/stash-jiakuan-2.stoverride": "5dd2ffda9dc640f71672db233f69170ab4f94732f8353508828e71cc11c7004a",
+-    "stash/stash-jiakuan.stoverride": "8894916ee324e146ec2a368041c1b572b1a3b7997983cae3afa55d0e2246c319",
++    "stash/stash-jiakuan-2.stoverride": "99fbce12e3693f698bb6b233f6266f65b7f6467c67e7a23a3cc75e6e805944d7",
++    "stash/stash-jiakuan.stoverride": "efef5a757a99c0d784a9d84b6735f700a619c3cdf91869fde78c72219c042b93",
+     "stash/stash-jiakuan.yaml": "e5b5dfb9cafd45692f7c4a1d08b2e96ecce695ab7801c8f3495a2ced04000c22",
+-    "stash/stash-simple-2.stoverride": "ba5954eb6056df6269eca61b3ab3090c4d813912273a14dac3afb56c9be6bc50",
++    "stash/stash-simple-2.stoverride": "41fa00684907e6fb35bbe1682b2e776d6dcbc982ca6f7247932428b90138fc96",
+     "stash/stash-simple-strict.yaml": "30aa4246aac47c11467220481d86f4395317deec9d4a6aca8897871f57255361",
+     "stash/stash-simple-subscription.stoverride": "4081f98d2e9fb5fac1207d24c4bdfbd916d330f2cef89a7b72da0983b36d77aa",
+-    "stash/stash-simple.stoverride": "3c0a759f18b963b0ffd31dbf0e372a2f07b7e2205f5f3ea66dd9ee49cc5326ed",
++    "stash/stash-simple.stoverride": "4f58c486d8f85aefca945cd4a865ebbcd710d69d4939800aaf9fad0c775b7662",
+     "stash/stash-simple.yaml": "81af7ba46480421a589f35d8e065532ea15dff6c077d5c09fae641bd3aa4cf42",
+     "stash/stash-strict.yaml": "bc01a5210e8e552ae9fc1d5662c5e1405a6e70b34794cbb4574940c3c74d8cfc",
+     "stash/stash.yaml": "58aebbc574a6fb75da4afcfc55b583dcc577e2ff13fe48e9540ea33026a5e952"
+diff --git a/dist/stash/stash-jiakuan-2.stoverride b/dist/stash/stash-jiakuan-2.stoverride
+index 8228fd1..1349993 100644
+--- a/dist/stash/stash-jiakuan-2.stoverride
++++ b/dist/stash/stash-jiakuan-2.stoverride
+@@ -7,6 +7,7 @@
+ # 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。
+ # 自动换的时候先主机场、后备用机场，都在同一个地区里。
+ # 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西。
++# 机场没让下载（平时关着、连不上）时，接着用上一次下载好的：小脚本在这台设备上留了一份。第一次用时两个机场都要能下载。
+ # 没有上过真机：小脚本接不接得住；主机场的配置给查节点另外指定了 DNS 时，备用机场的节点查不查得到地址。
+ # 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。
+ # 每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。
+@@ -58,14 +59,17 @@ script-providers:
+       // 接住 Stash 来取备用机场的两个假地址：下载你填的订阅，每个节点名后面加上你填的名字，只把节点交回去（订阅里的规则、策略组用不上）；
+       // 地址里带 domains 的那个，交回这些节点的域名：主机场的 DNS 可能只认自己的节点，这些名字要另外指定用普通的 DNS 查
+       const { url, name } = JSON.parse($argument);
++      const SAVED = "backup-airport"; // 上一次下载好的节点，存在这台设备的 Stash 里
+       const inQuotes = (text) => JSON.stringify(text).slice(1, -1);
+       const suffix = inQuotes("·" + name.trim());
+       const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
+ 
+       $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
+-        const nodes = error || response.status !== 200 ? "" : rename(String(data));
+-        if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
+-        // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
++        const fresh = error || response.status !== 200 ? "" : rename(String(data));
++        if (fresh) save(fresh);
++        else console.log("备用机场没有更新，用上一次下载好的：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
++        const nodes = fresh || saved();
++        // 从来没有下载好过时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+         $done({ response: {
+           status: nodes ? 200 : 502,
+           headers: { "Content-Type": "text/plain; charset=utf-8" },
+@@ -73,6 +77,22 @@ script-providers:
+         } });
+       });
+ 
++      function save(nodes) {
++        try {
++          $persistentStore.write(JSON.stringify({ url, name, nodes }), SAVED);
++        } catch (e) {} // 存不下也不耽误这一次用
++      }
++
++      // 有的机场平时不让下载订阅，要先在网页上点开：没下载下来时交回上一次的（链接、名字都没换过才用）
++      function saved() {
++        try {
++          const last = JSON.parse($persistentStore.read(SAVED));
++          return last.url === url && last.name === name ? last.nodes : "";
++        } catch (e) {
++          return "";
++        }
++      }
++
+       function domains(nodes) {
+         const found = [...nodes.matchAll(/(?:^|[\s{,])(["']?)server\1\s*:\s*(["']?)([\w.-]+\.[a-z][\w-]*)\2/gim)].map((x) => x[3].toLowerCase());
+         return [...new Set(found)].join("\n") || "none.invalid"; // 节点全写地址的，没有域名要查
+@@ -107,7 +127,7 @@ script-providers:
+ mode: rule
+ log-level: warning
+ 
+-# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，
++# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（整个换掉机场写的）：机场的名单里就算有它们，
+ # 也不会拿去问国内的 DNS。备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点
+ dns:
+   follow-rule: false
+@@ -118,64 +138,180 @@ dns:
+     '+.localdomain': system
+     '+.home.arpa': system
+     '+.localhost': system
+-    m.stripe.network: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    m.stripe.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.hcaptcha.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpclient.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpcontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.app': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.clau.de': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.ant.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.team': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.antspace.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.chatbotclaude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.new': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.site': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeacademy.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudepages.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudestudio.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    http-intake.logs.us5.datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    browser-intake-us5-datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    storage.googleapis.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.network': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripecdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.link.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.io': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-messenger.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-chat.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-1.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-2.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-3.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-4.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-5.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-6.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-7.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-8.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-9.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-sheets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-reporting.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.help': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.sift.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.siftscience.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.arkoselabs.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.withpersona.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.yoti.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.workos.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.sh': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
++    m.stripe.network: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    m.stripe.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.hcaptcha.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.ai': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpclient.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpcontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.app': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.clau.de': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.ant.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.team': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.antspace.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.chatbotclaude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.new': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.site': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeacademy.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudepages.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudestudio.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    http-intake.logs.us5.datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    browser-intake-us5-datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    storage.googleapis.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.network': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripecdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.link.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.io': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-messenger.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-chat.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-1.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-2.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-3.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-4.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-5.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-6.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-7.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-8.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-9.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-sheets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-reporting.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.help': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.sift.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.siftscience.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.arkoselabs.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.withpersona.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.yoti.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.workos.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.sh': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
+     'rule-set:backup-airport-domains': [223.5.5.5, 119.29.29.29]
+   fake-ip-filter: ['rule-set:backup-airport-domains', '+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
+ 
+diff --git a/dist/stash/stash-jiakuan.stoverride b/dist/stash/stash-jiakuan.stoverride
+index b4d4d43..7118afb 100644
+--- a/dist/stash/stash-jiakuan.stoverride
++++ b/dist/stash/stash-jiakuan.stoverride
+@@ -12,7 +12,7 @@ desc: 盖在机场配置上用。每个地区先用你点的节点，它挂了
+ mode: rule
+ log-level: warning
+ 
+-# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，
++# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（整个换掉机场写的）：机场的名单里就算有它们，
+ # 也不会拿去问国内的 DNS
+ dns:
+   follow-rule: false
+@@ -23,64 +23,180 @@ dns:
+     '+.localdomain': system
+     '+.home.arpa': system
+     '+.localhost': system
+-    m.stripe.network: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    m.stripe.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.hcaptcha.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpclient.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpcontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.app': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.clau.de': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.ant.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.team': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.antspace.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.chatbotclaude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.new': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.site': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeacademy.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudepages.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudestudio.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    http-intake.logs.us5.datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    browser-intake-us5-datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    storage.googleapis.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.network': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripecdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.link.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.io': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-messenger.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-chat.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-1.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-2.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-3.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-4.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-5.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-6.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-7.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-8.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-9.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-sheets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-reporting.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.help': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.sift.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.siftscience.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.arkoselabs.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.withpersona.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.yoti.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.workos.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.sh': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
++    m.stripe.network: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    m.stripe.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.hcaptcha.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.ai': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpclient.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpcontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.app': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.clau.de': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.ant.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.team': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.antspace.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.chatbotclaude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.new': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.site': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeacademy.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudepages.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudestudio.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    http-intake.logs.us5.datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    browser-intake-us5-datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    storage.googleapis.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.network': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripecdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.link.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.io': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-messenger.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-chat.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-1.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-2.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-3.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-4.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-5.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-6.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-7.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-8.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-9.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-sheets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-reporting.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.help': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.sift.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.siftscience.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.arkoselabs.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.withpersona.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.yoti.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.workos.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.sh': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
+   fake-ip-filter: ['+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
+ 
+ # 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连
+diff --git a/dist/stash/stash-simple-2.stoverride b/dist/stash/stash-simple-2.stoverride
+index 278a7a6..2d3304a 100644
+--- a/dist/stash/stash-simple-2.stoverride
++++ b/dist/stash/stash-simple-2.stoverride
+@@ -6,6 +6,7 @@
+ #   3. 第一次用时，用到的地区各点一个真节点（“·无可用节点”是占位的，连不上）。
+ # 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。
+ # 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西。
++# 机场没让下载（平时关着、连不上）时，接着用上一次下载好的：小脚本在这台设备上留了一份。第一次用时两个机场都要能下载。
+ # 没有上过真机：小脚本接不接得住；主机场的配置给查节点另外指定了 DNS 时，备用机场的节点查不查得到地址。
+ # 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。
+ # 每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。
+@@ -57,14 +58,17 @@ script-providers:
+       // 接住 Stash 来取备用机场的两个假地址：下载你填的订阅，每个节点名后面加上你填的名字，只把节点交回去（订阅里的规则、策略组用不上）；
+       // 地址里带 domains 的那个，交回这些节点的域名：主机场的 DNS 可能只认自己的节点，这些名字要另外指定用普通的 DNS 查
+       const { url, name } = JSON.parse($argument);
++      const SAVED = "backup-airport"; // 上一次下载好的节点，存在这台设备的 Stash 里
+       const inQuotes = (text) => JSON.stringify(text).slice(1, -1);
+       const suffix = inQuotes("·" + name.trim());
+       const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
+ 
+       $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
+-        const nodes = error || response.status !== 200 ? "" : rename(String(data));
+-        if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
+-        // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
++        const fresh = error || response.status !== 200 ? "" : rename(String(data));
++        if (fresh) save(fresh);
++        else console.log("备用机场没有更新，用上一次下载好的：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
++        const nodes = fresh || saved();
++        // 从来没有下载好过时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+         $done({ response: {
+           status: nodes ? 200 : 502,
+           headers: { "Content-Type": "text/plain; charset=utf-8" },
+@@ -72,6 +76,22 @@ script-providers:
+         } });
+       });
+ 
++      function save(nodes) {
++        try {
++          $persistentStore.write(JSON.stringify({ url, name, nodes }), SAVED);
++        } catch (e) {} // 存不下也不耽误这一次用
++      }
++
++      // 有的机场平时不让下载订阅，要先在网页上点开：没下载下来时交回上一次的（链接、名字都没换过才用）
++      function saved() {
++        try {
++          const last = JSON.parse($persistentStore.read(SAVED));
++          return last.url === url && last.name === name ? last.nodes : "";
++        } catch (e) {
++          return "";
++        }
++      }
++
+       function domains(nodes) {
+         const found = [...nodes.matchAll(/(?:^|[\s{,])(["']?)server\1\s*:\s*(["']?)([\w.-]+\.[a-z][\w-]*)\2/gim)].map((x) => x[3].toLowerCase());
+         return [...new Set(found)].join("\n") || "none.invalid"; // 节点全写地址的，没有域名要查
+@@ -106,7 +126,7 @@ script-providers:
+ mode: rule
+ log-level: warning
+ 
+-# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，
++# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（整个换掉机场写的）：机场的名单里就算有它们，
+ # 也不会拿去问国内的 DNS。备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点
+ dns:
+   follow-rule: false
+@@ -117,64 +137,180 @@ dns:
+     '+.localdomain': system
+     '+.home.arpa': system
+     '+.localhost': system
+-    m.stripe.network: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    m.stripe.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.hcaptcha.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpclient.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpcontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.app': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.clau.de': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.ant.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.team': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.antspace.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.chatbotclaude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.new': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.site': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeacademy.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudepages.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudestudio.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    http-intake.logs.us5.datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    browser-intake-us5-datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    storage.googleapis.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.network': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripecdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.link.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.io': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-messenger.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-chat.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-1.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-2.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-3.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-4.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-5.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-6.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-7.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-8.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-9.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-sheets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-reporting.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.help': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.sift.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.siftscience.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.arkoselabs.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.withpersona.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.yoti.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.workos.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.sh': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
++    m.stripe.network: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    m.stripe.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.hcaptcha.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.ai': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpclient.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpcontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.app': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.clau.de': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.ant.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.team': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.antspace.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.chatbotclaude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.new': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.site': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeacademy.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudepages.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudestudio.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    http-intake.logs.us5.datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    browser-intake-us5-datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    storage.googleapis.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.network': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripecdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.link.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.io': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-messenger.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-chat.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-1.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-2.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-3.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-4.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-5.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-6.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-7.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-8.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-9.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-sheets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-reporting.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.help': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.sift.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.siftscience.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.arkoselabs.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.withpersona.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.yoti.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.workos.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.sh': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
+     'rule-set:backup-airport-domains': [223.5.5.5, 119.29.29.29]
+   fake-ip-filter: ['rule-set:backup-airport-domains', '+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
+ 
+diff --git a/dist/stash/stash-simple.stoverride b/dist/stash/stash-simple.stoverride
+index f1be512..d53e8b8 100644
+--- a/dist/stash/stash-simple.stoverride
++++ b/dist/stash/stash-simple.stoverride
+@@ -12,7 +12,7 @@ desc: 盖在机场配置上用。每个地区一个组，点哪个节点用哪
+ mode: rule
+ log-level: warning
+ 
+-# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，
++# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（整个换掉机场写的）：机场的名单里就算有它们，
+ # 也不会拿去问国内的 DNS
+ dns:
+   follow-rule: false
+@@ -23,64 +23,180 @@ dns:
+     '+.localdomain': system
+     '+.home.arpa': system
+     '+.localhost': system
+-    m.stripe.network: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    m.stripe.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.hcaptcha.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpclient.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudemcpcontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.app': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.clau.de': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.ant.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.anthropic.team': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.antspace.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.chatbotclaude.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.new': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claude.site': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudeacademy.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudepages.dev': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.claudestudio.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    http-intake.logs.us5.datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    browser-intake-us5-datadoghq.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    storage.googleapis.com: ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripe.network': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.stripecdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.link.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.io': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomcdn.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomassets.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercomusercontent.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-messenger.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-chat.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-1.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-2.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-3.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-4.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-5.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-6.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-7.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-8.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments-9.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.eu': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-attachments.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-sheets.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom-reporting.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.intercom.help': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.sift.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.siftscience.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.arkoselabs.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.withpersona.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.yoti.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.workos.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.sh': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
+-    '+.bun.com': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']
++    m.stripe.network: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    m.stripe.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.hcaptcha.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.ai': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpclient.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudemcpcontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.app': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.clau.de': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.ant.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.anthropic.team': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.antspace.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.chatbotclaude.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.new': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claude.site': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudeacademy.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudepages.dev': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.claudestudio.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    http-intake.logs.us5.datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    browser-intake-us5-datadoghq.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    storage.googleapis.com: #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripe.network': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.stripecdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.link.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.io': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomcdn.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomassets.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercomusercontent.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-messenger.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-chat.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-1.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-2.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-3.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-4.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-5.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-6.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-7.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-8.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments-9.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.eu': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-attachments.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-sheets.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom-reporting.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.intercom.help': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.sift.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.siftscience.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.arkoselabs.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.withpersona.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.yoti.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.workos.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.sh': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
++    '+.bun.com': #!replace
++      - https://1.1.1.1/dns-query
++      - https://8.8.8.8/dns-query
+   fake-ip-filter: ['+.lan', '+.local', '+.localdomain', '+.home.arpa', '+.localhost', '+.msftconnecttest.com', '+.msftncsi.com', captive.apple.com, localhost.ptlogin2.qq.com, '+.pool.ntp.org', time.apple.com, time.windows.com, '+.cmpassport.com', '+.jegotrip.com.cn', '+.icitymobile.mobi', id6.me]
+ 
+ # 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连
+diff --git a/generator/emit_stash.py b/generator/emit_stash.py
+index 908cbbd..dacaeed 100644
+--- a/generator/emit_stash.py
++++ b/generator/emit_stash.py
+@@ -634,6 +634,18 @@ def claude_dns(m: Model, rules: List[str]) -> dict:
+     return {("+." if x.group(1) else "") + x.group(2): list(m.dns["foreign_doh"]) for x in found if x}
+ 
+ 
++def _replace_claude_dns(text: str, claude: dict) -> str:
++    """归 Claude 的每个网址写成“键: #!replace”加分行的列表（文档“覆写文件”的写法）。不写 #!replace 时，机场恰好也有同一个键、
++    值是国内的 DNS，两边的列表会接在一起，同时问、用先回答的：Claude 的网址就交给国内的 DNS 了（2026-12-23 审核，按文档的合并规则算出来的）。"""
++    lines, left = [], {f"'{k}'" if k.startswith("+") else k: v for k, v in claude.items()}
++    for ln in text.split("\n"):
++        servers = left.pop(ln.strip().split(": [")[0], None)
++        lines += [ln] if servers is None else [ln.split(": [")[0] + ": #!replace"] + [f"      - {x}" for x in servers]
++    if left:
++        raise ValueError(f"Stash 覆写：dns 段里没找到这些归 Claude 的网址 {sorted(left)}")
++    return "\n".join(lines)
++
++
+ def _second_airport(m: Model) -> List[str]:
+     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stash_rename.js"), encoding="utf-8") as f:
+         code = f.read().rstrip("\n").split("\n")
+@@ -690,6 +702,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
+         "# 两个机场的节点都在同一个组里，直接点：备用机场的节点名后面多了“·备用”（换成你填的名字），主机场的不变。",
+         *(["# 自动换的时候先主机场、后备用机场，都在同一个地区里。"] if home else []),
+         "# 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西。",
++        "# 机场没让下载（平时关着、连不上）时，接着用上一次下载好的：小脚本在这台设备上留了一份。第一次用时两个机场都要能下载。",
+         "# 没有上过真机：小脚本接不接得住；主机场的配置给查节点另外指定了 DNS 时，备用机场的节点查不查得到地址。",
+     ] if two else [
+         "#   1. 机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",
+@@ -709,9 +722,9 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
+     if two:
+         out += _second_airport(m)
+     out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())
+-    out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS：机场的名单里就算有它们，",
++    out += ["", "# 只写这四项，机场的 DNS 服务器一个都不改（查节点靠它们）。归 Claude 的网址各指定国外 DNS（整个换掉机场写的）：机场的名单里就算有它们，",
+             "# 也不会拿去问国内的 DNS" + ("。备用机场节点的域名用普通的国内 DNS 查：主机场的 DNS 可能只认自己的节点" if two else "")]
+-    out.append(_y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS}}, _QuotedWildcards).rstrip())
++    out.append(_replace_claude_dns(_y({"dns": {k: dns[k] for k in ON_AIRPORT_DNS}}, _QuotedWildcards).rstrip(), claude_dns(m, rules)))
+     out += ["", "# 占位节点：每个地区一个，连不上（本机 1 号端口）。这个地区一个节点都没有时组里只剩它：连接失败，不会变成直连",
+             "# （文档“策略组”：一个代理都没有的组当作直连）。会插在机场的节点前面，不影响机场的节点。"]
+     out.append(_y({"proxies": _placeholder_nodes(m, names)}).rstrip())
+diff --git a/generator/stash_rename.js b/generator/stash_rename.js
+index cd96f88..b68c55a 100644
+--- a/generator/stash_rename.js
++++ b/generator/stash_rename.js
+@@ -1,14 +1,17 @@
+ // 接住 Stash 来取备用机场的两个假地址：下载你填的订阅，每个节点名后面加上你填的名字，只把节点交回去（订阅里的规则、策略组用不上）；
+ // 地址里带 domains 的那个，交回这些节点的域名：主机场的 DNS 可能只认自己的节点，这些名字要另外指定用普通的 DNS 查
+ const { url, name } = JSON.parse($argument);
++const SAVED = "backup-airport"; // 上一次下载好的节点，存在这台设备的 Stash 里
+ const inQuotes = (text) => JSON.stringify(text).slice(1, -1);
+ const suffix = inQuotes("·" + name.trim());
+ const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
+ 
+ $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
+-  const nodes = error || response.status !== 200 ? "" : rename(String(data));
+-  if (!nodes) console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
+-  // 没下载下来时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
++  const fresh = error || response.status !== 200 ? "" : rename(String(data));
++  if (fresh) save(fresh);
++  else console.log("备用机场没有更新，用上一次下载好的：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅"));
++  const nodes = fresh || saved();
++  // 从来没有下载好过时回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
+   $done({ response: {
+     status: nodes ? 200 : 502,
+     headers: { "Content-Type": "text/plain; charset=utf-8" },
+@@ -16,6 +19,22 @@ $httpClient.get({ url: url.trim(), timeout: 30, headers: { "User-Agent": agent ?
+   } });
+ });
+ 
++function save(nodes) {
++  try {
++    $persistentStore.write(JSON.stringify({ url, name, nodes }), SAVED);
++  } catch (e) {} // 存不下也不耽误这一次用
++}
++
++// 有的机场平时不让下载订阅，要先在网页上点开：没下载下来时交回上一次的（链接、名字都没换过才用）
++function saved() {
++  try {
++    const last = JSON.parse($persistentStore.read(SAVED));
++    return last.url === url && last.name === name ? last.nodes : "";
++  } catch (e) {
++    return "";
++  }
++}
++
+ function domains(nodes) {
+   const found = [...nodes.matchAll(/(?:^|[\s{,])(["']?)server\1\s*:\s*(["']?)([\w.-]+\.[a-z][\w-]*)\2/gim)].map((x) => x[3].toLowerCase());
+   return [...new Set(found)].join("\n") || "none.invalid"; // 节点全写地址的，没有域名要查
+diff --git a/generator/verify.py b/generator/verify.py
+index a9811a1..1dd41be 100644
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -2033,14 +2033,16 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
+     if not isinstance(c, dict) or list(c) != keys:
+         return [f"覆写应该正好写这几项 {keys}（别的会改到机场的配置），实际 {list(c) if isinstance(c, dict) else c}"]
+     problems = _check_two_airports(c) if two else []
+-    if [ln for ln in text.splitlines() if "#!" in ln] != STASH_REPLACED:
+-        problems.append(f"覆写里整个换掉的应该正好是这两处 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面）")
+     if list(c["dns"]) != STASH_ON_AIRPORT_DNS:
+         problems.append(f"覆写的 dns 只该写 {STASH_ON_AIRPORT_DNS}（机场的 DNS 服务器要原样留着，查节点靠它们），实际 {list(c['dns'])}")
+     claude = {}
+     for kind, value, target in (x.split(",")[:3] for x in y["rules"] if x.startswith(("DOMAIN,", "DOMAIN-SUFFIX,"))):
+         if target == CLAUDE_GROUP:
+             claude[("+." if kind == "DOMAIN-SUFFIX" else "") + value] = STASH_CLAUDE_DNS
++    marked = [ln.strip().replace("'", "") for ln in text.splitlines() if "#!" in ln]
++    if sorted(marked) != sorted([f"{k}: #!replace" for k in claude] + STASH_REPLACED):
++        problems.append(f"覆写里整个换掉的应该正好是归 Claude 的每个网址的 DNS 和 {STASH_REPLACED}（文档“覆写文件”：没写 #!replace 的数组会插在机场的前面；"
++                        "机场给 Claude 的网址写了国内 DNS 时会两边一起问）")
+     want_dns = {**y["dns"], "nameserver-policy": {**y["dns"]["nameserver-policy"], **claude}}
+     if two:         # 备用机场的节点域名：给真实地址、用普通的 DNS 查（主机场的 DNS 可能只认自己的节点）
+         want_dns["nameserver-policy"]["rule-set:backup-airport-domains"] = y["dns"]["proxy-server-nameserver"]
+diff --git a/handoff/notes/r23_design/flclash_live/nodedns.py b/handoff/notes/r23_design/flclash_live/nodedns.py
+index 84eafc1..5235a29 100644
+--- a/handoff/notes/r23_design/flclash_live/nodedns.py
++++ b/handoff/notes/r23_design/flclash_live/nodedns.py
+@@ -18,6 +18,7 @@ SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展
+ SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
+ MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
+ （下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
++CLAUDE_CN=1：机场自己的 dns 段里把 Claude 的网址写进要真实地址的名单、还指定去问国内的 DNS，看盖上我们的以后会不会真的问过去。
+ STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
+ 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
+ 小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。"""
+@@ -90,12 +91,15 @@ def airport(style):
+         "proxies": proxies,
+         "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": [p["name"] for p in proxies]}],
+         "rules": ["DOMAIN-SUFFIX,baidu.com,DIRECT", "MATCH,Proxy"]}
++    if os.environ.get("CLAUDE_CN"):     # 机场把 Claude 的网址写进“要真实地址”的名单，还指定去问国内的 DNS
++        conf["dns"]["fake-ip-filter"] += ["+.claude.ai", "+.anthropic.com", "+.stripe.com"]
++        conf["dns"].setdefault("nameserver-policy", {}).update({"+.claude.ai": ["223.5.5.5"], "+.anthropic.com": ["223.5.5.5"]})
+     entry = {f"entry{j}.airport.example": f"198.51.100.{j + 1}" for j in range(5)}
+     alias = {f"x{j}.alias.example": f"198.51.100.{j + 1}" for j in range(5)}
+     wrong = {f"entry{j}.airport.example": f"192.0.2.{j + 1}" for j in range(5)}
+     answers = {"普通": wrong, "机场": entry, "别名": []}
+     if style == "别名":
+-        conf["dns"].update({"proxy-server-nameserver": ["127.0.0.1:7874"], "nameserver-policy": {"+.alias.example": [DOH]}})
++        conf["dns"].update({"proxy-server-nameserver": ["127.0.0.1:7874"], "nameserver-policy": {**conf["dns"].get("nameserver-policy", {}), "+.alias.example": [DOH]}})
+         conf["hosts"] = {f"entry{j}.airport.example": f"x{j}.alias.example" for j in range(5)}
+         answers = {"普通": wrong, "机场": alias, "别名": sorted(alias)}
+     elif style == "自己的DNS":
+@@ -161,8 +165,9 @@ def override(kind):
+ 
+ def stash(kind, conf):
+     """机场的配置盖上 Stash 的覆写，再换成这个内核认得的写法（测速网址、代理集的地址和类型）。"""
+-    from test_stash import OnAirport, merge
+-    c = merge(conf, yaml.safe_load(stand_in(read(override(kind)))), OnAirport.MARKS)
++    from test_stash import marks, merge
++    text = read(override(kind))
++    c = merge(conf, yaml.safe_load(stand_in(text)), marks(text))
+     for g in c["proxy-groups"]:
+         if g["type"] != "select":
+             g.update({"url": "http://www.gstatic.com/generate_204", "interval": INTERVAL if SECOND else g["interval"]})
+diff --git a/handoff/notes/r23_design/review-2026-12-22/fuhe.py b/handoff/notes/r23_design/review-2026-12-22/fuhe.py
+index ce96041..7c4b9d9 100644
+--- a/handoff/notes/r23_design/review-2026-12-22/fuhe.py
++++ b/handoff/notes/r23_design/review-2026-12-22/fuhe.py
+@@ -127,10 +127,10 @@ def overlay(t):
+     """Stash 文档“覆写文件”：文字、数字、开关盖掉原值；字典逐项合并；数组默认插在原数组前面；键后面写 #!replace 的整个换掉。"""
+     marks, path = set(), []
+     for line in t.splitlines():
+-        m = re.match(r"^( *)([\w-]+):(.*)$", line)
++        m = re.match(r"^( *)('[^']*'|[\w.-]+):(.*)$", line)
+         if m:
+             depth = len(m.group(1)) // 2
+-            path = path[:depth] + [m.group(2)]
++            path = path[:depth] + [m.group(2).strip("'")]
+             if m.group(3).strip() == "#!replace":
+                 marks.add(tuple(path))
+             elif "#!" in m.group(3):
+@@ -323,8 +323,10 @@ for a in apps:
+     elif a.label == "Stash 覆写":
+         d = conf["dns"]
+         ok = (all(d[k] == AIRPORT["dns"][k] for k in ("nameserver", "default-nameserver", "proxy-server-nameserver")) and conf["hosts"] == AIRPORT["hosts"]
+-              and d["ipv6"] is False and d["follow-rule"] is False and not any("claude" in x for x in d["fake-ip-filter"]))
+-        print(f"  {a.label}（{a.edition}）：机场的 nameserver、hosts 原样；dns.ipv6 {d['ipv6']}；要真实地址的名单里没有 Claude")
++              and d["ipv6"] is False and d["follow-rule"] is False
++              # 2026.12.22-8 起机场的“要真实地址”名单原样留着，里面可能有 Claude 的网址：改看它们是不是都指定去问国外的 DNS
++              and all(d["nameserver-policy"].get(k) == ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"] for k in ("+.claude.ai", "+.claude.com", "+.anthropic.com")))
++        print(f"  {a.label}（{a.edition}）：机场的 nameserver、hosts 原样；dns.ipv6 {d['ipv6']}；Claude 的网址指定问国外的 DNS")
+     else:
+         continue
+     if not ok:
+diff --git a/tests/backup_run.js b/tests/backup_run.js
+index 63060a5..87f9b08 100644
+--- a/tests/backup_run.js
++++ b/tests/backup_run.js
+@@ -1,7 +1,8 @@
+ // 用 node 跑给节点名加后缀的小脚本：照 Loon、Quantumult X、Stash 官方文档给它的变量，看它交回什么。
+ // 用法：node backup_run.js 脚本.js < 用例.json > 结果.json；用例是下面三种的列表：
+ //   {loon: {text, type, argument}}、{qx: {content, tag, type}}（dist/backup/backup-parser.js）；
+-//   {stash: {url, headers, argument, answer: {error, status, data}}}（Stash 覆写里的改名脚本；answer 是机场的回答），结果里多一项 asked：它去下载了什么。
++//   {stash: {url, headers, argument, answer: {error, status, data}, saved}}（Stash 覆写里的改名脚本；answer 是机场的回答，saved 是上一次存下的），
++//   结果里多两项：asked（它去下载了什么）、saved（现在存着什么）。
+ const fs = require("fs");
+ const vm = require("vm");
+ 
+@@ -9,12 +10,14 @@ const code = new vm.Script(fs.readFileSync(process.argv[2], "utf8"), { filename:
+ const results = JSON.parse(fs.readFileSync(0, "utf8")).map(({ loon, qx, stash }) => {
+   const done = [];
+   const asked = [];
++  let saved = stash && stash.saved; // Stash 的 $persistentStore 里存着的
+   const given = loon ? { $resource: loon.text, $resourceType: loon.type, $resourceUrl: "x", $argument: loon.argument } : qx ? { $resource: { ...qx, link: "x" } } : {
+     $request: { url: stash.url, method: "GET", headers: stash.headers }, $argument: stash.argument, console: { log() {} },
++    $persistentStore: { read: () => saved, write(value) { saved = value; return true; } },
+     $httpClient: { get(request, callback) { asked.push(request); callback(stash.answer.error, { status: stash.answer.status, headers: {} }, stash.answer.data); } },
+   };
+   code.runInNewContext({ ...given, $done: (x) => done.push(x) });
+   if (done.length !== 1) throw new Error(`$done 调用了 ${done.length} 次`);
+-  return stash ? { ...done[0], asked } : done[0];
++  return stash ? { ...done[0], asked, saved } : done[0];
+ });
+ process.stdout.write(JSON.stringify(results));
+diff --git a/tests/test_stash.py b/tests/test_stash.py
+index 0312533..a21d7ed 100644
+--- a/tests/test_stash.py
++++ b/tests/test_stash.py
+@@ -452,16 +452,27 @@ def merge(base, over, marks, path=()):
+     return over + base if isinstance(over, list) else over
+ 
+ 
++def marks(text):
++    """覆写里写了 #!replace 的键的路径（两个空格一层；带引号的键去掉引号）。"""
++    found, path = set(), []
++    for ln in text.splitlines():
++        m = re.match(r"^( *)('[^']*'|[\w.-]+): *(.*)$", ln)
++        if m:
++            path = path[:len(m.group(1)) // 2] + [m.group(2).strip("'")]
++            if m.group(3) == "#!replace":
++                found.add(tuple(path))
++    return found
++
++
+ class OnAirport(unittest.TestCase):
+     """盖在机场配置上的覆写（2026-12-22）：机场的配置照常导入，查节点用的那几段一个字都不动，策略组和规则换成我们的。"""
+     FILES = {"stash/stash-jiakuan.stoverride": "stash/stash-jiakuan.yaml", "stash/stash-simple.stoverride": "stash/stash-simple.yaml"}
+-    MARKS = {("proxy-groups",), ("rules",)}
+     NAMES = ["香港 01", "台湾 01", "台湾 05 家宽", "日本 01", "日本 08 家宽", "新加坡 01", "新加坡 12 家宽", "韩国 01 家宽", "美国 01", "美国 10 家宽", "英国 01"]
+     AIRPORT = {
+         "mode": "global", "ipv6": False,
+         "dns": {"default-nameserver": ["223.5.5.5"], "nameserver": ["223.5.5.5", "119.29.29.29"], "enhanced-mode": "fake-ip",
+                 "proxy-server-nameserver": ["https://doh.airport-dns.example/q"], "proxy-server-nameserver-policy": {"+.airport.example": "203.0.113.53"},
+-                "nameserver-policy": {"geosite:cn": "223.5.5.5"}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
++                "nameserver-policy": {"geosite:cn": "223.5.5.5", "+.claude.ai": ["223.5.5.5"], "+.claude.com": "223.5.5.5"}, "fake-ip-filter": ["+.claude.ai", "+.airport.example"]},
+         "hosts": {"entry1.airport.example": "x1.alias.example"},
+         "proxies": [{"name": n, "type": "anytls", "server": "entry1.airport.example", "port": 443} for n in NAMES],
+         "proxy-groups": [{"name": "Proxy", "type": "select", "proxies": ["香港 01"]}], "rules": ["DOMAIN-SUFFIX,claude.ai,DIRECT", "MATCH,Proxy"],
+@@ -476,7 +487,7 @@ class OnAirport(unittest.TestCase):
+ 
+     def test_nodes_dns_and_hosts_of_the_airport_survive(self):
+         for rel in self.FILES:
+-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
++            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), marks(outputs()[rel]))
+             for key in ("default-nameserver", "nameserver", "proxy-server-nameserver", "proxy-server-nameserver-policy"):
+                 self.assertEqual(c["dns"][key], self.AIRPORT["dns"][key], f"{rel} {key}")
+             self.assertEqual(c["hosts"], self.AIRPORT["hosts"], rel)
+@@ -489,9 +500,9 @@ class OnAirport(unittest.TestCase):
+             self.assertEqual(c["mode"], "rule", rel)
+ 
+     def test_claude_names_never_go_to_the_airport_dns(self):
+-        """机场的名单里就算有 Claude 的网址（上面的 +.claude.ai），本机去查它的地址时也只问国外的 DNS；别的网站照机场的来。"""
++        """机场的名单里就算有 Claude 的网址（上面的 +.claude.ai），甚至指定了它去问国内的 DNS，本机去查它的地址时也只问国外的 DNS；别的网站照机场的来。"""
+         for rel in self.FILES:
+-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
++            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), marks(outputs()[rel]))
+             policy = c["dns"]["nameserver-policy"]
+             claude = [r.split(",") for r in c["rules"] if r.startswith("DOMAIN") and r.split(",")[2] == "Claude"]
+             self.assertGreater(len(claude), 50, rel)
+@@ -506,7 +517,7 @@ class OnAirport(unittest.TestCase):
+         """照文档“组装与过滤顺序”算每个组有谁（组里写明的在前，后面是按名字排序、过了筛选的节点）：Claude 碰不到直连和香港，
+         PayPal 只有美国家宽，OpenAI 没有香港节点，国外默认是七个地区加全部节点。"""
+         for rel in self.FILES:
+-            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), self.MARKS)
++            c = merge(self.AIRPORT, yaml.safe_load(outputs()[rel]), marks(outputs()[rel]))
+             names = sorted(p["name"] for p in c["proxies"])
+             groups = {}
+             for g in c["proxy-groups"]:
+@@ -546,8 +557,9 @@ class OnAirport(unittest.TestCase):
+             for what, change, words in (
+                     ("规则没写整个换掉", swap("rules: #!replace", "rules:"), "整个换掉"),
+                     ("换掉了机场的名单", swap("  fake-ip-filter:", "  fake-ip-filter: #!replace"), "整个换掉"),
+-                    ("Claude 的网址没指定国外 DNS", swap("    '+.claude.ai': ['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query']\n", ""), "nameserver-policy"),
+-                    ("别的网站也指定了 DNS", swap("    '+.claude.ai': [", "    '+.taobao.com': [223.5.5.5]\n    '+.claude.ai': ["), "nameserver-policy"),
++                    ("Claude 的网址没指定国外 DNS", swap("    '+.claude.ai': #!replace\n      - https://1.1.1.1/dns-query\n      - https://8.8.8.8/dns-query\n", ""), "nameserver-policy"),
++                    ("Claude 的 DNS 没写整个换掉", swap("    '+.claude.ai': #!replace", "    '+.claude.ai':"), "整个换掉"),
++                    ("别的网站也指定了 DNS", swap("    '+.claude.ai': #", "    '+.taobao.com': [223.5.5.5]\n    '+.claude.ai': #"), "nameserver-policy"),
+                     ("改了机场的 DNS", swap("  ipv6: false\n", "  ipv6: false\n  nameserver: [223.5.5.5]\n"), "dns"),
+                     ("盖掉 hosts", lambda t: t + "hosts: {}\n", "正好写这几项"),
+                     ("Claude 直连", swap("DOMAIN-SUFFIX,claude.ai,Claude", "DOMAIN-SUFFIX,claude.ai,DIRECT"), "rules"),
+@@ -580,14 +592,14 @@ class TwoAirports(unittest.TestCase):
+         args = {"backup_url": self.LINK, "backup_name": name}
+         return fill(yaml.safe_load(outputs()[rel]))
+ 
+-    def rename(self, rel, *answers, name="B", headers=None, what="nodes"):
++    def rename(self, rel, *answers, name="B", headers=None, what="nodes", saved=None):
+         """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。"""
+         c = self.over(rel, name)
+         hook, = c["http"]["script"]
+         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
+         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
+         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
+-        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"],
++        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "saved": saved,
+                             "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
+         with tempfile.TemporaryDirectory() as d:
+             path = os.path.join(d, "rename.js")
+@@ -606,7 +618,7 @@ class TwoAirports(unittest.TestCase):
+ 
+     def merged(self, rel, theirs):
+         """照文档合并，再照“组装与过滤顺序”算每个组有谁：写明的、主机场的（按名字排序）、备用机场的。"""
+-        c = merge(OnAirport.AIRPORT, self.over(rel), OnAirport.MARKS)
++        c = merge(OnAirport.AIRPORT, self.over(rel), marks(outputs()[rel]))
+         mine, groups = sorted(p["name"] for p in c["proxies"]), {}
+         for g in c["proxy-groups"]:
+             rx = re.compile(g.get("filter", ""))
+@@ -654,6 +666,23 @@ class TwoAirports(unittest.TestCase):
+                                "<html>请先登录</html>", "dmxlc3M6Ly8=", "proxies: []\n", "proxies:\nrules:\n- MATCH,DIRECT\n"):
+             self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"))
+ 
++    def test_the_last_good_download_is_kept(self):
++        """机场平时不让下载（使用者的两个机场要先在网页上点开，没开时回 403）：交回上一次下载好的，节点、域名都是；
++        换了链接或名字就不用旧的；存的东西坏了当作没有。"""
++        good, shut = "proxies:\n- {name: 台湾 01, server: a.example.net}\n", {"error": None, "status": 403, "data": "Forbidden"}
++        for rel in self.FILES:
++            first, = self.rename(rel, good)
++            for what, body in (("nodes", first["response"]["body"]), ("domains", "a.example.net")):
++                for bad in (shut, {"error": "timeout", "status": 0, "data": None}, "<html></html>", "proxies: []\n"):
++                    got, = self.rename(rel, bad, what=what, saved=first["saved"])
++                    self.assertEqual((got["response"]["status"], got["response"]["body"]), (200, body), rel)
++                    self.assertEqual(got["saved"], first["saved"], rel)                                        # 没下载好的不会盖掉存着的
++            fresh, = self.rename(rel, good.replace("台湾", "日本"), saved=first["saved"])
++            self.assertEqual([p["name"] for p in self.nodes(fresh)], ["日本 01·B"], rel)
++            for kw in ({"name": "C", "saved": first["saved"]}, {"saved": first["saved"].replace("second-airport", "other")}, {"saved": "坏的"}, {"saved": "null"}):
++                got, = self.rename(rel, shut, **kw)
++                self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"), rel)
++
+     def test_the_same_groups_with_everything_in_them(self):
+         """组和只有一个机场的那份一字不差；两个机场的节点都在同一个组里，没有同名的；自动换的组里主机场的都排在备用机场的前面。"""
+         source = yaml.dump({"proxies": OnAirport.AIRPORT["proxies"]}, allow_unicode=True, sort_keys=False)
