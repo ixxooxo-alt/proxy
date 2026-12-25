@@ -25,7 +25,7 @@ function main(config) {
   out["proxy-groups"] = DATA.groups.map((group) => {
     const members = [...new Set(group.proxies.flatMap((x) => (typeof x === "string" ? [x] : pick(x))))];
     const wants = group.proxies.filter((x) => typeof x !== "string");
-    if (link && wants.length) { // 写明的（主机场的）在前，备用机场的接在后面；两边都没有时拒绝，不直连
+    if (link && wants.length) { // proxies 是主机场的，备用机场的由 use、filter 接进来；两边都没有时拒绝，不直连
       return { ...group, proxies: members, use: [DATA.backup.name], filter: backupFilter(wants), "empty-fallback": "REJECT" };
     }
     return { ...group, proxies: members.length ? members : ["REJECT"] }; // 一个节点都没有：拒绝，不直连
@@ -89,17 +89,23 @@ function picker(nodes) {
   }).map((n) => n.name);
 }
 
-// 备用机场的节点由内核按链接下载，脚本看不到名字：把这个组挑哪些写成筛选（正则）交给内核，挑中的按备用机场自己的先后排。
-// 自动换的组只要名字只指向这个地区的（sure）；手动点的组名字里有这个地区就行（wide）；家宽的组还要求名字里有家宽、蜂窝、星链
+// 备用机场的节点由内核按链接下载，脚本看不到名字：把这个组挑哪些写成筛选（正则）交给内核，挑中的接在主机场的后面。
+// 自动换的组只要名字只指向这个地区的（sure）；手动点的组名字里有这个地区就行（wide）；家宽的组还要求名字里有家宽、蜂窝、星链。
+// 自己点节点的地区组另外按编号混着排，方便挑：筛选多于一条时，内核把整个组（主机场的也算）按筛选的先后重排，
+// 01 号一条、02 号一条……，最后一条收其余的，还是主机场的在前
 function backupFilter(wants) {
   if (wants[0].all) return "(?i)" + DATA.anyNode;
   const home = wants.every((w) => w.home || (w.tier && w.tier !== "normal"));
   const words = DATA.tiers.flatMap(([, w]) => w).join("|");
   const sure = wants.every((w) => w.sure);
-  return [...new Set(wants.map((w) => w.region))].map((id) => {
+  const ids = [...new Set(wants.map((w) => w.region))];
+  const filters = ids.map((id) => {
     const { wide, sure: only = wide } = DATA.regions[id];
     return "(?i)^" + (home ? `(?=.*(?:${words}))` : "") + (sure ? only : wide).slice(1);
-  }).join("`"); // 境外DNS 有六条，每个地区一条
+  }); // 境外DNS 有六条，每个地区一条
+  const { numbered } = DATA.regions[ids[0]]; // 其他地区没有这一条：各国的都有，编号没有可比的
+  if (!home && !sure && numbered) filters.unshift(...DATA.numbers.map((n) => numbered.replace("#", n)));
+  return filters.join("`");
 }
 
 // 每条交给策略组的规则后面跟一条“同样的条件、并且是 UDP 就拒绝”：选中的节点转发不了 UDP 时停在这里，不换出口、不直连。

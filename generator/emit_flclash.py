@@ -19,6 +19,7 @@ import yaml
 from . import backup, emit_mihomo, home as home_mod
 from .groups import ALL_LABEL, FOREIGN_DNS_LABEL, GroupSpec, NodeFilter
 from .model import Model, Plan
+from .regions import MIX_NUMBERS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "flclash_script.js")
@@ -76,10 +77,13 @@ def _group(m: Model, g: GroupSpec) -> dict:
 
 
 def _regions(m: Model) -> dict:
-    """每个地区两条正则：wide 名字里有这个地区的；sure 名字只指向这个地区的（其他地区只有一条）。
-    JavaScript 的写法：(?i) 换成 i 标记；字符类外面的 \\- 在 u 模式里不合法，写成 -。"""
+    """每个地区的正则：wide 名字里有这个地区的；sure 名字只指向这个地区的；numbered 普通节点里编号是 # 的（其他地区只有第一条）。
+    前两条脚本自己也用，要 JavaScript 的写法：(?i) 换成 i 标记；字符类外面的 \\- 在 u 模式里不合法，写成 -。numbered 只交给内核。"""
     wide, sure = m.node_regexes(), m.node_regexes_strict()
-    return {k: {"wide": js_regex(v), **({"sure": js_regex(sure[k])} if k in sure else {})} for k, v in wide.items()}
+    out = {k: {"wide": js_regex(v)} for k, v in wide.items()}
+    for k, v in sure.items():
+        out[k].update(sure=js_regex(v), numbered=home_mod.numbered_regex(m, k, ["#"]))
+    return out
 
 
 def js_regex(rx: str) -> str:
@@ -156,7 +160,8 @@ def header(m: Model, home: bool) -> List[str]:
         "// 2. 上面第 2 步改成：添加 → 通过文件导入，选生成的那个文件（按地址导入的每天会自动更新，填的就没了）。",
         "// 换新版时再用一次那个网页，选上旧的，填过的自动搬过去。填好的文件手机、别的电脑也能直接导入。",
         "// 也可以自己填下面五行。机场名字会加在节点名后面，两个机场有同名的节点也分得清；两个名字要不一样，",
-        "// 别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。每个组里主机场的节点在前，备用机场的在后。",
+        "// 别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。",
+        f"// {'“台湾·手动”' if home else '“台湾”'}这类自己点节点的组里，两个机场同一个编号的挨在一起（{MIX_NUMBERS[0]:02d} 到 {MIX_NUMBERS[-1]} 号）；其余的主机场的在前，备用机场的在后。",
         "// 备用机场的配置里有 hosts 这一段的，后两行要填，不然它的节点多半连不上。",
         "// 填过链接的脚本只留在自己的设备上，别发给别人。",
         *AIRPORT_LINES,
@@ -193,8 +198,10 @@ def build(m: Model, plan: Plan, home: bool = False) -> str:
     block("dnsServers", "{}", _obj(servers))
     out.append("  // 哪些域名不按默认问境外 DNS，或者要写明问哪一边（同 nameserver-policy，先后有意义）")
     block("dnsPolicy", "[]", policy)
-    out.append("  // 节点按名字分地区的正则（由 source/regions.yaml 的词表拼出）：wide 名字里有这个地区；sure 名字只指向这个地区")
+    out.append("  // 节点按名字分地区的正则（由 source/regions.yaml 的词表拼出）：wide 名字里有这个地区；sure 名字只指向这个地区；")
+    out.append("  // numbered 普通节点里编号是 # 的，# 换成 numbers 里的每个编号（只在两个机场一起用时，见 backupFilter）")
     block("regions", "{}", _obj(_regions(m)))
+    out.append(f"  \"numbers\": {_j(MIX_NUMBERS)},")
     out.append(f"  \"anyNode\": {_j(js_regex(m.node_regex_any()))},")
     out.append(f"  \"tiers\": {_j([[t['id'], t['words']] for t in m.home['tiers']])},")
     # 占位节点（只有家宽版有）：连不上（本机 1 号端口）。手动层里名字只指向这个地区的节点一个都没有时，排第一的就是它

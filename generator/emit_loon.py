@@ -29,12 +29,11 @@ from . import home as home_mod
 from . import strict as strict_mod
 from .groups import ALL_LABEL, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
 from .model import DOMESTIC_GROUP, Model, Plan
-from .regions import compose_numbered
+from .regions import MIX_NUMBERS
 from .util import Rule, check_regex_line_safe
 
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
 SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
-MIX_NUMBERS = list(range(1, 21))        # 按编号混排到 20 号；再往后的、认不出编号的按订阅里的先后跟在后面
 
 
 def loon_target(target: str) -> str:
@@ -70,8 +69,7 @@ def mix_by_number(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     所以把“普通节点”那条按编号拆开：一个编号一条（F-TW-01 到 F-TW-20），其余的在 F-TW-REST，合起来还是原来那些节点，一个不多一个不少。
     改的是家宽版的六个 X·手动、简易版的六个地区组。不改的：其他地区（各国的都有，编号没有可比的）、家宽的手动组和自动换的组——
     备用机场的家宽从 01 开始编，混了以后 Claude、PayPal 没点过时用的就换成备用机场的了；自动换的组仍然先用完主机场。
-    别的软件不改：Stash 要多出几十个组，Quantumult X 一个组只能写一条筛选；FlClash 见 docs/06 第 39 项。"""
-    barred = [w for t in m.home["tiers"] for w in t["words"]]
+    FlClash 也这样排（第 40 项 ②，flclash_script.js 的 backupFilter）；Stash 要多出几十个组，Quantumult X 一个组只能写一条筛选，这两个不改。"""
     out: List[GroupSpec] = []
     for g in groups:
         if g.role == "region_simple":
@@ -81,8 +79,8 @@ def mix_by_number(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         else:
             out.append(g)
             continue
-        numbered = [NodeFilter(f"{g.region}-{n:02d}", compose_numbered(m.region_spec, g.region, barred, [n])) for n in MIX_NUMBERS]
-        any_number = compose_numbered(m.region_spec, g.region, barred, MIX_NUMBERS)
+        numbered = [NodeFilter(f"{g.region}-{n:02d}", home_mod.numbered_regex(m, g.region, [n])) for n in MIX_NUMBERS]
+        any_number = home_mod.numbered_regex(m, g.region, MIX_NUMBERS)
         rest = NodeFilter(f"{g.region}-rest",
                           home_mod.with_condition(whole.final_regex(), "(?!" + any_number[len(home_mod.PREFIX):] + ")"))
         out.append(replace(g, nodes=None, tiered=numbered + [rest] + g.tiered[1:]))

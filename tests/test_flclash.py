@@ -13,6 +13,7 @@ import yaml
 
 from helpers import ROOT, outputs, simple_spec
 from generator import verify
+import test_mix_by_number as mix
 
 NODE = shutil.which("node")
 SCRIPTS = {"家宽版": ("flclash/flclash-jiakuan.js", "mihomo/mihomo-jiakuan-profile.yaml"),
@@ -288,12 +289,43 @@ class TwoAirports(unittest.TestCase):
                 self.assertEqual(rest, {k: v for k, v in a.items() if k != "proxies"}, f"{edition} {a['name']}")
                 self.assertEqual(b.get("use"), ["备用机场"] if mine else None, f"{edition} {a['name']}")
 
-    def test_only_one_filter_except_foreign_dns(self):
-        """筛选多于一条时，内核会把写明的节点也按筛选重排，主机场就不在前面了；只有内部的 境外DNS（谁快用谁）有六条。"""
+    def test_groups_with_more_than_one_filter(self):
+        """筛选多于一条时，内核把整个组（主机场写明的节点也算）按筛选的先后重排。自己点节点的六个地区组靠它按编号混排：01 到 20 号各一条，
+        和 Loon 的一字不差，最后一条收其余的；内部的 境外DNS（谁快用谁）每个地区一条；别的组只有一条，主机场的在前。"""
+        loon = mix.conf(mix.HOME).filters
         for edition in SCRIPTS:
-            groups = run(edition, [airport()], LINK)[0]["proxy-groups"]
-            self.assertEqual([g["name"] for g in groups if "`" in g.get("filter", "")], ["境外DNS"], edition)
-            self.assertTrue(any("use" in g for g in groups), edition)
+            groups = {g["name"]: g["filter"].split("`") for g in run(edition, [airport()], LINK)[0]["proxy-groups"] if "filter" in g}
+            manual = {self.manual(edition, r): r for r in mix.REGIONS}
+            self.assertEqual({k: len(v) for k, v in groups.items() if len(v) > 1}, {**{k: 21 for k in manual}, "境外DNS": 6}, edition)
+            self.assertGreater(len(groups), 8, edition)
+            for name, r in manual.items():
+                self.assertEqual(groups[name][:20], [loon[f"F-{mix.CODE[r]}-{n:02d}"] for n in range(1, 21)], f"{edition} {name}")
+
+    @staticmethod
+    def manual(edition, region):
+        """自己点节点的地区组的名字。"""
+        return region + ("·手动" if edition == "家宽版" else "")
+
+    def test_same_numbers_side_by_side(self):
+        """使用者 2026-12-25 定的（docs/06 第 40 项 ②）：台湾 01（主）、台湾 01（备）、台湾 02（主）……；其余的（没有编号的、家宽的）
+        还是主机场的在前、备用机场的在后。期望是手写的（test_mix_by_number），先后照内核的做法算（verify._mihomo_members）。"""
+        main, backup = mix.airports()                       # 名字已经带着“·主”“·备”
+        for edition in SCRIPTS:
+            groups = groups_of(run(edition, [airport(proxies=[node(x[:-2]) for x in main])], LINK, ("备", "主"))[0])
+            for r in mix.REGIONS:
+                numbered = [x for x in mix.WANT_NORMAL[r] if "费城" not in x]
+                rest = [x for x in mix.WANT_NORMAL[r] + mix.WANT_HOME[r] if x not in numbered]
+                want = (numbered + [x for x in main if x in rest] + [r + "·无可用节点"] * (edition == "家宽版") + [x for x in backup if x in rest])
+                self.assertEqual(verify._mihomo_members(groups[self.manual(edition, r)], backup), want, f"{edition} {r}")
+
+    def test_region_only_the_backup_airport_has(self):
+        """主机场没有这个地区的节点：排第一的（没点过时用的）是备用机场的 01，占位在它的普通节点后面。"""
+        _, backup = mix.airports()
+        for edition in SCRIPTS:
+            group = groups_of(run(edition, [airport(proxies=[node("香港 01")])], LINK, ("备", "主"))[0])[self.manual(edition, "台湾")]
+            self.assertEqual(verify._mihomo_members(group, backup),
+                             ["🇹🇼 台湾 01丨1x TW·备", "🇹🇼 台湾 02丨1x TW·备", "🇹🇼 台湾 03丨1x TW·备"] + ["台湾·无可用节点"] * (edition == "家宽版")
+                             + ["🇹🇼 台湾家宽 01丨2x TW·备", "🇹🇼 台湾家宽 02丨2x TW·备"], edition)
 
     def test_provider(self):
         """链接原样交给内核；直连下载、不收直连拒绝这类条目、名字加后缀；检查间隔和同一版的组一致。没有节点时拒绝，不直连。"""
@@ -480,6 +512,10 @@ class Verifier(unittest.TestCase):
                     ("备用机场没有名字", swap('const 备用机场名字 = "备用";', 'const 备用机场名字 = "";'), "备用机场名字"),
                     ("公开的脚本里带着备用机场的 DNS", swap('const 备用机场DNS = "";', 'const 备用机场DNS = "https://x";'), "备用机场DNS"),
                     ("公开的脚本里带着备用机场的 hosts", swap("const 备用机场hosts = ``;", "const 备用机场hosts = `a.b: c.d`;"), "备用机场hosts"),
+                    ("按编号的筛选收了家宽的", lambda t: re.sub(r'("numbered": ")[^"]*"', r'\g<1>(?i)香港.*0#"', t, count=1), "编号"),
+                    ("按编号的筛选什么都不收", lambda t: re.sub(r'("numbered": ")[^"]*"', r'\g<1>(?i)香港 #号"', t, count=1), "编号"),
+                    ("按编号的筛选少了一个地区", lambda t: re.sub(r', "numbered": "[^"]*"', "", t, count=1), "编号"),
+                    ("编号少了一个", swap('"numbers": [1, ', '"numbers": ['), "编号"),
                     ("备用机场的条目收进直连", swap('"exclude-type": "', '"exclude-type": "http|'), "备用机场"),
                     ("少一段", swap('"sniffer": ', '"snifer": '), "应该正好有"),
                     ("不是 JSON", swap('const DATA = {\n', 'const DATA = {\n,'), "读不出来"),

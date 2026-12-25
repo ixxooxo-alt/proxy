@@ -808,8 +808,12 @@ def compose_strict(spec: Spec) -> Dict[str, str]:
     return compose_all(spec)[1]
 
 
-def compose_numbered(spec: Spec, rid: str, barred: List[str], numbers: List[int]) -> str:
-    """名字是“（国旗）国名 编号 …”、编号在 numbers 里的节点（Loon 把两个机场同一个编号的排在一起用，emit_loon.mix_by_number）。
+MIX_NUMBERS = list(range(1, 21))        # 两个机场按编号混排到 20 号；再往后的、认不出编号的按订阅里的先后跟在后面
+
+
+def compose_numbered(spec: Spec, rid: str, barred: List[str], numbers: list) -> str:
+    """名字是“（国旗）国名 编号 …”、编号在 numbers 里的节点（把两个机场同一个编号的排在一起用：Loon 是 emit_loon.mix_by_number，
+    FlClash 是 flclash_script.js 的 backupFilter，那里 numbers 是一个 #，由脚本换成每个编号）。
     只收认得准的，收到的都在严的那条里，也都不带 barred 的词（家宽、蜂窝、星链这些；tests/test_mix_by_number.py 拿随机名字比）：
       - 前面是本地区的国旗：编号后面随便写什么，只要没有别的国旗、箭头、解锁、提示行的固定写法和 barred 的词；
       - 前面没有国旗，或者是 neutral_flags 的（有的机场台湾用 🇨🇳）：整个名字除了国名只能有数字、倍率、括号竖线这些符号，

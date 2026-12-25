@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple, Union
 
 from .groups import ALL_LABEL, GroupSpec, NodeFilter, interval_text
 from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model, Plan, build_plan
-from .regions import lit
+from .regions import compose_numbered, lit
 
 HOME_KEYS = {"version", "file_tag", "health_check_interval_s", "normal_tier", "tiers", "region_order", "home_regions",
              "no_hk_region", "names", "merge", "standard", "groups"}
@@ -196,6 +196,11 @@ def keep_placeholder(rx: str, name: str) -> str:
 def tier_regex(m: Model, base: str, tid: str) -> str:
     """地区正则 + 不收占位节点 + 这一档的条件。"""
     return with_condition(base, NO_PLACEHOLDER + tier_condition(m, tid))
+
+
+def numbered_regex(m: Model, rid: str, numbers: list) -> str:
+    """这个地区的普通节点里，编号在 numbers 里的（两个机场按编号混排用，regions.compose_numbered）。"""
+    return compose_numbered(m.region_spec, rid, [w for t in m.home["tiers"] for w in t["words"]], numbers)
 
 
 def tier_filters(m: Model, rid: str, tids: List[str], label_prefix: str = "") -> List[NodeFilter]:

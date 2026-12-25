@@ -2502,7 +2502,7 @@ cases = [
         ' or sub["path"] != "./providers/backup-airport.yaml"', '', 1))],
      'test_stash.TwoAirports.test_verify_catches'),
     # ---- 2026-12-25 使用者定的（docs/06 第 39 项 ②）：Loon 选节点的组里，两个机场同一个编号的挨在一起 ----
-    ("M694 Loon 只按编号拆到 3 号，4 号往后两个机场又不挨着", [("generator/emit_loon.py", lambda s: s.replace(
+    ("M694 只按编号拆到 3 号，4 号往后两个机场又不挨着", [("generator/regions.py", lambda s: s.replace(
         'MIX_NUMBERS = list(range(1, 21))', 'MIX_NUMBERS = list(range(1, 4))', 1))],
      "test_mix_by_number.Shapes.test_which_names_have_a_number"),
     ("M695 Loon “其余的”那条又把有编号的也收进来（同一个节点在组里出现两次）", [("generator/emit_loon.py", lambda s: s.replace(
@@ -2512,8 +2512,8 @@ cases = [
     ("M696 Loon 1 号的筛选把 10 号、1.5 倍的也收进来", [("generator/regions.py", lambda s: s.replace(
         r'+ r"(?![\da-z.×倍])(?!.*"', '+ r"(?!.*"', 1))],
      "test_mix_by_number.Shapes.test_which_names_have_a_number"),
-    ("M697 Loon 按编号的筛选又收家宽节点（备用机场的家宽从 01 编起，会排到主机场前面）", [("generator/emit_loon.py", lambda s: s.replace(
-        '    barred = [w for t in m.home["tiers"] for w in t["words"]]\n', '    barred = []\n', 1))],
+    ("M697 按编号的筛选又收家宽节点（备用机场的家宽从 01 编起，会排到主机场前面）", [("generator/home.py", lambda s: s.replace(
+        'return compose_numbered(m.region_spec, rid, [w for t in m.home["tiers"] for w in t["words"]], numbers)', 'return compose_numbered(m.region_spec, rid, [], numbers)', 1))],
      "test_mix_by_number.Order.test_home_manual_groups_alternate"),
     ("M698 Loon 自动换的组也按编号混排（主机场没用完就换到备用机场）", [("generator/emit_loon.py", lambda s: s.replace(
         '        elif g.role == "home_region_manual" and ', '        elif g.role == "home_pool" and ', 1))],
@@ -2541,6 +2541,25 @@ cases = [
         '            g = replace(g, region=g.nodes.label)\n            whole = g.nodes\n        elif ', 1).replace(
         '    return groups if layout == "full" else mix_by_number(m, groups)\n', '    return mix_by_number(m, groups)\n', 1))],
      "test_mix_by_number.Order.test_only_these_three_files"),
+    # ---- 2026-12-25 使用者定的（docs/06 第 40 项 ②）：FlClash 也这样排 ----
+    ("M706 FlClash 选节点的组里，两个机场又不按编号挨着", [("generator/flclash_script.js", lambda s: s.replace(
+        "if (!home && !sure && numbered) ", "if (false) ", 1))],
+     "test_flclash.TwoAirports.test_same_numbers_side_by_side"),
+    ("M707 FlClash 自动换的组、家宽的组也按编号混排（主机场没用完就换到备用机场）", [("generator/flclash_script.js", lambda s: s.replace(
+        "if (!home && !sure && numbered) ", "if (numbered) ", 1))],
+     "test_flclash.TwoAirports.test_groups_with_more_than_one_filter"),
+    ("M708 FlClash 按编号混排以后，备用机场的家宽、没有编号的节点不见了", [("generator/flclash_script.js", lambda s: s.replace(
+        "filters.unshift(...DATA.numbers", "filters.splice(0, 1, ...DATA.numbers", 1))],
+     "test_flclash.TwoAirports.test_same_groups_as_the_main_airport"),
+    ("M709 FlClash “其余的”那条排到了编号前面（等于没混排）", [("generator/flclash_script.js", lambda s: s.replace(
+        "filters.unshift(...DATA.numbers", "filters.push(...DATA.numbers", 1))],
+     "test_flclash.TwoAirports.test_same_numbers_side_by_side"),
+    ("M710 写盘前检查又不查 FlClash 脚本里的编号全不全", [("generator/verify.py", lambda s: s.replace(
+        '    if d["numbers"] != MIX_NUMBERS:\n', '    if False:\n', 1))],
+     "test_flclash.Verifier.test_catches"),
+    ("M711 写盘前检查又不查 FlClash 脚本里按编号的那条收了哪些节点", [("generator/verify.py", lambda s: s.replace(
+        '        if not set(got) <= right or ("sure" in v) != (1 in dict(got)):\n', '        if False:\n', 1))],
+     "test_flclash.Verifier.test_catches"),
 ]
 
 

@@ -29,6 +29,7 @@ import yaml
 from . import nodes
 from . import strict as strict_mod
 from .model import DOMESTIC_GROUP
+from .regions import MIX_NUMBERS
 
 BUILTIN = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE"}
 LOON_IP_RULES = {"IP-CIDR", "IP-CIDR6", "GEOIP", "IP-ASN"}
@@ -2096,7 +2097,7 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
 # FlClash 的扩展脚本（2026-12-22，emit_flclash.py）→ 同一版的 YAML。YAML 按上面的全部要求查过，脚本只要和它对得上
 FLCLASH_SCRIPTS = {"flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml", "flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
 FLCLASH_FILL_PAGE = "flclash-fill.html"
-FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
+FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "numbers", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
 # 拿这些名字试每个组挑出哪些节点：每个地区每一档、别的写法、中转（名字说不清落地）、别的地区、提示行
 FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
                   for i, t in enumerate(("", "家宽 ", "蜂窝 ", "星链 "), 1)] + [
@@ -2140,7 +2141,8 @@ def _mihomo_members(g: dict, names: List[str]) -> List[str]:
 
 def check_flclash(text: str, twin: str) -> List[str]:
     """FlClash 的扩展脚本里的数据和同一版 YAML 说的是同一件事：顶层设置、嗅探、查网站的 DNS（连先后）、规则（补上 UDP 拒绝规则以后）、
-    占位节点、每个组的类型和参数，拿一批名字试时每个组挑出的节点和先后。做事的部分（main）由 tests/test_flclash.py 真跑。"""
+    占位节点、每个组的类型和参数，拿一批名字试时每个组挑出的节点和先后。YAML 里没有的只有按编号混排那几条（两个机场一起用时）：
+    每个地区的只收这个地区的普通节点，编号也对得上。做事的部分（main）由 tests/test_flclash.py 真跑。"""
     try:
         d = flclash_data(text)
     except ValueError as e:
@@ -2175,6 +2177,13 @@ def check_flclash(text: str, twin: str) -> List[str]:
         return problems + ["脚本的策略组（组名、先后）和同一版的 YAML 不同"]
     skip = {"proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type"}
     pick = _flclash_picker(d, FLCLASH_SAMPLE)
+    if d["numbers"] != MIX_NUMBERS:
+        problems.append(f"脚本里按编号混排的编号应该是 {MIX_NUMBERS[0]} 到 {MIX_NUMBERS[-1]}：{d['numbers']}")
+    for rid, v in d["regions"].items():
+        got = [(n, x) for n in d["numbers"] for x in FLCLASH_SAMPLE if re.search(v.get("numbered", "(?!)").replace("#", str(n)), x)]
+        right = {(int(x[-2:]), x) for x in pick({"region": rid, "sure": True, "tier": "normal"}) if x[-2:].isdigit()} if "sure" in v else set()
+        if not set(got) <= right or ("sure" in v) != (1 in dict(got)):
+            problems.append(f"脚本里 {rid} 按编号混排的那条正则不对：收了 {got[:3]}")
     for g in d["groups"]:
         w = groups[g["name"]]
         if {k: v for k, v in g.items() if k not in skip} != {k: v for k, v in w.items() if k not in skip}:
