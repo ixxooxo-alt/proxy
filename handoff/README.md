@@ -473,5 +473,5 @@ r10、r11 在 `main` 的历史里，r7 在 `baseline-r7` 分支，r12 是 `r12` 
    - 以前的 `dist/stash/*.yaml`、`dist/mihomo/*.yaml` 照常生成，但不再推荐给 Stash、FlClash 用。
 4. **查实一个问题，当天在全部软件、全部版本上一起查、一起改**，不等真机。来由：节点 DNS 的问题 12-04 的 FlClash 报告、12-21 的 Loon 报告里都有，只改了 Loon，12-22 使用者用 FlClash 时又撞上。
 5. **检查环境**：`source ~/proxy-vendor/env.sh` 以后多了 `FLCLASH097_CORE_BIN`（FlClash 0.9.7 自带的内核 Concord）。`handoff/notes/r23_design/flclash_live/nodedns.py` 是假机场、假 DNS、假节点的整套实验，要 root 和网络命名空间；**它一导入就会运行 `main()`**，不要 `import`。
-6. **提示词**：`handoff/notes/r23_design/device-2026-12-22/模板/compose.py` 拼出来，出一版的步骤写在它开头（先提交新版，`--pin` 把测试副本固定到它，再提交、再拼），`--check` 核对拼出来的和模板一致。以前发出去的那几份留着当记录，不再重写。
+6. **提示词**：`handoff/notes/r23_design/device-2026-12-22/模板/compose.py` 拼出来，出一版的步骤写在它开头（先提交新版，`--pin` 把测试副本固定到它，再提交、再拼），`--check` 核对拼出来的和模板一致。以前发出去的那几份留着当记录，不再重写。每份提示词写着自己的版本号，只有配置变了的软件才出新的。Loon 的 iPhone 版 3.5.5 起有 MCP：`device-2026-12-22/probe/loon_probe.py` 从同一个 Wi-Fi 里的电脑连它，用法看 iPhone 那份提示词。
 7. **还没做的**：看 `PROJECT_STATE.md`。
