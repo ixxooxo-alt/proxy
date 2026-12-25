@@ -29,7 +29,7 @@ FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
 # 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
-PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd")}
+PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -69,7 +69,7 @@ STASH = {
     "EXTRA": "覆写、脚本",
 }
 FLCLASH = {
-    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
+    "VERSION": "2026.12.25-2", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md", "FlClash-共同.md"], "STEADYNO": "S17", "STEADYP": "P1",
     "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),

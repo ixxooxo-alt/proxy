@@ -8,15 +8,15 @@
 | `Loon-Mac-补测-提示词-2026.12.25-1.md` | 补测 | `audit/loon-mac-2026.12.25-1` |
 | `Stash-iPhone-提示词-2026.12.24-1.md` | 从头，第一次上真机 | `audit/stash-iphone-2026.12.24-1` |
 | `QX-iPhone-提示词-2026.12.24-1.md` | 从头，第一次上真机 | `audit/quantumultx-iphone-2026.12.24-1` |
-| `FlClash-Windows-补测-提示词-2026.12.24-1.md` | 补测 | `audit/flclash-windows-2026.12.24-1` |
-| `FlClash-Mac-提示词-2026.12.24-1.md` | 从头 | `audit/flclash-mac-2026.12.24-1` |
-| `FlClash-安卓-提示词-2026.12.24-1.md` | 从头 | `audit/flclash-android-2026.12.24-1` |
+| `FlClash-Windows-补测-提示词-2026.12.25-2.md` | 补测 | `audit/flclash-windows-2026.12.25-2` |
+| `FlClash-Mac-提示词-2026.12.25-2.md` | 从头 | `audit/flclash-mac-2026.12.25-2` |
+| `FlClash-安卓-提示词-2026.12.25-2.md` | 从头 | `audit/flclash-android-2026.12.25-2` |
 
-12-25 只有 Loon 换了新版（两个机场同一个编号的节点挨在一起），所以另外五份还是 2026.12.24-1，照常用。
+12-25 换新版的是 Loon（2026.12.25-1）和 FlClash（2026.12.25-2）：两个机场同一个编号的节点挨在一起。Stash、圈叉做不到这种排法（见 `docs/06` 第 40 项），两份还是 2026.12.24-1，照常用。
 
 | 以前的，都不用了 | |
 |---|---|
-| Loon 的两份 2026.12.24-1 | 换成上面的 2026.12.25-1。已经照旧的测过一部分的，结果照样有用 |
+| Loon 的两份、FlClash 的三份 2026.12.24-1 | 换成上面的 2026.12.25-1、2026.12.25-2。已经照旧的测过一部分的，结果照样有用 |
 | 名字里有“最终版”的七份（配置 2026.12.22-10 到 -12） | 收到报告的：Loon iPhone（`audit/loon-final-iphone-20261223`）、Loon Mac（`audit/loon-final-mac-20261223`）、FlClash Windows（`audit/flclash-windows-20261224`）。已经照 Stash、圈叉、FlClash Mac、安卓那几份测了一部分的，新提示词里写了哪几项不用重测 |
 | 名字里什么都没有的七份（`Loon-iPhone-提示词.md` 这样的） | 中午那版。Loon 的报告在 `audit/loon-mac-20261222`；Stash、圈叉、FlClash 的配置有“导入机场就连不上”的问题，已经改了写法 |
 
