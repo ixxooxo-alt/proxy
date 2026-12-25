@@ -29,7 +29,7 @@ FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
 # 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
-PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "HEAD")}
+PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
