@@ -7,13 +7,15 @@
 - 以前那几份（*-提示词.md，名字里没有版本号）是发出去的记录，不再重写，它们的模板看 Git 历史；
 - 配置文件头的版本号对不上（dist/ 里的才查，没写版本号的除外）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
-出一版时：先提交新版 → SCRIPT 填那个提交，跑 --pin，再提交 → COMMIT 填这第二个提交，不带参数跑一遍，读一遍写出来的，提交。
+每个软件用自己那一版（APPS 里的 VERSION），所以可以只给一个软件出新版，别的几份不动。
+出一版时：先提交新版 → 改名的脚本变了的话，PINS 里填上那个提交，跑 --pin，再提交 → PINS 里填上这第二个提交、改 VERSION，
+写那几份，读一遍写出来的，提交。
 
 用法（仓库根目录）：
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py               # 全部重写
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py Stash-iPhone  # 只重写写出来的这几份
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check       # 只核对，不写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写固定到 SCRIPT 的几处（下面 pins）"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写固定住脚本的几处（下面 pins），用 PINS 里最后一版的"""
 import hashlib
 import os
 import re
@@ -26,9 +28,8 @@ RAW = "https://raw.githubusercontent.com/ixxooxo-alt/proxy"
 FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
-VERSION = "2026.12.24-1"
-SCRIPT = "ce1500e"  # 改名的脚本取自这个提交。正式的地址指向 main，main 更新以前用不了，测试用的都固定到它
-COMMIT = "13ddbaf"  # 提示词里的地址全部固定到这个提交
+# 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
+PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "HEAD")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -39,12 +40,17 @@ RUN = "放后台跑：`{0}`，它靠虚拟网卡接管，和普通程序一样�
 MAC = RUN.format("nohup python3 steady.py 30 > steady-1.txt 2>&1 &")
 JETSAM = ("iPhone 上看“设置 → 隐私与安全性 → 分析与改进 → 分析数据”里，那个时间有没有 `JetsamEvent` 开头的：有的话用右上角的分享发到电脑上，"
           "搜 `per-process-limit`，看被系统关掉的是不是它。文件不要上传。")
+# 手机自带 MCP 的（Loon 3.5.5 起），由小工具让手机自己打开网页，不用一直亮着
+BY_MCP = ("在电脑上放后台跑：`nohup python3 loon_probe.py steady 30 \"主机场的另一个节点\" \"备用机场的一个节点\" > steady-1.txt 2>&1 &`"
+          "（Windows：`Start-Process python -ArgumentList 'loon_probe.py steady 30' -RedirectStandardOutput steady-1.txt -WindowStyle Hidden`），看完换一个文件名再跑下一次。"
+          "它每 10 秒让手机打开一次国外、国内的网页，再从你写的两个节点各走一次，所以分得清是一个节点、一个机场，还是全都断了；在机场自己的配置里也能用（那里没有备用机场的节点，就不写）。"
+          "手机照常用，电脑不要睡眠；问不到手机的那几次，它单独数，不算断。断了的，运行 `python3 loon_probe.py log 14:32`（换成断的时间）看前后两分钟的日志。")
 ROUNDS = "看每两段之间隔的是不是 5 分钟的倍数，我们每 5 分钟测一轮节点。候选：在副本里把 {0} 全部改成 3600，再看 30 分钟。"
 
 LOON = {
-    "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
-              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin", **STEADY},
-    "shared": ["共同.md", "Loon-共同.md"], "SHORT": VERSION.split(".", 1)[1],
+    "VERSION": "2026.12.25-1", "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
+              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin"},
+    "shared": ["共同.md", "Loon-共同.md"],
     "STEADYBASE": "主机场自己的 Loon 配置（没有的话，请使用者从机场网站导入一份）", "STEADYOURS": ROUNDS.format("`interval = 300`"),
     "MODE": "Loon 的模式不是“自动分流”。",
     "EMITTER": "Loon 的写法在 `generator/emit_loon.py`，家宽版的组在 `generator/home.py`，网址在 `source/`，"
@@ -52,7 +58,7 @@ LOON = {
     "EXTRA": "插件、脚本",
 }
 STASH = {
-    "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md"], "STEADYNO": "S17", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
@@ -63,7 +69,7 @@ STASH = {
     "EXTRA": "覆写、脚本",
 }
 FLCLASH = {
-    "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
+    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md", "FlClash-共同.md"], "STEADYNO": "S17", "STEADYP": "P1",
     "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),
@@ -73,7 +79,7 @@ FLCLASH = {
     "EXTRA": "脚本、配置", "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
 QX = {
-    "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
+    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
               "TOOL": FOLDER + "probe/qx_probe.py", "BRIDGE": FOLDER + "probe/qx_bridge.js", **STEADY},
     "shared": ["共同.md"], "STEADYNO": "S16", "STEADYP": "P1", "STEADY": PAGE, "STEADYKILL": JETSAM,
     "STEADYBASE": "使用者原来在用的那份圈叉配置（里面没有主机场的，换成 Loon 或 Stash 里主机场自己的配置）",
@@ -90,15 +96,18 @@ COMPUTER = dict(
     S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", STEADY=MAC,
     STEADYKILL="看内核是不是重新启动过：`ps -axo lstart,comm | grep FlClashCore`。")
 APPS = {
-    "Loon-iPhone-补测": dict(LOON, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone-" + VERSION, T_PLUGIN="N2、N3", T_ORDER="N2、N8",
-                          STEADYNO="N7", STEADYP="P0", STEADY=PAGE, STEADYKILL=JETSAM),
-    "Loon-Mac-补测": dict(LOON, TITLE="Loon（Mac）", BRANCH="audit/loon-mac-" + VERSION, T_PLUGIN="M1、M4", T_ORDER="M3",
+    "Loon-iPhone-补测": dict(LOON, files={**LOON["files"], "TOOL": FOLDER + "probe/loon_probe.py"}, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone",
+                          TOOLNAME="连手机的小工具（在电脑上用，要 Python 3.8 以上）", T_MIX="N2、N3", T_PLUGIN="N3", T_ORDER="N2",
+                          STEADYNO="N6", STEADYP="P0", STEADY=BY_MCP,
+                          STEADYKILL="小工具最后一行写着 VPN 重新启动过几次、内存最多到多少。" + JETSAM),
+    "Loon-Mac-补测": dict(LOON, files={**LOON["files"], "TOOL": STEADY["STEADY"]}, TITLE="Loon（Mac）", BRANCH="audit/loon-mac",
+                        TOOLNAME="看断不断的小工具（要 Python 3.8 以上）", T_MIX="M3", T_PLUGIN="M1、M4", T_ORDER="M3",
                         STEADYNO="M5", STEADYP="P0", STEADY=MAC,
                         STEADYKILL="看 Loon 是不是重新启动过：`ps -axo lstart,comm | grep -i loon`。"),
-    "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone-" + VERSION),
-    "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone-" + VERSION),
+    "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone"),
+    "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone"),
     "FlClash-Windows-补测": dict(
-        COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows-" + VERSION, PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
+        COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows", PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”把 IPv6 整个挡住",
         S3PAGES="再运行 `python clash_probe.py pages`。", MEM="`Get-Process FlClashCore | ForEach-Object { [int]($_.WorkingSet64 / 1MB) }`，单位是 MB",
         BROWSER="'chrome|msedge|firefox'", HOSTS=" `C:\\Windows\\System32\\drivers\\etc\\hosts` ",
@@ -107,7 +116,7 @@ APPS = {
         GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden",
         STEADY=RUN.format("Start-Process python -ArgumentList 'steady.py 30' -RedirectStandardOutput steady-1.txt -WindowStyle Hidden"), STEADYKILL="看内核是不是重新启动过：`Get-Process FlClashCore | Select-Object StartTime`（看不到就用管理员的 PowerShell）。"),
     "FlClash-Mac": dict(
-        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac-" + VERSION,
+        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac",
         DOWNLOAD="苹果芯片选 Apple Silicon，老的选 Intel，要 macOS 12 以上；没有装过的，拖进“应用程序”再打开。它没有经过苹果公证，第一次会被拦住，"
                  "要在“系统设置 → 隐私与安全性”里点“仍要打开”，点不点由使用者决定",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6。Mac 上没有“严格路由”兜底，全看 App 里的开关，见 S11",
@@ -117,7 +126,7 @@ APPS = {
               "看“程序平常的查法”那一行就知道。记下来，再关掉“绕过私有路由地址”重测一次，同时看打印机、投屏还能不能用。",
         GAPNET="关 Wi-Fi 再打开", LOGIN="系统设置 → 通用 → 登录项", GAPRUN="nohup python3 clash_probe.py gap 1800 > gap.txt 2>&1 &"),
     "FlClash-安卓": dict(
-        FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android-" + VERSION, DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
+        FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android", DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
         API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）",
         A4="FlClash 的 VPN 默认只管 IPv4，IPv6 由安卓系统挡住，见 S11", MEM="`adb shell dumpsys meminfo com.follow.clash | grep TOTAL`",
         S3PUSH="运行 `adb push to-phone/none.yaml /sdcard/Download/` 传到手机，",
@@ -154,22 +163,29 @@ def full(commit: str) -> str:
     return subprocess.run(["git", "rev-parse", commit + "^{commit}"], cwd=HERE, capture_output=True, check=True, text=True).stdout.strip()
 
 
-def pins() -> dict:
-    """固定到 SCRIPT 的几处：Loon 两个小插件的测试副本（只把正式那份脚本地址里的 main 换掉），圈叉小工具里解析器的地址。"""
+def pins(script: str) -> dict:
+    """固定住脚本的几处：Loon 两个小插件的测试副本（只把正式那份脚本地址里的 main 换掉），圈叉小工具里解析器的地址。"""
     out = {}
     for name in ("backup-loon-1.plugin", "backup-loon-2.plugin"):
-        text = show(SCRIPT, "dist/backup/" + name).decode("utf-8")
+        text = show(script, "dist/backup/" + name).decode("utf-8")
         assert text.count("/proxy/main/") == 1, name
-        out["loon-two/" + name] = text.replace("/proxy/main/", f"/proxy/{full(SCRIPT)}/").encode("utf-8")
+        out["loon-two/" + name] = text.replace("/proxy/main/", f"/proxy/{full(script)}/").encode("utf-8")
     with open(os.path.join(OUT, "probe/qx_probe.py"), encoding="utf-8") as f:
-        text, n = re.subn(r'^PARSER = ".*"$', f'PARSER = "{RAW}/{full(SCRIPT)}/{PARSER}"', f.read(), flags=re.M)
+        text, n = re.subn(r'^PARSER = ".*"$', f'PARSER = "{RAW}/{full(script)}/{PARSER}"', f.read(), flags=re.M)
     assert n == 1
     out["probe/qx_probe.py"] = text.encode("utf-8")
     return out
 
 
+def code(commit: str) -> bytes:
+    """改名的脚本，不看写着版本号的那一行：别的软件出新版时，它跟着变的只有这一行。"""
+    return re.sub(rb"(?m)^// \xe7\xbb\x9f\xe4\xb8\x80\xe6\xba\x90\xe7\x89\x88\xe6\x9c\xac.*$", b"", show(commit, PARSER))
+
+
 def build(name: str) -> str:
-    app, commit = APPS[name], full(COMMIT)
+    app = APPS[name]
+    version = app["VERSION"]
+    script, commit = PINS[version][0], full(PINS[version][1])
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
         t = f.read()
     skip = re.match(r"<!-- 不用：(.+?) -->\n", t)
@@ -180,15 +196,15 @@ def build(name: str) -> str:
         assert t.count("{{%s}}" % key) == (key not in skip), f"{name}：共同的“{key}”应该正好用一次（不用的写进第一行）"
         t = t.replace("{{%s}}" % key, body)
     fill = {k: v for k, v in app.items() if k.isupper()}
-    fill.update(VERSION=VERSION, COMMIT=commit, COMMIT7=commit[:7])
-    assert show(SCRIPT, PARSER) == show(COMMIT, PARSER), "SCRIPT 和 COMMIT 里改名的脚本不一样"
-    pinned = pins()
+    fill.update(BRANCH=f"{app['BRANCH']}-{version}", SHORT=version.split(".", 1)[1], COMMIT=commit, COMMIT7=commit[:7])
+    assert code(script) == code(commit), f"{script} 和 {commit[:7]} 里改名的脚本不一样"
+    pinned = pins(script)
     for tag, path in app["files"].items():
-        blob = show(COMMIT, path)
+        blob = show(commit, path)
         if path.startswith("dist/") and not path.endswith(".html"):
-            assert VERSION in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {VERSION}"
+            assert version in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {version}"
         if path.replace(FOLDER, "") in pinned:
-            assert blob == pinned[path.replace(FOLDER, "")], f"{path} 没有固定到 SCRIPT，先跑 --pin、提交"
+            assert blob == pinned[path.replace(FOLDER, "")], f"{path} 没有固定到 {script}，先跑 --pin、提交"
         fill["URL_" + tag] = f"{RAW}/{commit}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
@@ -199,7 +215,7 @@ def build(name: str) -> str:
 
 def main() -> int:
     if sys.argv[1:] == ["--pin"]:
-        for path, blob in pins().items():
+        for path, blob in pins(list(PINS.values())[-1][0]).items():
             with open(os.path.join(OUT, path), "wb") as f:
                 f.write(blob)
         return 0
@@ -208,7 +224,7 @@ def main() -> int:
     if set(names) - set(APPS):
         sys.exit("没有这几份：" + "、".join(sorted(set(names) - set(APPS))))
     for name in names or APPS:
-        path, t = os.path.join(OUT, f"{name}-提示词-{VERSION}.md"), build(name)
+        path, t = os.path.join(OUT, f"{name}-提示词-{APPS[name]['VERSION']}.md"), build(name)
         if check:
             with open(path, encoding="utf-8") as f:
                 if f.read() != t:
