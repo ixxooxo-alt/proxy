@@ -53,7 +53,7 @@ def rule_line(r: Rule) -> str:
 
 def _regex(nf: NodeFilter, simple: bool = False, holder: str = "") -> str:
     """写进 server-tag-regex 的正则。simple（简易版，2026-12-22）：开头另加“不收占位节点的名字”，同 Loon 简易版
-    （emit_loon._filter_regex）：官方没写 server-tag-regex 挑不挑 [server_local] 里的节点，不排除的话占位可能混进“国外默认”；
+    （emit_loon.filter_regex）：官方没写 server-tag-regex 挑不挑 [server_local] 里的节点，不排除的话占位可能混进“国外默认”；
     再单独收 holder（这个组自己写明的那个占位；“国外默认”没有）。固定节点那一条是“名称完全相同”，只另外收 holder。
     家宽版的筛选在 home.for_qx 里就写好了。"""
     rx = nf.final_regex()

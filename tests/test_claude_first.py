@@ -457,9 +457,10 @@ class LoonSimplePlaceholders(unittest.TestCase):
             for g, region in names.items():
                 with self.subTest(rel=rel, group=g):
                     kind, mem = groups[g]
-                    self.assertEqual((kind, len(mem)), ("select", 2))
-                    self.assertTrue(mem[0].startswith("F-"))
-                    self.assertEqual(mem[1], region + SUFFIX)
+                    # 六个地区的节点按编号拆成二十一条筛选（2026-12-25），另外两个组只有一条
+                    self.assertEqual((kind, len(mem)), ("select", 2 if g in ("其他地区", "PayPal·美国固定") else 22))
+                    self.assertTrue(all(x.startswith("F-") for x in mem[:-1]), mem)
+                    self.assertEqual(mem[-1], region + SUFFIX)
             for g, (_, mem) in groups.items():
                 if g not in names:
                     self.assertFalse([x for x in mem if x.endswith(SUFFIX)], f"{rel} {g} 不该直接有占位节点")
@@ -473,7 +474,7 @@ class LoonSimplePlaceholders(unittest.TestCase):
                     self.assertEqual([r for r in SEVEN if re.search(rx, r + SUFFIX)], [])
         # 真节点照收
         rx = loon_filters(files[LOON_SIMPLE[0]])
-        self.assertTrue(re.search(rx["F-TW"], "台湾 05 家宽") and re.search(rx["F-ALL"], "台湾 05 家宽"))
+        self.assertTrue(re.search(rx["F-TW-REST"], "台湾 05 家宽") and re.search(rx["F-TW-05"], "台湾 05") and re.search(rx["F-ALL"], "台湾 05 家宽"))
 
 
 class ClaudeReachLoon(unittest.TestCase):

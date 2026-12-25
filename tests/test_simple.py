@@ -56,6 +56,11 @@ def group_names(client):
     return names
 
 
+def loon_numbered(short):
+    """Loon 简易版一个地区的那些筛选（2026-12-25 使用者定的按编号混排）：01 到 20 各一条，其余的一条。收哪些节点在 test_mix_by_number 查。"""
+    return [f"{short}-{n:02d}" for n in range(1, 21)] + [f"{short}-REST"]
+
+
 def norm_groups(client):
     """{组名: {"kind": select / url-test …, "members": 写明的成员, "filter": 节点筛选（正则或 Loon 的筛选名；没有为 None）, "raw"}}"""
     c = parsed(client)
@@ -75,6 +80,8 @@ def norm_groups(client):
     elif fam == "loon":
         for name, g in c["groups"].items():
             flt = [x for x in g["members"] if x in c["filters"]]
+            if len(flt) > 1 and flt == loon_numbered(flt[0][:4]):
+                flt = [flt[0][:4]]                 # 按编号拆开的二十一条合起来就是原来的 F-XX
             out[name] = {"kind": g["type"], "members": [x for x in g["members"] if x not in c["filters"]],
                          "filter": flt[0] if flt else None, "raw": g}
             if len(flt) > 1:
@@ -310,9 +317,10 @@ class GroupStructure(unittest.TestCase):
                 self.assertEqual(a[r]["filter"], simple_filter(client, r, b[f"{r}·手动"]["filter"]), f"{client} {r}")
                 if family(client) == "loon":
                     self.assertEqual(a[r]["filter"], LOON_FILTER[r])
-                    self.assertEqual(a[r]["raw"]["members"], [LOON_FILTER[r], r + HOLDER], "占位排在筛选后面：没点过时用真节点")
-                    self.assertEqual(parsed(client)["filters"][LOON_FILTER[r]],
-                                     no_holder(parsed(FULL_OF[client])["filters"][LOON_FILTER[r]]))
+                    self.assertEqual(a[r]["raw"]["members"], loon_numbered(LOON_FILTER[r]) + [r + HOLDER], "占位排在筛选后面：没点过时用真节点")
+                    rest = parsed(client)["filters"][LOON_FILTER[r] + "-REST"]
+                    full = parsed(FULL_OF[client])["filters"][LOON_FILTER[r]]
+                    self.assertTrue(rest.startswith(no_holder("(?i)^(?!")) and rest.endswith(full[len("(?i)^"):]), r)
 
     def test_foreign_default(self):
         """国外默认：写明的成员正好是七个地区、日本在第一个（首次默认日本），后面接全部节点那条筛选。"""
@@ -640,8 +648,8 @@ class Verifier(unittest.TestCase):
     def test_layout_breakage_is_caught(self):
         cases = [
             # 地区组里塞进完整版的模式组 / 嵌套组
-            ("loon-simple", lambda t: t.replace("日本 = select,F-JP", "日本 = select,日本·自动,F-JP\n日本·自动 = url-test,F-JP,url = http://x,interval = 300"),
-             "模式组"),
+            ("loon-simple", lambda t: t.replace("日本 = select,F-JP-01,", "日本·自动 = url-test,F-JP-01,url = http://x,interval = 300\n"
+                                                "日本 = select,日本·自动,F-JP-01,"), "模式组"),
             ("quantumultx-simple", lambda t: t.replace("static=日本, 日本·无可用节点, server-tag-regex=",
                                                        "static=日本, 日本·无可用节点, 香港, server-tag-regex="), "只按节点筛选"),
             # 国外默认少了一个地区、筛选排到前面
@@ -650,13 +658,13 @@ class Verifier(unittest.TestCase):
                                                 "国外默认 = select,F-ALL,日本,香港,韩国,台湾,新加坡,美国,其他地区"), "写明的组、节点筛选、占位节点"),
             # Loon 的占位节点（2026-12-22）：少了（空组可能直连）、排到真节点前面（没点过就连不上）、放错地区、放进国外默认、
             # 筛选会收它、连到别的地址
-            ("loon-simple", lambda t: t.replace("日本 = select,F-JP,日本·无可用节点,", "日本 = select,F-JP,"), "简易版的 日本 应该写明一个占位节点"),
-            ("loon-simple", lambda t: t.replace("日本 = select,F-JP,日本·无可用节点,", "日本 = select,日本·无可用节点,F-JP,"),
+            ("loon-simple", lambda t: t.replace("F-JP-REST,日本·无可用节点,", "F-JP-REST,"), "简易版的 日本 应该写明一个占位节点"),
+            ("loon-simple", lambda t: t.replace("F-JP-REST,日本·无可用节点,", "F-JP-REST,").replace("日本 = select,F-JP-01,", "日本 = select,日本·无可用节点,F-JP-01,"),
              "写明的组、节点筛选、占位节点"),
             ("loon-simple", lambda t: t.replace("PayPal·美国固定 = select,F-PAYPAL,美国·无可用节点,",
                                                 "PayPal·美国固定 = select,F-PAYPAL,日本·无可用节点,"),
              "简易版的 PayPal·美国固定 应该写明一个占位节点"),
-            ("loon-simple", lambda t: t.replace("PayPal·美国固定 = select,F-PAYPAL,", "PayPal·美国固定 = select,F-US,"),
+            ("loon-simple", lambda t: t.replace("PayPal·美国固定 = select,F-PAYPAL,", "PayPal·美国固定 = select,F-US-01,"),
              "PayPal·美国固定 的筛选应该只收美国的家宽"),
             ("loon-simple", lambda t: t.replace("美国,其他地区,F-ALL,", "美国,其他地区,F-ALL,日本·无可用节点,"), "简易版的 国外默认 应该没有占位节点"),
             ("loon-simple", lambda t: t.replace('F-ALL = NameRegex, FilterKey = "(?i)^' + NO_PH, 'F-ALL = NameRegex, FilterKey = "(?i)^'),

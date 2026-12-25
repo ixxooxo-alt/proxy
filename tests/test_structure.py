@@ -354,8 +354,9 @@ class Structure(unittest.TestCase):
                     # 另外收一个占位的（2026-12-22 起）整条包在一对括号里
                     self.assertTrue(rx.endswith("$)" if "·无可用节点$|" in rx else "$"), f"QX 正则被逗号截断：{rx}")
                     found += 1
-            # 完整版：Loon 14 条筛选、Quantumult X 26 个策略各一条；简易版：Loon 9 条、Quantumult X 9 个策略（docs/10）
-            self.assertEqual(found, 18 if is_simple(loon) else 40, loon)
+            # 完整版：Loon 14 条筛选、Quantumult X 26 个策略各一条；简易版：Loon 129 条（六个地区各二十一条，2026-12-25 起按编号拆开）、
+            # Quantumult X 9 个策略（docs/10）
+            self.assertEqual(found, 138 if is_simple(loon) else 40, loon)
 
     def test_node_name_screening(self):
         m, _ = model_and_plan()

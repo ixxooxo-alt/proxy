@@ -160,6 +160,10 @@ class Units(unittest.TestCase):
         new = "[Proxy Group]\n" + "".join(f"{i}自动 = url-test,F-{i}-AUTO,interval = 300\n" for i in ids)
         lines = cv.output_diff_lines(old, new, "loon/loon.conf", labels, {})
         self.assertIn("- 改动 6 条（`HK自动`、`JP自动`、`KR自动` 等，改法相同）：去掉 `F-<各自的地区>`；加上 `F-<各自的地区>-AUTO`", lines)
+        # 2026-12-25 起手动组把普通节点按编号拆开（F-HK-01、F-HK-REST）
+        new = "[Proxy Group]\n" + "".join(f"{i}自动 = url-test,F-{i}-01,F-{i}-REST,interval = 300\n" for i in ids)
+        self.assertIn("- 改动 6 条（`HK自动`、`JP自动`、`KR自动` 等，改法相同）：去掉 `F-<各自的地区>`；加上 `F-<各自的地区>-01，F-<各自的地区>-REST`",
+                      cv.output_diff_lines(old, new, "loon/loon.conf", labels, {}))
         self.assertNotIn("img.example", "\n".join(lines))
 
     def test_mihomo_udp_guards_are_one_item(self):
@@ -321,20 +325,21 @@ class AgainstItself(unittest.TestCase):
                 self.assertIn(f"### `{simple_rel}` 对照 `{full_rel}`", out)
             self.assertNotIn("<筛选：未知的正则", out)
             # 和自己比：没有任何顺序变化。第七节（简易版对照完整版）里 Loon 的 [Remote Filter] 每条都多排除占位节点的名字
-            # （2026-12-22 起），两份 Loon 简易版各列出八条改动（六个地区、其他地区、PayPal 固定入口）、新增一条全部节点；Quantumult X 的写在 [policy] 里
+            # （2026-12-22 起），两份 Loon 简易版各列出两条改动（其他地区、PayPal 固定入口），六个地区的 2026-12-25 起换成按编号拆开的，
+            # 新增的只列前 MAX_ITEMS 条；Quantumult X 的写在 [policy] 里
             simple_part = out.split("## 七、", 1)[1]
-            # 策略组的先后两种布局不同（2026-12-24 起简易版把常用的组和选节点的组排在最前面）：十对都报；Loon 的筛选跟着组的先后写，
-            # “其他地区”那条在完整版里排在各地区前面，也报（筛选的先后不影响用法）
+            # 策略组的先后两种布局不同（2026-12-24 起简易版把常用的组和选节点的组排在最前面）：十对都报
             self.assertNotIn("顺序变了", out.split("## 七、", 1)[0])
             moved = collections.Counter(x.split("**")[1] for x in simple_part.splitlines() if "顺序变了" in x)
-            self.assertEqual(moved, {"Proxy Group": 2, "Remote Filter": 2, "policy": 2, "策略组（proxy-groups）": 4, "出站与策略组（outbounds）": 2})
+            self.assertEqual(moved, {"Proxy Group": 2, "policy": 2, "策略组（proxy-groups）": 4, "出站与策略组（outbounds）": 2})
             for simple_rel, full_rel in cv.SIMPLE_PAIRS:
                 part = simple_part.split(f"### `{simple_rel}` 对照 `{full_rel}`", 1)[1].split("\n### ", 1)[0]
-                # Loon 九条筛选（六个地区、其他地区、PayPal 固定入口、全部节点）；Quantumult X 的正则直接写在组里：“国外默认”一条，
+                # Loon 每条都多排除占位（新增的、改动的）；Quantumult X 的正则直接写在组里：“国外默认”一条，
                 # 六个地区、其他地区、PayPal 固定入口八条另外收自己的占位
                 app = simple_rel.split("/")[0]
                 self.assertEqual((part.count("，不收占位>"), part.count("，占位只收 ")),
-                                 {"loon": (9, 0), "quantumultx": (1, 8)}.get(app, (0, 0)), simple_rel)
+                                 {"loon": (cv.MAX_ITEMS + 2, 0), "quantumultx": (1, 8)}.get(app, (0, 0)), simple_rel)
+                self.assertEqual("- 新增：`F-HK-01 = NameRegex, FilterKey = \"<筛选：按编号 hk-01，不收占位>\"`" in part, app == "loon", simple_rel)
             self.assertIn("## 六、严格版：乙 的严格版相对同一版的标准版", out)
             self.assertIn("### `loon/loon-strict.conf` 对照 `loon/loon.conf`", out)
             self.assertIn("### `stash/stash-strict.yaml` 对照 `stash/stash.yaml`", out)

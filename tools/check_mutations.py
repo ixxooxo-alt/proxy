@@ -812,9 +812,8 @@ cases = [
         '            parts.insert(0, f"server-tag-regex={_regex(g.nodes, simple, g.placeholder)}")\n', 1))],
      "test_simple.Verifier.test_generated_outputs_pass"),      # 写完整编号：test_strict 里有同名的方法（R22-F16）
     ("M186 Loon 的国外默认漏了 F-ALL（有写明的成员时不再接筛选）", [("generator/emit_loon.py", lambda s: s.replace(
-        # 2026-12-17 按家宽版以后的写法改：这几行挪进了“不是家宽版”那一支，多缩进一层
-        "            if g.nodes is not None:\n                members.append(_filter_name(g.nodes))\n",
-        "            if g.nodes is not None and not g.members:\n                members.append(_filter_name(g.nodes))\n", 1))],
+        '{g.name: home_mod.own_items(g) for g in groups}',
+        '{g.name: [x for x in home_mod.own_items(g) if isinstance(x, str) or not g.members] for g in groups}', 1))],
      "test_foreign_default"),
     ("M187 写盘前检查又悄悄跳过新文件名（以前按完整文件名认）", [("generator/verify.py", lambda s: s.replace(
         "    m = CONFIG_NAME.match(base)\n    if not m:\n        return None\n",
@@ -849,9 +848,8 @@ cases = [
      "test_reserved_tags_per_layout"),
     # 2026-12-22 改到 Loon 上：mihomo 的生成器碰到这种组直接报错，测试只会“出错”、不是断言失败，不算发现
     ("M196 简易版的地区组嵌套了组（不再只按节点筛选；Loon）", [("generator/emit_loon.py", lambda s: s.replace(
-        '            if simple and g.placeholder:\n',
-        '            if simple and g.role == "region_simple":\n                members.append("PayPal·美国固定")\n'
-        '            if simple and g.placeholder:\n', 1))],
+        '{g.name: home_mod.own_items(g) for g in groups}',
+        '{g.name: home_mod.own_items(g) + (["PayPal·美国固定"] if g.role == "region_simple" else []) for g in groups}', 1))],
      "test_region_groups_are_the_full_manual_groups"),
     # ---- 2026-10-23：处理 GPT 对简易版送审稿的审核（R20-F01、R20-F02，docs/08 第 17 轮）----
     ("M197 完整版的节点转换也避开简易版的组名（送审稿的写法：节点叫“境外DNS”时完整版改名，R20-F02）", [("generator/emit_singbox.py", lambda s: s.replace(
@@ -2010,13 +2008,15 @@ cases = [
         '    bad = [",".join(r) for r in before if len(r) < 3 or r[2] != "DIRECT"]\n', '    bad = []\n', 1))],
      "LoonFrontRules.test_checked_before_writing"),
     ("M536 Loon 简易版的地区组又没有占位节点（没有节点时是空组）", [("generator/emit_loon.py", lambda s: s.replace(
-        '            if simple and g.placeholder:\n', '            if False:\n', 1))],
+        '{g.name: home_mod.own_items(g) for g in groups}',
+        '{g.name: [x for x in home_mod.own_items(g) if x != g.placeholder] for g in groups}', 1))],
      "LoonSimplePlaceholders.test_groups_end_with_their_own"),
     ("M537 Loon 简易版的筛选又会收占位节点", [("generator/emit_loon.py", lambda s: s.replace(
-        '_filter_regex(nf, no_placeholder=simple)', '_filter_regex(nf)', 1))],
+        'filter_regex(nf, no_placeholder=simple)', 'filter_regex(nf)', 1))],
      "LoonSimplePlaceholders.test_no_filter_picks_them"),
     ("M538 Loon 简易版的占位节点排到真节点前面（没点过就连不上）", [("generator/emit_loon.py", lambda s: s.replace(
-        '                members.append(g.placeholder)\n', '                members.insert(0, g.placeholder)\n', 1))],
+        '{g.name: home_mod.own_items(g) for g in groups}',
+        '{g.name: sorted(home_mod.own_items(g), key=lambda x: x != g.placeholder) for g in groups}', 1))],
      "LoonSimplePlaceholders.test_groups_end_with_their_own"),
     ("M539 写盘前检查又不查简易版哪些组有占位节点、是不是本地区的", [("generator/verify.py", lambda s: s.replace(
         '        if hold != ([want[name]] if name in want else []):\n', '        if False:\n', 1))],
@@ -2501,6 +2501,46 @@ cases = [
     ('M693 写盘前检查又不管备用机场的节点存在哪里', [('generator/verify.py', lambda s: s.replace(
         ' or sub["path"] != "./providers/backup-airport.yaml"', '', 1))],
      'test_stash.TwoAirports.test_verify_catches'),
+    # ---- 2026-12-25 使用者定的（docs/06 第 39 项 ②）：Loon 选节点的组里，两个机场同一个编号的挨在一起 ----
+    ("M694 Loon 只按编号拆到 3 号，4 号往后两个机场又不挨着", [("generator/emit_loon.py", lambda s: s.replace(
+        'MIX_NUMBERS = list(range(1, 21))', 'MIX_NUMBERS = list(range(1, 4))', 1))],
+     "test_mix_by_number.Shapes.test_which_names_have_a_number"),
+    ("M695 Loon “其余的”那条又把有编号的也收进来（同一个节点在组里出现两次）", [("generator/emit_loon.py", lambda s: s.replace(
+        'home_mod.with_condition(whole.final_regex(), "(?!" + any_number[len(home_mod.PREFIX):] + ")")',
+        'home_mod.with_condition(whole.final_regex(), "(?!.*没有这样的名字)")', 1))],
+     "test_mix_by_number.NothingLost.test_home"),
+    ("M696 Loon 1 号的筛选把 10 号、1.5 倍的也收进来", [("generator/regions.py", lambda s: s.replace(
+        r'+ r"(?![\da-z.×倍])(?!.*"', '+ r"(?!.*"', 1))],
+     "test_mix_by_number.Shapes.test_which_names_have_a_number"),
+    ("M697 Loon 按编号的筛选又收家宽节点（备用机场的家宽从 01 编起，会排到主机场前面）", [("generator/emit_loon.py", lambda s: s.replace(
+        '    barred = [w for t in m.home["tiers"] for w in t["words"]]\n', '    barred = []\n', 1))],
+     "test_mix_by_number.Order.test_home_manual_groups_alternate"),
+    ("M698 Loon 自动换的组也按编号混排（主机场没用完就换到备用机场）", [("generator/emit_loon.py", lambda s: s.replace(
+        '        elif g.role == "home_region_manual" and ', '        elif g.role == "home_pool" and ', 1))],
+     "test_mix_by_number.Order.test_other_groups_are_not_mixed"),
+    ("M699 Loon 按编号的筛选不看名字后面有没有别的国旗", [("generator/regions.py", lambda s: s.replace(
+        '    never = _alt([_RI] + ', '    never = _alt([] + ', 1))],
+     "test_mix_by_number.Shapes.test_which_names_have_a_number"),
+    ("M700 Loon 按编号的筛选：没有国旗的名字后面写着别的地区也收", [("generator/regions.py", lambda s: s.replace(
+        '"(?!(?!" + neutral + plain + "*(?:·.*)?$))" + neutral', 'neutral', 1))],
+     "test_mix_by_number.Shapes.test_which_names_have_a_number"),
+    ("M701 Loon 把“沪日 01”这类专线也当成日本 01（同一个机场自己的节点就先乱了）", [("generator/regions.py", lambda s: s.replace(
+        ' for w in r.core_words if not (len(w) == 2 and w[1] in heads)]', ' for w in r.core_words]', 1))],
+     "test_mix_by_number.Shapes.test_which_names_have_a_number"),
+    ("M702 Loon 按编号的筛选不管 local.yaml 里指定的归属（同一个节点进了两个地区）", [("generator/regions.py", lambda s: s.replace(
+        '+ "$)" if spec.assign else ""\n    rx = ', '+ "$)" if False else ""\n    rx = ', 1))],
+     "test_mix_by_number.NothingLost.test_assigned_names_stay_where_they_were_put"),
+    ("M703 写盘前检查又不查 Loon 简易版每个组用了哪几条筛选、先后对不对", [("generator/verify.py", lambda s: s.replace(
+        '            if flt != [n for n, _ in want]:\n', '            if False:\n', 1))],
+     "test_mix_by_number.WrittenRight.test_breakage_is_caught"),
+    ("M704 写盘前检查又不查 Loon 简易版的筛选正则和规则源是不是一样", [("generator/verify.py", lambda s: s.replace(
+        '                if filters.get(n) not in (None, rx):\n', '                if False:\n', 1))],
+     "test_mix_by_number.WrittenRight.test_breakage_is_caught"),
+    ("M705 Loon 完整版（冻结的）也被改成按编号拆", [("generator/emit_loon.py", lambda s: s.replace(
+        '            whole = g.nodes\n        elif ', '            whole = g.nodes\n        elif g.role == "region_mode" and g.mode == "manual":\n'
+        '            g = replace(g, region=g.nodes.label)\n            whole = g.nodes\n        elif ', 1).replace(
+        '    return groups if layout == "full" else mix_by_number(m, groups)\n', '    return mix_by_number(m, groups)\n', 1))],
+     "test_mix_by_number.Order.test_only_these_three_files"),
 ]
 
 

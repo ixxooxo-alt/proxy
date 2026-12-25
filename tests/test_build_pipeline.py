@@ -1489,8 +1489,10 @@ class Decisions1212Build(unittest.TestCase):
             if rel.startswith("loon/"):
                 line = next(x for x in text.splitlines() if x.startswith(f"{group} = "))
                 flt = [x for x in line.split(",") if x.startswith("F-")]
-                self.assertEqual(len(flt), 1, line)
-                return next(x for x in text.splitlines() if x.startswith(f"{flt[0]} = NameRegex")).split('"')[1]
+                if group == name:
+                    self.assertEqual(len(flt), 1, line)
+                # 简易版的地区组 2026-12-25 起按编号拆成二十一条：取最后一条（其余的，普通节点、家宽都收）
+                return next(x for x in text.splitlines() if x.startswith(f"{flt[-1]} = NameRegex")).split('"')[1]
             line = next(x for x in text.splitlines() if x.startswith(f"static={group},"))
             return next(x for x in line.split(", ") if x.startswith("server-tag-regex=")).split("=", 1)[1]
 

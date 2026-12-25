@@ -43,6 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from generator import home as home_mod  # noqa: E402
+from generator.emit_loon import layout_groups  # noqa: E402
 from generator.emit_stash import exclude_builtins, exclude_placeholders, filter_regex  # noqa: E402
 from generator.groups import paypal_entry  # noqa: E402
 from generator.model import load  # noqa: E402
@@ -119,6 +120,11 @@ if hasattr(m, "node_regex_any"):          # 有简易版的版本（2026-10-21 �
         from generator.emit_stash import filter_regex
         e = paypal_entry(m, placeholder=False)
         simple.update({"PayPal 入口": e.nodes.final_regex(), "Stash PayPal 入口": filter_regex(m, e.nodes)})
+    except ImportError:
+        pass
+    try:                                  # Loon 简易版 2026-12-25 起把每个地区按编号拆成二十一条
+        from generator.emit_loon import layout_groups
+        simple.update({"按编号 " + f.label: f.final_regex() for g in layout_groups(m, "simple") for f in g.tiered})
     except ImportError:
         pass
 sys.stdout.write(json.dumps({"loose": m.node_regexes(), "strict": strict, "simple": simple,
@@ -377,14 +383,16 @@ def _stash_variant(rxs):
 
 def simple_label_sets(m):
     """简易版里新出现的几条筛选（2026-10-21）：“全部节点”（国外默认用）、它写进 Stash 的那条（开头多排除内置策略名和占位节点）、
-    mihomo“境外DNS”用反引号连起来的六条严筛选；PayPal 的固定入口（2026-12-22，完整版也用）和它写进 Stash 的那条。"""
+    mihomo“境外DNS”用反引号连起来的六条严筛选；PayPal 的固定入口（2026-12-22，完整版也用）和它写进 Stash 的那条；
+    Loon 把每个地区按编号拆开的那些（2026-12-25；家宽版按编号的二十条和它一样，“其余的”那条不一样，没有起名）。"""
     strict = m.node_regexes_strict()
     joined = "`".join(strict[r["id"]] for r in m.regions)
     any_rx = m.node_regex_any()
     paypal = paypal_entry(m, placeholder=False).nodes
     return [("全部节点", {"": any_rx}), ("Stash全部节点", {"": exclude_builtins(exclude_placeholders(m, any_rx))}),
             ("严 六个地区连在一起（境外DNS）", {"": joined}),
-            ("PayPal 入口", {"": paypal.final_regex()}), ("Stash PayPal 入口", {"": filter_regex(m, paypal)})]
+            ("PayPal 入口", {"": paypal.final_regex()}), ("Stash PayPal 入口", {"": filter_regex(m, paypal)})] + [
+                ("按编号 " + f.label, {"": f.final_regex()}) for g in layout_groups(m, "simple") for f in g.tiered]
 
 
 def old_simple_label_sets(old_simple):
@@ -589,14 +597,14 @@ def diff_units(old_units, new_units):
 
 _URL_RX = re.compile(r"https?://[^\s`，,\"']+")
 _FILTER_LABEL_RX = re.compile(r"<筛选：(\S+) [a-z]+>")          # Labels 给筛选正则换上的标记：<筛选：宽 hk>、<筛选：上一版严 us>
-_LOON_FILTER_RX = re.compile(r"(?<![A-Za-z0-9-])F-[A-Z]{2,5}(-AUTO)?(?![A-Za-z0-9-])")   # Loon 策略组引用的筛选名：F-HK、F-JP-AUTO
+_LOON_FILTER_RX = re.compile(r"(?<![A-Za-z0-9-])F-[A-Z]{2,5}((?:-[A-Z0-9]+)*)(?![A-Za-z0-9-])")   # Loon 策略组引用的筛选名：F-HK、F-JP-AUTO、F-TW-01
 COLLAPSE_AT = 5          # 改法相同（只是各自的地址、各自的地区不同）的改动达到这么多条时合并成一条
 
 
 def _generic(d: str) -> str:
     """把一条改动里“各自不同”的部分换成统一的说法：地址，筛选标记里的地区，Loon 筛选名里的地区。"""
     d = _FILTER_LABEL_RX.sub(r"<筛选：\1 各自的地区>", _URL_RX.sub("<各自的地址>", d))
-    return _LOON_FILTER_RX.sub(lambda m: "F-<各自的地区>" + (m.group(1) or ""), d)
+    return _LOON_FILTER_RX.sub(lambda m: "F-<各自的地区>" + m.group(1), d)
 
 
 def collapse_changes(changed) -> list:

@@ -59,7 +59,7 @@ class GroupSpec:
     max_failed_times: Optional[int] = None      # mihomo：写了就输出 max-failed-times（完整版只有 fallback 写）
     # 家宽版（2026-12-13，generator/home.py）：按档排好的几条筛选，排在 members 后面，组里的顺序就是这几条的顺序
     # （普通 → 家宽 → 蜂窝 → 星链）。各端怎么写见 emit_*：mihomo 用反引号连成一个 filter（按筛选先后排），
-    # Loon 逐条列出，Stash 每条一个小组。完整版、简易版不用它
+    # Loon 逐条列出，Stash 每条一个小组。完整版不用它；简易版只有 Loon 用（按编号拆开，emit_loon.mix_by_number）
     tiered: List[NodeFilter] = field(default_factory=list)
     region: str = ""                            # 家宽版：这个组是哪个地区的（手动层、地区组、家宽组、分档小组）
     # 家宽版：手动层的占位节点名（排在 tiered 后面；Loon、Stash、mihomo 写成连不上的节点）。
@@ -76,7 +76,7 @@ def shared_filter_labels(groups: List["GroupSpec"], region_ids: List[str]) -> di
     Loon 的 [Remote Filter] 和 mihomo 的 YAML 锚点都只写一次。标签优先用地区 id。"""
     labels: dict = {}
     for g in groups:
-        for nf in (g.nodes, g.backup_nodes):
+        for nf in (g.nodes, g.backup_nodes, *g.tiered):          # tiered：Loon 简易版按编号拆开的那些（emit_loon.mix_by_number）
             if nf is not None and not nf.any_of:
                 labels.setdefault(nf.final_regex(), []).append(nf.label)
     return {rx: next((x for x in ls if x in region_ids), ls[0]) for rx, ls in labels.items()}

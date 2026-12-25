@@ -808,6 +808,30 @@ def compose_strict(spec: Spec) -> Dict[str, str]:
     return compose_all(spec)[1]
 
 
+def compose_numbered(spec: Spec, rid: str, barred: List[str], numbers: List[int]) -> str:
+    """名字是“（国旗）国名 编号 …”、编号在 numbers 里的节点（Loon 把两个机场同一个编号的排在一起用，emit_loon.mix_by_number）。
+    只收认得准的，收到的都在严的那条里，也都不带 barred 的词（家宽、蜂窝、星链这些；tests/test_mix_by_number.py 拿随机名字比）：
+      - 前面是本地区的国旗：编号后面随便写什么，只要没有别的国旗、箭头、解锁、提示行的固定写法和 barred 的词；
+      - 前面没有国旗，或者是 neutral_flags 的（有的机场台湾用 🇨🇳）：整个名字除了国名只能有数字、倍率、括号竖线这些符号，
+        最后可以接“·后缀”（使用者给机场加的，docs/01 说明里面不要写地名）。
+    国名只认全名和英文代码；“沪日”这类两个字的专线简称（后一个字是国名的头一个字）、城市名不认：同一个机场里它们另有一套编号。
+    Loon 里一个地区要二十条，所以写得省：几样东西任选一样写成 a|b，不写字符类（ICU 74 上量过，一个字符类占的内存约是 a|b 的九倍）。"""
+    r = spec.region(rid)
+    heads = {w[0] for w in r.core_words}
+    names = [lit(w) for w in r.core_words if not (len(w) == 2 and w[1] in heads)]
+    names += [r"(?:\s|_|-)?".join(lit(x) for x in w.split(" ")) for w in r.core_latin]
+    own, neutral = _alt([flag(c) for c in r.flags]), _alt([flag(c) for c in spec.neutral_flags])
+    neutral = neutral + "?" if neutral else ""
+    plain = _alt([r"\s", r"\d", r"\.", "×", "x", "倍", r"\[", r"\]", r"\(", r"\)", r"\|", "｜", "丨", "_", "-"] + names)
+    gap = r"(?:\s|\||_|-)*"
+    never = _alt([_RI] + [lit(w) for w in spec.arrows + spec.unlock + spec.info_always + barred])
+    assigned = "(?!" + _alt([lit(n) for n in sorted(spec.assign)]) + "$)" if spec.assign else ""
+    rx = ("(?i)^" + assigned + _alt([own, "(?!(?!" + neutral + plain + "*(?:·.*)?$))" + neutral]) + gap + _alt(names) + gap
+          + "0*" + _alt([str(n) for n in numbers]) + r"(?![\da-z.×倍])(?!.*" + never + ").*$")
+    check_composed(rx)
+    return rx
+
+
 # ---------------------------------------------------------------------------
 # 同一套规则的逐步判断（不经过上面拼出来的正则）
 # ---------------------------------------------------------------------------
