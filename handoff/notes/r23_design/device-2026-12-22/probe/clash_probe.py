@@ -7,7 +7,8 @@
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
   python3 clash_probe.py nodes [名字]      每个真节点测一次能不能连，按地区数一数；机场自己的配置也能用，拿来对照
-  python3 clash_probe.py look 文件 [名字]    组数、空组、混进直连的组、选项和顺序，和我们的文件（配置、覆写、扩展脚本）对；每个地区组有没有别的地区的节点；Stash 还看内存
+  python3 clash_probe.py look 文件 [名字]    组数、空组、混进直连的组、选项和顺序，和我们的文件（配置、覆写、扩展脚本）对；每个地区组有没有别的地区的节点；
+                                         两个机场的节点先后对不对；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
   python3 clash_probe.py regions 国外默认   七个地区组各打开一次 cloudflare 的网页（不碰 Claude），看出口在哪个国家
@@ -155,8 +156,12 @@ def script(text):
     data = json.loads("\n".join(x for x in body.split("\n") if not x.strip().startswith("//")))
     out = {g["name"]: {"proxies": [x for x in g["proxies"] if isinstance(x, str)]} for g in data["groups"]}
     for g in data["groups"]:
-        if len(out[g["name"]]["proxies"]) != len(g["proxies"]):
+        wants = [x for x in g["proxies"] if not isinstance(x, str)]
+        if wants:
             out[g["name"]].update({"filter": "脚本里挑的", "empty-fallback": "REJECT"})
+            rx = data["regions"].get(wants[0].get("region"), {}).get("numbered")          # 脚本的 backupFilter：自己点节点的地区组，两个机场按编号挨着排
+            if rx and not all(w.get("home") or w.get("tier", "normal") != "normal" for w in wants) and not all(w.get("sure") for w in wants):
+                out[g["name"]]["numbered"] = [rx.replace("#", str(n)) for n in data["numbers"]]
     return out, data["rules"]
 
 
@@ -308,11 +313,15 @@ def look(path, word=""):
         if nodes and holder and (w.get("include-all") or holder in own) and holder not in have:
             bad.append(f"{name} 里没有占位（{len(have)} 个成员）")
         if nodes and holder and (name.endswith("手动") or "香港·手动" not in want):
-            real = [whose(x, word) for x in have if HOLDER not in x and x.upper() not in BUILTIN]
-            both = f"（主机场 {real.count('主机场')}，备用机场 {real.count('备用机场')}）" if word else ""
-            note.append(f"  {name}：真节点 {len(real)} 个{both}；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
-            if real != sorted(real):
-                bad.append(f"{name} 里备用机场的节点排到了主机场的前面")
+            real = [x for x in have if HOLDER not in x and x.upper() not in BUILTIN]
+            side = w.get("numbered", []) if word else []                                  # 两个机场按编号挨着排的（01 到 20 号），别的排在它们后面
+            order = [(next((i for i, rx in enumerate(side) if re.search(rx, x)), 99), whose(x, word)) for x in real]
+            who = [x for _, x in order]
+            both = f"（主机场 {who.count('主机场')}，备用机场 {who.count('备用机场')}）" if word else ""
+            first = f"前四个：{'、'.join(have[:4])}" if side and have else f"第一个成员 {have[0] if have else '无'}"
+            note.append(f"  {name}：真节点 {len(real)} 个{both}；{first}；现在选中 {g[name].get('now')}")
+            if order != sorted(order):
+                bad.append(f"{name} 里两个机场同一个编号的没有挨在一起" if side else f"{name} 里备用机场的节点排到了主机场的前面")
             if len(set(have)) != len(have):
                 bad.append(f"{name} 里有重复的名字")
     print("Claude 的选项：", "、".join(g["Claude"]["all"]), "| 现在：", chain("Claude", g))
