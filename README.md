@@ -23,7 +23,7 @@ A single, auditable split-routing (分流) rule set that generates matching conf
 
 > **Bring your own subscription.** No nodes or subscription links ship with this repo. Every config uses the placeholder `https://REPLACE-ME.invalid/...`, and nothing connects until you replace it with your own subscription.
 
-> This README describes r23 (config **2026.12.25-2**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
+> This README describes r23 (config **2026.12.26-1**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
 
 ---
 
@@ -145,14 +145,14 @@ Remote lists are fetched by the clients themselves and follow upstream, so the s
 | Client | What has been tested |
 |---|---|
 | Loon | Config 2026.12.22-10 on Mac and iPhone (2026-12-23): while Loon was on, Claude never went direct, never through Hong Kong, never to another region, and its domains never reached a domestic DNS server; two providers work side by side. Not tested on iPhone: the simple edition and IPv6 on cellular |
-| FlClash | Config 2026.12.22-12 on Windows (report of 2026-12-24): works as soon as the provider is imported, and the same Claude checks pass; over ten of the backup provider's 230 nodes did not connect, which has been fixed and awaits a retest. IPv6 was not tested (no IPv6 on that machine), nor were Mac and Android |
+| FlClash | Config 2026.12.24-1 on Windows (report of 2026-12-26): everything tested passed. Both providers connect as many nodes as with their own configs (174 of 174, 228 of 230); with the main provider down, all five regions switched to the backup provider's residential nodes; the same Claude checks pass; two hours of switching between this config and the provider's own showed no drops on either side. Not tested: real IPv6 (none on that machine), sleep, reboot, Mac and Android |
 | Stash, Quantumult X | The current form has not been tested |
 
 While the app is stopped or reconnecting, every site goes direct; no config can prevent that. Known limits are in `docs/06`.
 
 ## Version history
 
-**r23 (2026-12-25, config 2026.12.25-2, generator 1.39.0, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once, each with its own node DNS. Nodes named 住宅 count as residential, and the groups used most come first. In Loon and FlClash, the manual groups list same-numbered nodes from two providers next to each other.
+**r23 (2026-12-26, config 2026.12.26-1, generator 1.40.0, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once, each with its own node DNS (all of its servers, if it lists several). Nodes named 住宅 count as residential, and the groups used most come first. In Loon and FlClash, the manual groups list same-numbered nodes from two providers next to each other.
 
 <details>
 <summary>r12–r22: what changed in each version (click to expand)</summary>

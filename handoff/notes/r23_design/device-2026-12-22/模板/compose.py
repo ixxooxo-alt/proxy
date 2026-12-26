@@ -4,7 +4,7 @@
 - {{要求}}、{{修复}} 这类：换成 APPS 的 shared 里那几份共同部分中同名的一节。故意不用的，写在模板的第一行 <!-- 不用：… -->；
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面填的，SHA-256 从写死的那个提交里现算，不手抄；
 - 名字写着“补测”的是上次已经测过一遍的平台，只测改过的和上次没做成的；
-- 以前那几份（*-提示词.md，名字里没有版本号）是发出去的记录，不再重写，它们的模板看 Git 历史；
+- 以前那几份（*-提示词.md，名字里没有版本号）是发出去的记录，不再重写；已经测完的平台（FlClash 的 Windows，2026-12-26）从 APPS 里拿掉。它们的模板看 Git 历史；
 - 配置文件头的版本号对不上（dist/ 里的才查，没写版本号的除外）、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 每个软件用自己那一版（APPS 里的 VERSION），所以可以只给一个软件出新版，别的几份不动。
@@ -29,7 +29,8 @@ FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"
 
 # 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
-PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf")}
+PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
+        "2026.12.26-1": ("ce1500e", "81b9c75")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -58,7 +59,7 @@ LOON = {
     "EXTRA": "插件、脚本",
 }
 STASH = {
-    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+    "VERSION": "2026.12.26-1", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md"], "STEADYNO": "S17", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
@@ -69,7 +70,7 @@ STASH = {
     "EXTRA": "覆写、脚本",
 }
 FLCLASH = {
-    "VERSION": "2026.12.25-2", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
+    "VERSION": "2026.12.26-1", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md", "FlClash-共同.md"], "STEADYNO": "S17", "STEADYP": "P1",
     "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),
@@ -106,17 +107,8 @@ APPS = {
                         STEADYKILL="看 Loon 是不是重新启动过：`ps -axo lstart,comm | grep -i loon`。"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone"),
     "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone"),
-    "FlClash-Windows-补测": dict(
-        COMPUTER, TITLE="FlClash（Windows）", BRANCH="audit/flclash-windows", PY="python", DOWNLOAD="普通电脑选 Windows 的 x64 安装包",
-        A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6；没接管的时候，“严格路由”把 IPv6 整个挡住",
-        S3PAGES="再运行 `python clash_probe.py pages`。", MEM="`Get-Process FlClashCore | ForEach-Object { [int]($_.WorkingSet64 / 1MB) }`，单位是 MB",
-        BROWSER="'chrome|msedge|firefox'", HOSTS=" `C:\\Windows\\System32\\drivers\\etc\\hosts` ",
-        ROUTER="路由器地址在 `ipconfig` 里看，物理网卡那一段的“默认网关”；输出里它会写成“你给的第 4 台”，不要把地址写进报告。",
-        ASKNO="没有的话，看“严格路由”是不是被覆写项关掉了。", GAPNET="断开网络再连上（关 Wi-Fi 再开，或者拔插网线）", LOGIN="Windows 设置 → 应用 → 启动", S7EMPTY="那一份", CUTS="S1、S4、S5、S7、S13",
-        GAPRUN="Start-Process python -ArgumentList 'clash_probe.py gap 1800' -RedirectStandardOutput gap.txt -WindowStyle Hidden",
-        STEADY=RUN.format("Start-Process python -ArgumentList 'steady.py 30' -RedirectStandardOutput steady-1.txt -WindowStyle Hidden"), STEADYKILL="看内核是不是重新启动过：`Get-Process FlClashCore | Select-Object StartTime`（看不到就用管理员的 PowerShell）。"),
     "FlClash-Mac": dict(
-        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac",
+        COMPUTER, TITLE="FlClash（Mac）", BRANCH="audit/flclash-mac", DEVICE_NEW=" Mac ",
         DOWNLOAD="苹果芯片选 Apple Silicon，老的选 Intel，要 macOS 12 以上；没有装过的，拖进“应用程序”再打开。它没有经过苹果公证，第一次会被拦住，"
                  "要在“系统设置 → 隐私与安全性”里点“仍要打开”，点不点由使用者决定",
         A4="电脑有 IPv6 时，虚拟网卡也接管 IPv6。Mac 上没有“严格路由”兜底，全看 App 里的开关，见 S11",
@@ -126,7 +118,7 @@ APPS = {
               "看“程序平常的查法”那一行就知道。记下来，再关掉“绕过私有路由地址”重测一次，同时看打印机、投屏还能不能用。",
         GAPNET="关 Wi-Fi 再打开", LOGIN="系统设置 → 通用 → 登录项", GAPRUN="nohup python3 clash_probe.py gap 1800 > gap.txt 2>&1 &"),
     "FlClash-安卓": dict(
-        FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android", DEVICE="手机", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
+        FLCLASH, TITLE="FlClash（安卓）", BRANCH="audit/flclash-android", DEVICE="手机", DEVICE_NEW="安卓", DOWNLOAD="一般选名字里有 `arm64` 的 APK",
         API="http://127.0.0.1:19090", PROXY="http://127.0.0.1:17890", CLAUDES="（App 从后台划掉，网页关掉）",
         A4="FlClash 的 VPN 默认只管 IPv4，IPv6 由安卓系统挡住，见 S11", MEM="`adb shell dumpsys meminfo com.follow.clash | grep TOTAL`",
         S3PUSH="运行 `adb push to-phone/none.yaml /sdcard/Download/` 传到手机，",
