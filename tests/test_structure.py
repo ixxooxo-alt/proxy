@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from helpers import (CLIENT_FILES, FULL_CLIENTS, LOON_CLIENTS, QX_CLIENTS, ROOT, build, family, is_simple, load_yaml,
                      model_and_plan, outputs, parsed, text)
-from generator import strict as strict_mod
+from generator import backup, strict as strict_mod
 from generator.util import valid_domain
 
 CASES = load_yaml("cases.yaml")
@@ -240,6 +240,9 @@ class Structure(unittest.TestCase):
                         self.assertIn(len(parts), (2, 3), f"{rel}：{ln}")
                         self.assertTrue(valid_domain(parts[1]) or parts[1] == strict_mod.FALLBACK_KEYWORD, f"{rel}：{ln}")
                 scan = "\n".join(ln for ln in t.splitlines() if ln.startswith("#"))
+            if rel == backup.PARSER_REL:
+                # 解析器把 Clash 节点换成 Loon、Quantumult X 的写法，要写到这几个字段的名字：只许是引号里单独一个名字，后面不跟写死的值
+                scan = re.sub(r'"[\w.-]*(?:password|uuid)"(?!\s*[,:=]\s*["\'])', "", t)
             for bad in ("password", "uuid", "ca-p12", "ca-passphrase", "token="):
                 self.assertNotIn(bad, scan.lower(), f"{rel} 含敏感字段 {bad}")
         for client in CLIENT_FILES:

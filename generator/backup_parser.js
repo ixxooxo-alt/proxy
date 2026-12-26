@@ -6,11 +6,16 @@ const inLoon = typeof $resource === "string";
 const given = inLoon ? $resource : String($resource.content || "");
 const isNodes = inLoon ? Number($resourceType) === 1 : !/^(?:filter|rewrite)/i.test($resource.type || "");
 const airport = String((inLoon ? typedName() : $resource.tag) || "").trim();
-const SUFFIX = "·" + airport;
+const SUFFIX = airport && "·" + airport;
 const DONE = "# 节点名、别名和 DNS 都补好了"; // Loon 的，改好的一份末尾写着它：万一又交回来，不改第二遍
-const made = isNodes && airport && !given.includes(DONE) ? addSuffix(given) : given;
-if (inLoon && made !== given) addHosts(made);
-else $done(inLoon ? given : { content: made });
+const fresh = isNodes && !given.includes(DONE);
+const text = fresh ? unpack(given) : given;
+const clash = fresh ? fromClash(text) : ""; // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
+const made = clash || (fresh && airport ? addSuffix(text) : text);
+if (made === text) $done(inLoon ? given : { content: given });
+else if (!inLoon) $done({ content: made });
+else if (clash) $done(loonSections(forNodes(text)) + clash + "\n" + DONE);
+else addHosts(made);
 
 // Loon：插件的参数是 { name }；直接写在订阅那一行里的 argument="name=A" 是文字
 function typedName() {
@@ -19,14 +24,11 @@ function typedName() {
 }
 
 // Loon 从订阅里只读节点：机场在 Clash 配置里给节点的域名写的别名（hosts）、查它们用的 DNS 就丢了，有些节点会连不上。这里补回来：
-// 订阅自己带着 [DNS] 或 [Host] 的不用管；这次发的是 Clash 格式的，在节点上换好别名；别的用 Clash 的身份把同一个链接再下载一次，
-// 从里面抄。机场的链接平时关着：抄到的在这台设备上留一份，下不来时用它
+// 订阅自己带着 [DNS] 或 [Host] 的不用管；别的用 Clash 的身份把同一个链接再下载一次，从里面抄。
+// 机场的链接平时关着：抄到的在这台设备上留一份，下不来时用它
 function addHosts(nodes) {
-  const finish = (text) => $done(text + "\n" + DONE);
+  const finish = (all) => $done(all + "\n" + DONE);
   if (/^\s*\[(?:dns|host)\]/im.test(nodes)) return finish(nodes);
-  const clash = section(nodes, "proxies");
-  const hosts = hostsIn(section(nodes, "hosts"));
-  if (clash) return finish(nodes.replace(clash, () => swapServers(clash, (name) => hosts[name])));
   const key = "airport-dns" + SUFFIX;
   const add = (rows) => finish(rows ? rows + nodes.replace(/^\s*\[proxy\]\s*$/im, "") : nodes);
   const ask = (routes) => {
@@ -53,16 +55,158 @@ function loonSections({ hosts, dns }) {
   return all.length ? [...all, "[Proxy]", ""].join("\n") : "";
 }
 
-function addSuffix(text) {
-  let lines = text.replace(/^\uFEFF/, "").split(/\r?\n/); // 有的文件开头带一个看不见的记号（BOM）
-  if (/^[\w+/=\s-]+$/.test(text)) { // 整份 Base64 的订阅：解开再改
-    const plain = attempt(() => fromBase64(text), "");
-    if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
-  }
-  const clash = renameNodes(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
-  if (clash) return clash;
+// 有的文件开头带一个看不见的记号（BOM），有的订阅整份是 Base64：解开再看
+function unpack(all) {
+  const plain = /^[\w+/=\s-]+$/.test(all) ? attempt(() => fromBase64(all), "") : "";
+  return (/[:=]/.test(plain) ? plain : all).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+}
+
+// 机场发的是 Clash 格式：Loon、Quantumult X 官方写明能读的订阅格式里没有它，原样交回去一个节点都没有（2026-12-26 Mac 真机）。
+// 一个节点换成它们自己的一行，写不出来的只少那一个；少了什么、哪几项没带过去，写在末尾的注释里。不是 Clash 格式的交回空的
+function fromClash(all) {
+  const count = (tally, what) => { tally[what] = (tally[what] || 0) + 1; };
+  const missing = {};
+  const ignored = {};
+  const rows = splitNodes(all).nodes.map(({ node }) => {
+    const item = flat(node || {});
+    const used = ["name", "type", "server", "port"];
+    try {
+      if (!node) throw new Error("读不懂");
+      const found = fields(item, (key) => used.push(key) && String([].concat(item[key] || "")[0]));
+      const row = (inLoon ? loonRow : qxRow)(found);
+      Object.keys(item).filter((key) => !used.includes(key)).forEach((key) => count(ignored, key));
+      return row;
+    } catch (e) {
+      count(missing, (item.type || "") + "（" + e.message + "）");
+      return "";
+    }
+  });
+  const say = (head, tally) => {
+    const found = Object.entries(tally).map(([what, times]) => what + "×" + times).join("、");
+    return found && "# " + head + "：" + found.replace(/\s+/g, " ");
+  };
+  return [...rows, say("写不出来、没有带过来的节点", missing), say("没有带过来的项", ignored)].filter(Boolean).join("\n");
+}
+
+// 嵌套的摊成一层，例如 ws-opts.headers.host。名字不分大小写，_ 和 - 一样：官方内核（mihomo）就是这样认的
+function flat(node, front = "") {
+  return Object.assign({}, ...Object.entries(node).map(([key, value]) => {
+    const name = front + key.toLowerCase().replace(/_/g, "-");
+    return value && typeof value === "object" && !Array.isArray(value) ? flat(value, name + ".") : { [name]: value };
+  }));
+}
+
+// 一个节点要用的几项，机场没写的照官方内核的默认补上；get(名字) 交回那一项写的值，没写是空的。
+// 软件写不出来、少了它又连不上的，报错：这个节点不写
+function fields(item, get) {
+  const no = (why) => { throw new Error(why); };
+  const yes = (key) => /^(?:true|1)$/i.test(get(key));
+  const { type, server = "" } = item;
+  if (!["ss", "ssr", "vmess", "vless", "trojan", "anytls", "hysteria2"].includes(type)) no("没有换这种");
+  const ports = get("ports").replace(/\//g, ",");
+  const port = String(item.port || ports.split(/[-,]/)[0]);
+  const name = String(item.name || "").replace(/[=,"\r\n]/g, " ").replace(/^[\s#;]+/, "").trim();
+  if (!name || !/^[^\s,="]+$/.test(server) || !/^\d{1,5}$/.test(port) || port < 1 || port > 65535) no("名字、地址或端口不对");
+
+  const isV = type === "vmess" || type === "vless";
+  const net = ((isV || type === "trojan") && get("network")) || "tcp";
+  const tls = /^(?:trojan|anytls|hysteria2)$/.test(type) || yes("tls");
+  const cipher = get("cipher");
+  const known = /^(?:aes-(?:128|192|256)-(?:gcm|cfb|ctr)|2022-blake3-aes-(?:128|256)-gcm|x?chacha20-ietf-poly1305|chacha20(?:-ietf)?|rc4-md5)$/;
+  const plugin = type === "ss" ? get("plugin") : "";
+  const odd = Object.keys(item).find((key) => /^(?:dialer-proxy|(?:shadow-tls|restls|jls|tlsmirror|mekya|mkcp|realm)-opts)/.test(key))
+    || ["ech-opts.enable", "ss-opts.enabled", "ws-opts.v2ray-http-upgrade"].find(yes)
+    || (type === "ss" && !known.test(cipher) && "加密方式 " + cipher)
+    || (plugin && plugin !== "obfs" && !(inLoon && plugin === "shadow-tls") && plugin)
+    || (!["tcp", "ws", ...(inLoon ? ["http", "grpc"] : tls ? [] : ["http"])].includes(net) && net)
+    || (type === "vless" && !/^(?:none)?$/.test(get("encryption")) && "encryption")
+    || (type === "hysteria2" && !/^(?:salamander|gecko)?$/.test(get("obfs")) && "obfs");
+  if (odd) no(odd);
+
+  const host = get(net + "-opts.headers.host");
+  const [, down] = /^(\d+)(?:\s*Mbps)?$/.exec(get("down")) || [];
+  return {
+    type, name: name + SUFFIX, server, port, net, tls, host, cipher, plugin, down, ports,
+    secret: (isV ? get("uuid") : get("password")) || no("没有密码"),
+    path: get(net + "-opts.path") || "/",
+    service: get("grpc-opts.grpc-service-name"),
+    sni: get(isV ? "servername" : "sni") || (isV && net === "ws" && host) || (/[a-z]/i.test(server) && !server.includes(":") ? server : ""),
+    skip: yes("skip-cert-verify"),
+    cert: /^(?:[\da-f]{2}:?){32}$/i.test(get("fingerprint")) && get("fingerprint").replace(/:/g, "").toLowerCase(),
+    reality: get("reality-opts.public-key"),
+    shortId: get("reality-opts.short-id"),
+    flow: get("flow"),
+    alterId: get("alterid") || "0",
+    alpn: inLoon && /^(?:trojan|hysteria2)$/.test(type) && get("alpn") && [].concat(item.alpn).join(","),
+    idle: inLoon && get("idle-session-timeout"),
+    obfs: get("obfs"),
+    obfsKey: get("obfs-password"),
+    obfsParam: get("obfs-param"),
+    protocol: get("protocol"),
+    protocolParam: get("protocol-param"),
+    mode: get("plugin-opts.mode"),
+    front: plugin && (get("plugin-opts.host") || "bing.com"),
+    tlsKey: get("plugin-opts.password"),
+    version: get("plugin-opts.version") || "2",
+    hop: ports && parseInt(get("hop-interval"), 10),
+    uot: yes("udp-over-tcp") && (get("udp-over-tcp-version") || "1"),
+    udp: (yes("udp") || type === "hysteria2") && "true",
+  };
+}
+
+// 照 Loon 官方“单节点配置”页：名字 = 协议,服务器,端口,…,"密码",参数=值。官方例子里带引号的几项一律带，别的有逗号、空格才带
+function loonRow(n) {
+  const quoted = (x) => {
+    if (/["\n]/.test(x)) throw new Error("值里有引号");
+    return '"' + x + '"';
+  };
+  const way = [["transport", n.net], ...(n.net === "grpc" ? [["grpc-service-name", n.service]] : n.net === "tcp" ? [] : [["path", n.path], ["host", n.host]])];
+  const vmess = { "chacha20-poly1305": "chacha20-ietf-poly1305", "aes-128-gcm": "aes-128-gcm", none: "none", zero: "none" };
+  const [kind, first, more] = {
+    ss: ["Shadowsocks", [n.cipher], [...(n.plugin === "obfs" ? [["obfs-name", n.mode], ["obfs-host", n.front], ["obfs-uri", n.mode === "http" && "/"]]
+      : n.plugin ? [["shadow-tls-password", n.tlsKey], ["shadow-tls-sni", n.front], ["shadow-tls-version", n.version]] : []), ["udp-over-tcp", n.uot === "2" && "true"]]],
+    ssr: ["ShadowsocksR", [n.cipher], [["protocol", n.protocol], ["protocol-param", n.protocolParam], ["obfs", n.obfs], ["obfs-param", n.obfsParam]]],
+    vmess: ["VMess", [vmess[n.cipher] || "auto"], [...way, ["alterId", n.alterId], ["over-tls", String(n.tls)]]],
+    vless: ["VLESS", [], [...way, ["flow", n.flow], ["over-tls", String(n.tls)]]],
+    trojan: ["Trojan", [], [...way, ["alpn", n.alpn]]],
+    anytls: ["AnyTLS", [], [["idle-session-timeout", n.idle]]],
+    hysteria2: ["Hysteria2", [], [["alpn", n.alpn], [n.obfs + "-password", n.obfs && n.obfsKey], ["server-ports", n.ports.replace(/-/g, ":")], ["hop-interval", n.hop],
+      ["download-bandwidth", n.down]]],
+  }[n.type];
+  const secure = n.tls ? [["sni", n.sni], ["skip-cert-verify", !n.reality && String(n.skip)], ["tls-cert-sha256", n.cert], ["public-key", n.reality], ["short-id", n.shortId]] : [];
+  const always = ["public-key", "grpc-service-name", "alpn", "server-ports"];
+  const options = [...more, ...secure, ["udp", n.udp]].filter(([, x]) => x)
+    .map(([key, x]) => key + "=" + (always.includes(key) || /[,\s"]/.test(x) ? quoted(x) : x));
+  return n.name + " = " + [kind, n.server, n.port, ...first, quoted(n.secret), ...options].join(",");
+}
+
+// 照 Quantumult X 官方的 sample.conf：协议=主机:端口, 参数=值, …, tag=名字。它没有引号的写法，值里有逗号的写不出来。
+// wss 的 obfs-host 既是握手用的名字、又是 Host，两个不一样时用 Host；tls-verification 不写就是不验证书，所以写明
+function qxRow(n) {
+  const front = [["obfs", n.net === "ws" ? (n.tls ? "wss" : "ws") : n.net === "http" ? "http" : n.tls && "over-tls"],
+    ["obfs-host", (n.net !== "tcp" && n.host) || (n.tls && n.sni)], ["obfs-uri", n.net !== "tcp" && n.path]];
+  const over = [["over-tls", "true"], ["tls-host", n.sni]];
+  const vmess = { "chacha20-poly1305": "chacha20-poly1305", none: "none", zero: "none" };
+  const [kind, method, more] = {
+    ss: ["shadowsocks", n.cipher, [["obfs", n.plugin && n.mode], ["obfs-host", n.front], ["udp-over-tcp", n.uot && "sp.v" + n.uot]]],
+    ssr: ["shadowsocks", n.cipher, [["ssr-protocol", n.protocol], ["ssr-protocol-param", n.protocolParam], ["obfs", n.obfs], ["obfs-host", n.obfsParam]]],
+    vmess: ["vmess", vmess[n.cipher] || "aes-128-gcm", [...front, ["aead", n.alterId > 0 && "false"]]],
+    vless: ["vless", "none", [...front, ["vless-flow", n.flow]]],
+    trojan: ["trojan", "", n.net === "ws" ? front : over],
+    anytls: ["anytls", "", over],
+    hysteria2: ["hysteria2", "", [["tls-host", n.sni], [n.obfs + "-password", n.obfs && n.obfsKey], ["port-hopping", n.ports], ["port-hopping-interval", n.hop],
+      ["download-bandwidth", n.down]]],
+  }[n.type];
+  const secure = n.tls ? [["tls-verification", !n.reality && String(!n.skip)], ["tls-cert-sha256", n.cert], ["reality-base64-pubkey", n.reality], ["reality-hex-shortid", n.shortId]] : [];
+  const options = [["method", method], ["password", n.secret], ...more, ...secure, ["udp-relay", n.udp]].filter(([, x]) => x);
+  if (options.some(([key, x]) => key !== "port-hopping" && /[,\n]/.test(x))) throw new Error("值里有逗号");
+  const at = n.server.includes(":") ? "[" + n.server + "]" : n.server;
+  return kind + "=" + [at + ":" + n.port, ...options.map(([key, x]) => key + "=" + x), "tag=" + n.name].join(", ");
+}
+
+function addSuffix(all) {
   let part = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
-  return lines.map((line) => {
+  return all.split("\n").map((line) => {
     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
     if (head) part = head[1].trim().toLowerCase();
     if (head || part !== "proxy" || /^\s*(?:$|#|;|\/\/)/.test(line)) return line;

@@ -1,4 +1,4 @@
-# Stash 覆写【简易版，两个机场同时开】（2026.12.26-2）。统一源版本 2026.12.26-2；由统一源生成，请勿手工修改。
+# Stash 覆写【简易版，两个机场同时开】（2026.12.27-1）。统一源版本 2026.12.27-1；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
 #   2. 先去备用机场的网站上把订阅打开；装上这份覆写，在“参数”里填它的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
@@ -134,31 +134,140 @@ script-providers:
         return /[a-z]/.test(x) && !x.includes(":");
       }
 
-      // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的。整张节点表写在一行里的
-      // （proxies: [{…}, {…}]，转换工具 subconverter 有这种写法），先拆成一个节点一行
+      // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的
       function renameNodes(given, suffix) {
-        const text = given.replace(/^(proxies\s*:)[ \t]*\[\s*(\{.*\})\s*\]/m, (_, key, nodes) => key + "\n  - " + nodes.replace(/\}\s*,\s*\{/g, "}\n  - {"));
-        const inQuotes = (x) => JSON.stringify(x).slice(1, -1);
-        let inside = false; // 在 proxies: 这一段里
-        let edge; // 每个节点开头那个“-”前面的空格
-        let waiting = false; // 这个节点的名字还没改
-        const lines = text.split(/\r?\n/).map((line) => {
-          if (/^[^\s#-]/.test(line)) inside = /^proxies\s*:\s*(?:#|$)/.test(line);
-          if (!inside) return line;
-          const item = /^(\s*)-(?:\s|$)/.exec(line);
-          if (item && edge === undefined) edge = item[1];
-          if (item && item[1] === edge) waiting = true;
-          const key = waiting && /(?:^|[\s{,])(["']?)name\1\s*:\s*/.exec(line);
-          if (!key) return line;
-          waiting = false;
-          const before = line.slice(0, key.index + key[0].length);
-          const after = line.slice(before.length);
-          const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
-          const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
-          const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
-          return before + '"' + bare + inQuotes(suffix) + '"' + after.slice(old.length);
-        });
-        return edge === undefined ? "" : lines.join("\n");
+        return editNodes(given, ({ name }) => (name && typeof name === "string" ? { name: name + suffix } : {}));
+      }
+
+      // 改每个节点：edit(节点) 交回要换的几项。只换最外一层的那几个值，本来没写的接在 server 后面，别的一个字都不动
+      function editNodes(given, edit) {
+        const { text, all, nodes, tail } = splitNodes(given);
+        if (!nodes.length) return "";
+        const change = ({ raw, node, where, gap }) => {
+          const to = node ? edit(node) : {};
+          const put = (key) => JSON.stringify(to[key]); // 双引号的写法，YAML 和 JSON 一样
+          const more = Object.keys(to).filter((key) => !where[key]).map((key) => gap + key + ": " + put(key)).join("");
+          const old = Object.keys(to).filter((key) => where[key]).sort((a, b) => where[b][0] - where[a][0]); // 从后往前换，前面的位置不会变
+          return old.reduce((out, key) => out.slice(0, where[key][0]) + put(key) + (key === "server" ? more : "") + out.slice(where[key][1]), raw);
+        };
+        return text.replace(all, () => nodes.map((x) => x.before + change(x).slice(x.pad)).join("") + tail);
+      }
+
+      // 把 proxies: 那一段拆成一个个节点，各自读出来（readNode），读不懂的不连累别的。before 是节点前面的文字，tail 是最后一个后面的，
+      // raw 是节点的原文（开头补了 pad 个空格）：接起来就是原来那一段
+      function splitNodes(given) {
+        const text = given.replace(/\r\n?/g, "\n");
+        const all = section(text, "proxies");
+        const [line] = /^proxies\s*:\s*(?=\[)/.exec(all) || [""];
+        const [edge] = /\n[ \t]*-(?=[ \t\n])/.exec(all) || [""];
+        const nodes = [];
+        let done = 0;
+        const read = (from, to, pad) => {
+          const raw = " ".repeat(pad) + all.slice(from, to); // 补上“-”占掉的几格，第一行才和下面几行对得齐
+          nodes.push({ before: all.slice(done, from), raw, pad, ...readNode(raw) });
+          done = to;
+        };
+        if (line) { // 整张节点表写在一行里的：proxies: [{…}, {…}]，转换工具 subconverter 有这种写法
+          Object.values(readNode(all.slice(line.length)).where).forEach(([from, to]) => read(line.length + from, line.length + to, 0));
+        } else if (edge) {
+          for (let at = all.indexOf(edge); at >= 0;) {
+            const next = all.indexOf(edge, at + 1);
+            read(at + edge.length, next < 0 ? all.length : next, edge.length - 1);
+            at = next;
+          }
+        }
+        return { text, all, nodes, tail: all.slice(done) };
+      }
+
+      // 读一个节点。node 是 { 名字: 值 }：值都是照写的文字，不猜是数字还是别的；嵌套的是对象、列表。where 是最外一层每个值在第几个字到
+      // 第几个字，gap 是要添一项时前面写什么。几行连成一个值的（|、>）、引用别处的（*x）读不了，就没有 node
+      function readNode(text) {
+        const where = {};
+        let at = 0;
+        const take = (rx) => {
+          rx.lastIndex = at;
+          const found = rx.exec(text);
+          if (found) at = rx.lastIndex;
+          return found;
+        };
+        const must = (found) => {
+          if (!found) throw new Error("第 " + at + " 个字起读不懂");
+          return found;
+        };
+        const column = () => { // 跳过空的和注释，交回下一个字在第几格
+          take(/(?:[ \t\n]+|#.*)*/y);
+          return at - text.lastIndexOf("\n", at - 1) - 1;
+        };
+        const marks = /(?:[!&][^ \t\n]*[ \t]+)+/y; // 写在值前面的记号：subconverter 给全是数字的密码写 !<str>
+        const words = (stop, gap) => { // 不带引号的一个值；stop 里的字也会把它断开，字和字中间隔着 gap
+          const word = "(?:[^ \\t\\n:" + stop + "]|:(?=[^ \\t\\n" + stop + "]))+";
+          return new RegExp("(?![&*!|>%@`\"'#]|[-?:](?:[ \\t\\n" + stop + "]|$))" + word + "(?:[" + gap + "]+(?!#)" + word + ")*", "y");
+        };
+        const inLine = words("", " \\t");
+        const inBraces = words(",[\\]{}", " \\t\\n"); // 写在 {} 里的可以换行
+        const joined = (x) => x.replace(/[ \t]*\n[ \t]*/g, " "); // 一个值断成几行的，接起来中间是一个空格
+        const scalar = (plain) => {
+          const [all, double, single] = must(take(/"((?:[^"\\]|\\[^])*)"|'((?:[^']|'')*)'/y) || take(plain));
+          if (single !== undefined) return joined(single).replace(/''/g, "'");
+          if (double === undefined) return /^(?:~|null)$/i.test(all) ? "" : joined(all);
+          const usual = { n: "\n", t: "\t", r: "\r", 0: "\0" };
+          return joined(double.replace(/\\\n[ \t]*/g, "")).replace(/\\(?:x(..)|u(....)|U(.{8})|([^]))/g, (_, x, u, U, c) => (c ? usual[c] || c : String.fromCodePoint(parseInt(x || u || U, 16))));
+        };
+        const braces = (spots) => { // {…}、[…]，和里面的一个值
+          column();
+          take(marks);
+          const [open] = take(/[{[]/y) || [];
+          if (!open) return /[,\]}]/.test(text[at]) ? "" : scalar(inBraces);
+          const found = open === "{" ? {} : [];
+          while (column(), !take(open === "{" ? /\}/y : /\]/y)) {
+            const key = open === "{" ? scalar(inBraces) : found.length;
+            column();
+            if (open === "{") must(take(/:/y));
+            column();
+            const from = at;
+            found[key] = braces();
+            if (spots) spots[key] = [from, at];
+            column();
+            if (!/[\]}]/.test(text[at])) must(take(/,/y));
+          }
+          return found;
+        };
+        const starts = (rx) => rx.test(text.slice(at, at + 200));
+        const dash = /^-(?:\s|$)/;
+        const block = (edge, spots) => { // 一项一行的：键: 值，或者 - 值（列表可以和它的键在同一格，所以碰到不是“-”的就完了）
+          const isList = starts(dash);
+          const found = isList ? [] : {};
+          for (let now = edge; now === edge && at < text.length && starts(dash) === isList; now = column()) {
+            const key = isList ? found.length : scalar(inLine);
+            must(take(isList ? /-(?=[ \t\n]|$)[ \t]*/y : /[ \t]*:(?=[ \t\n]|$)[ \t]*/y));
+            const from = at;
+            found[key] = value(edge, isList);
+            if (spots) spots[key] = [from, at];
+          }
+          return found;
+        };
+        const value = (edge, inList) => {
+          const below = take(/(?:#.*)?(?:\n|$)/y); // 这一行没有了：往下缩进的几行都是它的
+          const now = column();
+          if (below ? at < text.length && (now > edge || (now === edge && !inList && starts(dash))) : inList && starts(/^(?:"[^"\n]*"|'[^'\n]*'|[\w-]+)[ \t]*:(?:\s|$)/)) return block(now);
+          if (below) return "";
+          take(marks);
+          const found = starts(/^[{[]/) ? braces() : scalar(inLine);
+          must(take(/(?=[ \t]*(?:\n|$)|[ \t]+#)/y));
+          return found;
+        };
+        try {
+          column();
+          take(marks);
+          const edge = column();
+          const flat = starts(/^[{[]/);
+          const node = flat ? braces(where) : block(edge, where);
+          column();
+          must(at === text.length);
+          return { node, where, gap: flat ? ", " : "\n" + " ".repeat(edge) };
+        } catch (e) {
+          return { where: {} };
+        }
       }
 
       // 顶层的一段（proxies、hosts、dns），连同开头那一行；没有就是空的
@@ -176,20 +285,14 @@ script-providers:
         return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
       }
 
-      // 软件从订阅里只读节点，读不到 hosts：节点的域名有别名（或地址）的，在节点上换好，握手用的名字补成原来的。
-      // nodes 是 proxies 那一段；aliasOf(域名) 交回别名，不换的交回空的
+      // 软件从订阅里只读节点，读不到 hosts：节点的域名有别名（或地址）的，在节点上换好，握手用的名字补成原来的
+      // （vmess、vless 走 ws 的，没写就是用 Host）。nodes 是 proxies 那一段；aliasOf(域名) 交回别名，不换的交回空的
       function swapServers(nodes, aliasOf) {
-        const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
-        return nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
-          const to = aliasOf(from.toLowerCase());
-          if (!to) return all;
-          const start = node.lastIndexOf("\n", at) + 1;
-          const line = node.slice(start, at + 1);
-          const next = line.includes("{") ? ", " : "\n" + " ".repeat(line.length + (start ? 0 : edge.length - 1));
-          const pair = (key, value) => key + ': "' + value + '"';
-          const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
-          return lead + [pair("server", to), ...sni].join(next);
-        })).join(edge);
+        return editNodes(nodes, ({ server, sni, servername, "ws-opts": ws }) => {
+          const to = typeof server === "string" && aliasOf(server.toLowerCase());
+          const { Host = server } = (ws && ws.headers) || {};
+          return to ? { server: to, ...(sni || servername ? {} : { sni: server, servername: Host }) } : {};
+        });
       }
 
       // 机场的 dns 那一段里，这个域名归哪几个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 里的。

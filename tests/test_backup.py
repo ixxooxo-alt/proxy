@@ -4,12 +4,15 @@ FlClash 的在 tests/test_flclash.py 的 TwoAirports，Stash 的在 tests/test_s
 import base64
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
 import tempfile
 import unittest
 from urllib.parse import quote, unquote
+
+import yaml
 
 from helpers import ROOT, outputs
 from generator import backup, verify
@@ -53,7 +56,117 @@ def qx(*pairs, **more):
 CLASH = "\n".join(["dns:", "  enable: true", "  nameserver:", "    - 192.0.2.53", "  nameserver-policy:",
                    "    '+.alias.example': ['https://dns.example/q', 'https://own.airport-dns.example/q']",
                    "hosts:", "  entry1.airport.example: x1.alias.example", "  www.airport.example: x9.alias.example",
-                   "proxies:", "  - {name: 台湾 05 家宽, type: anytls, server: entry1.airport.example, port: 443}", "rules:", "  - MATCH,x", ""])
+                   "proxies:", "  - {name: 台湾 05 家宽, type: anytls, server: entry1.airport.example, port: 443, password: x}", "rules:", "  - MATCH,x", ""])
+
+
+def loon_row(line):
+    """Loon 的一行拆开：名字、协议和按位置写的几项、后面的“参数=值”。引号里的逗号不算分隔；引号去掉再比。"""
+    name, rest = line.split(" = ", 1)
+    parts = re.findall(r'(?:[^,"]|"[^"]*")+', rest)
+    at = next((i for i, p in enumerate(parts) if re.match(r"[a-z][\w-]*=", p)), len(parts))
+    return name, [p.strip('"') for p in parts[:at]], {k: v.strip('"') for k, v in (p.split("=", 1) for p in parts[at:])}
+
+
+def qx_row(line):
+    """Quantumult X 的一行拆开：名字（tag）、协议和地址、别的“参数=值”。"""
+    first, *rest = line.split(", ")
+    rest = dict(p.split("=", 1) for p in rest)
+    return rest.pop("tag"), first.split("=", 1), rest
+
+
+UUID = "52396e06-041a-4cc2-be5c-8525eb457809"
+KEY = "LgJ9bNTyUqBLFkDA12-QgEL7c1yQ1ztk-V1Q-3OLXSk"          # Loon 官方文档里的示例公钥
+PIN = "0123456789abcdef" * 4
+# 每行：Clash 节点（没写 server、port 的是 s.example、443）；Loon 那行按位置写的几项和参数；Quantumult X 那行的协议和参数。
+# 写不出来的写原因。左边没写的几项（sni、Host、ws 的路径……）照官方内核的默认补，右边照两家官方文档的例子写
+NODES = [
+    ("type: anytls, password: 'p,w=1', udp: true, sni: a.example, skip-cert-verify: true, idle-session-timeout: 30",
+     (["AnyTLS", "p,w=1"], {"sni": "a.example", "skip-cert-verify": "true", "idle-session-timeout": "30", "udp": "true"}), "值里有逗号"),
+    ("type: anytls, password: p",                          # 没写 sni 的用服务器的域名；两边都写明要验证书（Quantumult X 不写就是不验）
+     (["AnyTLS", "p"], {"sni": "s.example", "skip-cert-verify": "false"}),
+     ("anytls", {"password": "p", "over-tls": "true", "tls-host": "s.example", "tls-verification": "true"})),
+    ("type: anytls, password: p, server: 192.0.2.1",       # 服务器写的是地址：没有名字可写
+     (["AnyTLS", "p"], {"skip-cert-verify": "false"}), ("anytls", {"password": "p", "over-tls": "true", "tls-verification": "true"})),
+    ("type: anytls, password: p, server: '2001:db8::1'",
+     (["AnyTLS", "p"], {"skip-cert-verify": "false"}), ("anytls", {"password": "p", "over-tls": "true", "tls-verification": "true"})),
+    ("type: ss, cipher: aes-128-gcm, password: 123456, port: '8388', udp: true",      # 不带引号的数字是照写的文字，带引号的端口照样是端口
+     (["Shadowsocks", "aes-128-gcm", "123456"], {"udp": "true"}), ("shadowsocks", {"method": "aes-128-gcm", "password": "123456", "udp-relay": "true"})),
+    ("type: ss, cipher: 2022-blake3-aes-128-gcm, password: 'a/b==:c+d==', udp: true, udp-over-tcp: true, udp-over-tcp-version: 2",
+     (["Shadowsocks", "2022-blake3-aes-128-gcm", "a/b==:c+d=="], {"udp-over-tcp": "true", "udp": "true"}),
+     ("shadowsocks", {"method": "2022-blake3-aes-128-gcm", "password": "a/b==:c+d==", "udp-over-tcp": "sp.v2", "udp-relay": "true"})),
+    ("type: ss, cipher: aes-128-gcm, password: p, udp: true, udp-over-tcp: true",      # 第 1 版：Loon 没有，UDP 直接走
+     (["Shadowsocks", "aes-128-gcm", "p"], {"udp": "true"}),
+     ("shadowsocks", {"method": "aes-128-gcm", "password": "p", "udp-over-tcp": "sp.v1", "udp-relay": "true"})),
+    ("type: ss, cipher: chacha20-ietf-poly1305, password: p, plugin: obfs, plugin-opts: {mode: http, host: h.example}",
+     (["Shadowsocks", "chacha20-ietf-poly1305", "p"], {"obfs-name": "http", "obfs-host": "h.example", "obfs-uri": "/"}),
+     ("shadowsocks", {"method": "chacha20-ietf-poly1305", "password": "p", "obfs": "http", "obfs-host": "h.example"})),
+    ("type: ss, cipher: aes-256-gcm, password: p, plugin: obfs, plugin-opts: {mode: tls}",
+     (["Shadowsocks", "aes-256-gcm", "p"], {"obfs-name": "tls", "obfs-host": "bing.com"}),
+     ("shadowsocks", {"method": "aes-256-gcm", "password": "p", "obfs": "tls", "obfs-host": "bing.com"})),
+    ("type: ss, cipher: aes-256-gcm, password: p, plugin: shadow-tls, plugin-opts: {host: h.example, password: q, version: 3}",
+     (["Shadowsocks", "aes-256-gcm", "p"], {"shadow-tls-password": "q", "shadow-tls-sni": "h.example", "shadow-tls-version": "3"}), "shadow-tls"),
+    ("type: ssr, cipher: aes-256-cfb, password: p, protocol: auth_aes128_md5, protocol-param: '1:a', obfs: tls1.2_ticket_auth, obfs-param: h.example",
+     (["ShadowsocksR", "aes-256-cfb", "p"], {"protocol": "auth_aes128_md5", "protocol-param": "1:a", "obfs": "tls1.2_ticket_auth", "obfs-param": "h.example"}),
+     ("shadowsocks", {"method": "aes-256-cfb", "password": "p", "ssr-protocol": "auth_aes128_md5", "ssr-protocol-param": "1:a",
+                      "obfs": "tls1.2_ticket_auth", "obfs-host": "h.example"})),
+    (f"type: vmess, uuid: {UUID}, alterId: 0, cipher: auto, udp: true, tls: true, network: ws, ws-opts: {{path: '/a?ed=2048', headers: {{Host: h.example}}}}",
+     (["VMess", "auto", UUID], {"transport": "ws", "path": "/a?ed=2048", "host": "h.example", "alterId": "0", "over-tls": "true", "sni": "h.example",
+                                "skip-cert-verify": "false", "udp": "true"}),
+     ("vmess", {"method": "aes-128-gcm", "password": UUID, "obfs": "wss", "obfs-host": "h.example", "obfs-uri": "/a?ed=2048", "tls-verification": "true",
+                "udp-relay": "true"})),
+    (f"type: vmess, uuid: {UUID}, alterId: 0, cipher: none, network: ws, ws-opts: {{}}",
+     (["VMess", "none", UUID], {"transport": "ws", "path": "/", "alterId": "0", "over-tls": "false"}),
+     ("vmess", {"method": "none", "password": UUID, "obfs": "ws", "obfs-uri": "/"})),
+    (f"type: vmess, uuid: {UUID}, alterId: 64, cipher: chacha20-poly1305",
+     (["VMess", "chacha20-ietf-poly1305", UUID], {"transport": "tcp", "alterId": "64", "over-tls": "false"}),
+     ("vmess", {"method": "chacha20-poly1305", "password": UUID, "aead": "false"})),
+    (f"type: vmess, uuid: {UUID}, alterId: 0, cipher: aes-128-gcm, network: http, http-opts: {{path: [/p, /q], headers: {{Host: [h.example, i.example]}}}}",
+     (["VMess", "aes-128-gcm", UUID], {"transport": "http", "path": "/p", "host": "h.example", "alterId": "0", "over-tls": "false"}),
+     ("vmess", {"method": "aes-128-gcm", "password": UUID, "obfs": "http", "obfs-host": "h.example", "obfs-uri": "/p"})),
+    (f"type: vmess, uuid: {UUID}, alterId: 0, cipher: auto, tls: true, servername: a.example, network: grpc, grpc-opts: {{grpc-service-name: g}}",
+     (["VMess", "auto", UUID], {"transport": "grpc", "grpc-service-name": "g", "alterId": "0", "over-tls": "true", "sni": "a.example", "skip-cert-verify": "false"}), "grpc"),
+    (f"type: vless, uuid: {UUID}, udp: true, tls: true, flow: xtls-rprx-vision, servername: a.example, reality-opts: {{public-key: {KEY}, short-id: 16416884}}",
+     (["VLESS", UUID], {"transport": "tcp", "flow": "xtls-rprx-vision", "over-tls": "true", "sni": "a.example", "public-key": KEY, "short-id": "16416884", "udp": "true"}),
+     ("vless", {"method": "none", "password": UUID, "obfs": "over-tls", "obfs-host": "a.example", "vless-flow": "xtls-rprx-vision",
+                "reality-base64-pubkey": KEY, "reality-hex-shortid": "16416884", "udp-relay": "true"})),
+    (f"type: vless, uuid: {UUID}, tls: true, servername: a.example, network: ws, ws-opts: {{path: /w, headers: {{Host: h.example}}}}, encryption: none",
+     (["VLESS", UUID], {"transport": "ws", "path": "/w", "host": "h.example", "over-tls": "true", "sni": "a.example", "skip-cert-verify": "false"}),
+     ("vless", {"method": "none", "password": UUID, "obfs": "wss", "obfs-host": "h.example", "obfs-uri": "/w", "tls-verification": "true"})),
+    (f"type: trojan, password: p, sni: a.example, alpn: [h2, http/1.1], fingerprint: '{':'.join(re.findall('..', PIN.upper()))}'",
+     (["Trojan", "p"], {"transport": "tcp", "alpn": "h2,http/1.1", "sni": "a.example", "skip-cert-verify": "false", "tls-cert-sha256": PIN}),
+     ("trojan", {"password": "p", "over-tls": "true", "tls-host": "a.example", "tls-verification": "true", "tls-cert-sha256": PIN})),
+    ("type: trojan, password: p, network: ws, ws-opts: {path: /w, headers: {host: h.example}}",      # trojan 没写 sni 的用服务器的域名，不用 Host
+     (["Trojan", "p"], {"transport": "ws", "path": "/w", "host": "h.example", "sni": "s.example", "skip-cert-verify": "false"}),
+     ("trojan", {"password": "p", "obfs": "wss", "obfs-host": "h.example", "obfs-uri": "/w", "tls-verification": "true"})),
+    ("type: hysteria2, password: p, sni: a.example, ports: 20000-20100/30000, hop-interval: 30, up: 50, down: 200 Mbps, obfs: salamander, obfs-password: o, alpn: [h3]",
+     (["Hysteria2", "p"], {"sni": "a.example", "skip-cert-verify": "false", "alpn": "h3", "salamander-password": "o", "server-ports": "20000:20100,30000",
+                           "hop-interval": "30", "download-bandwidth": "200", "udp": "true"}),
+     ("hysteria2", {"password": "p", "tls-host": "a.example", "tls-verification": "true", "salamander-password": "o", "port-hopping": "20000-20100,30000",
+                    "port-hopping-interval": "30", "download-bandwidth": "200", "udp-relay": "true"})),
+    ("type: hysteria2, password: p, obfs: gecko, obfs-password: o, down: 10 MBps",      # 字节的单位不猜，不写就是由线路自己定
+     (["Hysteria2", "p"], {"sni": "s.example", "skip-cert-verify": "false", "gecko-password": "o", "udp": "true"}),
+     ("hysteria2", {"password": "p", "tls-host": "s.example", "gecko-password": "o", "tls-verification": "true", "udp-relay": "true"})),
+]
+# 两边都写不出来的：少了那一项就连不上，不写这个节点
+UNABLE = [("type: tuic, uuid: x, password: p", "tuic（没有换这种）"), ("type: wireguard, private-key: x", "wireguard（没有换这种）"),
+          ("type: ss, cipher: aes-128-ccm, password: p", "ss（加密方式 aes-128-ccm）"),
+          ("type: ss, cipher: aes-128-gcm, password: p, plugin: v2ray-plugin, plugin-opts: {mode: websocket}", "ss（v2ray-plugin）"),
+          ("type: vmess, uuid: x, cipher: auto, tls: true, network: h2", "vmess（h2）"), ("type: vless, uuid: x, tls: true, network: xhttp", "vless（xhttp）"),
+          ("type: vless, uuid: x, encryption: mlkem768x25519plus.native.0rtt.x", "vless（encryption）"),
+          ("type: vmess, uuid: x, cipher: auto, network: ws, ws-opts: {v2ray-http-upgrade: true}", "vmess（ws-opts.v2ray-http-upgrade）"),
+          ("type: trojan, password: p, dialer-proxy: 别的节点", "trojan（dialer-proxy）"), ("type: trojan, password: p, ss-opts: {enabled: true}", "trojan（ss-opts.enabled）"),
+          ("type: vless, uuid: x, tls: true, ech-opts: {enable: true}", "vless（ech-opts.enable）"), ("type: anytls, password: ''", "anytls（没有密码）"),
+          ("type: anytls, password: p, port: 99999", "anytls（名字、地址或端口不对）"), ("type: anytls, password: p, port: 0", "anytls（名字、地址或端口不对）"),
+          ("type: anytls, password: p, port: abc", "anytls（名字、地址或端口不对）"), ("type: anytls, password: p, server: ''", "anytls（名字、地址或端口不对）")]
+
+
+def clash(*nodes, head="", tail="rules:\n  - MATCH,x\n"):
+    """一份 Clash 配置：每个节点写成一行；没写名字、服务器、端口的补上。"""
+    rows = []
+    for i, node in enumerate(nodes):
+        have = {k.lower() for k in yaml.safe_load("{" + node + "}")}
+        rows.append("  - {" + ", ".join([x for k, x in (("name", f"name: 台湾 {i:02d}"), ("server", "server: s.example"), ("port", "port: 443")) if k not in have] + [node]) + "}")
+    return head + "\n".join(["proxies:", *rows, tail])
 
 
 @unittest.skipUnless(NODE, "这台机器上没有 node，解析器没有真跑")
@@ -78,8 +191,7 @@ class Parser(unittest.TestCase):
     def test_never_twice(self):
         """2026-12-26（Loon Mac 报告 M2）：改好的一份又交回来，一个字都不动，也不再下载；各种格式都一样。"""
         node = "vmess://" + b64(json.dumps({"ps": "香港 01", "add": "f.example"}))
-        texts = ["\n".join(self.LINES), "[Proxy]\n" + self.LINES[0], "trojan://p@b.example:443#a", node,
-                 "proxies:\n  - {name: 香港 01, server: a.example}\n"]
+        texts = ["\n".join(self.LINES), "[Proxy]\n" + self.LINES[0], "trojan://p@b.example:443#a", node, CLASH]
         once = [x["made"] for x in run([{"loon": {"text": t, "type": 1, "argument": {"name": "A"}, "answer": {"status": 200, "data": CLASH}}} for t in texts])]
         self.assertTrue(all(o != t and o.endswith(DONE) for o, t in zip(once, texts)))
         again = run([{"loon": {"text": t, "type": 1, "argument": {"name": "A"}, "answer": {"status": 200, "data": CLASH}}} for t in once])
@@ -155,25 +267,103 @@ class Parser(unittest.TestCase):
                          [{"content": x} for x in (want, want, text, b64(text))])
         self.assertEqual([qx((text, "机场A"), type=x)[0]["content"] for x in ("server", "filter", "rewrite")], [want, text, text])
 
-    def test_clash_yaml(self):
-        """有的机场同一个链接有时发 Clash 格式（2026-12-23 Mac 真机抓到：每行开头的空格被去掉，230 个节点变成 0 个）：只有节点名变，
-        别的一个字都不动，缩进也在；整份 Base64 的先解开；开头带看不见的记号（BOM）的也认。Loon 读不到 hosts，别名在节点上换好。"""
-        text = "\n".join(["mixed-port: 7890", "dns:", "  enable: true", "hosts:", "  entry1.airport.example: x1.alias.example", "proxies: # 节点",
-                          "  - name: 台湾 05 家宽", "    type: anytls", "    server: entry1.airport.example", "    tls-opts:", "      name: 别改我",
-                          "  - {name: '香港 01', type: ss, server: b.example, password: 'a, name: b'}", "proxy-groups:", "  - name: Proxy", "    type: select",
-                          "    proxies:", "      - 台湾 05 家宽", "rules:", "  - MATCH,Proxy", ""])
-        want = text.replace("- name: 台湾 05 家宽", '- name: "台湾 05 家宽·A"').replace("{name: '香港 01'", '{name: "香港 01·A"')
-        swapped = want.replace("server: entry1.airport.example", 'server: "x1.alias.example"\n    sni: "entry1.airport.example"\n    servername: "entry1.airport.example"')
-        self.assertEqual(loon(text, b64(text), "\ufeff" + text, text.replace("\n", "\r\n")), [swapped + DONE] * 4)
-        first = text[text.index("proxies: #"):]                                 # 第一行就是 proxies:，前面带着 BOM
-        self.assertEqual(loon("\ufeff" + first), [want[want.index("proxies: #"):] + DONE])
-        self.assertEqual(qx((text, "A")), [{"content": want}])
+    def both(self, text, name="A"):
+        """同一份给 Loon、Quantumult X：交回 (Loon 的几行, Quantumult X 的几行)，末尾那行记号去掉。"""
+        made = loon(text, argument={"name": name})[0]
+        self.assertTrue(made.endswith(DONE), made[-200:])
+        return made[:-len(DONE)].split("\n"), qx((text, name))[0]["content"].split("\n")
 
-    def test_the_whole_list_on_one_line(self):
-        """2026-12-26（Loon Mac 报告 M4）：转换工具 subconverter 可以把整张节点表写在一行里，以前认不出，后缀没加上。"""
-        text = "port: 1\nproxies: [{name: 香港 01, server: a.example, ws-opts: {path: /}}, {name: \"日本 02\", server: b.example}]\nrules: [a]"
-        want = 'port: 1\nproxies:\n  - {name: "香港 01·A", server: a.example, ws-opts: {path: /}}\n  - {name: "日本 02·A", server: b.example}\nrules: [a]'
-        self.assertEqual((loon(text), qx((text, "A"))), ([want + DONE], [{"content": want}]))
+    def test_clash_becomes_their_own_format(self):
+        """2026-12-26（Loon Mac 真机：3 个节点的 Clash 样本导入 0 个；另外 20 份、28 个节点也是 0 个）：Loon、Quantumult X 官方写明能读的
+        订阅格式里都没有 Clash，以前只改了名字就原样交回去。现在一个节点换成一行它们自己的写法：逐个节点、逐项比，多一项、少一项都不行。"""
+        for i, (node, for_loon, for_qx) in enumerate(NODES):
+            item = {"server": "s.example", "port": 443, **yaml.safe_load("{" + node + "}")}
+            here, there = self.both(clash(node))
+            if isinstance(for_qx, str):                 # Quantumult X 写不出来：节点不写，末尾写明少了什么
+                self.assertEqual(there, [f"# 写不出来、没有带过来的节点：{item['type']}（{for_qx}）×1"], node)
+            else:
+                at = f"[{item['server']}]" if ":" in item["server"] else item["server"]
+                self.assertEqual(qx_row(there[0]), ("台湾 00·A", [for_qx[0], f"{at}:{item['port']}"], for_qx[1]), node)
+            (kind, *first), options = for_loon
+            self.assertEqual(loon_row(here[0]), ("台湾 00·A", [kind, item["server"], str(item["port"]), *first], options), node)
+
+    def test_what_cannot_be_written(self):
+        """两边都没有的协议、少了就连不上的项、坏掉的端口：只少那一个节点，不连累别的，末尾的注释写明少了几个、为什么。"""
+        good = "type: anytls, password: p"
+        for node, why in UNABLE:
+            for rows in self.both(clash(good, node, good)):
+                self.assertEqual(len(rows), 3, node)
+                self.assertTrue("台湾 00·A" in rows[0] and "台湾 02·A" in rows[1], node)
+                self.assertEqual(rows[2], f"# 写不出来、没有带过来的节点：{why}×1", node)
+        # 哪几项没带过去也写明（只写名字，不写值）；一个都写不出来时没有节点行，软件会报“没有节点”，不会悄悄当成别的
+        for rows in self.both(clash(good + ", client-fingerprint: chrome, ws-opts: {headers: {X-Secret: abc}}", good + ", client_fingerprint: ios, tfo: true")):
+            self.assertEqual(rows[2:], ["# 没有带过来的项：client-fingerprint×2、ws-opts.headers.x-secret×1、tfo×1"])
+        for rows in self.both(clash("type: tuic, password: p")):
+            self.assertEqual(rows, ["# 写不出来、没有带过来的节点：tuic（没有换这种）×1"])
+        # 写法读不懂的（几行连成一个值的、引用别处的）也只少那一个
+        for rows in self.both("proxies:\n  - name: 台湾 01\n    type: anytls\n    server: a.example\n    port: 1\n    password: |\n      p\n"
+                              "  - {name: 台湾 02, type: anytls, server: a.example, port: 1, password: *p}\n  - {name: 台湾 03, " + good + ", server: a.example, port: 1}\n"):
+            self.assertEqual((len(rows), "台湾 03·A" in rows[0], rows[1]), (2, True, "# 写不出来、没有带过来的节点：（读不懂）×2"))
+        # 引号：Loon 的值里不能有引号，Quantumult X 的值里不能有逗号
+        here, there = self.both(clash("type: anytls, password: 'a\"b'", "type: anytls, password: 'a,b'"))
+        self.assertEqual(([loon_row(x)[1][3] for x in here[:1]], here[1]), (["a,b"], "# 写不出来、没有带过来的节点：anytls（值里有引号）×1"))
+        self.assertEqual((qx_row(there[0])[2]["password"], there[1]), ('a"b', "# 写不出来、没有带过来的节点：anytls（值里有逗号）×1"))
+
+    def test_clash_text_of_every_style(self):
+        """同一批节点写成各种样子（一项一行、写在 {} 里、整张表一行、带引号、\\U 写法、80 列折行、Base64、BOM、CRLF），换出来都一样；
+        密码、名字里带着“name:”“tag=”“#”、注释掉的节点、嵌套的 name 都不影响。对照的是 PyYAML 读出来的值（当文字读，不猜类型）。
+        个数、名字、字段、顺序分开比：两个机场同名、同一份里同名的都各是各的。"""
+        dice = random.Random(20261226)
+        words = ["p", "a, name: b", "x, tag=台湾", "a #b", "a: b", "- x", "0123", "1e5", "true", "2022-01-01", "null", "a'b", "a\\b", "[x", "{x}", "&x", "*x", "%x", "@x", "!x", "é 中", "a  b"]
+        names = ["🇭🇰 香港 01", "台湾 05 家宽", "台湾 05 家宽", "日本 08 # 晚上慢", "美国 01 | x1.5", "[SG] 新加坡 01", "韩国 01: 快"]
+        texts, want = [], []
+        for i in range(60):
+            nodes = []
+            for _ in range(dice.randint(1, 6)):
+                rows = [("name", dice.choice(names)), ("type", "anytls"), ("server", dice.choice(["a.example", "b.example"])), ("port", dice.randint(1, 65535)),
+                        ("password", dice.choice(words)), ("sni", dice.choice(["c.example", "d.example"])),
+                        ("tls-opts", {"name": "别改我", "headers": {"name": ["别改我"], "server": "x"}}), ("remark", dice.choice(words))]
+                dice.shuffle(rows)
+                nodes.append(dict(rows))
+            text = yaml.dump({"port": 1, "proxies": nodes, "rules": ["MATCH,x"]}, sort_keys=False, allow_unicode=dice.random() < .5, width=dice.choice([80, 9999]),
+                             default_flow_style=dice.choice([False, None]), indent=dice.choice([2, 4]))
+            if dice.random() < .2:
+                text = "proxies: " + yaml.dump(nodes, default_flow_style=True, sort_keys=False, allow_unicode=True, width=9999)
+            if dice.random() < .3:
+                text = text.replace("proxies:\n", "proxies: # 节点\n# - {name: 停用, type: anytls}\n")
+            read = yaml.load(text, Loader=yaml.BaseLoader)["proxies"]
+            self.assertEqual([(p["name"], p["password"]) for p in read], [(p["name"], p["password"]) for p in nodes])
+            texts.append([lambda x: x, b64, lambda x: "\ufeff" + x, lambda x: x.replace("\n", "\r\n")][i % 4](text))
+            want.append(read)
+        for text, nodes, made, there in zip(texts, want, loon(*texts), qx(*[(t, "机场甲") for t in texts])):
+            rows = [loon_row(x) for x in made[:-len(DONE)].split("\n") if not x.startswith("#")]
+            self.assertEqual(len(rows), len(nodes), text)
+            self.assertEqual([name for name, _, _ in rows], [p["name"] + A for p in nodes], text)
+            self.assertEqual([first for _, first, _ in rows], [["AnyTLS", p["server"], p["port"], p["password"]] for p in nodes], text)
+            self.assertEqual([options for _, _, options in rows], [{"sni": p["sni"], "skip-cert-verify": "false"} for p in nodes], text)
+            can = [p for p in nodes if "," not in p["password"]]
+            rows = [qx_row(x) for x in there["content"].split("\n") if not x.startswith("#")]
+            self.assertEqual([(name, first[1], x["password"], x["tls-host"]) for name, first, x in rows],
+                             [(p["name"] + "·机场甲", f"{p['server']}:{p['port']}", p["password"], p["sni"]) for p in can], text)
+
+    def test_names_that_would_break_the_line(self):
+        """名字里的“=”“,”“"”会把一行断开，换成空格；开头的“#”会让整行变成注释，去掉。别的一个字都不动。"""
+        here, there = self.both(clash("name: 'a=b,c \"d\"', type: anytls, password: p", "name: '#台湾  01', type: anytls, password: p", "name: '', type: anytls, password: p"))
+        self.assertEqual([loon_row(x)[0] for x in here[:2]], ["a b c  d" + A, "台湾  01" + A])
+        self.assertEqual([qx_row(x)[0] for x in there[:2]], ["a b c  d" + A, "台湾  01" + A])
+        self.assertEqual((len(here), len(there), here[2]), (3, 3, "# 写不出来、没有带过来的节点：anytls（名字、地址或端口不对）×1"))
+
+    def test_clash_brings_its_own_hosts_and_dns(self):
+        """Clash 格式的那份里就写着别名和 DNS：Loon 直接从里面抄，不下载第二次；没填机场名字的也要换写法，只是不加后缀。
+        Quantumult X 没有给单个节点指定 DNS 的写法，别名换上去多半查不到，不换。"""
+        case = {"text": CLASH, "type": 1, "argument": {"name": "A"}, "answer": {"status": 403}}
+        got, = run([{"loon": case}])
+        rows = ("[DNS]\ndoh-server = https://dns.example/q,https://own.airport-dns.example/q\n[Host]\nentry1.airport.example = x1.alias.example\n[Proxy]\n")
+        node = '台湾 05 家宽%s = AnyTLS,entry1.airport.example,443,"x",sni=entry1.airport.example,skip-cert-verify=false'
+        self.assertEqual((got["made"], got["asked"], got["saved"]), (rows + node % A + DONE, [], {}))
+        self.assertEqual(loon(CLASH, argument={"name": ""}), [rows + node % "" + DONE])
+        row = "anytls=entry1.airport.example:443, password=x, over-tls=true, tls-host=entry1.airport.example, tls-verification=true, tag=台湾 05 家宽"
+        self.assertEqual(qx((CLASH, "A"), (CLASH, "")), [{"content": row + A}, {"content": row}])
 
     def test_what_it_does_not_know_stays(self):
         """认不出来的一个字都不动（节点照样能用，只是没有后缀）；规则、插件这些别的资源也不动。"""

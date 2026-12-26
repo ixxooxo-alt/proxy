@@ -653,12 +653,22 @@ class TwoAirports(unittest.TestCase):
             "# 说明\r\nproxies: # 节点\r\n  # - name: 停用的\r\n  - name: 英国 01 # 晚上慢\r\n    type: ss\r\n\r\n  - name: a: b\r\n    type: ss\r\n".replace("a: b", "a:b"),
             # 整张节点表写在一行里（转换工具 subconverter 的 compact 写法）：以前当成“不是 Clash 格式”，备用机场一个节点都没有（2026-12-26）
             "proxies: [{name: 香港 01, type: ss, ws-opts: {path: /}}, { \"name\": \"日本 02\", type: ss }]\nrules: [\"MATCH,Proxy\"]\n",
+            "proxies: [{name: 香港 01, type: wireguard, peers: [{server: a}, {server: b}]}, {name: 日本 02, type: ss}]\n",
+            # 真的名字前面先出现别的“name:”（2026-12-26，Loon Mac 报告 M4 的合成样本）：引号里的、注释里的、嵌套的，以前改到那上面去了
+            "proxies:\n  - {password: 'a, name: b', name: 香港 01, type: ss}\n  - type: ss # name: 别改我\n    # name: 也别改我\n    name: 日本 02\n"
+            "  - ws-opts:\n      headers:\n        name: 别改我\n    name: 台湾 03\n    type: vmess\n  - {ws-opts: {headers: {name: 别改我}}, name: 美国 04, type: vmess}\n",
+            # 80 列折行、名字断成两行的（PyYAML 的默认写法）
+            "proxies:\n- {password: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, name: 台湾\n    05 家宽, type: ss}\n",
         ]
         rel = "stash/stash-jiakuan-2.stoverride"
         for text_, got in zip(texts, self.rename(rel, *texts)):
             want = [{**p, "name": p["name"] + "·B"} for p in yaml.safe_load(text_)["proxies"]]
             self.assertEqual(self.nodes(got), want)
             self.assertEqual(got["response"]["status"], 200)
+        # 读不懂的那个（几行连成一个值的、引用别处的）原样留着，只是没有后缀，不连累别的
+        got, = self.rename(rel, "x: &x {type: ss}\nproxies:\n  - {name: 香港 01, <<: *x}\n  - {name: 日本 02, type: ss}\n  - name: |\n      台湾 03\n    type: ss\n"
+                           .replace("{name: 香港 01, <<: *x}", "{name: 香港 01, type: ss, tag: *y}").replace("x: &x", "x: &y"))
+        self.assertIn("{name: 香港 01, type: ss, tag: *y}\n  - {name: \"日本 02·B\", type: ss}\n  - name: |\n      台湾 03\n", got["response"]["body"])
         odd = 'A "1"\\ 🐔 '
         self.assertEqual([p["name"] for p in self.nodes(self.rename(rel, texts[0], name=odd)[0])], ["台湾 05 家宽·" + odd.strip(), "香港 01·" + odd.strip()])
         self.assertEqual(self.rename(rel, texts[0], headers={"user-agent": "S/1"})[0]["asked"][0]["headers"], {"User-Agent": "S/1"})
@@ -733,6 +743,15 @@ class TwoAirports(unittest.TestCase):
             got = self.rename(rel, plain, "\ufeff" + plain)
             self.assertEqual([x["response"]["status"] for x in got], [200, 200], f"{rel}：开头带着看不见的记号（BOM）的也要认")
             self.assertEqual([(self.nodes(x), x["told"]) for x in got], [(before, [])] * 2, rel)
+
+    def test_the_name_used_in_the_handshake(self):
+        """换成别名以后补握手用的名字：没写的，vmess、vless 走 ws 时内核用的是 Host，别的用服务器的域名（trojan 走 ws 也是）。补错了连不上。"""
+        nodes = ("  - {name: 香港 01, type: vmess, server: gate3.second-airport.example, tls: true, network: ws, ws-opts: {headers: {Host: cdn.example}}}\n"
+                 "  - {name: 日本 01, type: vless, server: gate3.second-airport.example, tls: true, network: ws, ws-opts: {path: /}}\n")
+        for rel in self.FILES:
+            got, = self.rename(rel, self.OWN + nodes)
+            self.assertEqual([(p["server"], p["sni"], p["servername"]) for p in self.nodes(got)],
+                             [("203.0.113.9", "gate3.second-airport.example", "cdn.example"), ("203.0.113.9", *["gate3.second-airport.example"] * 2)], rel)
 
     def test_another_backup_airport(self):
         """换了备用机场，DNS 那格还填着上一家的：新机场的配置里没有它，提醒改回默认的；配置里有它（自己查到填上的）就不提醒。"""

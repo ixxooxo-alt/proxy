@@ -210,7 +210,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                  "（2026-12-21 iPhone 实测；托管配置默认每 7 天自动更新）")
     if home or simple:
         # 2026-12-23 Mac 真机：后加的订阅排在最上面。组里照不照这个先后排，官方没写，也没在 App 上单独核对过
-        L.append("# 两个机场同时开的：地区组里先列完一个机场的全部节点，再列下一个。想让主机场的在前，先加备用机场、再加主机场（后加的排在上面）")
+        L.append("# 两个机场同时开的：地区组里先列完一个机场的全部节点，再列下一个。后加的机场排在上面：想让哪个在前，就最后加哪个")
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
         on = "true" if sub_urls else "false"
         L.append(f"订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled={on}")
