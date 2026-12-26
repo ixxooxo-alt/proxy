@@ -41,14 +41,18 @@ function hostsIn(text) {
   return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
 }
 
-// 机场的 dns 那一段里，这个域名归哪个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 的第一个
-function serverFor(dns, name) {
-  const text = dns.replace(/(^|\s)#.*/g, "$1");
+// 机场的 dns 那一段里，这个域名归哪几个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 里的。
+// 写了几个就都要：软件是一起问、谁先答用谁，少带一个就不如机场自己的配置稳
+function serversFor(dns, name) {
   const labels = name.split(".");
-  const keys = labels.slice(0, -1).map((_, i) => labels.slice(i).join("\\."));
-  for (const key of [...keys, "[\\s{,'\"]nameserver"]) {
-    const [, server] = new RegExp(key + "(?![\\w.-])[^:\\n\\[\\]{}]*:[\\s\\[\"'-]*([^\\s\"',{}\\[\\]]+)", "i").exec(text) || [];
-    if (server) return server;
-  }
-  return "";
+  const keys = [...labels.slice(0, -1).map((_, i) => labels.slice(i).join("\\.")), "nameserver"];
+  return keys.map((key) => serversAt(dns, key)).find((servers) => servers.length) || [];
+}
+
+// 这个键后面写着的服务器：只写一个的、[a, b] 这样写的、一行一个“-”的。后面跟着组名、组名里有空格的，只取到空格
+function serversAt(dns, key) {
+  const values = "\\s*\\[(?:\"[^\"\\n]*\"|'[^'\\n]*'|[^\\]\"'])*|(?:\\s*-[ \\t][^\\n]*)+|[ \\t]*[^\\s,\\[\\]{}][^\\n,{}]*";
+  const row = new RegExp("[\\s{,'\"][+*.]*" + key + "(?![\\w.-])[^:\\n\\[\\]{}]*:(" + values + ")", "i");
+  const [, found = ""] = row.exec(dns.replace(/(^|\s)#.*/g, "$1")) || [];
+  return [...found.replace(/^\s*\[/, ",").matchAll(/(?:^[ \t]*(?:-[ \t]+)?|,\s*)["']?([^\s"',]+)/gm)].map(([, server]) => server);
 }

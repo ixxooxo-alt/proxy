@@ -158,7 +158,8 @@ function nodeDns(source, nodes, link) {
     const covered = keyTable(theirPolicy);
     const rest = names.filter((name) => matchKey(covered, name) === undefined);
     dns["proxy-server-nameserver-policy"] = { ...theirPolicy, ...Object.fromEntries(rest.map((name) => [name, dns["proxy-server-nameserver"]])) };
-    dns["proxy-server-nameserver"] = 备用机场DNS.trim() ? [备用机场DNS.trim()] : DATA.dns["proxy-server-nameserver"];
+    const typed = 备用机场DNS.split(/[\s,]+/).filter(Boolean).map(plain); // 填了几个就一起问，谁先答用谁
+    dns["proxy-server-nameserver"] = typed.length ? typed : DATA.dns["proxy-server-nameserver"];
     // 你填的 hosts 给它们写了别名：和主机场一样，先问内核自己、换成别名，域名和别名都问备用机场的 DNS
     backupHosts = hostsIn(备用机场hosts);
     const entries = Object.keys(backupHosts);

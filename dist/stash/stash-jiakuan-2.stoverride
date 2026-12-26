@@ -1,4 +1,4 @@
-# Stash 覆写【家宽版，两个机场同时开】（2026.12.25-2）。统一源版本 2026.12.25-2；由统一源生成，请勿手工修改。
+# Stash 覆写【家宽版，两个机场同时开】（2026.12.26-1）。统一源版本 2026.12.26-1；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
 #   2. 先去备用机场的网站上把订阅打开；装上这份覆写，在“参数”里填它的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
@@ -109,14 +109,15 @@ script-providers:
       // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
       function useHosts(nodes, hosts, theirDns) {
         const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
+        const host = (server) => server.trim().replace(/^\w+:\/\//, "").split(/[/:#]/)[0]; // 同一台有几种写法：只写地址的、写成网址的
         const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
-        let right = theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
+        let right = host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
         const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
           const to = hosts[from.toLowerCase()];
           if (!to) return all;
-          const own = isDomain(to) ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
-          if (own && own !== dns.trim()) {
-            right = own;
+          const own = isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
+          if (own.length && !own.some((x) => host(x) === host(dns))) { // 机场写了几个的，填的是其中一个就行
+            right = own[0];
             if (dns.trim() === usual) return all;
           }
           const start = node.lastIndexOf("\n", at) + 1;
@@ -183,16 +184,20 @@ script-providers:
         return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
       }
 
-      // 机场的 dns 那一段里，这个域名归哪个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 的第一个
-      function serverFor(dns, name) {
-        const text = dns.replace(/(^|\s)#.*/g, "$1");
+      // 机场的 dns 那一段里，这个域名归哪几个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 里的。
+      // 写了几个就都要：软件是一起问、谁先答用谁，少带一个就不如机场自己的配置稳
+      function serversFor(dns, name) {
         const labels = name.split(".");
-        const keys = labels.slice(0, -1).map((_, i) => labels.slice(i).join("\\."));
-        for (const key of [...keys, "[\\s{,'\"]nameserver"]) {
-          const [, server] = new RegExp(key + "(?![\\w.-])[^:\\n\\[\\]{}]*:[\\s\\[\"'-]*([^\\s\"',{}\\[\\]]+)", "i").exec(text) || [];
-          if (server) return server;
-        }
-        return "";
+        const keys = [...labels.slice(0, -1).map((_, i) => labels.slice(i).join("\\.")), "nameserver"];
+        return keys.map((key) => serversAt(dns, key)).find((servers) => servers.length) || [];
+      }
+
+      // 这个键后面写着的服务器：只写一个的、[a, b] 这样写的、一行一个“-”的。后面跟着组名、组名里有空格的，只取到空格
+      function serversAt(dns, key) {
+        const values = "\\s*\\[(?:\"[^\"\\n]*\"|'[^'\\n]*'|[^\\]\"'])*|(?:\\s*-[ \\t][^\\n]*)+|[ \\t]*[^\\s,\\[\\]{}][^\\n,{}]*";
+        const row = new RegExp("[\\s{,'\"][+*.]*" + key + "(?![\\w.-])[^:\\n\\[\\]{}]*:(" + values + ")", "i");
+        const [, found = ""] = row.exec(dns.replace(/(^|\s)#.*/g, "$1")) || [];
+        return [...found.replace(/^\s*\[/, ",").matchAll(/(?:^[ \t]*(?:-[ \t]+)?|,\s*)["']?([^\s"',]+)/gm)].map(([, server]) => server);
       }
 
 mode: rule

@@ -42,14 +42,15 @@ function reply(text) {
 // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
 function useHosts(nodes, hosts, theirDns) {
   const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
+  const host = (server) => server.trim().replace(/^\w+:\/\//, "").split(/[/:#]/)[0]; // 同一台有几种写法：只写地址的、写成网址的
   const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
-  let right = theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
+  let right = host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
   const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
     const to = hosts[from.toLowerCase()];
     if (!to) return all;
-    const own = isDomain(to) ? serverFor(theirDns, to) : ""; // 换成的是地址就不用查
-    if (own && own !== dns.trim()) {
-      right = own;
+    const own = isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
+    if (own.length && !own.some((x) => host(x) === host(dns))) { // 机场写了几个的，填的是其中一个就行
+      right = own[0];
       if (dns.trim() === usual) return all;
     }
     const start = node.lastIndexOf("\n", at) + 1;

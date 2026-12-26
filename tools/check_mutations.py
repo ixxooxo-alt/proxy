@@ -2399,7 +2399,7 @@ cases = [
         '      if (dns.trim() === usual) return all;\n', '', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M660 Stash 两个机场：机场换了 DNS，提醒里又不是该填的那个地址', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (own && own !== dns.trim()) {', 'if (own && own !== dns.trim() && dns.trim() === usual) {', 1))],
+        'if (own.length && !own.some((x) => host(x) === host(dns))) {', 'if (own.length && !own.some((x) => host(x) === host(dns)) && dns.trim() === usual) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M661 写盘前检查又不比脚本认的默认值和参数的默认值', [('generator/verify.py', lambda s: s.replace(
         '    elif f\'const usual = "{args.get("backup_dns", {}).get("default")}";\' not in scripts[hook["name"]]["payload"]:\n', '    elif False:\n', 1))],
@@ -2408,7 +2408,7 @@ cases = [
         '        if c["arguments"].get("backup_dns", {}).get("default") != y["dns"]["proxy-server-nameserver"][0]:\n', '        if False:\n', 1))],
      'test_stash.TwoAirports.test_verify_catches'),
     ('M663 FlClash 两个机场：填的备用机场 DNS 又不用', [('generator/flclash_script.js', lambda s: s.replace(
-        '备用机场DNS.trim() ? [备用机场DNS.trim()] : ', '', 1))],
+        'typed.length ? typed : ', '', 1))],
      'test_the_backup_airports_own_hosts_and_dns'),
     ('M664 FlClash 两个机场：备用机场的别名又没交给它的 DNS（只修好一半）', [('generator/flclash_script.js', lambda s: s.replace(
         'withAliases(entries, backupHosts)', 'entries', 1))],
@@ -2423,7 +2423,7 @@ cases = [
         'const rows = text.replace(/#.*/g, "").matchAll', 'const rows = text.matchAll', 1))],
      'test_the_backup_airports_own_hosts_and_dns'),
     ('M668 读机场的 DNS 又只认写明这个域名的，不认写它上一级的', [('generator/clash_text.js', lambda s: s.replace(
-        'const keys = labels.slice(0, -1).map', 'const keys = labels.slice(0, 1).map', 1))],
+        '[...labels.slice(0, -1).map(', '[...labels.slice(0, 1).map(', 1))],
      'test_first_time'),
     ('M669 填脚本的网页又不把旧脚本里填过的搬过来', [('generator/flclash_fill.html', lambda s: s.replace(
         '.exec(text) || [])[2] || ""])', '.exec("") || [])[2] || ""])', 1))],
@@ -2465,7 +2465,7 @@ cases = [
         '      - {suffix: browserleaks.com, ev: maintainer, note: 真机测试里打开过，走了直连}\n', '', 1))],
      'test_real_data.RealRoutes.test_expectations_hold_with_real_sets'),
     ('M682 Stash 两个机场：备用机场用的就是普通 DNS 时，又让人去填同一个地址（填了也没用，别名一直不换）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (own && own !== dns.trim()) {', 'if (own) {', 1))],
+        'if (own.length && !own.some((x) => host(x) === host(dns))) {', 'if (own.length) {', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M683 Stash 两个机场：域名的清单里又没有别名（填好 DNS、更新了节点还是连不上，要再等清单更新）', [('generator/stash_rename.js', lambda s: s.replace(
         '[x, hosts[x] || ""]', '[x]', 1))],
@@ -2474,10 +2474,10 @@ cases = [
         '{ at(name).value = value; }', '{ if (value) at(name).value = value; }', 1))],
      'test_page_for_another_backup_airport'),
     ('M685 Stash 两个机场：换了备用机场，DNS 还填着上一家的，又不提醒', [('generator/stash_rename.js', lambda s: s.replace(
-        'theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'dns.trim();', 1))],
+        'host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'dns.trim();', 1))],
      'test_another_backup_airport'),
     ('M686 Stash 两个机场：自己从机场的配置里抄来填上的 DNS，又天天让人改回默认的', [('generator/stash_rename.js', lambda s: s.replace(
-        'theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'usual;', 1))],
+        'host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual;', 'host(dns) === usual ? dns.trim() : usual;', 1))],
      'test_another_backup_airport'),
     # ---- Stash 两个机场：链接平时关着，下载成功的留一份（代码审核 S2），2026-12-24 ----
     ('M687 Stash 两个机场：机场的链接关着时，又不用上次下载成功的', [('generator/stash_rename.js', lambda s: s.replace(
@@ -2560,6 +2560,34 @@ cases = [
     ("M711 写盘前检查又不查 FlClash 脚本里按编号的那条收了哪些节点", [("generator/verify.py", lambda s: s.replace(
         '        if not set(got) <= right or ("sure" in v) != (1 in dict(got)):\n', '        if False:\n', 1))],
      "test_flclash.Verifier.test_catches"),
+    # ---- 备用机场给节点写了几个 DNS 的都带上，2026-12-26 ----
+    ("M712 读机场的 DNS 又只带头一个（机场自己的配置是几个一起问）", [("generator/clash_text.js", lambda s: s.replace(
+        ".map(([, server]) => server);", ".map(([, server]) => server).slice(0, 1);", 1))],
+     "test_what_it_reads_from_the_airport"),
+    ("M713 FlClash 两个机场：填了几个 DNS，又只用头一个", [("generator/flclash_script.js", lambda s: s.replace(
+        ".filter(Boolean).map(plain);", ".filter(Boolean).map(plain).slice(0, 1);", 1))],
+     "test_only_one_of_them_filled"),
+    ("M714 FlClash 两个机场：机场写在 DNS 后面的组名又留着（组已经换掉了，内核找不到）", [("generator/flclash_script.js", lambda s: s.replace(
+        ".filter(Boolean).map(plain);", ".filter(Boolean);", 1))],
+     "test_only_one_of_them_filled"),
+    ("M715 Stash 两个机场：默认的 223.5.5.5 和机场写的是同一台、只是写法不同，又让人去改", [("generator/stash_rename.js", lambda s: s.replace(
+        "own.some((x) => host(x) === host(dns))", "own.includes(dns.trim())", 1))],
+     "test_the_airports_own_hosts_and_dns"),
+    ("M716 Stash 两个机场：填的是机场写的第二个 DNS，又让人改成头一个", [("generator/stash_rename.js", lambda s: s.replace(
+        "!own.some((x) => host(x) === host(dns))", "host(own[0]) !== host(dns)", 1))],
+     "test_the_airports_own_hosts_and_dns"),
+    ("M717 Stash 两个机场：填的和默认的是同一台，又让人改回默认的写法", [("generator/stash_rename.js", lambda s: s.replace(
+        "host(dns) === usual || theirDns.includes(", "theirDns.includes(", 1))],
+     "test_another_backup_airport"),
+    ("M718 读 [a, b] 这样写的 DNS，又在 IPv6 地址的方括号那里断开", [("generator/clash_text.js", lambda s: s.replace(
+        r"""(?:\"[^\"\\n]*\"|'[^'\\n]*'|[^\\]\"'])*""", r"""[^\\]]*""", 1))],
+     "test_what_it_reads_from_the_airport"),
+    ("M719 机场的 nameserver 空着，又把下一行的键当成 DNS", [("generator/clash_text.js", lambda s: s.replace(
+        r"|[ \\t]*[^\\s,", r"|\\s*[^\\s,", 1))],
+     "test_what_it_reads_from_the_airport"),
+    ("M720 机场的 DNS 后面跟着的组名里有空格，又整个带过去（脚本按空格分，会多出一个假的，内核不收，什么网都上不了）", [("generator/clash_text.js", lambda s: s.replace(
+        r"""([^\s"',]+)/gm""", r"""([^"',\n]+)/gm""", 1))],
+     "test_what_it_reads_from_the_airport"),
 ]
 
 

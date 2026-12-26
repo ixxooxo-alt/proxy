@@ -400,11 +400,17 @@ class TwoAirports(unittest.TestCase):
                 self.assertEqual({k: v for k, v in b.items() if k not in ("dns", "hosts")}, {k: v for k, v in a.items() if k not in ("dns", "hosts")}, edition)
 
     def test_only_one_of_them_filled(self):
-        """只填了 DNS：备用机场的域名直接问它。只填了 hosts：别名用我们写的那两个国内 DNS 查。没填链接的，填了什么都不起作用。"""
+        """只填了 DNS：备用机场的域名直接问它（填了几个就一起问，机场给它写的组名去掉：组已经换掉了）。
+        只填了 hosts：别名用我们写的那两个国内 DNS 查。没填链接的，填了什么都不起作用。"""
         doh2 = "https://doh.second-dns.example/q"
         plain = run("家宽版", [airport()], LINK)[0]
         got = run("家宽版", [airport()], LINK, dns=doh2)[0]
         self.assertEqual({**plain, "dns": {**plain["dns"], "proxy-server-nameserver": [doh2]}}, got)
+        for edition in SCRIPTS:
+            got = run(edition, [airport()], LINK, dns=f"{doh2}#节点选择  223.5.5.5, https://a.example/q#h3=true", hosts=self.PASTED)[0]["dns"]
+            asked = [doh2, "223.5.5.5", "https://a.example/q#h3=true"]
+            self.assertEqual((got["proxy-server-nameserver"], got["nameserver-policy"]["y1.alias-two.example"]),
+                             (asked, [asked[0] + "#DIRECT", asked[1] + "#DIRECT", asked[2] + "&DIRECT"]), edition)
         got = run("家宽版", [airport()], LINK, hosts=self.PASTED)[0]["dns"]
         self.assertEqual((got["proxy-server-nameserver"], got["nameserver-policy"]["y1.alias-two.example"]), (OUR_NODE_DNS, [x + "#DIRECT" for x in OUR_NODE_DNS]))
         self.assertEqual(run("家宽版", [airport()], dns=doh2, hosts=self.PASTED), run("家宽版", [airport()]))
@@ -436,11 +442,25 @@ class FillPage(unittest.TestCase):
         self.assertNotIn("error", run_text(got["text"], [airport()])[0])
 
     def test_what_it_reads_from_the_airport(self):
-        """给节点查地址的服务器：机场单独写明的（不是问内核自己的）、别名归谁查、都没写的空着。"""
+        """给节点查地址的服务器：机场单独写明的（不是问内核自己的）、别名归谁查、都没写的空着。写了几个就都要：内核是一起问、谁先答用谁，
+        只带一个，那一个不答就比机场自己的配置差（使用者的备用机场写了两个，2026-12-26 的 Windows 报告）。格子里用空格隔开，
+        所以后面跟着的组名里有空格的，只取到空格；组名反正不用（脚本里去掉）。"""
+        two = "hosts: {x.example: y.alias.example}\nproxies: [{name: a, server: x.example}]\ndns:\n  enable: true\n"
+        alias = "x.example: y.alias.example"
         for text, dns, hosts in (
                 ("dns: {enable: true, proxy-server-nameserver: [https://a.example/q, 1.1.1.1], nameserver: [223.5.5.5]}\nproxies:\n- {name: a, server: x.example}\n",
-                 "https://a.example/q", ""),
-                ("dns:\n  nameserver:\n    - 119.29.29.29\n    - 223.5.5.5\nproxies:\n- {name: a, server: x.example}\n", "119.29.29.29", ""),
+                 "https://a.example/q 1.1.1.1", ""),
+                ("dns:\n  nameserver:\n    - 119.29.29.29\n    - 223.5.5.5\nproxies:\n- {name: a, server: x.example}\n", "119.29.29.29 223.5.5.5", ""),
+                (two + "  default-nameserver: [203.0.113.1]\n  nameserver: # 查网站\n    - https://223.5.5.5/dns-query # 阿里\n    # - 203.0.113.2\n    - 'https://a.example/q#h3=true'\n"
+                 "    - \"[2001:db8::53]:53\"\n  fallback:\n    - 203.0.113.3\n", "https://223.5.5.5/dns-query https://a.example/q#h3=true [2001:db8::53]:53", alias),
+                (two + "  nameserver: [ 'https://[2001:db8::53]/q', \"https://a.example/q\", 1.1.1.1 ]\n  fallback: [203.0.113.3]\n",
+                 "https://[2001:db8::53]/q https://a.example/q 1.1.1.1", alias),
+                (two + "  nameserver: 1.1.1.1\n  nameserver-policy: {'geosite:cn,+.alias.example': [https://a.example/q, https://b.example/q], '+.example': 203.0.113.3}\n",
+                 "https://a.example/q https://b.example/q", alias),
+                (two + "  nameserver-policy:\n    '+.not-alias.example': 203.0.113.3\n  nameserver:\n  - 1.1.1.1\n  - 8.8.8.8\n", "1.1.1.1 8.8.8.8", alias),
+                (two + "  nameserver:\n  fallback:\n    - 203.0.113.3\n", "", alias),
+                (two + "  nameserver:\n    - https://a.example/q#🚀 节点选择\n    - 1.1.1.1\n", "https://a.example/q#🚀 1.1.1.1", alias),
+                (two + "  nameserver: ['https://a.example/q#🚀 节点选择', 1.1.1.1]\n", "https://a.example/q#🚀 1.1.1.1", alias),
                 ("hosts: {x.example: 203.0.113.9, y.example: 203.0.113.8}\nproxies: [{name: a, server: x.example}]\n", "", "x.example: 203.0.113.9"),
                 ("proxies:\n- {name: a, server: 203.0.113.9}\n", "", "")):
             typed = self.page(["airport", {"name": "x.yaml", "text": text}])["typed"]

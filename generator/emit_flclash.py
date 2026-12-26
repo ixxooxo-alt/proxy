@@ -32,7 +32,7 @@ AIRPORT_LINES = [
     f'const {backup.NAME}链接 = "";',
     f'const {backup.NAME}名字 = "备用"; // 加在备用机场的节点名后面：台湾 05 家宽·备用',
     'const 主机场名字 = ""; // 加在主机场的节点名后面；空着就不加',
-    f'const {backup.NAME}DNS = ""; // 备用机场的配置里 dns: 那一段给节点单独写的服务器；没有就空着',
+    f'const {backup.NAME}DNS = ""; // 备用机场的配置里 dns: 那一段给节点用的服务器，有几个就用空格隔开；没有就空着',
     f'const {backup.NAME}hosts = ``; // 备用机场的配置里 hosts: 下面那几行，原样粘在两个反引号中间；没有就空着',
 ]
 
@@ -158,6 +158,8 @@ def header(m: Model, home: bool) -> List[str]:
         "// ---- 有两个机场、想同时开的，才看这一段 ----",
         f"// 1. 把这个文件和同一个文件夹里的 {FILL_PAGE} 下载到电脑上，用浏览器打开后面这个，照着选、照着填，点“生成”。它不联网。",
         "// 2. 上面第 2 步改成：添加 → 通过文件导入，选生成的那个文件（按地址导入的每天会自动更新，填的就没了）。",
+        "// 3. 第一次选上它的时候，备用机场的链接要开着，FlClash 去下载一次；以后链接关着，用的是存下来的那份。每份配置各存各的：",
+        "//    以后重新导入了主机场，或者家宽版、简易版各导了一份，每一份都要这样来一次。",
         "// 换新版时再用一次那个网页，选上旧的，填过的自动搬过去。填好的文件手机、别的电脑也能直接导入。",
         "// 也可以自己填下面五行。机场名字会加在节点名后面，两个机场有同名的节点也分得清；两个名字要不一样，",
         "// 别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。",
@@ -229,4 +231,4 @@ def fill_page() -> str:
     mark = "/* clash_text.js */\n"
     if text.count(mark) != 1:
         raise ValueError("flclash_fill.html 里要正好有一行 /* clash_text.js */")
-    return text.replace(mark, backup.clash_js("section", "hostsIn", "serverFor") + "\n")
+    return text.replace(mark, backup.clash_js("section", "hostsIn", "serversFor", "serversAt") + "\n")

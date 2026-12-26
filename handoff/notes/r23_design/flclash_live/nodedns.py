@@ -16,7 +16,9 @@ AIRPORT=别名（默认，使用者的机场）| 自己的DNS | 按域名指定 
 SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展脚本里），只跑扩展脚本的两种：两边的节点是不是都在、点谁就是谁、
 主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。
 备用机场也照使用者的备用机场写（2026-12-24）：入口域名靠它自己的 hosts 换成别名、问它自己的 DNS 才查得对。FILLED=0：不把它的 DNS、hosts 填进
-扩展脚本（Stash 是参数留默认值），这时它的节点应该一个都连不上。
+扩展脚本（Stash 是参数留默认值），这时它的节点应该一个都连不上。填的两格由脚本旁边的小网页读它的配置填出来，不是实验里写死的。
+TWODNS：它给节点写了两个 DNS（2026-12-26 的 Windows 报告：使用者的备用机场就写了两个）。头一个不答：内核一起问，后一个答得出来就该全都连得上；
+公共的也行：头一个是阿里的公共 DNS，别名它也查得到（使用者的就是这样）。这时 Stash 加上 FILLED=0，参数留默认值也应该全都连得上。
 SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
 MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
 （下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
@@ -123,6 +125,7 @@ INTERVAL = 5                    # 备用机场的实验里检查间隔从 300 �
 
 SECOND_DOH = "http://doh.second-dns.example/dns-query"
 FILLED = os.environ.get("FILLED", "1") == "1"        # 备用机场的 DNS（FlClash 还有 hosts）填没填
+TWODNS = os.environ.get("TWODNS", "")               # 备用机场给节点写了两个 DNS：头一个不答、公共的也行
 
 
 def second_airport():
@@ -139,7 +142,22 @@ def second_airport():
                     "default-nameserver": ["223.5.5.5", "119.29.29.29"], "nameserver": ["223.5.5.5", "119.29.29.29"],
                     "proxy-server-nameserver": ["udp://127.0.0.1:7874"], "nameserver-policy": {"+.alias-two.example": [SECOND_DOH]}},
             "hosts": {f"gate{j}.second-airport.example": f"y{j}.alias-two.example" for j in range(3)}, "proxies": proxies, "rules": ["MATCH,DIRECT"]}
-    return conf, nodes, {f"gate{j}.second-airport.example": f"192.0.2.{j + 11}" for j in range(3)}
+    ordinary = {f"gate{j}.second-airport.example": f"192.0.2.{j + 11}" for j in range(3)}
+    if TWODNS:      # 203.0.113.200 这个地址上什么都没有
+        first = {"头一个不答": "203.0.113.200", "公共的也行": "https://223.5.5.5/dns-query"}[TWODNS]
+        conf["dns"].update({"nameserver": [first, SECOND_DOH], "nameserver-policy": {}})
+        if TWODNS == "公共的也行":
+            ordinary.update({f"y{j}.alias-two.example": f"198.51.100.{j + 11}" for j in range(3)})
+    return conf, nodes, ordinary
+
+
+def from_page(conf):
+    """脚本旁边的小网页读备用机场的配置，填出来的两格（DNS、hosts）。"""
+    job = {"page": read(os.path.join(SCRIPTS, "flclash-fill.html")), "steps": [["airport", {"name": "backup.yaml", "text": yaml.safe_dump(conf, allow_unicode=True, sort_keys=False)}]]}
+    r = subprocess.run(["node", os.path.join(REPO, "tests", "flclash_fill_run.js")], input=json.dumps(job), capture_output=True, text=True, timeout=60, check=True)
+    typed = json.loads(r.stdout)["typed"]
+    print("  小网页填出来的 DNS：", typed["备用机场DNS"], flush=True)
+    return stand_in(typed["备用机场DNS"]), typed["备用机场hosts"]
 
 
 def app_patch(tun):
@@ -215,9 +233,8 @@ def recipe(home, kind, conf, tun):
                 if n != 1:
                     raise RuntimeError(f"脚本里没有 {what} 那一行")
             if FILLED:
-                theirs, _, _ = second_airport()
-                rows = "\n".join(f"  {k}: {v}" for k, v in theirs["hosts"].items())
-                for x, y in (('const 备用机场DNS = "";', f'const 备用机场DNS = "{SECOND_DOH}";'), ("const 备用机场hosts = ``;", f"const 备用机场hosts = `\n{rows}\n`;")):
+                typed, rows = from_page(second_airport()[0])
+                for x, y in (('const 备用机场DNS = "";', f'const 备用机场DNS = "{typed}";'), ("const 备用机场hosts = ``;", f"const 备用机场hosts = `\n{rows}\n`;")):
                     if text.count(x) != 1:
                         raise RuntimeError(f"脚本里没有 {x}")
                     text = text.replace(x, y)
@@ -485,7 +502,7 @@ def main():
             conf2, nodes2 = "订阅已过期，请续费", []
         nodes, answers["普通"] = nodes + nodes2, {**answers["普通"], **plain2}
         answers["机场2"] = {f"y{j}.alias-two.example": f"198.51.100.{j + 11}" for j in range(3)}
-        answers["别名"] = [*answers["别名"], *answers["机场2"]]
+        answers["别名"] = [*answers["别名"], *(x for x in answers["机场2"] if x not in plain2)]        # 普通 DNS 不认识的名字
         text2 = yaml.safe_dump(conf2, allow_unicode=True, sort_keys=False)
         text2, domains2 = renamed(text2) if STASH else (text2, "")
         write(os.path.join(OUT, "sub2.yaml"), text2)

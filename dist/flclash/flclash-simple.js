@@ -1,4 +1,4 @@
-// FlClash 扩展脚本【简易版】（2026.12.25-2）。统一源版本 2026.12.25-2；由统一源生成，请勿手工修改。
+// FlClash 扩展脚本【简易版】（2026.12.26-1）。统一源版本 2026.12.26-1；由统一源生成，请勿手工修改。
 // 用法（FlClash 0.9.7 起）：
 //   1. 机场的订阅链接照常导入：“配置”页 → 添加配置 → 链接。
 //   2. “配置”页上方的“配置资源” → 脚本 → 添加 → 通过URL导入，填这个文件的地址。
@@ -13,6 +13,8 @@
 // ---- 有两个机场、想同时开的，才看这一段 ----
 // 1. 把这个文件和同一个文件夹里的 flclash-fill.html 下载到电脑上，用浏览器打开后面这个，照着选、照着填，点“生成”。它不联网。
 // 2. 上面第 2 步改成：添加 → 通过文件导入，选生成的那个文件（按地址导入的每天会自动更新，填的就没了）。
+// 3. 第一次选上它的时候，备用机场的链接要开着，FlClash 去下载一次；以后链接关着，用的是存下来的那份。每份配置各存各的：
+//    以后重新导入了主机场，或者家宽版、简易版各导了一份，每一份都要这样来一次。
 // 换新版时再用一次那个网页，选上旧的，填过的自动搬过去。填好的文件手机、别的电脑也能直接导入。
 // 也可以自己填下面五行。机场名字会加在节点名后面，两个机场有同名的节点也分得清；两个名字要不一样，
 // 别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。
@@ -22,7 +24,7 @@
 const 备用机场链接 = "";
 const 备用机场名字 = "备用"; // 加在备用机场的节点名后面：台湾 05 家宽·备用
 const 主机场名字 = ""; // 加在主机场的节点名后面；空着就不加
-const 备用机场DNS = ""; // 备用机场的配置里 dns: 那一段给节点单独写的服务器；没有就空着
+const 备用机场DNS = ""; // 备用机场的配置里 dns: 那一段给节点用的服务器，有几个就用空格隔开；没有就空着
 const 备用机场hosts = ``; // 备用机场的配置里 hosts: 下面那几行，原样粘在两个反引号中间；没有就空着
 
 const DATA = {
@@ -2319,7 +2321,8 @@ function nodeDns(source, nodes, link) {
     const covered = keyTable(theirPolicy);
     const rest = names.filter((name) => matchKey(covered, name) === undefined);
     dns["proxy-server-nameserver-policy"] = { ...theirPolicy, ...Object.fromEntries(rest.map((name) => [name, dns["proxy-server-nameserver"]])) };
-    dns["proxy-server-nameserver"] = 备用机场DNS.trim() ? [备用机场DNS.trim()] : DATA.dns["proxy-server-nameserver"];
+    const typed = 备用机场DNS.split(/[\s,]+/).filter(Boolean).map(plain); // 填了几个就一起问，谁先答用谁
+    dns["proxy-server-nameserver"] = typed.length ? typed : DATA.dns["proxy-server-nameserver"];
     // 你填的 hosts 给它们写了别名：和主机场一样，先问内核自己、换成别名，域名和别名都问备用机场的 DNS
     backupHosts = hostsIn(备用机场hosts);
     const entries = Object.keys(backupHosts);

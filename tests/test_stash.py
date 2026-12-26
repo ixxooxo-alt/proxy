@@ -718,6 +718,15 @@ class TwoAirports(unittest.TestCase):
                 self.assertNotIn(self.DOH, ordinary)
                 got, = self.rename(rel, ordinary + self.OWN_NODES)
                 self.assertEqual((self.nodes(got), got["told"]), (want, []), rel)
+            # 机场给别名写了两个 DNS：填的是其中一个就行。使用者的备用机场就是这样，头一个是阿里的公共 DNS，和默认的 223.5.5.5 是同一台，
+            # 只是写法不同：默认值不用改、不提醒（2026-12-26；以前会让人把 223.5.5.5 改成 https://223.5.5.5/dns-query，没填之前别名都不换）
+            pair = self.OWN.replace("      - " + self.DOH, "      - https://223.5.5.5/dns-query\n      - " + self.DOH)
+            self.assertNotEqual(pair, self.OWN)
+            for dns in ("223.5.5.5", "https://223.5.5.5/dns-query", self.DOH):
+                got, = self.rename(rel, pair + self.OWN_NODES, dns=dns)
+                self.assertEqual((self.nodes(got), got["told"]), (want, []), f"{rel} {dns}")
+            got, = self.rename(rel, self.OWN + self.OWN_NODES, dns="https://223.5.5.55/dns-query")
+            self.assertEqual(len(got["told"]), 1, f"{rel}：只是开头像的不算同一台")
             plain = "proxies:\n" + self.OWN_NODES
             got = self.rename(rel, plain, "\ufeff" + plain)
             self.assertEqual([x["response"]["status"] for x in got], [200, 200], f"{rel}：开头带着看不见的记号（BOM）的也要认")
@@ -730,6 +739,8 @@ class TwoAirports(unittest.TestCase):
             theirs = "dns:\n  proxy-server-nameserver:\n    - " + self.DOH + "\n" + plain
             got = self.rename(rel, plain, theirs, dns=self.DOH)
             self.assertEqual([[body.rsplit("：", 1)[1] for _, _, body in x["told"]] for x in got], [["223.5.5.5"], []], rel)
+            got, = self.rename(rel, plain, dns="https://223.5.5.5/dns-query")
+            self.assertEqual(got["told"], [], f"{rel}：填的和默认的是同一台，不用改回去")
 
     # 机场的链接平时关着：没连上、403、登录页、不是 Clash 格式的、空的节点表
     CLOSED = ({"error": "timeout", "status": 0, "data": None}, {"error": None, "status": 403, "data": "proxies:\n- name: a\n"},

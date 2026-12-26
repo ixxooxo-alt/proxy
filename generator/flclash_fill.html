@@ -39,7 +39,7 @@
 <label>备用机场链接 <input id="备用机场链接"></label>
 <label>备用机场名字 <small>加在它的节点名后面，别带地区名、“家宽”这类字</small> <input id="备用机场名字" value="备用"></label>
 <label>主机场名字 <small>可以空着</small> <input id="主机场名字"></label>
-<label>备用机场DNS <small>选了配置文件会自动填；没有就空着</small> <input id="备用机场DNS"></label>
+<label>备用机场DNS <small>选了配置文件会自动填，有几个就用空格隔开；没有就空着</small> <input id="备用机场DNS"></label>
 <label>备用机场hosts <small>同上</small> <textarea id="备用机场hosts"></textarea></label>
 <button id="make">生成</button>
 <p id="say"></p>
@@ -86,17 +86,17 @@ function readTyped(text) {
   return Object.fromEntries(found.map(([name, raw]) => [name, raw[0] === '"' ? JSON.parse(raw) : raw.slice(1, -1).trim()]));
 }
 
-// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪个服务器查。没有的也写成空的：换了备用机场时，上一家的不能留着
+// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪几个服务器查。没有的也写成空的：换了备用机场时，上一家的不能留着
 function readAirport(text) {
   const all = hostsIn(section(text, "hosts"));
   const servers = [...section(text, "proxies").matchAll(/[\s{,]["']?server["']?\s*:\s*["']?([\w.-]+)/g)].map((x) => x[1].toLowerCase());
   const hosts = Object.entries(all).filter(([name]) => servers.includes(name));
   const dns = section(text, "dns");
-  const [, own = ""] = /[\s{,'"]proxy-server-nameserver["']?\s*:[\s\["'-]*([^\s"',{}\[\]]+)/.exec(dns) || [];
+  const own = serversAt(dns, "proxy-server-nameserver");
   const ask = hosts.length ? hosts[0][1] : servers.find((name) => /[a-z]/.test(name)) || "";
   return {
     备用机场hosts: hosts.map(([name, to]) => name + ": " + to).join("\n"),
-    备用机场DNS: hosts.length || !own || /127\.|localhost/.test(own) ? serverFor(dns, ask) : own,
+    备用机场DNS: (hosts.length || !own.length || own.some((x) => /127\.|localhost/.test(x)) ? serversFor(dns, ask) : own).join(" "),
   };
 }
 

@@ -661,7 +661,7 @@ def _dns_text(dns: dict) -> str:
 
 def _second_airport(m: Model) -> List[str]:
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stash_rename.js"), encoding="utf-8") as f:
-        code = f.read() + "\n" + backup.clash_js("renameNodes", "section", "hostsIn", "serverFor")
+        code = f.read() + "\n" + backup.clash_js("renameNodes", "section", "hostsIn", "serversFor", "serversAt")
     if "${" in code:
         raise ValueError("Stash：stash_rename.js、clash_text.js 里不能有 ${，会被当成覆写的参数")
     sub = {"url": BACKUP_NODES, "path": "./providers/backup-airport.yaml", "interval": 86400, "benchmark-url": m.hc["url_http"], "benchmark-timeout": m.hc["timeout_ms"] // 1000}
