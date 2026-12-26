@@ -11,7 +11,7 @@
 A single, auditable split-routing (分流) rule set that generates matching configs for **Loon**, **Quantumult X**, **mihomo / Clash Meta**, **sing-box** and (since r16) **Stash** from one place. You edit rules once in `source/`; the generator builds every client's config, so the clients never drift apart.
 
 ![clients](https://img.shields.io/badge/clients-Loon%20%7C%20Quantumult%20X%20%7C%20mihomo%20%7C%20sing--box%20%7C%20Stash-blue)
-![tests](https://img.shields.io/badge/tests-656%20passing%20%282026.12.22--12%29-brightgreen)
+![tests](https://img.shields.io/badge/tests-694%20passing%20%282026.12.26--1%29-brightgreen)
 ![python](https://img.shields.io/badge/python-3.10%2B-informational)
 ![status](https://img.shields.io/badge/real--device%20testing-partial-orange)
 
@@ -132,7 +132,7 @@ Remote lists are fetched by the clients themselves and follow upstream, so the s
 
 ## ✅ Verification status
 
-**Checked on a computer** (config 2026.12.25-2, 2026-12-25):
+**Checked on a computer** (config 2026.12.26-1, 2026-12-26):
 
 - 694 automated tests, all passing; every build is checked again before it is written (`generator/verify.py`).
 - Official programs: mihomo v1.19.31, sing-box 1.14.1 and 1.12.0 load every public config; the core bundled with FlClash 0.9.7 runs the extension scripts and produces the same groups as the matching YAML.

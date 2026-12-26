@@ -5,7 +5,7 @@
 [English](README.md)
 
 ![clients](https://img.shields.io/badge/clients-Loon%20%7C%20Quantumult%20X%20%7C%20mihomo%20%7C%20sing--box%20%7C%20Stash-blue)
-![tests](https://img.shields.io/badge/tests-656%20passing%20%282026.12.22--12%29-brightgreen)
+![tests](https://img.shields.io/badge/tests-694%20passing%20%282026.12.26--1%29-brightgreen)
 ![status](https://img.shields.io/badge/%E7%9C%9F%E6%9C%BA%E9%AA%8C%E8%AF%81-%E5%8F%AA%E5%81%9A%E4%BA%86%E4%B8%80%E9%83%A8%E5%88%86-orange)
 
 一份自有、可审计、可测试的规则源（`source/`），由生成器（`generator/`）同时产出各个客户端的配置。改规则只改 `source/`，再重新生成，各家不会各改各的。
@@ -141,7 +141,7 @@ README.md               英文说明；README.zh-CN.md 是这份中文说明
 
 ## 验证状态
 
-**在电脑上查过的**（配置 2026.12.25-2，2026-12-25）：
+**在电脑上查过的**（配置 2026.12.26-1，2026-12-26）：
 
 - 自动测试 694 项，全部通过；每次生成都另外核对一遍产物（`generator/verify.py`）。
 - 官方程序：mihomo v1.19.31、sing-box 1.14.1 和 1.12.0 读全部公开配置；FlClash 0.9.7 自带的内核跑扩展脚本，和同一版 YAML 逐组相同。
