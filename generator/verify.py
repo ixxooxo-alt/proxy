@@ -905,13 +905,13 @@ HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "ht
              "timeout_ms": 5000, "status": "204", "tolerance_ms": 50}
 
 
-def home_spec(model) -> dict:
+def home_spec(model, *, source_order: bool = False) -> dict:
     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
     filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、hk-01 / hk-rest（手动层按编号拆开的）、
     u-hk-all / u-hk-home（名字说不清落地的，只在手动层排在占位后面）、all（全部节点，只给国外默认）；同一条正则只给一个标签。
     groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签（Loon 的写法，home.loon_members）。"""
     from . import groups as groups_mod, home as home_mod
-    from .emit_loon import mix_by_number
+    from .emit_loon import by_subscription, mix_by_number
     hm = home_mod.derive(model)
     gs = groups_mod.build_groups(hm, [], "home")
 
@@ -920,7 +920,7 @@ def home_spec(model) -> dict:
         for f in (f for g in specs for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
             out.setdefault(f.final_regex(), f.label)
         return out
-    lg = mix_by_number(hm, gs)                  # 只有 Loon 的手动层按编号拆开（2026-12-25）；下面三个软件照 gs
+    lg = by_subscription(hm, gs) if source_order else mix_by_number(hm, gs)
     filters = labels_of(lg)
     flat = home_mod.loon_members(lg)
     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in lg]
@@ -1602,14 +1602,14 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
     return problems
 
 
-def simple_spec(model) -> dict:
+def simple_spec(model, *, source_order: bool = False) -> dict:
     """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
     2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
     from . import emit_loon, home as home_mod
-    loon = emit_loon.layout_groups(model, "simple")
+    loon = emit_loon.layout_groups(model, "simple", source_order=source_order)
     names = emit_loon.simple_filter_names(model, loon)
     return {
-        "home": home_spec(model),
+        "home": home_spec(model, source_order=source_order),
         # Loon 每个组引用的节点筛选：[(筛选名, 正则)]，按写的先后（2026-12-25 起一个地区有二十一条）
         "loon_filters": {g.name: [(names[x.final_regex()], emit_loon.filter_regex(x, no_placeholder=True))
                                   for x in home_mod.own_items(g) if not isinstance(x, str)] for g in loon},

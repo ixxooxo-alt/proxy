@@ -5,6 +5,7 @@
 
 用法：
   python3 build.py                         生成公开产物到 dist/（订阅为占位符，可分享）
+  python3 build.py --loon-source-order     Loon 家宽、简易版地区手动列表按来源整批排列，完整版不变
   python3 build.py --check                 只检查 dist/ 是否与统一源一致（含 manifest.json，不写文件）
   python3 build.py --sub-url URL [...]     额外生成已填好订阅的私密产物到 dist/private/（勿分享）
   python3 build.py --singbox-nodes 订阅.yaml      把 Clash/mihomo 格式订阅转换成 sing-box 节点，写入 dist/private/
@@ -97,8 +98,15 @@ PUBLIC_OUTPUTS = {
 PRIVATE_NOTE = "本目录包含你的订阅链接、节点凭据或个人覆盖（local.yaml），只用于导入自己的设备，不要上传、提交或发给别人。\n"
 
 
-def render_public(model, plan, root: str = ROOT) -> dict:
-    files = {path: fn(model, plan) for path, fn in PUBLIC_OUTPUTS.items()}
+def render_public(model, plan, root: str = ROOT, *, source_order: bool = False) -> dict:
+    outputs = PUBLIC_OUTPUTS.copy()
+    if source_order:
+        outputs.update({
+            "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True, source_order=True),
+            "loon/loon-simple.conf": lambda m, p: emit_loon.build(m, p, simple=True, source_order=True),
+            "loon/loon-simple-strict.conf": lambda m, p: emit_loon.build(m, p, simple=True, strict=True, source_order=True),
+        })
+    files = {path: fn(model, plan) for path, fn in outputs.items()}
     manifest = {
         "generator_version": GENERATOR_VERSION,
         "source_version": model.project["project"]["source_version"],
@@ -349,6 +357,7 @@ def _read_hidden(prompt: str) -> str:
 def main(argv=None, root: str = ROOT) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--loon-source-order", action="store_true", help="Loon 六个地区的手动列表按订阅顺序排列")
     ap.add_argument("--sub-url", action="append", default=[])
     ap.add_argument("--singbox-nodes")
     ap.add_argument("--singbox-sub-url")
@@ -363,7 +372,7 @@ def main(argv=None, root: str = ROOT) -> int:
         print(e, file=sys.stderr)
         print("统一源有错误，未改动任何产物。", file=sys.stderr)
         return 2
-    files = render_public(model, plan, root)
+    files = render_public(model, plan, root, source_order=a.loon_source_order)
 
     if a.check:
         drift = []
@@ -448,15 +457,15 @@ def main(argv=None, root: str = ROOT) -> int:
             # 简易版（2026-10-21）也各出一份带订阅的
             private["mihomo-simple-profile.yaml"] = emit_mihomo.build(pmodel, pplan, "profile", subs, simple=True)
             private["mihomo-simple-core.yaml"] = emit_mihomo.build(pmodel, pplan, "core", subs, simple=True)
-            private["loon-simple.conf"] = emit_loon.build(pmodel, pplan, subs, simple=True)
-            private["loon-simple-strict.conf"] = emit_loon.build(pmodel, pplan, subs, strict=True, simple=True)
+            private["loon-simple.conf"] = emit_loon.build(pmodel, pplan, subs, simple=True, source_order=a.loon_source_order)
+            private["loon-simple-strict.conf"] = emit_loon.build(pmodel, pplan, subs, strict=True, simple=True, source_order=a.loon_source_order)
             private["quantumultx-simple.conf"] = emit_qx.build(pmodel, pplan, subs, simple=True)
             private["quantumultx-simple-strict.conf"] = emit_qx.build(pmodel, pplan, subs, strict=True, simple=True)
             private["stash-simple.yaml"] = emit_stash.build(pmodel, pplan, subs, simple=True)
             private["stash-simple-strict.yaml"] = emit_stash.build(pmodel, pplan, subs, strict=True, simple=True)
             # 家宽版（2026-12-13）
             hmodel, hplan = home.derived(pmodel)
-            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True)
+            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True, source_order=a.loon_source_order)
             private["stash-jiakuan.yaml"] = emit_stash.build(hmodel, hplan, subs, home=True)
             private["mihomo-jiakuan-profile.yaml"] = emit_mihomo.build(hmodel, hplan, "profile", subs, home=True)
             private["quantumultx-jiakuan.conf"] = emit_qx.build(hmodel, hplan, subs, home=True)
@@ -545,8 +554,8 @@ def main(argv=None, root: str = ROOT) -> int:
 
     # ---------- 3. 写盘前的结构检查（审核 F09） ----------
     own = verify.own_files(model, files)
-    problems = verify.check_outputs(files, own, verify.simple_spec(model)) + \
-        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel))
+    problems = verify.check_outputs(files, own, verify.simple_spec(model, source_order=a.loon_source_order)) + \
+        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel, source_order=a.loon_source_order))
     if problems:
         print("生成的配置结构有问题，未改动任何产物：\n  - " + "\n  - ".join(problems) + "\n" + _stale_private(a.out), file=sys.stderr)
         return 2

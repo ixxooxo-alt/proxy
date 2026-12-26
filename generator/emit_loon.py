@@ -89,10 +89,31 @@ def mix_by_number(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     return out
 
 
-def layout_groups(m: Model, layout: str) -> List[GroupSpec]:
+def by_subscription(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+    """地区选择组只用一条筛选，保留 Loon 的来源顺序，不依赖用户填写的机场名。
+    只改六个地区的手动列表。遇到落地不明的节点，仍只允许在占位后手动选择。
+    地区回退池、住宅池与 Claude、PayPal 保留原有的分档和拒绝策略。
+    简易版原本每个地区就只有一条筛选，直接保留。
+    """
+    strict = m.node_regexes_strict()
+    ordered = []
+    for group in groups:
+        if group.role == "home_region_manual" and group.region != m.other_region["id"]:
+            rx = home_mod.with_condition(strict[group.region], home_mod.NO_PLACEHOLDER)
+            source = NodeFilter(f"{group.region}-source", rx)
+            group = replace(group, tiered=[source], comment=(
+                "在本地区按订阅顺序选节点。先加备用，再加主机场，确认主机场排在上方。"
+                "落地明确的节点先列，然后是不可用占位，最后是仅供手选的待确认节点。"))
+        ordered.append(group)
+    return ordered
+
+
+def layout_groups(m: Model, layout: str, *, source_order: bool = False) -> List[GroupSpec]:
     """这一版（full / simple / home）写进配置的策略组。"""
     groups = build_groups(m, MODES, layout)
-    return groups if layout == "full" else mix_by_number(m, groups)
+    if layout == "full":
+        return groups
+    return by_subscription(m, groups) if source_order else mix_by_number(m, groups)
 
 
 def simple_filter_names(m: Model, groups: List[GroupSpec]) -> dict:
@@ -125,7 +146,7 @@ def home_filter_names(groups: List[GroupSpec]) -> dict:
 
 
 def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
-          home: bool = False) -> str:
+          home: bool = False, *, source_order: bool = False) -> str:
     """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。
     home：家宽版（2026-12-13，generator/home.py）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，只有策略组不同。
     家宽版只出标准版（没有严格版）。"""
@@ -134,7 +155,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     p = m.project
     hc = m.hc
     dns = m.dns
-    groups = layout_groups(m, "home" if home else ("simple" if simple else "full"))
+    groups = layout_groups(m, "home" if home else ("simple" if simple else "full"), source_order=source_order)
     names = home_filter_names(groups) if home else simple_filter_names(m, groups)
     flat = home_mod.loon_members(groups) if home else {g.name: home_mod.own_items(g) for g in groups}
 
@@ -148,7 +169,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     if simple:
         L += simple_header(m, "loon-strict.conf" if strict else "loon.conf")
     if home:
-        L += home_mod.header(m, "loon-simple.conf", "loon")
+        header = home_mod.header(m, "loon-simple.conf", "loon")
+        if source_order:
+            header[header.index(home_mod.MANUAL_HEAD["loon"])] = (
+                "# 六个地区的 X·手动 按订阅顺序列出落地明确的节点，主机场整批在前需要主机场订阅排在第一。"
+                "占位之后的节点只供手选。家宽手动组、自动回退池仍按档排列。")
+        L += header
     if strict:
         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [Remote Rule] 里的国内域名清单认出来。")
         L.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
@@ -250,7 +276,14 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Remote Filter]",
           "# 按节点名称分地区。名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，",
           "# 在电脑上运行 tools/check_node_names.py。"]
-    if home:
+    if source_order and (home or simple):
+        L += ["# 六个地区按订阅顺序列出节点。同一订阅内保留机场提供的次序。",
+              "# 先添加备用机场，再添加主机场。已有订阅请确认主机场在第一位。",
+              "# 国外默认的 F-ALL 和各业务组的地区范围不变。"]
+        if home:
+            L += ["# F-XX-SOURCE 只匹配本地区明确落地的节点。落地不明确的仍然排在占位后。",
+                  "# 自动换节点和家宽组保持原有分档。"]
+    elif home:
         L += ["# 每个地区每档一条（档按名字里的词分：家宽或住宅、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
               "# F-XX-档 只收名字只指向这个地区的节点（自动换用，X·手动 里也排在前面）；",
               "# F-XX-UNSURE（家宽手动层用 F-XX-UNSURE-HOME）是名字说不清落地的，只在 X·手动 里排在占位节点后面，你点了才用。",

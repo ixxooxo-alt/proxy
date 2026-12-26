@@ -53,6 +53,53 @@ class Parser(unittest.TestCase):
     LINES = ['台湾 05 家宽 = AnyTLS,entry1.airport.example,443,"pass=word,1",udp=true,sni=a.example',
              "🇭🇰 香港 01=shadowsocks,entry2.airport.example,8388,aes-128-gcm,\"x\""]
 
+    def test_loon_replay_native(self):
+        """同一来源已解析的文件再次交给解析器，节点名应保持稳定。"""
+        first = "\n".join(["[DNS]", "dns-server = system", "[Host]", "# 本地样例", "[Proxy]", *self.LINES])
+        once, = loon(first)
+        self.assertEqual(once.count(A), 2)
+        self.assertEqual(loon(once, b64(once)), [once, once])
+
+    def test_loon_replay_yaml(self):
+        """支持行内、块和引号，不改非名字字段。"""
+        source = "proxies:\n  - {name: '台湾 01', type: ss}\n  - name: 日本 02 # 说明\n    type: ss\n"
+        once, = loon(source, argument={"name": 'A"甲'})
+        self.assertIn('台湾 01·A\\"甲', once)
+        self.assertEqual(loon(once, argument={"name": 'A"甲'}), [once])
+        self.assertIn(" # 说明", once)
+
+    def test_loon_replay_mixed_names(self):
+        """同批原名 x 和 x·A 不能因为逐个跳过后缀而重名。"""
+        left = self.LINES[0]
+        right = left.replace("家宽", "家宽·A")
+        raw = left + "\n" + right
+        once, = loon(raw)
+        self.assertEqual(once, right + "\n" + right.replace("·A", "·A·A"))
+        self.assertEqual(loon(once), [once])
+        self.assertEqual(loon(once, argument="name=B"), [once.replace(" =", "·B =")])
+
+    def test_loon_replay_share_links(self):
+        vmess = "vmess://" + b64(json.dumps({"ps": "美国", "add": "fixture.invalid"}))
+        remarks = "ssr://" + b64("fixture.invalid/?remarks=" + b64("香港", True), True)
+        uri = "ss://fixture.invalid/#" + quote("台湾 02")
+        raw = "\n".join([uri, vmess, remarks])
+        once, = loon(raw)
+        self.assertNotEqual(once, raw)
+        self.assertEqual(loon(once), [once])
+
+    def test_loon_replay_mixed_yaml(self):
+        source = "proxies:\n  - {name: x, type: ss}\n  - {name: x·A, type: ss}\n"
+        once, = loon(source)
+        self.assertIn('name: "x·A",', once)
+        self.assertIn('name: "x·A·A",', once)
+        self.assertEqual(loon(once), [once])
+
+    def test_loon_replay_other_clients_unchanged(self):
+        line = "shadowsocks=fixture.invalid, tag=测试·A"
+        self.assertEqual(qx((line, "A"))[0]["content"], line + A)
+        self.assertEqual(loon(line, kind=2), [line])
+        self.assertEqual(loon(self.LINES[0], argument=""), [self.LINES[0]])
+
     def test_loon_sections(self):
         """分段的订阅只改 [Proxy] 里的节点：机场给节点用的 [DNS]、[Host] 一个字都不动，注释、空行也不动。"""
         text = "\n".join(["# 说明 = 不是节点", "[DNS]", "dns-server = system, 223.5.5.5", "doh-server = https://doh.airport-dns.example/q", "[Host]",

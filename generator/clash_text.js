@@ -2,7 +2,7 @@
 // 一项一行的、写成一行的，带不带引号；不是完整的 YAML 解析。
 
 // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的
-function renameNodes(text, suffix) {
+function renameNodes(text, suffix, onName) {
   const inQuotes = (x) => JSON.stringify(x).slice(1, -1);
   let inside = false; // 在 proxies: 这一段里
   let edge; // 每个节点开头那个“-”前面的空格
@@ -21,6 +21,7 @@ function renameNodes(text, suffix) {
     const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
     const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
     const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
+    if (onName) onName(bare.endsWith(inQuotes(suffix)));
     return before + '"' + bare + inQuotes(suffix) + '"' + after.slice(old.length);
   });
   return edge === undefined ? "" : lines.join("\n");
