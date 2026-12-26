@@ -651,6 +651,8 @@ class TwoAirports(unittest.TestCase):
             "proxies:\n- name: \"\\U0001F1ED\\U0001F1F0 香港 \\\"01\\\"\"\n  type: ss\n- type: ss\n  name: 'it''s 日本 02'   # 注释\n- { name: \"美国, 03\", type: ss }\n"
             "- {type: ss, 'name': 韩国 04 }\n-\n  \"name\": 新加坡 #05\n  ws-opts:\n    headers:\n      name: 别改我\nrules:\n- MATCH,Proxy\n",
             "# 说明\r\nproxies: # 节点\r\n  # - name: 停用的\r\n  - name: 英国 01 # 晚上慢\r\n    type: ss\r\n\r\n  - name: a: b\r\n    type: ss\r\n".replace("a: b", "a:b"),
+            # 整张节点表写在一行里（转换工具 subconverter 的 compact 写法）：以前当成“不是 Clash 格式”，备用机场一个节点都没有（2026-12-26）
+            "proxies: [{name: 香港 01, type: ss, ws-opts: {path: /}}, { \"name\": \"日本 02\", type: ss }]\nrules: [\"MATCH,Proxy\"]\n",
         ]
         rel = "stash/stash-jiakuan-2.stoverride"
         for text_, got in zip(texts, self.rename(rel, *texts)):

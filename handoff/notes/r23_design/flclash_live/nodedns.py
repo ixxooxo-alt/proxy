@@ -320,11 +320,8 @@ def two_airports(case, kind, tun, add):
     members = groups[manual]["all"]
     theirs = [x for x in members if x.endswith(BACKUP)]
     mine = [x for x in members if x.endswith(MINE) and x not in theirs and not x.endswith("无可用节点")]
-    pairs = [(x, x[:len(x) - len(MINE)] + BACKUP) for x in mine]
-    side = [] if home_edition or STASH else [p for p in pairs if "家宽" not in p[0]]       # 2026-12-25 起，FlClash 简易版的普通节点按编号挨着排
-    rest = [p for p in pairs if p not in side]
-    want = [x for p in side for x in p] + [p[0] for p in rest] + [p[1] for p in rest]
-    add(ok(case, "同名的两批节点都在组里，先后对" + ("：普通节点同一个编号的挨在一起，家宽的" if side else "：") + "主机场的在前",
+    want = mine + [x[:len(x) - len(MINE)] + BACKUP for x in mine]
+    add(ok(case, "同名的两批节点都在组里，主机场的整批在前、备用机场的整批在后",
            [x for x in members if x in mine + theirs] == want and len(mine) == (7 if home_edition else 11), members))
     choose("Claude", tw)
     got = {}

@@ -38,28 +38,19 @@ function reply(text) {
   } });
 }
 
-// Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-// 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
+// 把机场自己的 hosts 用上（swapServers）。别名要去问机场自己的 DNS：你还没填的先不换。
+// 填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
 function useHosts(nodes, hosts, theirDns) {
   const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
   const host = (server) => server.trim().replace(/^\w+:\/\//, "").split(/[/:#]/)[0]; // 同一台有几种写法：只写地址的、写成网址的
-  const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
   let right = host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
-  const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
-    const to = hosts[from.toLowerCase()];
-    if (!to) return all;
-    const own = isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
-    if (own.length && !own.some((x) => host(x) === host(dns))) { // 机场写了几个的，填的是其中一个就行
-      right = own[0];
-      if (dns.trim() === usual) return all;
-    }
-    const start = node.lastIndexOf("\n", at) + 1;
-    const line = node.slice(start, at + 1);
-    const next = line.includes("{") ? ", " : "\n" + " ".repeat(line.length + (start ? 0 : edge.length - 1));
-    const pair = (key, value) => key + ': "' + value + '"';
-    const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
-    return lead + [pair("server", to), ...sni].join(next);
-  })).join(edge);
+  const used = swapServers(nodes, (name) => {
+    const to = hosts[name];
+    const own = to && isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
+    if (!own.length || own.some((x) => host(x) === host(dns))) return to; // 机场写了几个的，填的是其中一个就行
+    right = own[0];
+    return dns.trim() === usual ? "" : to;
+  });
   if (right !== dns.trim()) {
     $notification.post("备用机场的 DNS 要改一下", "", "不改的话有些节点连不上。把这份覆写的参数“备用机场的 DNS”改成下面的地址，再更新一次备用机场的节点：" + right);
   }

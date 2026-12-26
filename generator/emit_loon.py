@@ -22,14 +22,12 @@ global first node.”（推断是切换配置的那一刻组还没加载），�
 Apple AI、Apple Push 两组的选项里还用它。代价是 Loon 的请求记录里这些连接显示 DIRECT，和另外几端不一样。"""
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import List
 
 from . import home as home_mod
 from . import strict as strict_mod
 from .groups import ALL_LABEL, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
 from .model import DOMESTIC_GROUP, Model, Plan
-from .regions import MIX_NUMBERS
 from .util import Rule, check_regex_line_safe
 
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
@@ -52,7 +50,7 @@ def rule_line(r: Rule) -> str:
     }[r.kind]
 
 
-def filter_regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
+def _filter_regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
     """写进 [Remote Filter] 的正则。no_placeholder（简易版）：开头另加“不收占位节点的名字”，和家宽版一样——占位是配置里写的节点，
     官方“节点筛选”页说筛选从本地节点和订阅节点中建立分类，不排除的话占位可能混进“国外默认”、或者排到真节点前面。
     固定节点（完整名称相同才算）的那一条选不中占位，不用加。"""
@@ -63,45 +61,9 @@ def filter_regex(nf: NodeFilter, no_placeholder: bool = False) -> str:
     return rx
 
 
-def mix_by_number(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
-    """使用者 2026-12-25 定的（docs/06 第 39 项 ②）：在组里选节点时，两个机场同一个编号的普通节点挨在一起——
-    台湾 01（主）、台湾 01（备）、台湾 02（主）……。Loon 的组按写的先后一条筛选一条筛选地排，一条筛选里按订阅的先后，
-    所以把“普通节点”那条按编号拆开：一个编号一条（F-TW-01 到 F-TW-20），其余的在 F-TW-REST，合起来还是原来那些节点，一个不多一个不少。
-    改的是家宽版的六个 X·手动、简易版的六个地区组。不改的：其他地区（各国的都有，编号没有可比的）、家宽的手动组和自动换的组——
-    备用机场的家宽从 01 开始编，混了以后 Claude、PayPal 没点过时用的就换成备用机场的了；自动换的组仍然先用完主机场。
-    FlClash 也这样排（第 40 项 ②，flclash_script.js 的 backupFilter）；Stash 要多出几十个组，Quantumult X 一个组只能写一条筛选，这两个不改。"""
-    out: List[GroupSpec] = []
-    for g in groups:
-        if g.role == "region_simple":
-            whole = g.nodes
-        elif g.role == "home_region_manual" and g.region != m.other_region["id"]:
-            whole = g.tiered[0]                                 # 普通档；家宽、蜂窝、星链那几档照旧排在后面
-        else:
-            out.append(g)
-            continue
-        numbered = [NodeFilter(f"{g.region}-{n:02d}", home_mod.numbered_regex(m, g.region, [n])) for n in MIX_NUMBERS]
-        any_number = home_mod.numbered_regex(m, g.region, MIX_NUMBERS)
-        rest = NodeFilter(f"{g.region}-rest",
-                          home_mod.with_condition(whole.final_regex(), "(?!" + any_number[len(home_mod.PREFIX):] + ")"))
-        out.append(replace(g, nodes=None, tiered=numbered + [rest] + g.tiered[1:]))
-    return out
-
-
-def layout_groups(m: Model, layout: str) -> List[GroupSpec]:
-    """这一版（full / simple / home）写进配置的策略组。"""
-    groups = build_groups(m, MODES, layout)
-    return groups if layout == "full" else mix_by_number(m, groups)
-
-
-def simple_filter_names(m: Model, groups: List[GroupSpec]) -> dict:
-    """完整版、简易版：{正则: 筛选名}。"""
-    return {rx: "F-" + label.upper()
-            for rx, label in shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]]).items()}
-
-
 def home_filter_names(groups: List[GroupSpec]) -> dict:
-    """家宽版：{正则: 筛选名}。全部节点的那条（只给“国外默认”）叫 F-ALL；按档的（名字只指向这个地区的；地区组和手动层共用）叫 F-HK-HOME；
-    手动层按编号拆开的叫 F-HK-01、F-HK-REST（mix_by_number）；
+    """家宽版：{正则: 筛选名}。全部节点的那条（只给“国外默认”）叫 F-ALL；按档的（名字只指向这个地区的；自动换的组和 X家宽·手动 用）叫
+    F-HK-HOME，不分档的（X·手动 用）叫 F-HK-LIST；
     名字说不清落地的（手动层排在占位节点后面，只供手选；审核第 1 轮 F01，2026-12-14）叫 F-HK-UNSURE、F-HK-UNSURE-HOME。
     同一条正则只写一次。"""
     names: dict = {}
@@ -132,12 +94,18 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     p = m.project
     hc = m.hc
     dns = m.dns
-    groups = layout_groups(m, "home" if home else ("simple" if simple else "full"))
-    names = home_filter_names(groups) if home else simple_filter_names(m, groups)
-    flat = home_mod.loon_members(groups) if home else {g.name: home_mod.own_items(g) for g in groups}
+    groups = build_groups(m, MODES, "home" if home else ("simple" if simple else "full"))
+    if home:
+        groups = home_mod.for_loon(m, groups)
+        labels = home_filter_names(groups)
+        flat = home_mod.loon_members(groups)
+    else:
+        labels = shared_filter_labels(groups, [r["id"] for r in m.regions] + [m.other_region["id"]])
 
     def _filter_name(nf: NodeFilter) -> str:
-        return names[nf.final_regex()]
+        if home:
+            return labels[nf.final_regex()]
+        return "F-" + labels[nf.final_regex()].upper()
 
     L: List[str] = []
     L.append("# 由统一源生成，请勿手工修改；改动请在 source/ 中进行后重新生成。")
@@ -240,6 +208,9 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 在 App 里加的订阅没了；关掉以后保留。托管配置默认每 7 天自动更新一次（同一次看到的界面）
         L.append("# 用链接导入、勾了“托管”的：先在这份配置的“更新策略”里关掉“全覆盖更新”，不然更新配置时会冲掉你加的订阅"
                  "（2026-12-21 iPhone 实测；托管配置默认每 7 天自动更新）")
+    if home or simple:
+        # 2026-12-23 Mac 真机：后加的订阅排在最上面。组里照不照这个先后排，官方没写，也没在 App 上单独核对过
+        L.append("# 两个机场同时开的：地区组里先列完一个机场的全部节点，再列下一个。想让主机场的在前，先加备用机场、再加主机场（后加的排在上面）")
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
         on = "true" if sub_urls else "false"
         L.append(f"订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled={on}")
@@ -249,17 +220,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
           "# 按节点名称分地区。名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，",
           "# 在电脑上运行 tools/check_node_names.py。"]
     if home:
-        L += ["# 每个地区每档一条（档按名字里的词分：家宽或住宅、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
-              "# F-XX-档 只收名字只指向这个地区的节点（自动换用，X·手动 里也排在前面）；",
+        L += ["# F-XX-LIST 是名字只指向这个地区的全部节点，不分档（X·手动 用：照订阅的先后，一个机场整批列完再列下一个）；",
+              "# F-XX-档 是其中的一档，自动换和 X家宽·手动 用（档按名字里的词分：家宽或住宅、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）；",
               "# F-XX-UNSURE（家宽手动层用 F-XX-UNSURE-HOME）是名字说不清落地的，只在 X·手动 里排在占位节点后面，你点了才用。",
-              f"# F-XX-01 到 F-XX-{MIX_NUMBERS[-1]}、F-XX-REST 只给 X·手动 用，合起来就是 F-XX-NORMAL：普通节点一个编号一条，"
-              "两个机场同一个编号的就挨在一起",
-              "# （台湾 01 主、台湾 01 备、台湾 02 主……）；没有编号的、编号更大的在 F-XX-REST。",
               "# 其他地区只有一套（F-OTHER-档）。F-ALL 是全部节点（去掉“剩余流量”这类提示行），只给“国外默认”用。"]
     elif simple:
-        L += [f"# 每个地区：F-XX-01 到 F-XX-{MIX_NUMBERS[-1]} 是普通节点，一个编号一条，两个机场同一个编号的就挨在一起"
-              "（台湾 01 主、台湾 01 备、台湾 02 主……）；",
-              "# F-XX-REST 是这个地区其余的节点（家宽、没有编号的、编号更大的、名字说不清落地的）。其他地区只有 F-OTHER 一条；",
+        L += ["# 每个地区一条：F-XX 是按名字归到这个地区的全部节点（含名字说不清落地的）；",
               "# F-ALL 是全部节点（去掉“剩余流量”这类提示行），给“国外默认”用。每条开头都先排除占位节点的名字。"]
     else:
         L += ["# 每个地区两条：F-XX 是按名字归到这个地区的全部节点（手动组用，含名字说不清落地的）；",
@@ -273,7 +239,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
             if name in seen:
                 continue
             seen.add(name)
-            L.append(f'{name} = NameRegex, FilterKey = "{filter_regex(nf, no_placeholder=simple)}"')
+            L.append(f'{name} = NameRegex, FilterKey = "{_filter_regex(nf, no_placeholder=simple)}"')
 
     L += ["", "[Proxy Group]",
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
@@ -309,8 +275,17 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
                          "第一次导入时默认选它；请求记录里国内连接显示 DIRECT")
             else:
                 L.append(why + "这个组只留给 Apple AI、Apple Push 当“直连”选项，请求记录里国内连接显示 DIRECT")
-        # 成员组在前，节点筛选在后，再是占位节点（home.own_items）；完整版的“手动优先”另带同地区节点
-        members = [x if isinstance(x, str) else _filter_name(x) for x in flat[g.name] + ([g.backup_nodes] if g.backup_nodes else [])]
+        # 成员组在前，节点筛选在后（简易版的“国外默认”两者都有；完整版二选一，“手动优先”另带同地区节点）
+        if home:
+            members = [x if isinstance(x, str) else _filter_name(x) for x in flat[g.name]]
+        else:
+            members = list(g.members)
+            if g.nodes is not None:
+                members.append(_filter_name(g.nodes))
+            if g.backup_nodes is not None:
+                members.append(_filter_name(g.backup_nodes))
+            if simple and g.placeholder:
+                members.append(g.placeholder)
         head = f"{g.name} = {g.kind}," + ",".join(members)
         interval = g.interval_s or hc["interval_s"]
         if g.kind == "url-test":

@@ -16,6 +16,7 @@ from generator import backup, verify
 
 NODE = shutil.which("node")
 A = "·A"
+DONE = "\n# 节点名、别名和 DNS 都补好了"          # Loon 的，改好的一份末尾有这一行（# 开头的 Loon 不看）
 
 
 def b64(text, url=False):
@@ -48,6 +49,13 @@ def qx(*pairs, **more):
     return run([{"qx": {"content": t, "tag": tag, **more}} for t, tag in pairs])
 
 
+# 备用机场的 Clash 配置（编的）：hosts 里一条节点用得到、一条用不到；别名归机场自己的 DNS 查，另有两个普通的
+CLASH = "\n".join(["dns:", "  enable: true", "  nameserver:", "    - 192.0.2.53", "  nameserver-policy:",
+                   "    '+.alias.example': ['https://dns.example/q', 'https://own.airport-dns.example/q']",
+                   "hosts:", "  entry1.airport.example: x1.alias.example", "  www.airport.example: x9.alias.example",
+                   "proxies:", "  - {name: 台湾 05 家宽, type: anytls, server: entry1.airport.example, port: 443}", "rules:", "  - MATCH,x", ""])
+
+
 @unittest.skipUnless(NODE, "这台机器上没有 node，解析器没有真跑")
 class Parser(unittest.TestCase):
     LINES = ['台湾 05 家宽 = AnyTLS,entry1.airport.example,443,"pass=word,1",udp=true,sni=a.example',
@@ -60,13 +68,62 @@ class Parser(unittest.TestCase):
         named = [self.LINES[0].replace("台湾 05 家宽", "台湾 05 家宽·A"), self.LINES[1].replace("🇭🇰 香港 01", "🇭🇰 香港 01·A")]
         got = loon(text, "\n".join(self.LINES), text.replace("\n", "\r\n"))
         want = text.replace(self.LINES[0], named[0]).replace(self.LINES[1], named[1])
-        self.assertEqual(got, [want, "\n".join(named), want])
+        self.assertEqual(got, [want + DONE, "\n".join(named) + DONE, want + DONE])
+
+    def test_only_the_name_before_the_equals_sign(self):
+        """2026-12-26（Loon Mac 报告 M4）：Loon 的名字在等号前面；引号里的密码带着“, tag=”，以前后缀加进了密码里。"""
+        line = '台湾 05 家宽 = AnyTLS,entry1.airport.example,443,"a, tag=b",udp=true'
+        self.assertEqual(loon(line), [line.replace("台湾 05 家宽", "台湾 05 家宽·A") + DONE])
+
+    def test_never_twice(self):
+        """2026-12-26（Loon Mac 报告 M2）：改好的一份又交回来，一个字都不动，也不再下载；各种格式都一样。"""
+        node = "vmess://" + b64(json.dumps({"ps": "香港 01", "add": "f.example"}))
+        texts = ["\n".join(self.LINES), "[Proxy]\n" + self.LINES[0], "trojan://p@b.example:443#a", node,
+                 "proxies:\n  - {name: 香港 01, server: a.example}\n"]
+        once = [x["made"] for x in run([{"loon": {"text": t, "type": 1, "argument": {"name": "A"}, "answer": {"status": 200, "data": CLASH}}} for t in texts])]
+        self.assertTrue(all(o != t and o.endswith(DONE) for o, t in zip(once, texts)))
+        again = run([{"loon": {"text": t, "type": 1, "argument": {"name": "A"}, "answer": {"status": 200, "data": CLASH}}} for t in once])
+        self.assertEqual([(x["made"], x["asked"]) for x in again], [(o, []) for o in once])
+
+    def test_the_airports_own_hosts_and_dns(self):
+        """2026-12-26：Loon 从订阅里只读节点，备用机场自己写的别名、DNS 丢了，18–27 个节点连不上（韩国 5 个六轮全挂）。订阅自己没带
+        [DNS]、[Host] 的，用 Clash 的身份把同一个链接再下载一次，抄成 Loon 的写法放在节点前面；只抄节点用得到的。
+        链接关着的时候用上次抄到的；从来没抄到过、机场什么都没写，就只有节点。设备上存的那份不带链接。
+        先照分流走，走不通再直连试一次：第一次导入时还没有节点，照分流走是连不上的。"""
+        plain, named = self.LINES[0], self.LINES[0].replace("台湾 05 家宽", "台湾 05 家宽·A")
+
+        def ask(text=plain, saved=None, first=(), **answer):
+            return run([{"loon": {"text": text, "type": 1, "argument": {"name": "A"}, "answer": [*first, answer], "saved": saved or {}}}])[0]
+        rows = ("[DNS]\ndoh-server = https://dns.example/q,https://own.airport-dns.example/q\n"
+                "[Host]\nentry1.airport.example = x1.alias.example\n[Proxy]\n")
+        got = ask(status=200, data=CLASH)
+        self.assertEqual(got["made"], rows + named + DONE)
+        once = {"url": "https://airport.example/sub", "timeout": 10000, "insecure": False, "headers": {"User-Agent": "clash.meta"}}
+        self.assertEqual(got["asked"], [once])
+        self.assertNotIn("airport.example/sub", json.dumps(got["saved"]))
+        no_node_yet = ask(first=[{"error": "connection refused", "status": 0}], status=200, data=CLASH)
+        self.assertEqual((no_node_yet["made"], no_node_yet["asked"]), (rows + named + DONE, [once, {**once, "node": "DIRECT"}]))
+        self.assertEqual(ask("[Proxy]\n" + plain, status=200, data=CLASH)["made"], rows + "\n" + named + DONE)      # 自己带着 [Proxy] 的：不写两遍
+        for closed in ({"status": 403, "data": "x"}, {"status": 200, "data": plain}, {"error": "timeout", "status": 0}):
+            self.assertEqual(ask(saved=got["saved"], **closed)["made"], rows + named + DONE, closed)
+            self.assertEqual(ask(**closed)["made"], named + DONE, closed)
+        # 机场的 DNS：几种写法各归各的；查节点专用的（proxy-server-nameserver）先用；组名、Loon 不认得的不要
+        other = CLASH[:CLASH.index("hosts:")] + "proxies:\n  - {name: a, server: a.example}\n"
+        other = other.replace("dns:\n", "dns:\n  proxy-server-nameserver: [system, 'udp://192.0.2.1:53', 'https://d.example/q#选 择', 'tls://192.0.2.2', h3://d.example/q]\n")
+        self.assertEqual(ask(status=200, data=other)["made"],
+                         "[DNS]\ndns-server = system,192.0.2.1:53\ndoh-server = https://d.example/q\ndoh3-server = h3://d.example/q\n[Proxy]\n" + named + DONE)
+        nothing = ask(saved=got["saved"], status=200, data="proxies:\n  - {name: a, server: a.example}\n")
+        self.assertEqual((nothing["made"], nothing["saved"]), (named + DONE, {}))          # 换了机场、新的什么都没写：上一家的不留
+        # 订阅自己带着的：不下载第二次
+        for own in ("[DNS]\ndns-server = 192.0.2.9\n[Proxy]\n", "[Host]\na.example = b.example\n[Proxy]\n"):
+            got = ask(own + plain, status=200, data=CLASH)
+            self.assertEqual((got["made"], got["asked"]), (own + named + DONE, []))
 
     def test_the_name_you_typed(self):
         """名字两头的空格不要；没填的原样不动。Loon 也可以不用插件的参数，直接写在订阅那一行里（argument="name=A"，给脚本的是文字）。"""
         line = self.LINES[0]
         want = line.replace("台湾 05 家宽", "台湾 05 家宽·奶昔")
-        self.assertEqual([loon(line, argument=x)[0] for x in ({"name": " 奶昔 "}, "name=奶昔", "奶昔")], [want] * 3)
+        self.assertEqual([loon(line, argument=x)[0] for x in ({"name": " 奶昔 "}, "name=奶昔", "奶昔")], [want + DONE] * 3)
         self.assertEqual([loon(line, argument=x)[0] for x in ({"name": ""}, {"name": "  "}, {}, "", None)], [line] * 5)
 
     def test_links(self):
@@ -100,16 +157,23 @@ class Parser(unittest.TestCase):
 
     def test_clash_yaml(self):
         """有的机场同一个链接有时发 Clash 格式（2026-12-23 Mac 真机抓到：每行开头的空格被去掉，230 个节点变成 0 个）：只有节点名变，
-        别的一个字都不动，缩进也在；整份 Base64 的先解开；开头带看不见的记号（BOM）的也认。"""
+        别的一个字都不动，缩进也在；整份 Base64 的先解开；开头带看不见的记号（BOM）的也认。Loon 读不到 hosts，别名在节点上换好。"""
         text = "\n".join(["mixed-port: 7890", "dns:", "  enable: true", "hosts:", "  entry1.airport.example: x1.alias.example", "proxies: # 节点",
                           "  - name: 台湾 05 家宽", "    type: anytls", "    server: entry1.airport.example", "    tls-opts:", "      name: 别改我",
                           "  - {name: '香港 01', type: ss, server: b.example, password: 'a, name: b'}", "proxy-groups:", "  - name: Proxy", "    type: select",
                           "    proxies:", "      - 台湾 05 家宽", "rules:", "  - MATCH,Proxy", ""])
         want = text.replace("- name: 台湾 05 家宽", '- name: "台湾 05 家宽·A"').replace("{name: '香港 01'", '{name: "香港 01·A"')
-        self.assertEqual(loon(text, b64(text), "\ufeff" + text, text.replace("\n", "\r\n")), [want] * 4)
+        swapped = want.replace("server: entry1.airport.example", 'server: "x1.alias.example"\n    sni: "entry1.airport.example"\n    servername: "entry1.airport.example"')
+        self.assertEqual(loon(text, b64(text), "\ufeff" + text, text.replace("\n", "\r\n")), [swapped + DONE] * 4)
         first = text[text.index("proxies: #"):]                                 # 第一行就是 proxies:，前面带着 BOM
-        self.assertEqual(loon("\ufeff" + first), [want[want.index("proxies: #"):]])
+        self.assertEqual(loon("\ufeff" + first), [want[want.index("proxies: #"):] + DONE])
         self.assertEqual(qx((text, "A")), [{"content": want}])
+
+    def test_the_whole_list_on_one_line(self):
+        """2026-12-26（Loon Mac 报告 M4）：转换工具 subconverter 可以把整张节点表写在一行里，以前认不出，后缀没加上。"""
+        text = "port: 1\nproxies: [{name: 香港 01, server: a.example, ws-opts: {path: /}}, {name: \"日本 02\", server: b.example}]\nrules: [a]"
+        want = 'port: 1\nproxies:\n  - {name: "香港 01·A", server: a.example, ws-opts: {path: /}}\n  - {name: "日本 02·A", server: b.example}\nrules: [a]'
+        self.assertEqual((loon(text), qx((text, "A"))), ([want + DONE], [{"content": want}]))
 
     def test_what_it_does_not_know_stays(self):
         """认不出来的一个字都不动（节点照样能用，只是没有后缀）；规则、插件这些别的资源也不动。"""
@@ -166,6 +230,8 @@ class Files(unittest.TestCase):
         for rel, what, change in (
                 (backup.PARSER_REL, "不读填的名字", swap("$resource.tag)", '"")')),
                 (backup.PARSER_REL, "偷偷联网", swap("$done(inLoon", '$task.fetch({ url: "https://x" }); $done(inLoon')),
+                (backup.PARSER_REL, "下载别的东西", swap("url: $resourceUrl", "url: other")),
+                (backup.PARSER_REL, "不验证书", swap("insecure: false", "insecure: true")),
                 (backup.PLUGIN_RELS["一"], "不是解析器", swap("#!type=parser\n", "")),
                 (backup.PLUGIN_RELS["一"], "指到别的脚本", swap("backup-parser.js", "other.js")),
                 (backup.PLUGIN_RELS["二"], "参数没交给脚本", swap(",argument=[{name}]", "")),

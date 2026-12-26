@@ -29,7 +29,6 @@ import yaml
 from . import nodes
 from . import strict as strict_mod
 from .model import DOMESTIC_GROUP
-from .regions import MIX_NUMBERS
 
 BUILTIN = {"DIRECT", "REJECT", "REJECT-DROP", "PASS", "COMPATIBLE"}
 LOON_IP_RULES = {"IP-CIDR", "IP-CIDR6", "GEOIP", "IP-ASN"}
@@ -90,7 +89,7 @@ OPENAI_REGIONS = ["日本", "韩国", "台湾", "新加坡", "美国", "其他�
 PAYPAL_GROUP = "PayPal"                                      # 固定美国家宽，只有那一个入口（special_entries.paypal_fixed）
 # 那个入口的筛选按名字试：该收的、不该收的
 PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美国 星链 04", "美国 住宅 05")
-PAYPAL_LEAVES = ("美国 01", "美国 洛杉矶", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
+PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
 
 
 def _without_nodes(c: dict) -> Set[str]:
@@ -908,20 +907,20 @@ HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "ht
 
 def home_spec(model) -> dict:
     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
-    filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、hk-01 / hk-rest（手动层按编号拆开的）、
+    filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、hk-list（同上，不分档，Loon 的 X·手动 用）、
     u-hk-all / u-hk-home（名字说不清落地的，只在手动层排在占位后面）、all（全部节点，只给国外默认）；同一条正则只给一个标签。
     groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签（Loon 的写法，home.loon_members）。"""
     from . import groups as groups_mod, home as home_mod
-    from .emit_loon import mix_by_number
     hm = home_mod.derive(model)
     gs = groups_mod.build_groups(hm, [], "home")
 
-    def labels_of(specs) -> Dict[str, str]:
+    def labels_of(gs) -> Dict[str, str]:
         out: Dict[str, str] = {}
-        for f in (f for g in specs for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
+        for f in (f for g in gs for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
             out.setdefault(f.final_regex(), f.label)
         return out
-    lg = mix_by_number(hm, gs)                  # 只有 Loon 的手动层按编号拆开（2026-12-25）；下面三个软件照 gs
+
+    lg = home_mod.for_loon(hm, gs)
     filters = labels_of(lg)
     flat = home_mod.loon_members(lg)
     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in lg]
@@ -1606,14 +1605,9 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
 def simple_spec(model) -> dict:
     """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
     2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
-    from . import emit_loon, home as home_mod
-    loon = emit_loon.layout_groups(model, "simple")
-    names = emit_loon.simple_filter_names(model, loon)
+    from . import home as home_mod
     return {
         "home": home_spec(model),
-        # Loon 每个组引用的节点筛选：[(筛选名, 正则)]，按写的先后（2026-12-25 起一个地区有二十一条）
-        "loon_filters": {g.name: [(names[x.final_regex()], emit_loon.filter_regex(x, no_placeholder=True))
-                                  for x in home_mod.own_items(g) if not isinstance(x, str)] for g in loon},
         "regions": [r["name"] for r in model.regions],
         "other": model.other_region["name"],
         "foreign_default": next(g.name for g in model.groups if g.special == "foreign_default"),
@@ -1813,12 +1807,6 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
             if rank != sorted(rank):
                 problems.append(f"组 {name} 的成员应该是 写明的组、节点筛选、占位节点 这个先后，实际 {mem}")
             groups[name] = {"kind": items[0], "members": [x for x in mem if x not in filters], "nodes": bool(flt)}
-            want = spec["loon_filters"].get(name, [])
-            if flt != [n for n, _ in want]:
-                problems.append(f"简易版 {name} 的节点筛选应该是 {[n for n, _ in want]}（按这个先后），实际 {flt}")
-            for n, rx in want:
-                if filters.get(n) not in (None, rx):
-                    problems.append(f"简易版 {name} 用的筛选 {n} 的正则和规则源不一致")
             if name == spec["paypal_fixed"]:
                 problems += _check_paypal_fixed({name: filters[flt[0]] if len(flt) == 1 else None}, spec)
         problems += _take_placeholders(groups, spec, list(local), filters)
@@ -2097,7 +2085,7 @@ def check_stash_on_airport(text: str, twin: str, two: bool = False) -> List[str]
 # FlClash 的扩展脚本（2026-12-22，emit_flclash.py）→ 同一版的 YAML。YAML 按上面的全部要求查过，脚本只要和它对得上
 FLCLASH_SCRIPTS = {"flclash-jiakuan.js": "mihomo/mihomo-jiakuan-profile.yaml", "flclash-simple.js": "mihomo/mihomo-simple-profile.yaml"}
 FLCLASH_FILL_PAGE = "flclash-fill.html"
-FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "numbers", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
+FLCLASH_DATA_KEYS = {"head", "sniffer", "dns", "dnsServers", "dnsPolicy", "regions", "anyNode", "tiers", "placeholders", "backup", "groups", "rules"}
 # 拿这些名字试每个组挑出哪些节点：每个地区每一档、别的写法、中转（名字说不清落地）、别的地区、提示行
 FLCLASH_SAMPLE = [f"{r} {t}0{i}" for r in ("香港", "台湾", "日本", "新加坡", "韩国", "美国", "英国")
                   for i, t in enumerate(("", "家宽 ", "蜂窝 ", "星链 "), 1)] + [
@@ -2141,8 +2129,7 @@ def _mihomo_members(g: dict, names: List[str]) -> List[str]:
 
 def check_flclash(text: str, twin: str) -> List[str]:
     """FlClash 的扩展脚本里的数据和同一版 YAML 说的是同一件事：顶层设置、嗅探、查网站的 DNS（连先后）、规则（补上 UDP 拒绝规则以后）、
-    占位节点、每个组的类型和参数，拿一批名字试时每个组挑出的节点和先后。YAML 里没有的只有按编号混排那几条（两个机场一起用时）：
-    每个地区的只收这个地区的普通节点，编号也对得上。做事的部分（main）由 tests/test_flclash.py 真跑。"""
+    占位节点、每个组的类型和参数，拿一批名字试时每个组挑出的节点和先后。做事的部分（main）由 tests/test_flclash.py 真跑。"""
     try:
         d = flclash_data(text)
     except ValueError as e:
@@ -2177,13 +2164,6 @@ def check_flclash(text: str, twin: str) -> List[str]:
         return problems + ["脚本的策略组（组名、先后）和同一版的 YAML 不同"]
     skip = {"proxies", "include-all-providers", "filter", "empty-fallback", "exclude-type"}
     pick = _flclash_picker(d, FLCLASH_SAMPLE)
-    if d["numbers"] != MIX_NUMBERS:
-        problems.append(f"脚本里按编号混排的编号应该是 {MIX_NUMBERS[0]} 到 {MIX_NUMBERS[-1]}：{d['numbers']}")
-    for rid, v in d["regions"].items():
-        got = [(n, x) for n in d["numbers"] for x in FLCLASH_SAMPLE if re.search(v.get("numbered", "(?!)").replace("#", str(n)), x)]
-        right = {(int(x[-2:]), x) for x in pick({"region": rid, "sure": True, "tier": "normal"}) if x[-2:].isdigit()} if "sure" in v else set()
-        if not set(got) <= right or ("sure" in v) != (1 in dict(got)):
-            problems.append(f"脚本里 {rid} 按编号混排的那条正则不对：收了 {got[:3]}")
     for g in d["groups"]:
         w = groups[g["name"]]
         if {k: v for k, v in g.items() if k not in skip} != {k: v for k, v in w.items() if k not in skip}:
@@ -2213,13 +2193,15 @@ def check_fill_page(text: str, scripts: List[str]) -> List[str]:
 
 
 def check_backup(rel: str, text: str) -> List[str]:
-    """两个机场同时开时给 Loon、Quantumult X 的节点名加后缀用的文件（backup.py）：解析器不联网、不存东西，两种 App 填的名字都读；
-    两个插件都只有一个参数（空着的）、一条脚本，指向这次生成的解析器。"""
+    """两个机场同时开时给 Loon、Quantumult X 的节点名加后缀用的文件（backup.py）：解析器只下载使用者自己那条订阅的链接、验证书，
+    不写死任何网址，两种 App 填的名字都读；两个插件都只有一个参数（空着的）、一条脚本，指向这次生成的解析器。"""
     from . import backup
     if rel == backup.PARSER_REL:
         code = "\n".join(x for x in text.splitlines() if not x.startswith("//"))          # 开头的说明里有网址
-        bad = [x for x in ("http", "fetch", "$task", "$persistentStore", "$prefs", "$notif", "eval", "import(") if x in code]
-        out = [f"解析器只该改文字，出现了 {bad}"] if bad else []
+        bad = [x for x in ("http://", "https://", "fetch", "$task", "$prefs", "$notif", "eval", "import(") if x in code]
+        out = [f"解析器只该改文字、再下载一次同一个订阅，出现了 {bad}"] if bad else []
+        if code.count("$httpClient") != 1 or code.count("{ url: $resourceUrl, timeout: 10000, insecure: false, ") != 1:
+            out.append("解析器只能下载一样东西：使用者自己那条订阅的链接（$resourceUrl），并且要验证书（insecure: false）")
         return out + [f"解析器里没有 {x}" for x in ("$done(", "$argument", "$resource.tag") if x not in code]
     if rel in backup.PLUGIN_RELS.values():
         lines = [x for x in text.splitlines() if x and not x.startswith("#")]

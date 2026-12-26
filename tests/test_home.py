@@ -301,11 +301,6 @@ def loon_filter(r, t):
     return f"F-{UP[r]}-{TIER_UP[t]}"
 
 
-def loon_numbered(r):
-    """手动层里普通节点的那些筛选（2026-12-25 使用者定的按编号混排）：01 到 20 各一条，其余的一条。收哪些节点在 test_mix_by_number 查。"""
-    return [f"F-{r.upper()}-{n:02d}" for n in range(1, 21)] + [f"F-{r.upper()}-REST"]
-
-
 def loon_unsure(r, home_only=False):
     """名字说不清落地的（宽有严无）：手动层排在占位节点后面，只供手选（审核第 1 轮 F01，2026-12-14）。"""
     return f"F-{UP[r]}-UNSURE" + ("-HOME" if home_only else "")
@@ -340,30 +335,24 @@ class Loon(unittest.TestCase):
             cls.filters[name] = re.fullmatch(r'NameRegex, FilterKey = "(.*)"', rest).group(1)
 
     def test_filters(self):
-        """40 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加六个地区说不清落地的、五个家宽地区说不清落地的家宽类、
-        国外默认用的全部节点（F-ALL，2026-12-22 起）。
-        正则 = 地区正则开头插上档的条件；说不清落地的 = 宽的地区正则开头插上“严的不成立”。都没有等号（F07）。
-        另有六个地区的普通档按编号拆开的 126 条（2026-12-25）：其余的那条 = 普通档的开头插上“没有认得的编号”。"""
+        """47 条：七个地区 × 四档（名字只指向这个地区的；其他地区宽严相同），加不分档的七条（X·手动 用，2026-12-26 起）、六个地区说不清落地的、
+        五个家宽地区说不清落地的家宽类、国外默认用的全部节点（F-ALL，2026-12-22 起）。
+        正则 = 地区正则开头插上档的条件；说不清落地的 = 宽的地区正则开头插上“严的不成立”。都没有等号（F07）。"""
         want = {}
         strict, wide = self.m.node_regexes_strict(), self.m.node_regexes()
         for r in ORDER:
             base = (wide if r == "other" else strict)[r]
             for t in TIER_ORDER:
                 want[loon_filter(r, t)] = "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):]
+            want[f"F-{UP[r]}-LIST"] = "(?i)^" + NO_PH + base[len("(?i)^"):]
             if r != "other":
                 tail = "(?!" + strict[r][len("(?i)^"):] + ")" + wide[r][len("(?i)^"):]
                 want[loon_unsure(r)] = "(?i)^" + NO_PH + tail
                 if r in HOME_REGIONS:
                     want[loon_unsure(r, True)] = "(?i)^" + NO_PH + ANY_HOME + tail
         want["F-ALL"] = all_rx(self.m)
-        self.assertEqual(len(want), 40)
-        extra = [x for r in ORDER if r != "other" for x in loon_numbered(r)]
-        self.assertEqual({k: v for k, v in self.filters.items() if k not in extra}, want)
-        self.assertEqual(sorted(k for k in self.filters if k not in want), sorted(extra))
-        for r in ORDER:
-            if r != "other":
-                rest, normal = self.filters[f"F-{r.upper()}-REST"], want[loon_filter(r, "normal")]
-                self.assertTrue(rest.startswith("(?i)^(?!") and rest.endswith(normal[len("(?i)^"):]) and len(rest) - len(normal) < 700, r)
+        self.assertEqual(len(want), 47)
+        self.assertEqual(self.filters, want)
         for name, rx in self.filters.items():
             self.assertNotIn("=", rx, name)
 
@@ -374,14 +363,13 @@ class Loon(unittest.TestCase):
             self.assertTrue(params.get("img-url", "").startswith("https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/"), name)
 
     def test_manual_layers(self):
-        """手动层（2026-12-14 审核第 1 轮 F01 起）：名字只指向这个地区的按档排（普通档 2026-12-25 起按编号拆开，其他地区不拆），
-        再是这个地区的占位节点，最后是名字说不清落地的。
-        没点过时用排第一的：只有说不清落地的节点时，排第一的是占位（连不上），不会被自动用上（2026-10-04 使用者定：只进手动组）。"""
+        """手动层（2026-12-14 审核第 1 轮 F01 起）：名字只指向这个地区的，再是这个地区的占位节点，最后是名字说不清落地的。
+        没点过时用排第一的：只有说不清落地的节点时，排第一的是占位（连不上），不会被自动用上（2026-10-04 使用者定：只进手动组）。
+        X·手动 里名字只指向这个地区的只写一条筛选（2026-12-26 使用者在 Mac 上提的：一个机场整批列完再列下一个；分档写几条，两个机场就
+        一段一段地交错）；X家宽·手动 仍按档。"""
         for r in ORDER:
             self.assertEqual(self.groups[REGION[r] + "·手动"][:2],
-                             ("select", ([loon_filter(r, "normal")] if r == "other" else loon_numbered(r))
-                              + [loon_filter(r, t) for t in TIER_ORDER[1:]] + [REGION[r] + "·无可用节点"]
-                              + ([] if r == "other" else [loon_unsure(r)])), r)
+                             ("select", [f"F-{UP[r]}-LIST", REGION[r] + "·无可用节点"] + ([] if r == "other" else [loon_unsure(r)])), r)
         for r in HOME_REGIONS:
             self.assertEqual(self.groups[REGION[r] + "家宽·手动"][:2],
                              ("select", [loon_filter(r, t) for t in TIER_ORDER[1:]] + [REGION[r] + "·无可用节点", loon_unsure(r, True)]), r)

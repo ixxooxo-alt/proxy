@@ -1,4 +1,4 @@
-# Stash 覆写【家宽版，两个机场同时开】（2026.12.26-1）。统一源版本 2026.12.26-1；由统一源生成，请勿手工修改。
+# Stash 覆写【家宽版，两个机场同时开】（2026.12.26-2）。统一源版本 2026.12.26-2；由统一源生成，请勿手工修改。
 # 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：
 #   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；
 #   2. 先去备用机场的网站上把订阅打开；装上这份覆写，在“参数”里填它的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。
@@ -105,28 +105,19 @@ script-providers:
         } });
       }
 
-      // Stash 从这份订阅里只读节点，读不到它的 hosts：给节点的域名写了别名（或地址）的，在这里换上，握手用的名字补成原来的。
-      // 别名要去问机场自己的 DNS：你还没填的先不换。填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
+      // 把机场自己的 hosts 用上（swapServers）。别名要去问机场自己的 DNS：你还没填的先不换。
+      // 填的不对（没填、机场换了 DNS、你换了备用机场）就发一条通知说该填什么，一天一次，填对就不发了
       function useHosts(nodes, hosts, theirDns) {
         const usual = "223.5.5.5"; // 参数的默认值：普通的国内 DNS
         const host = (server) => server.trim().replace(/^\w+:\/\//, "").split(/[/:#]/)[0]; // 同一台有几种写法：只写地址的、写成网址的
-        const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
         let right = host(dns) === usual || theirDns.includes(dns.trim()) ? dns.trim() : usual; // 该填什么：填的这个在它的配置里没有，就是上一个备用机场的
-        const used = nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
-          const to = hosts[from.toLowerCase()];
-          if (!to) return all;
-          const own = isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
-          if (own.length && !own.some((x) => host(x) === host(dns))) { // 机场写了几个的，填的是其中一个就行
-            right = own[0];
-            if (dns.trim() === usual) return all;
-          }
-          const start = node.lastIndexOf("\n", at) + 1;
-          const line = node.slice(start, at + 1);
-          const next = line.includes("{") ? ", " : "\n" + " ".repeat(line.length + (start ? 0 : edge.length - 1));
-          const pair = (key, value) => key + ': "' + value + '"';
-          const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
-          return lead + [pair("server", to), ...sni].join(next);
-        })).join(edge);
+        const used = swapServers(nodes, (name) => {
+          const to = hosts[name];
+          const own = to && isDomain(to) ? serversFor(theirDns, to) : []; // 换成的是地址就不用查
+          if (!own.length || own.some((x) => host(x) === host(dns))) return to; // 机场写了几个的，填的是其中一个就行
+          right = own[0];
+          return dns.trim() === usual ? "" : to;
+        });
         if (right !== dns.trim()) {
           $notification.post("备用机场的 DNS 要改一下", "", "不改的话有些节点连不上。把这份覆写的参数“备用机场的 DNS”改成下面的地址，再更新一次备用机场的节点：" + right);
         }
@@ -144,8 +135,10 @@ script-providers:
         return /[a-z]/.test(x) && !x.includes(":");
       }
 
-      // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的
-      function renameNodes(text, suffix) {
+      // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的。整张节点表写在一行里的
+      // （proxies: [{…}, {…}]，转换工具 subconverter 有这种写法），先拆成一个节点一行
+      function renameNodes(given, suffix) {
+        const text = given.replace(/^(proxies\s*:)[ \t]*\[\s*(\{.*\})\s*\]/m, (_, key, nodes) => key + "\n  - " + nodes.replace(/\}\s*,\s*\{/g, "}\n  - {"));
         const inQuotes = (x) => JSON.stringify(x).slice(1, -1);
         let inside = false; // 在 proxies: 这一段里
         let edge; // 每个节点开头那个“-”前面的空格
@@ -182,6 +175,22 @@ script-providers:
       function hostsIn(text) {
         const rows = text.replace(/#.*/g, "").matchAll(/(?:^|[\s{,])["']?([\w*+-]*(?:\.[\w*-]+)+)["']?[ \t]*:[ \t]*(?:\[|\n\s*-[ \t])?[ \t]*["']?([\w:][\w.:-]*)/g);
         return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
+      }
+
+      // 软件从订阅里只读节点，读不到 hosts：节点的域名有别名（或地址）的，在节点上换好，握手用的名字补成原来的。
+      // nodes 是 proxies 那一段；aliasOf(域名) 交回别名，不换的交回空的
+      function swapServers(nodes, aliasOf) {
+        const edge = "\n" + (/\n([ \t]*-)\s/.exec(nodes) || [])[1]; // 每个节点开头的那个“-”
+        return nodes.split(edge).map((node) => node.replace(/([\s{,])(["']?)server\2\s*:\s*(["']?)([\w.-]+)\3/, (all, lead, _, quote, from, at) => {
+          const to = aliasOf(from.toLowerCase());
+          if (!to) return all;
+          const start = node.lastIndexOf("\n", at) + 1;
+          const line = node.slice(start, at + 1);
+          const next = line.includes("{") ? ", " : "\n" + " ".repeat(line.length + (start ? 0 : edge.length - 1));
+          const pair = (key, value) => key + ': "' + value + '"';
+          const sni = /[\s{,]["']?(?:sni|servername)["']?\s*:/.test(node) ? [] : [pair("sni", from), pair("servername", from)];
+          return lead + [pair("server", to), ...sni].join(next);
+        })).join(edge);
       }
 
       // 机场的 dns 那一段里，这个域名归哪几个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 里的。

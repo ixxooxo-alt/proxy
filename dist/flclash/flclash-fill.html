@@ -86,18 +86,10 @@ function readTyped(text) {
   return Object.fromEntries(found.map(([name, raw]) => [name, raw[0] === '"' ? JSON.parse(raw) : raw.slice(1, -1).trim()]));
 }
 
-// 备用机场的配置：hosts 只要节点用到的那几行；DNS 是节点的域名（有别名的是别名）归哪几个服务器查。没有的也写成空的：换了备用机场时，上一家的不能留着
+// 备用机场的配置里要填的两样。没有的也写成空的：换了备用机场时，上一家的不能留着
 function readAirport(text) {
-  const all = hostsIn(section(text, "hosts"));
-  const servers = [...section(text, "proxies").matchAll(/[\s{,]["']?server["']?\s*:\s*["']?([\w.-]+)/g)].map((x) => x[1].toLowerCase());
-  const hosts = Object.entries(all).filter(([name]) => servers.includes(name));
-  const dns = section(text, "dns");
-  const own = serversAt(dns, "proxy-server-nameserver");
-  const ask = hosts.length ? hosts[0][1] : servers.find((name) => /[a-z]/.test(name)) || "";
-  return {
-    备用机场hosts: hosts.map(([name, to]) => name + ": " + to).join("\n"),
-    备用机场DNS: (hosts.length || !own.length || own.some((x) => /127\.|localhost/.test(x)) ? serversFor(dns, ask) : own).join(" "),
-  };
+  const { hosts, dns } = forNodes(text);
+  return { 备用机场hosts: hosts.map(([name, to]) => name + ": " + to).join("\n"), 备用机场DNS: dns.join(" ") };
 }
 
 function fill(text, values) {
@@ -120,6 +112,18 @@ function section(text, key) {
 function hostsIn(text) {
   const rows = text.replace(/#.*/g, "").matchAll(/(?:^|[\s{,])["']?([\w*+-]*(?:\.[\w*-]+)+)["']?[ \t]*:[ \t]*(?:\[|\n\s*-[ \t])?[ \t]*["']?([\w:][\w.:-]*)/g);
   return Object.fromEntries([...rows].map(([, name, to]) => [name.toLowerCase(), to.toLowerCase()]));
+}
+
+// 机场的配置里给它的节点写的两样：hosts 里节点用得到的那几行，和查节点的域名用的服务器（写了几个就几个）。
+// 有别名的，看别名归谁查：这时 proxy-server-nameserver 多半是内核问它自己（先换成别名），不是真的服务器
+function forNodes(text) {
+  const all = hostsIn(section(text, "hosts"));
+  const servers = [...section(text, "proxies").matchAll(/[\s{,]["']?server["']?\s*:\s*["']?([\w.-]+)/g)].map((x) => x[1].toLowerCase());
+  const hosts = Object.entries(all).filter(([name]) => servers.includes(name));
+  const dns = section(text, "dns");
+  const own = serversAt(dns, "proxy-server-nameserver");
+  const ask = hosts.length ? hosts[0][1] : servers.find((name) => /[a-z]/.test(name)) || "";
+  return { hosts, dns: hosts.length || !own.length || own.some((x) => /127\.|localhost/.test(x)) ? serversFor(dns, ask) : own };
 }
 
 // 机场的 dns 那一段里，这个域名归哪几个服务器查：nameserver-policy 里写明它（或它的上一级）的，没有就是 nameserver 里的。

@@ -2,7 +2,8 @@
 添加两个机场的后缀”）。两个机场的节点名规则一样，甚至完全相同：官方内核上试过（handoff/notes/r23_design/flclash_live/nodedns.py 的
 SECOND=1），两边都在、自动换也正常，只是同名的点不准。所以每个机场起个短名字，由使用者填，加在节点名后面（“台湾 05 家宽·A”）：
   FlClash：名字、备用机场的链接都填在扩展脚本开头（emit_flclash.py）；主机场的由脚本加，备用机场的由内核加（additional-suffix）；
-  Loon：官方的解析器插件（3.5.0 起，#!type=parser），名字填在插件的参数里；两个机场各装一个插件，再给各自的订阅选上；
+  Loon：官方的解析器插件（3.5.0 起，#!type=parser），名字填在插件的参数里；两个机场各装一个插件，再给各自的订阅选上。
+    2026-12-26 起顺便把机场自己给节点写的别名和 DNS 补上：Loon 从订阅里只读节点，备用机场的 18–27 个因此连不上（韩国 5 个全在内）；
   Quantumult X：官方的 resource_parser_url，名字就是订阅的标签（$resource.tag）；和 Loon 用同一个脚本（backup_parser.js）；
   Stash：官方没有改节点名的办法。备用机场的订阅由覆写里的小脚本接过来改名（stash_rename.js；emit_stash.build_on_airport 的 two，单独的
     两份覆写），名字填在覆写的参数里；主机场的写在它自己的配置里，改不了，不加。
@@ -41,11 +42,12 @@ def parser(m: Model) -> str:
         "// 节点名后面加上机场的名字（Loon、Quantumult X 共用的解析器）。", _made(m, "//"),
         "// 两个机场的节点名一样时分不清谁是谁：把你填的名字加在后面，“台湾 05 家宽”变成“台湾 05 家宽·A”，别的一个字都不改；没填就原样不动。",
         "// 名字里别带地区名、“家宽”这类字（例如“香港云”）：节点是按名字分组的，会分错。",
-        "// 不联网、不保存、不往外发任何东西；不含订阅、节点。",
+        "// Loon 从订阅里只读节点：机场自己给节点写的别名、DNS 也在这里补上。为这个会把同一个订阅链接再下载一次，抄到的在这台设备上留一份；",
+        "// 除了你的机场，不联系任何人。不含订阅、节点。",
         "// Loon：装同一目录的 backup-loon-1.plugin、backup-loon-2.plugin，用法写在它们的说明里。",
         f"// Quantumult X：在配置文件的 [general] 里加一行 resource_parser_url={parser_url(m)}；",
         "//   两个机场的订阅标签各写自己的名字，打开资源解析器（opt-parser=true）。",
-        code, clash_js("renameNodes"), ""])
+        code, clash_js("renameNodes", "section", "hostsIn", "forNodes", "swapServers", "serversFor", "serversAt"), ""])
 
 
 def loon_plugin(m: Model, which: str) -> str:
@@ -53,7 +55,8 @@ def loon_plugin(m: Model, which: str) -> str:
     不写 #!loon_version（最低版本）：Mac 版另有一套版本号（第三轮真机是 0.6.0），写 3.5.0 可能在 Mac 上装不了；版本要求写在说明里。"""
     return "\n".join([
         f"#!name=机场{which}的名字",
-        f"#!desc=两个机场同时开时用：在参数里填机场{which}的名字，再给机场{which}的订阅选上这个解析器，节点名后面就会加上它。要 Loon 3.5.0 起。",
+        f"#!desc=两个机场同时开时用：在参数里填机场{which}的名字，再给机场{which}的订阅选上这个解析器，节点名后面就会加上它；"
+        "机场自己给节点写的别名和 DNS 也会一起补上（要 Loon 3.5.2 起）。要 Loon 3.5.0 起。",
         "#!type=parser",
         _made(m, "#"),
         "",

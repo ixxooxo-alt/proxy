@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple, Union
 
 from .groups import ALL_LABEL, GroupSpec, NodeFilter, interval_text
 from .model import DIRECT_LIKE, DOMESTIC_GROUP, Group, Model, Plan, build_plan
-from .regions import compose_numbered, lit
+from .regions import lit
 
 HOME_KEYS = {"version", "file_tag", "health_check_interval_s", "normal_tier", "tiers", "region_order", "home_regions",
              "no_hk_region", "names", "merge", "standard", "groups"}
@@ -196,11 +196,6 @@ def keep_placeholder(rx: str, name: str) -> str:
 def tier_regex(m: Model, base: str, tid: str) -> str:
     """地区正则 + 不收占位节点 + 这一档的条件。"""
     return with_condition(base, NO_PLACEHOLDER + tier_condition(m, tid))
-
-
-def numbered_regex(m: Model, rid: str, numbers: list) -> str:
-    """这个地区的普通节点里，编号在 numbers 里的（两个机场按编号混排用，regions.compose_numbered）。"""
-    return compose_numbered(m.region_spec, rid, [w for t in m.home["tiers"] for w in t["words"]], numbers)
 
 
 def tier_filters(m: Model, rid: str, tids: List[str], label_prefix: str = "") -> List[NodeFilter]:
@@ -443,6 +438,24 @@ def placeholders(groups: List[GroupSpec]) -> List[str]:
     return out
 
 
+def for_loon(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+    """Loon 用：X·手动 里名字只指向这个地区的节点只写一条筛选，不按档分（标签 地区-list）。一条筛选挑出来的照订阅的先后排：
+    两个机场同时开时是一个机场整批列完、再列下一个；分档写几条，两个机场就一段一段地交错。这是 2026-12-26 使用者在 Mac 上提的
+    （audit/loon-mac-2026.12.25-1 的 M3），12-24、25 定的按编号混着排不要了。X家宽·手动 没点过时要先用家宽，仍按档；
+    自动换的组也按档。"""
+    strict, wide = hm.node_regexes_strict(), hm.node_regexes()
+
+    def one_list(g: GroupSpec) -> GroupSpec:
+        base = strict.get(g.region) or wide[g.region]
+        return dataclasses.replace(
+            g, tiered=[NodeFilter(label=f"{g.region}-list", regex=with_condition(base, NO_PLACEHOLDER))],
+            comment="在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的节点（照订阅的先后，一个机场整批列完再列下一个），"
+                    "再是占位（连不上；这个地区一个这样的节点都没有时排第一的就是它，连接失败而不是直连）"
+                    + ("，最后是名字说不清落地的（只有你点了才用）" if g.after_placeholder else ""))
+
+    return [one_list(g) if g.role == "home_region_manual" else g for g in groups]
+
+
 def loon_members(groups: List[GroupSpec]) -> Dict[str, List[Item]]:
     """{组名: 成员}，Loon 用。每个故障转移组（地区组、家宽组）的最后再放一个本地区的占位节点（审核第 1 轮 F06，2026-12-14）：
     官方以前的示例配置（Loon0x00/LoonExampleConfig 的 example.conf）在 fallback 的注释里写“只支持单个节点和远端节点，其他会被忽略”，
@@ -542,9 +555,8 @@ MANUAL_HEAD = {
     "mihomo": "# X·手动 里没点过时用排第一的（原版内核和 FlClash 自带内核实测）：名字只指向这个地区的节点按档排在前面，"
               "然后是占位节点（连不上），名字说不清落地的排在占位后面，只有你点了才用。",
     # 第三轮真机（2026-12-20 iPhone L13）：没点过时各地区用的都是排第一的那个，以前写的“按文档推断，没在 App 上验证”改成实测
-    "loon": "# X·手动 里名字只指向这个地区的节点按档排在前面（普通节点再按编号排，两个机场同一个编号的挨在一起；家宽的不这样排），"
-            "然后是占位节点（连不上），名字说不清落地的排在占位后面、"
-            "只有你点了才用；没点过时用排第一的（2026-12-20 iPhone 实测各地区都是这样）。",
+    "loon": "# X·手动 里名字只指向这个地区的节点排在前面（X家宽·手动 按 家宽 → 蜂窝 → 星链 排），然后是占位节点（连不上），"
+            "名字说不清落地的排在占位后面、只有你点了才用；没点过时用排第一的（2026-12-20 iPhone 实测各地区都是这样）。",
     "stash": "# X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；"
              "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
     # 一行只能写一个 server-tag-regex（官方示例每行一个），没法像 Loon、FlClash 那样分档排；写明的成员和筛选混写在一行，
