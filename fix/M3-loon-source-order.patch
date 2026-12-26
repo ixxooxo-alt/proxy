@@ -1,0 +1,308 @@
+diff --git a/build.py b/build.py
+index 07ea1dd..b1af196 100644
+--- a/build.py
++++ b/build.py
+@@ -5,6 +5,7 @@
+ 
+ 用法：
+   python3 build.py                         生成公开产物到 dist/（订阅为占位符，可分享）
++  python3 build.py --loon-source-order     Loon 家宽、简易版地区手动列表按来源整批排列，完整版不变
+   python3 build.py --check                 只检查 dist/ 是否与统一源一致（含 manifest.json，不写文件）
+   python3 build.py --sub-url URL [...]     额外生成已填好订阅的私密产物到 dist/private/（勿分享）
+   python3 build.py --singbox-nodes 订阅.yaml      把 Clash/mihomo 格式订阅转换成 sing-box 节点，写入 dist/private/
+@@ -97,8 +98,15 @@ PUBLIC_OUTPUTS = {
+ PRIVATE_NOTE = "本目录包含你的订阅链接、节点凭据或个人覆盖（local.yaml），只用于导入自己的设备，不要上传、提交或发给别人。\n"
+ 
+ 
+-def render_public(model, plan, root: str = ROOT) -> dict:
+-    files = {path: fn(model, plan) for path, fn in PUBLIC_OUTPUTS.items()}
++def render_public(model, plan, root: str = ROOT, *, source_order: bool = False) -> dict:
++    outputs = PUBLIC_OUTPUTS.copy()
++    if source_order:
++        outputs.update({
++            "loon/loon-jiakuan.conf": lambda m, p: emit_loon.build(*home.derived(m), home=True, source_order=True),
++            "loon/loon-simple.conf": lambda m, p: emit_loon.build(m, p, simple=True, source_order=True),
++            "loon/loon-simple-strict.conf": lambda m, p: emit_loon.build(m, p, simple=True, strict=True, source_order=True),
++        })
++    files = {path: fn(model, plan) for path, fn in outputs.items()}
+     manifest = {
+         "generator_version": GENERATOR_VERSION,
+         "source_version": model.project["project"]["source_version"],
+@@ -349,6 +357,7 @@ def _read_hidden(prompt: str) -> str:
+ def main(argv=None, root: str = ROOT) -> int:
+     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     ap.add_argument("--check", action="store_true")
++    ap.add_argument("--loon-source-order", action="store_true", help="Loon 六个地区的手动列表按订阅顺序排列")
+     ap.add_argument("--sub-url", action="append", default=[])
+     ap.add_argument("--singbox-nodes")
+     ap.add_argument("--singbox-sub-url")
+@@ -363,7 +372,7 @@ def main(argv=None, root: str = ROOT) -> int:
+         print(e, file=sys.stderr)
+         print("统一源有错误，未改动任何产物。", file=sys.stderr)
+         return 2
+-    files = render_public(model, plan, root)
++    files = render_public(model, plan, root, source_order=a.loon_source_order)
+ 
+     if a.check:
+         drift = []
+@@ -448,15 +457,15 @@ def main(argv=None, root: str = ROOT) -> int:
+             # 简易版（2026-10-21）也各出一份带订阅的
+             private["mihomo-simple-profile.yaml"] = emit_mihomo.build(pmodel, pplan, "profile", subs, simple=True)
+             private["mihomo-simple-core.yaml"] = emit_mihomo.build(pmodel, pplan, "core", subs, simple=True)
+-            private["loon-simple.conf"] = emit_loon.build(pmodel, pplan, subs, simple=True)
+-            private["loon-simple-strict.conf"] = emit_loon.build(pmodel, pplan, subs, strict=True, simple=True)
++            private["loon-simple.conf"] = emit_loon.build(pmodel, pplan, subs, simple=True, source_order=a.loon_source_order)
++            private["loon-simple-strict.conf"] = emit_loon.build(pmodel, pplan, subs, strict=True, simple=True, source_order=a.loon_source_order)
+             private["quantumultx-simple.conf"] = emit_qx.build(pmodel, pplan, subs, simple=True)
+             private["quantumultx-simple-strict.conf"] = emit_qx.build(pmodel, pplan, subs, strict=True, simple=True)
+             private["stash-simple.yaml"] = emit_stash.build(pmodel, pplan, subs, simple=True)
+             private["stash-simple-strict.yaml"] = emit_stash.build(pmodel, pplan, subs, strict=True, simple=True)
+             # 家宽版（2026-12-13）
+             hmodel, hplan = home.derived(pmodel)
+-            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True)
++            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True, source_order=a.loon_source_order)
+             private["stash-jiakuan.yaml"] = emit_stash.build(hmodel, hplan, subs, home=True)
+             private["mihomo-jiakuan-profile.yaml"] = emit_mihomo.build(hmodel, hplan, "profile", subs, home=True)
+             private["quantumultx-jiakuan.conf"] = emit_qx.build(hmodel, hplan, subs, home=True)
+@@ -545,8 +554,8 @@ def main(argv=None, root: str = ROOT) -> int:
+ 
+     # ---------- 3. 写盘前的结构检查（审核 F09） ----------
+     own = verify.own_files(model, files)
+-    problems = verify.check_outputs(files, own, verify.simple_spec(model)) + \
+-        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel))
++    problems = verify.check_outputs(files, own, verify.simple_spec(model, source_order=a.loon_source_order)) + \
++        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel, source_order=a.loon_source_order))
+     if problems:
+         print("生成的配置结构有问题，未改动任何产物：\n  - " + "\n  - ".join(problems) + "\n" + _stale_private(a.out), file=sys.stderr)
+         return 2
+diff --git a/generator/emit_loon.py b/generator/emit_loon.py
+index cc939f4..2d069cf 100644
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -89,10 +89,31 @@ def mix_by_number(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
+     return out
+ 
+ 
+-def layout_groups(m: Model, layout: str) -> List[GroupSpec]:
++def by_subscription(m: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
++    """地区选择组只用一条筛选，保留 Loon 的来源顺序，不依赖用户填写的机场名。
++    只改六个地区的手动列表。遇到落地不明的节点，仍只允许在占位后手动选择。
++    地区回退池、住宅池与 Claude、PayPal 保留原有的分档和拒绝策略。
++    简易版原本每个地区就只有一条筛选，直接保留。
++    """
++    strict = m.node_regexes_strict()
++    ordered = []
++    for group in groups:
++        if group.role == "home_region_manual" and group.region != m.other_region["id"]:
++            rx = home_mod.with_condition(strict[group.region], home_mod.NO_PLACEHOLDER)
++            source = NodeFilter(f"{group.region}-source", rx)
++            group = replace(group, tiered=[source], comment=(
++                "在本地区按订阅顺序选节点。先加备用，再加主机场，确认主机场排在上方。"
++                "落地明确的节点先列，然后是不可用占位，最后是仅供手选的待确认节点。"))
++        ordered.append(group)
++    return ordered
++
++
++def layout_groups(m: Model, layout: str, *, source_order: bool = False) -> List[GroupSpec]:
+     """这一版（full / simple / home）写进配置的策略组。"""
+     groups = build_groups(m, MODES, layout)
+-    return groups if layout == "full" else mix_by_number(m, groups)
++    if layout == "full":
++        return groups
++    return by_subscription(m, groups) if source_order else mix_by_number(m, groups)
+ 
+ 
+ def simple_filter_names(m: Model, groups: List[GroupSpec]) -> dict:
+@@ -125,7 +146,7 @@ def home_filter_names(groups: List[GroupSpec]) -> dict:
+ 
+ 
+ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
+-          home: bool = False) -> str:
++          home: bool = False, *, source_order: bool = False) -> str:
+     """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。
+     home：家宽版（2026-12-13，generator/home.py）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，只有策略组不同。
+     家宽版只出标准版（没有严格版）。"""
+@@ -134,7 +155,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool
+     p = m.project
+     hc = m.hc
+     dns = m.dns
+-    groups = layout_groups(m, "home" if home else ("simple" if simple else "full"))
++    groups = layout_groups(m, "home" if home else ("simple" if simple else "full"), source_order=source_order)
+     names = home_filter_names(groups) if home else simple_filter_names(m, groups)
+     flat = home_mod.loon_members(groups) if home else {g.name: home_mod.own_items(g) for g in groups}
+ 
+@@ -148,7 +169,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool
+     if simple:
+         L += simple_header(m, "loon-strict.conf" if strict else "loon.conf")
+     if home:
+-        L += home_mod.header(m, "loon-simple.conf", "loon")
++        header = home_mod.header(m, "loon-simple.conf", "loon")
++        if source_order:
++            header[header.index(home_mod.MANUAL_HEAD["loon"])] = (
++                "# 六个地区的 X·手动 按订阅顺序列出落地明确的节点，主机场整批在前需要主机场订阅排在第一。"
++                "占位之后的节点只供手选。家宽手动组、自动回退池仍按档排列。")
++        L += header
+     if strict:
+         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [Remote Rule] 里的国内域名清单认出来。")
+         L.append("# 清单里没有的国内网站会走代理（可能变慢，个别网站可能限制境外访问；没有实测）；遇到了可以在 App 里切回标准版 "
+@@ -250,7 +276,14 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool
+     L += ["", "[Remote Filter]",
+           "# 按节点名称分地区。名称只是初筛，不证明实际出口；想看每个节点进了哪个组、为什么，",
+           "# 在电脑上运行 tools/check_node_names.py。"]
+-    if home:
++    if source_order and (home or simple):
++        L += ["# 六个地区按订阅顺序列出节点。同一订阅内保留机场提供的次序。",
++              "# 先添加备用机场，再添加主机场。已有订阅请确认主机场在第一位。",
++              "# 国外默认的 F-ALL 和各业务组的地区范围不变。"]
++        if home:
++            L += ["# F-XX-SOURCE 只匹配本地区明确落地的节点。落地不明确的仍然排在占位后。",
++                  "# 自动换节点和家宽组保持原有分档。"]
++    elif home:
+         L += ["# 每个地区每档一条（档按名字里的词分：家宽或住宅、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算）：",
+               "# F-XX-档 只收名字只指向这个地区的节点（自动换用，X·手动 里也排在前面）；",
+               "# F-XX-UNSURE（家宽手动层用 F-XX-UNSURE-HOME）是名字说不清落地的，只在 X·手动 里排在占位节点后面，你点了才用。",
+diff --git a/generator/verify.py b/generator/verify.py
+index 34c436c..176f282 100644
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -905,13 +905,13 @@ HOME_TEST = {"url_http": "http://www.gstatic.com/generate_204", "url_https": "ht
+              "timeout_ms": 5000, "status": "204", "tolerance_ms": 50}
+ 
+ 
+-def home_spec(model) -> dict:
++def home_spec(model, *, source_order: bool = False) -> dict:
+     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
+     filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、hk-01 / hk-rest（手动层按编号拆开的）、
+     u-hk-all / u-hk-home（名字说不清落地的，只在手动层排在占位后面）、all（全部节点，只给国外默认）；同一条正则只给一个标签。
+     groups：[(组名, 类型, [成员])]，成员是组名、占位节点名或筛选的标签（Loon 的写法，home.loon_members）。"""
+     from . import groups as groups_mod, home as home_mod
+-    from .emit_loon import mix_by_number
++    from .emit_loon import by_subscription, mix_by_number
+     hm = home_mod.derive(model)
+     gs = groups_mod.build_groups(hm, [], "home")
+ 
+@@ -920,7 +920,7 @@ def home_spec(model) -> dict:
+         for f in (f for g in specs for f in ([g.nodes] if g.nodes else []) + list(g.tiered) + list(g.after_placeholder)):
+             out.setdefault(f.final_regex(), f.label)
+         return out
+-    lg = mix_by_number(hm, gs)                  # 只有 Loon 的手动层按编号拆开（2026-12-25）；下面三个软件照 gs
++    lg = by_subscription(hm, gs) if source_order else mix_by_number(hm, gs)
+     filters = labels_of(lg)
+     flat = home_mod.loon_members(lg)
+     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in lg]
+@@ -1602,14 +1602,14 @@ def check_home_vs_simple(fam: str, home_text: str, simple_text: str) -> List[str
+     return problems
+ 
+ 
+-def simple_spec(model) -> dict:
++def simple_spec(model, *, source_order: bool = False) -> dict:
+     """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
+     2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
+     from . import emit_loon, home as home_mod
+-    loon = emit_loon.layout_groups(model, "simple")
++    loon = emit_loon.layout_groups(model, "simple", source_order=source_order)
+     names = emit_loon.simple_filter_names(model, loon)
+     return {
+-        "home": home_spec(model),
++        "home": home_spec(model, source_order=source_order),
+         # Loon 每个组引用的节点筛选：[(筛选名, 正则)]，按写的先后（2026-12-25 起一个地区有二十一条）
+         "loon_filters": {g.name: [(names[x.final_regex()], emit_loon.filter_regex(x, no_placeholder=True))
+                                   for x in home_mod.own_items(g) if not isinstance(x, str)] for g in loon},
+diff --git a/tests/test_loon_source_order.py b/tests/test_loon_source_order.py
+new file mode 100644
+index 0000000..c307c99
+--- /dev/null
++++ b/tests/test_loon_source_order.py
+@@ -0,0 +1,92 @@
++"""Regression for the Mac user's revised order: all of source 1, then source 2."""
++import re
++import unittest
++
++from helpers import model_and_plan
++from generator import emit_loon, home, verify
++from test_mix_by_number import Conf, REGIONS, HOLDER, airports
++
++
++class SourceOrder(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        model, plan = model_and_plan()
++        cls.model = model
++        cls.versions = {}
++        for variant, model_plan, opts in [
++            ("home", home.derived(model), {"home": True}),
++            ("simple", (model, plan), {"simple": True}),
++            ("simple-strict", (model, plan), {"simple": True, "strict": True}),
++        ]:
++            before = emit_loon.build(*model_plan, **opts)
++            after = emit_loon.build(*model_plan, source_order=True, **opts)
++            cls.versions[variant] = (before, after)
++
++    def test_complete_source_blocks_in_each_region(self):
++        main, backup = airports()
++        for variant, (before, after) in self.versions.items():
++            old, new = Conf(before), Conf(after)
++            for region in REGIONS:
++                name = region + ("·手动" if variant == "home" else "")
++                for left, right in ((main, backup), (backup, main), (main, []), ([], [])):
++                    with self.subTest(variant=variant, region=region, reversed=left is backup):
++                        names = left + right
++                        desired = [s for s in names if region in s]
++                        seq = new.nodes(name, names)
++                        self.assertEqual(seq, desired)
++                        self.assertCountEqual(seq, old.nodes(name, names))
++                        self.assertEqual(seq, list(dict.fromkeys(seq)))
++                        self.assertTrue(all(not n.endswith(HOLDER) for n in seq))
++                        self.assertIn(region + HOLDER, new.groups[name])
++
++    def test_no_priority_leakage_to_other_groups(self):
++        main, backup = airports()
++        for variant, (before, after) in self.versions.items():
++            old, new = Conf(before), Conf(after)
++            self.assertEqual(list(old.groups), list(new.groups))
++            edited = {r + ("·手动" if variant == "home" else "") for r in REGIONS}
++            for name, members in old.groups.items():
++                if name in edited:
++                    continue
++                self.assertEqual(members, new.groups[name], name)
++                self.assertEqual(old.nodes(name, main + backup), new.nodes(name, main + backup))
++            for section in ("General", "Host", "Proxy", "Remote Proxy", "Rule", "Remote Rule", "MITM"):
++                def block(text):
++                    return text.split("\n[" + section + "]\n", 1)[1].split("\n[", 1)[0]
++                self.assertEqual(block(before), block(after), section)
++            self.assertNotIn("同一个编号的就挨在一起", after)
++            self.assertNotIn("普通节点再按编号排", after)
++            self.assertNotIn("F-TW-01", after)
++            self.assertIn("F-TW-01", before)
++
++    def test_strict_placeholder_barrier_and_tier_membership(self):
++        from generator.home import tier_ids, tier_filters
++        hm = home.derive(self.model)
++        before, after = self.versions["home"]
++        old, new = Conf(before), Conf(after)
++        fixtures = ["台湾 04·甲", "台湾 05 家宽·甲", "台湾 01·乙", "台湾 01 住宅·乙",
++                    "台湾 02 蜂窝·乙", "台湾 03 星链·乙", "台湾 21·乙", "台湾·无可用节点",
++                    "日本 01 家宽·甲", "台湾 02 → 日本", "台湾 01 解锁美国", "台湾 剩余流量 1 GB"]
++        for r in hm.regions:
++            group = r["name"] + "·手动"
++            items = new.groups[group]
++            barrier = r["name"] + HOLDER
++            self.assertEqual(items.index(barrier), 1)
++            self.assertEqual(items[2:], old.groups[group][old.groups[group].index(barrier) + 1:])
++            previous = [re.compile(f.final_regex()) for f in tier_filters(hm, r["id"], tier_ids(hm))]
++            allowed = [n for n in fixtures if any(rx.search(n) for rx in previous)]
++            selected = [n for n in fixtures if new.rx[items[0]].search(n)]
++            self.assertEqual(selected, allowed)
++            self.assertNotIn(barrier, selected)
++            self.assertCountEqual(old.nodes(group, fixtures), new.nodes(group, fixtures))
++
++    def test_verifier_recognises_source_order_and_rejects_wrong_layout(self):
++        spec = verify.simple_spec(self.model, source_order=True)
++        pairs = {"loon/loon-" + ("jiakuan" if name == "home" else name) + ".conf": values
++                 for name, values in self.versions.items()}
++        new_files = {name: values[1] for name, values in pairs.items()}
++        for filename, (before, after) in pairs.items():
++            self.assertEqual(verify.check_outputs(new_files, spec=spec), [], filename)
++            self.assertTrue(verify.check_outputs({**new_files, filename: before}, spec=spec), filename)
++            broken = after.replace("Claude = select,", "Claude = select,DIRECT,", 1)
++            self.assertTrue(verify.check_outputs({**new_files, filename: broken}, spec=spec), filename)

@@ -1,0 +1,143 @@
+diff --git a/generator/backup_parser.js b/generator/backup_parser.js
+index e32d9c9..9e76144 100644
+--- a/generator/backup_parser.js
++++ b/generator/backup_parser.js
+@@ -22,33 +22,49 @@ function addSuffix(text) {
+     const plain = attempt(() => fromBase64(text), "");
+     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
+   }
+-  const clash = renameNodes(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
+-  if (clash) return clash;
++  // Loon 可能再次交来上轮的解析结果。整批已带当前后缀才保持原样，
++  // 逐个跳过会把同批的“甲”和“甲·A”变成同一个名字。
++  let seen = false, allNamed = true;
++  function track(named) {
++    seen = true;
++    if (!named) allNamed = false;
++  }
++  function tagged(name) {
++    track(String(name).endsWith(SUFFIX));
++    return name + SUFFIX;
++  }
++  const finish = (made) => inLoon && seen && allNamed ? lines.join("\n") : made;
++  const clash = renameNodes(lines.join("\n"), SUFFIX, track); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
++  if (clash) return finish(clash);
+   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
+-  return lines.map((line) => {
++  const made = lines.map((line) => {
+     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+     if (head) section = head[1].trim().toLowerCase();
+     if (head || section !== "proxy" || /^\s*(?:$|#|;|\/\/)/.test(line)) return line;
+-    return attempt(() => rename(line.trim()), line);
++    return attempt(() => rename(line.trim(), tagged, track), line);
+   }).join("\n");
++  return finish(made);
+ }
+ 
+-function rename(line) {
++function rename(line, tagged, track) {
+   const [, scheme, body] = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(line) || [];
+   if (!scheme) {
+     const tag = /,\s*tag\s*=\s*[^,]*[^,\s]/i; // Quantumult X：协议=主机:端口, …, tag=名字
+-    if (tag.test(line)) return line.replace(tag, (x) => x + SUFFIX);
+-    return line.replace(/^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i, (x) => x + SUFFIX); // Loon：名字 = 协议, …
++    if (tag.test(line)) return line.replace(tag, tagged);
++    return line.replace(/^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i, tagged); // Loon：名字 = 协议, …
+   }
+   if (/^vmess$/i.test(scheme) && /^[\w+/=-]+$/.test(body)) { // 名字在 Base64 的 JSON 里
+     const node = JSON.parse(fromBase64(body));
+-    return "vmess://" + toBase64(JSON.stringify({ ...node, ps: (node.ps || node.add) + SUFFIX }));
++    return "vmess://" + toBase64(JSON.stringify({ ...node, ps: tagged(node.ps || node.add) }));
+   }
+   if (/^ssr$/i.test(scheme)) { // 名字在 Base64 里的 remarks，也是 Base64
+-    const named = fromBase64(body).replace(/([?&]remarks=)([^&]*)/, (_, key, name) => key + forUrl(toBase64(fromBase64(name) + SUFFIX)));
++    const named = fromBase64(body).replace(/([?&]remarks=)([^&]*)/, (_, key, name) => key + forUrl(toBase64(tagged(fromBase64(name)))));
+     return "ssr://" + forUrl(toBase64(named));
+   }
+-  return line.includes("#") ? line + encodeURIComponent(SUFFIX) : line; // 其余的链接：名字在 # 后面，一直到行尾
++  if (!line.includes("#")) return line;
++  const suffix = encodeURIComponent(SUFFIX);
++  track(line.endsWith(suffix) || line.endsWith(SUFFIX));
++  return line + suffix; // 其余的链接：名字在 # 后面，一直到行尾
+ }
+ 
+ function attempt(make, otherwise) {
+diff --git a/generator/clash_text.js b/generator/clash_text.js
+index 6f27d0e..992db62 100644
+--- a/generator/clash_text.js
++++ b/generator/clash_text.js
+@@ -2,7 +2,7 @@
+ // 一项一行的、写成一行的，带不带引号；不是完整的 YAML 解析。
+ 
+ // 每个节点的名字后面加上 suffix，别的一个字都不动；一个节点都没有时交回空的
+-function renameNodes(text, suffix) {
++function renameNodes(text, suffix, onName) {
+   const inQuotes = (x) => JSON.stringify(x).slice(1, -1);
+   let inside = false; // 在 proxies: 这一段里
+   let edge; // 每个节点开头那个“-”前面的空格
+@@ -21,6 +21,7 @@ function renameNodes(text, suffix) {
+     const plain = before.includes("{") ? /^[^,}]*[^,}\s]/ : /^.*?\S(?=\s*$|\s+#)/;
+     const [old = ""] = /^"(?:[^"\\]|\\.)*"|^'(?:[^']|'')*'/.exec(after) || plain.exec(after) || [];
+     const bare = old[0] === '"' ? old.slice(1, -1) : inQuotes(old[0] === "'" ? old.slice(1, -1).replace(/''/g, "'") : old);
++    if (onName) onName(bare.endsWith(inQuotes(suffix)));
+     return before + '"' + bare + inQuotes(suffix) + '"' + after.slice(old.length);
+   });
+   return edge === undefined ? "" : lines.join("\n");
+diff --git a/tests/test_backup.py b/tests/test_backup.py
+index d3ea7f5..8e73b56 100644
+--- a/tests/test_backup.py
++++ b/tests/test_backup.py
+@@ -53,6 +53,53 @@ class Parser(unittest.TestCase):
+     LINES = ['台湾 05 家宽 = AnyTLS,entry1.airport.example,443,"pass=word,1",udp=true,sni=a.example',
+              "🇭🇰 香港 01=shadowsocks,entry2.airport.example,8388,aes-128-gcm,\"x\""]
+ 
++    def test_loon_replay_native(self):
++        """同一来源已解析的文件再次交给解析器，节点名应保持稳定。"""
++        first = "\n".join(["[DNS]", "dns-server = system", "[Host]", "# 本地样例", "[Proxy]", *self.LINES])
++        once, = loon(first)
++        self.assertEqual(once.count(A), 2)
++        self.assertEqual(loon(once, b64(once)), [once, once])
++
++    def test_loon_replay_yaml(self):
++        """支持行内、块和引号，不改非名字字段。"""
++        source = "proxies:\n  - {name: '台湾 01', type: ss}\n  - name: 日本 02 # 说明\n    type: ss\n"
++        once, = loon(source, argument={"name": 'A"甲'})
++        self.assertIn('台湾 01·A\\"甲', once)
++        self.assertEqual(loon(once, argument={"name": 'A"甲'}), [once])
++        self.assertIn(" # 说明", once)
++
++    def test_loon_replay_mixed_names(self):
++        """同批原名 x 和 x·A 不能因为逐个跳过后缀而重名。"""
++        left = self.LINES[0]
++        right = left.replace("家宽", "家宽·A")
++        raw = left + "\n" + right
++        once, = loon(raw)
++        self.assertEqual(once, right + "\n" + right.replace("·A", "·A·A"))
++        self.assertEqual(loon(once), [once])
++        self.assertEqual(loon(once, argument="name=B"), [once.replace(" =", "·B =")])
++
++    def test_loon_replay_share_links(self):
++        vmess = "vmess://" + b64(json.dumps({"ps": "美国", "add": "fixture.invalid"}))
++        remarks = "ssr://" + b64("fixture.invalid/?remarks=" + b64("香港", True), True)
++        uri = "ss://fixture.invalid/#" + quote("台湾 02")
++        raw = "\n".join([uri, vmess, remarks])
++        once, = loon(raw)
++        self.assertNotEqual(once, raw)
++        self.assertEqual(loon(once), [once])
++
++    def test_loon_replay_mixed_yaml(self):
++        source = "proxies:\n  - {name: x, type: ss}\n  - {name: x·A, type: ss}\n"
++        once, = loon(source)
++        self.assertIn('name: "x·A",', once)
++        self.assertIn('name: "x·A·A",', once)
++        self.assertEqual(loon(once), [once])
++
++    def test_loon_replay_other_clients_unchanged(self):
++        line = "shadowsocks=fixture.invalid, tag=测试·A"
++        self.assertEqual(qx((line, "A"))[0]["content"], line + A)
++        self.assertEqual(loon(line, kind=2), [line])
++        self.assertEqual(loon(self.LINES[0], argument=""), [self.LINES[0]])
++
+     def test_loon_sections(self):
+         """分段的订阅只改 [Proxy] 里的节点：机场给节点用的 [DNS]、[Host] 一个字都不动，注释、空行也不动。"""
+         text = "\n".join(["# 说明 = 不是节点", "[DNS]", "dns-server = system, 223.5.5.5", "doh-server = https://doh.airport-dns.example/q", "[Host]",

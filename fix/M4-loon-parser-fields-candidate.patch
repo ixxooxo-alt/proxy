@@ -1,0 +1,343 @@
+diff --git a/generator/backup_parser.js b/generator/backup_parser.js
+--- a/generator/backup_parser.js
++++ b/generator/backup_parser.js
+@@ -22,23 +22,28 @@
+     const plain = attempt(() => fromBase64(text), "");
+     if (/[:=]/.test(plain)) lines = plain.split(/\r?\n/);
+   }
+-  const clash = renameNodes(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
++  const clash = (inLoon ? loonYamlNames : renameNodes)(lines.join("\n"), SUFFIX); // 有的机场同一个链接，有时发 Loon 格式，有时发 Clash 格式
+   if (clash) return clash;
+   let section = "proxy"; // Loon 的订阅可以分段：只改 [Proxy] 里的，[DNS]、[Host] 原样
+   return lines.map((line) => {
+     const head = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+     if (head) section = head[1].trim().toLowerCase();
+     if (head || section !== "proxy" || /^\s*(?:$|#|;|\/\/)/.test(line)) return line;
+-    return attempt(() => rename(line.trim()), line);
++    const row = inLoon && !/^\s*[a-z][a-z0-9+.-]*:\/\//i.test(line) ? line : line.trim();
++    return attempt(() => rename(row), line);
+   }).join("\n");
+ }
+ 
+ function rename(line) {
+   const [, scheme, body] = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(line) || [];
+   if (!scheme) {
++    // 原生节点的等号左侧才是名字，字段里即使含有 tag= 也应原封不动。
++    const native = /^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i;
++    if (inLoon && native.test(line)) return line.replace(native, (x) => x + SUFFIX);
++    if (inLoon && !/^\s*[a-z][\w-]*\s*=\s*[^,\s]+:\d+\s*,/i.test(line)) return line;
+     const tag = /,\s*tag\s*=\s*[^,]*[^,\s]/i; // Quantumult X：协议=主机:端口, …, tag=名字
+     if (tag.test(line)) return line.replace(tag, (x) => x + SUFFIX);
+-    return line.replace(/^[^=]*[^=\s](?=\s*=\s*[a-z][\w-]*\s*,)/i, (x) => x + SUFFIX); // Loon：名字 = 协议, …
++    return line.replace(native, (x) => x + SUFFIX); // Loon：名字 = 协议, …
+   }
+   if (/^vmess$/i.test(scheme) && /^[\w+/=-]+$/.test(body)) { // 名字在 Base64 的 JSON 里
+     const node = JSON.parse(fromBase64(body));
+@@ -90,3 +95,178 @@
+ function forUrl(text) {
+   return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+ }
++
++// Loon 接收的 Clash 文本只允许改 proxies 列表各项的第一层 name。
++// 支持分行的节点、单行映射和同一行的映射列表。先收齐每个名字的位置，再一次改写。
++// 每行内部的引号、方括号、花括号会影响逗号的位置。遇到这里不支持的写法，整份交回原文。
++function loonYamlNames(text, suffix, onName) {
++  const lines = text.split("\n");
++  const header = /^(?:proxies|"proxies"|'proxies')[ \t]*:[ \t]*/;
++  const first = lines.findIndex((s) => !/^\s*(?:#|$)/.test(s));
++  if (first < 0) return "";
++  const document = /^\s*\{/.test(lines[first]);
++  const at = document ? first : lines.findIndex((s) => header.test(s));
++  if (at < 0) return lines.some((s) => header.test(s.trimStart())) ? text : "";
++  if (lines.some((s, i) => i !== at && (document ? !/^\s*(?:#|$)/.test(s) : header.test(s)))) return text;
++  const quote = (s) => JSON.stringify(s).slice(1, -1);
++  const extra = quote(suffix);
++  const edits = [];
++  const key = /^(?:name|"name"|'name')[ \t]*:[ \t]*/;
++  function name(i, pos, value) {
++    const raw = value.trimEnd();
++    if (!raw || /^[&*!>|@%`{}[\],#]/.test(raw)) return false;
++    let encoded;
++    if (raw[0] === '"') {
++      if (!/^"(?:[^"\\]|\\.)*"$/.test(raw)) return false;
++      encoded = raw.slice(1, -1);
++    } else if (raw[0] === "'") {
++      if (!/^'(?:[^']|'')*'$/.test(raw)) return false;
++      encoded = quote(raw.slice(1, -1).replace(/''/g, "'"));
++    } else {
++      encoded = quote(raw);
++    }
++    if (!encoded) return false;
++    edits.push({ i, pos, end: pos + raw.length, encoded });
++    return true;
++  }
++  // 只在这一层的逗号处断开。单引号用两个单引号转义，双引号用反斜杠。
++  function scan(s) {
++    const result = [], stack = [];
++    let start = 0, end = s.length, q = "", previous = "";
++    for (let n = 0; n < s.length; n++) {
++      const c = s[n];
++      if (q) {
++        if (q === '"' && c === "\\") n++;
++        else if (q === "'" && c === "'" && s[n + 1] === "'") n++;
++        else if (c === q) q = "";
++      } else if ((c === '"' || c === "'") && (!previous || /[,:{\[]/.test(previous))) q = c;
++      else if (c === "{" || c === "[") stack.push(c === "{" ? "}" : "]");
++      else if (c === "}" || c === "]") { if (stack.pop() !== c) return null; }
++      else if (c === "#" && (!n || /\s/.test(s[n - 1]))) {
++        end = n;
++        break;
++      }
++      else if (c === "," && !stack.length) {
++        result.push(start);
++        start = n + 1;
++      }
++      if (!/\s/.test(c)) previous = c;
++    }
++    if (q || stack.length) return null;
++    result.push(start);
++    return { result, end };
++  }
++  function parts(s) {
++    const split = scan(s);
++    if (!split || split.end !== s.length) return null;
++    const { result } = split;
++    return result.map((offset, j) => {
++      const section = s.slice(offset, j + 1 < result.length ? result[j + 1] - 1 : s.length);
++      const field = section.trimStart();
++      return [offset + section.length - field.length, field.trimEnd()];
++    });
++  }
++  function flow(i, pos, item) {
++    if (!item.startsWith("{") || !item.endsWith("}")) return false;
++    const fields = parts(item.slice(1, -1));
++    if (!fields) return false;
++    const before = edits.length;
++    for (const [offset, field] of fields) {
++      const m = key.exec(field);
++      if (m && !name(i, pos + 1 + offset + m[0].length, field.slice(m[0].length))) return false;
++    }
++    return edits.length === before + 1;
++  }
++  function noComment(s) {
++    // 单行流式集合以最外层括号结束。带引号的标量内可以有空格和井号。
++    if (/^[\[{'"]/.test(s)) {
++      const split = scan(s);
++      return split ? s.slice(0, split.end).trimEnd() : "";
++    }
++    const k = s.search(/\s#/);
++    return (k < 0 ? s : s.slice(0, k)).trimEnd();
++  }
++  let prefix, rest;
++  if (document) {
++    // 整份映射也可只占一行。只取最外层唯一的 proxies，保留其前后所有字段。
++    const row = lines[at].trimStart();
++    const mapping = noComment(row);
++    if (!mapping.endsWith("}")) return text;
++    const fields = parts(mapping.slice(1, -1));
++    if (!fields) return text;
++    const found = fields.filter(([, field]) => header.test(field));
++    if (found.length !== 1) return text;
++    const [[offset, field]] = found;
++    const start = header.exec(field)[0].length;
++    prefix = lines[at].length - row.length + 1 + offset + start;
++    rest = field.slice(start);
++    if (!rest.startsWith("[")) return text;
++  } else {
++    prefix = header.exec(lines[at])[0].length;
++    rest = lines[at].slice(prefix);
++  }
++  if (rest && !rest.startsWith("#")) {
++    const list = noComment(rest);
++    if (!list.startsWith("[") || !list.endsWith("]")) return text;
++    const items = parts(list.slice(1, -1));
++    if (!items || !items.every(([offset, item]) => flow(at, prefix + 1 + offset, item))) return text;
++  } else {
++    let edge, column, count = 0, inFlow = false, afterName = false;
++    for (let i = at + 1; i < lines.length; i++) {
++      const line = lines[i];
++      if (/^\s*(?:#|$)/.test(line)) continue;
++      if (/^(?:---|\.\.\.)(?:\s|$)/.test(line)) return text;
++      if (/^[^\s-]/.test(line)) break;
++      const indent = /^ */.exec(line)[0].length;
++      const dash = /^( *)-(?: +|$)/.exec(line);
++      let pos = indent;
++      if (dash && (edge === undefined || indent === edge)) {
++        if (edits.length !== count) return text;
++        edge = indent;
++        count++;
++        column = undefined;
++        afterName = false;
++        pos = dash[0].length;
++        const first = line.slice(pos);
++        inFlow = first.startsWith("{");
++        if (inFlow) {
++          if (!flow(i, pos, noComment(first))) return text;
++          continue;
++        }
++        if (!first || first.startsWith("#")) continue;
++      } else if (!count || inFlow || indent <= edge) return text;
++      if (column === undefined) column = pos;
++      if (pos < column) return text;
++      if (pos !== column) {
++        // name 后再缩进可能是跨行名字。只改首行会破坏原文。
++        if (afterName) return text;
++        continue;
++      }
++      const field = line.slice(pos);
++      const top = /^(?:[\w.-]+|"[^"]+"|'[^']+')\s*:(?:\s+|$)/.exec(field);
++      if (!top) return text;
++      const value = field.slice(top[0].length);
++      if (/^[\[{'"]/.test(value) && !noComment(value)) return text;
++      const m = key.exec(field);
++      afterName = !!m;
++      if (m && !name(i, pos + m[0].length, noComment(field.slice(m[0].length)))) return text;
++    }
++    if (edits.length !== count) return text;
++  }
++  if (!edits.length) return text;
++  const made = lines.slice();
++  let last = -1, cursor = 0, chunks;
++  for (const { i, pos, end, encoded } of edits) {
++    if (onName) onName(encoded.endsWith(extra));
++    if (i !== last) {
++      if (last >= 0) made[last] = chunks.join("") + lines[last].slice(cursor);
++      last = i;
++      chunks = [];
++      cursor = 0;
++    }
++    chunks.push(lines[i].slice(cursor, pos), '"', encoded, extra, '"');
++    cursor = end;
++  }
++  made[last] = chunks.join("") + lines[last].slice(cursor);
++  return made.join("\n");
++}
+diff --git a/tests/test_loon_parser_fields.py b/tests/test_loon_parser_fields.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_loon_parser_fields.py
+@@ -0,0 +1,124 @@
++"""Loon 的节点改名只动节点名。所有输入为虚构数据，非真机结果。"""
++import unittest
++import yaml
++from test_backup import NODE, b64, loon, qx
++
++@unittest.skipUnless(NODE, "需要 node 运行解析器")
++class LoonParserFields(unittest.TestCase):
++    def yaml_case(self, source):
++        expected = yaml.safe_load(source)
++        for item in expected["proxies"]:
++            item["name"] += "·A"
++        results = loon(source, b64(source), "\ufeff" + source, source.replace("\n", "\r\n"))
++        for i, out in enumerate(results):
++            self.assertEqual(out, results[0], i)
++        try:
++            parsed = yaml.safe_load(results[0])
++        except yaml.YAMLError:
++            self.fail("改名后 YAML 无法再解析")
++        self.assertEqual(parsed, expected)
++        return results[0]
++
++    def test_quoted_before(self):
++        raw = "proxies:\n  - {type: ss, password: 'sample, name: fake', name: 台湾 01, server: fixture.invalid, port: 443, cipher: aes-128-gcm}\n"
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_comment_before(self):
++        raw = "proxies:\n  - type: ss  # name: example\n    name: 台湾 01\n    server: fixture.invalid\n    port: 443\n    cipher: aes-128-gcm\n    password: synthetic\n"
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_nested_before(self):
++        raw = ("proxies:\n  - type: vmess\n    network: ws\n    ws-opts:\n      headers:\n        name: nested\n"
++               "    name: 台湾 01\n    server: fixture.invalid\n    port: 443\n    uuid: 00000000-0000-0000-0000-000000000000\n    cipher: auto\n")
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_native_tag(self):
++        raw = '[DNS]\ndns-server = system\n[Proxy]\n台湾 01 = AnyTLS,fixture.invalid,443,"synthetic, tag=example",tls-name=fixture.invalid\n'
++        expected = raw.replace("台湾 01", "台湾 01·A")
++        self.assertEqual(loon(raw, b64(raw)), [expected] * 2)
++
++    def test_native_spacing(self):
++        raw = '  台湾 01 = AnyTLS,fixture.invalid,443,"synthetic, tag=example"  \n'
++        self.assertEqual(loon(raw), [raw.replace("台湾 01", "台湾 01·A")])
++
++    def test_one_line_list(self):
++        raw = "proxies: [{type: ss, name: 台湾 01, server: fixture.invalid, port: 443, cipher: aes-128-gcm, password: synthetic}]\n"
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_nested_flow_and_quotes(self):
++        self.yaml_case("""proxies:
++- {opts: {name: n}, ports: [1, 2], "name": "台湾, 01", type: ss}
++- {type: ss, password: "n, name: x", 'name': 'it''s 日本 02'}
++- type: ss
++  # name: 注释
++  "name": 韩国 03  # name: 忽略
++proxy-groups:
++- name: 外面
++  type: select
++""")
++
++    def test_multiple_inline_maps(self):
++        self.yaml_case("""proxies: [ {type: ss, name: '新加坡, 01'}, {name: "日本 02", x: [4, 5]} ] # 外部注释
++rules:
++  - MATCH,Proxy
++""")
++
++    def test_whole_mapping_with_outer_fields(self):
++        raw = ("# 文档\n  {meta: {name: 外层, proxies: [a]}, proxies: [{type: ss, password: 'x, tag=trap', "
++               "headers: {name: 内层}, name: 台湾 01}], rules: ['MATCH,Proxy']} # 保留\n")
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_compact_json(self):
++        raw = '{"proxies":[{"name":"台湾 01","type":"ss","x":[1,2]}],"name":"原样"}'
++        self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", "台湾 01·A"))
++
++    def test_bare_dash(self):
++        self.yaml_case("""proxies:
++  -
++    options:
++      name: 内层
++    type: ss
++    name: 日本 02
++  -  type: ss
++     name: 台湾 03
++""")
++
++    def test_plain_and_comment(self):
++        raw = "proxies:\n - name: 日本#分组 # 不改这一段\n   type: ss\n - name: '台湾''01'\n   type: ss\n"
++        self.assertIn("# 不改这一段", self.yaml_case(raw))
++
++    def test_flow_comment_with_brackets(self):
++        for raw in ["proxies: [{name: 台湾 01}] # ] name: 例子\n",
++                    "proxies:\n- {name: 台湾 01, x: 'a } # }'} # } name: 例子\n"]:
++            self.assertEqual(self.yaml_case(raw), raw.replace("台湾 01", '"台湾 01·A"'))
++
++    def test_multiline_fallback(self):
++        raw = "proxies:\n  - name: 日本 01\n  - name: 台湾\n      02\n    type: ss\n"
++        self.assertEqual(yaml.safe_load(raw)["proxies"][1]["name"], "台湾 02")
++        self.assertEqual(loon(raw, b64(raw)), [raw] * 2)
++
++    def test_quantumult_tag(self):
++        line = "trojan=fixture.invalid:443, password=x, tag = 香港 01, udp-relay=true"
++        self.assertEqual(qx((line, "A")), [{"content": line.replace("香港 01", "香港 01·A")}])
++
++    def test_no_change_outside_node_resource(self):
++        raw = "proxies: [{name: 例子, type: ss}]"
++        self.assertEqual(loon(raw, kind=2), [raw])
++        self.assertEqual(loon(raw, argument=""), [raw])
++
++    def test_unhandled_documents_unchanged(self):
++        values = [
++            "proxies:\n  - type: ss\n    obj:\n      name: 内层\n",
++            "proxies:\n  - name: |\n      多行\n    type: ss\n",
++            "proxies:\n  - name: 甲\n    name: 乙\n",
++            "proxies:\n  - name: 甲\nproxies:\n  - name: 乙\n",
++            "proxies: [{type: ss, name: 甲",
++            "proxies:\n - name: 甲\n - *second\n",
++            "{proxies: [{name: 甲}], proxies: [{name: 乙}]}",
++            "{x: 'test, tag=trap', nested: {proxies: [{name: 内层}]}}",
++            "proxies:\n - name: 甲\n - {type: ss, server: fixture.invalid}\n",
++            "proxy-groups:\n  - name: z\n    proxies: [a, b]\n    note: 'a, tag=trap'\n",
++            "proxies:\n - name: 甲\n---\nother: 文本\n",
++            'other:\n - value: "x, tag=inside"\n',
++        ]
++        self.assertEqual(loon(*values), values)

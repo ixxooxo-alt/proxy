@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-26T11:49:31+08:00",
+  "sha256": {
+    "M3-loon-source-order.patch": "8c426a2bdc0beb189b356deff0837c94034db0c1b14f21f9efef87ad42779555",
+    "M2-loon-repeat-suffix-candidate.patch": "096ab7c9e7e225da276bac4e712b78e896c67b282a2864cf23e38d2f9294b168",
+    "M4-loon-parser-fields-candidate.patch": "73f28fe42cc770da905607843cda80e55a000f46ba41f4b1614cc68c2a07c27c",
+    "M4-loon-parser-fields-after-M2.patch": "438e0527cad5886c7675f16f02561aadf3edf6fc5ad4cf0829fde1176bcb121b"
+  },
+  "scope": "Minimal local copies of all paths changed by any of the four patches. Application, rollback and wrong-base rejection only. No claim of four full suites.",
+  "bases": {
+    "original": {
+      "patch": "M4-loon-parser-fields-candidate.patch",
+      "check_exit": 0,
+      "apply_exit": 0,
+      "only_two_paths": true,
+      "wrong_patch_check_exit": 1,
+      "second_apply_check_exit": 1,
+      "stacked_alternative_check_exit": 1,
+      "reverse_exit": 0,
+      "hashes_restored": true
+    },
+    "M3": {
+      "patch": "M4-loon-parser-fields-candidate.patch",
+      "check_exit": 0,
+      "apply_exit": 0,
+      "only_two_paths": true,
+      "wrong_patch_check_exit": 1,
+      "second_apply_check_exit": 1,
+      "stacked_alternative_check_exit": 1,
+      "reverse_exit": 0,
+      "hashes_restored": true
+    },
+    "M2": {
+      "patch": "M4-loon-parser-fields-after-M2.patch",
+      "check_exit": 0,
+      "apply_exit": 0,
+      "only_two_paths": true,
+      "wrong_patch_check_exit": 1,
+      "second_apply_check_exit": 1,
+      "stacked_alternative_check_exit": 1,
+      "reverse_exit": 0,
+      "hashes_restored": true
+    },
+    "M3+M2": {
+      "patch": "M4-loon-parser-fields-after-M2.patch",
+      "check_exit": 0,
+      "apply_exit": 0,
+      "only_two_paths": true,
+      "wrong_patch_check_exit": 1,
+      "second_apply_check_exit": 1,
+      "stacked_alternative_check_exit": 1,
+      "reverse_exit": 0,
+      "hashes_restored": true
+    }
+  }
+}

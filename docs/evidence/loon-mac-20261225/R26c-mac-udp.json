@@ -1,0 +1,46 @@
+{
+  "at": "2026-12-26T11:08:20+08:00",
+  "purpose": "Separate macOS check. Stock unittest skips are never counted as passes. Use socket.bind observations within the isolated test process and select plus two non-consuming MSG_PEEK reads instead of /proc/net/udp. Loopback only.",
+  "methods": [
+    "test_recorder_stop_keeps_udp_packets_already_received",
+    "test_recorder_stop_ignores_udp_packets_after_the_control_connection_closed",
+    "test_recorder_stop_ignores_udp_packets_after_the_control_connection_closes_mid_drain"
+  ],
+  "suites": {
+    "base": {
+      "exit": 0,
+      "repetitions": [
+        3,
+        3,
+        3
+      ],
+      "packet_waits": 12,
+      "unmodified_test_bodies": true
+    },
+    "order": {
+      "exit": 0,
+      "repetitions": [
+        3,
+        3,
+        3
+      ],
+      "packet_waits": 12,
+      "unmodified_test_bodies": true
+    },
+    "combined": {
+      "exit": 0,
+      "repetitions": [
+        3,
+        3,
+        3
+      ],
+      "packet_waits": 12,
+      "unmodified_test_bodies": true
+    }
+  },
+  "pinned_files": {
+    "tests/test_real_data.py": "f8b8dbdd4b192629e30441bcba042f73492ddb5fb8fa217d7dc3fc418e3625dc",
+    "tools/check_real_routes.py": "7c50b4041be18d8b544f8f44175c2ce598b91c9f532df495187a7476f8fb10a5"
+  },
+  "finished": "2026-12-26T11:08:36+08:00"
+}

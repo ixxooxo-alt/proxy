@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-26T12:26:49+08:00",
+  "purpose": "Local loopback adaptation of the queue wait only. Isolated from both primary and candidate discovery. Preserve all actual skips.",
+  "harness_sha256": "73067a728593390250d74cf4611cf241494fb63387ee23eb2f39c6400a1da1c5",
+  "methods": [
+    "test_recorder_stop_keeps_udp_packets_already_received",
+    "test_recorder_stop_ignores_udp_packets_after_the_control_connection_closed",
+    "test_recorder_stop_ignores_udp_packets_after_the_control_connection_closes_mid_drain"
+  ],
+  "pinned_files": {
+    "tests/test_real_data.py": "f8b8dbdd4b192629e30441bcba042f73492ddb5fb8fa217d7dc3fc418e3625dc",
+    "tools/check_real_routes.py": "7c50b4041be18d8b544f8f44175c2ce598b91c9f532df495187a7476f8fb10a5"
+  },
+  "suites": {
+    "base": {
+      "candidate_sha256": "73f28fe42cc770da905607843cda80e55a000f46ba41f4b1614cc68c2a07c27c",
+      "exit": 0,
+      "repetitions": [
+        3,
+        3,
+        3
+      ],
+      "packet_waits": 12,
+      "unmodified_test_bodies": true
+    },
+    "combined": {
+      "candidate_sha256": "438e0527cad5886c7675f16f02561aadf3edf6fc5ad4cf0829fde1176bcb121b",
+      "exit": 0,
+      "repetitions": [
+        3,
+        3,
+        3
+      ],
+      "packet_waits": 12,
+      "unmodified_test_bodies": true
+    }
+  },
+  "finished": "2026-12-26T12:26:56+08:00"
+}

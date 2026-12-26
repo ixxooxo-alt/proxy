@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-25T15:26:52+08:00",
+  "fixture": "new synthetic three-node block YAML, not prior raw sample",
+  "kind": "offline node VM, not Loon",
+  "fixture_sha256": "a2b175b8b87e7627fefac76eb21a2190aaf7f3b3dc3317cd9d5c1fc94c35f28d",
+  "runs": {
+    "8a93fe0": [
+      {
+        "suffix": "A",
+        "yaml_nodes": 0,
+        "expected_names": false,
+        "exact_text": false
+      },
+      {
+        "suffix": "B",
+        "yaml_nodes": 0,
+        "expected_names": false,
+        "exact_text": false
+      },
+      {
+        "suffix": "",
+        "yaml_nodes": 3,
+        "expected_names": true,
+        "exact_text": true
+      }
+    ],
+    "approved": [
+      {
+        "suffix": "A",
+        "yaml_nodes": 3,
+        "expected_names": true,
+        "exact_text": true
+      },
+      {
+        "suffix": "B",
+        "yaml_nodes": 3,
+        "expected_names": true,
+        "exact_text": true
+      },
+      {
+        "suffix": "",
+        "yaml_nodes": 3,
+        "expected_names": true,
+        "exact_text": true
+      }
+    ]
+  }
+}

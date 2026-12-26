@@ -1,0 +1,102 @@
+{
+  "verified_at": "2026-12-26T12:06:04+08:00",
+  "commit": "48d86cd1ef76b05ec34f613ee94cdcf5a5fa7ffc",
+  "ledger_sha256": "3ad62c932e51b40c7f925bb3967c0219d971b32b674baf87dcb16b8fbd583bb9",
+  "supervisor_exit": 0,
+  "supervisor_end": "2026-12-26T12:04:07+08:00",
+  "suites": {
+    "base": {
+      "reused_parts": 15,
+      "reused_tests": 66,
+      "new_parts": 31,
+      "new_tests": 626,
+      "passed": 689,
+      "skipped": 3,
+      "failed": 0,
+      "errors": 0,
+      "load_errors": 0,
+      "total": 692,
+      "segments": 4,
+      "runner_exit": 0,
+      "finished_at": "2026-12-26T11:43:36+08:00",
+      "wrapper_exit": 0,
+      "supplement": {
+        "exit": 0,
+        "repetitions": [
+          3,
+          3,
+          3
+        ],
+        "packet_waits": 12,
+        "unmodified_test_bodies": true
+      }
+    },
+    "order": {
+      "reused_parts": 15,
+      "reused_tests": 66,
+      "new_parts": 32,
+      "new_tests": 630,
+      "passed": 693,
+      "skipped": 3,
+      "failed": 0,
+      "errors": 0,
+      "load_errors": 0,
+      "total": 696,
+      "segments": 4,
+      "runner_exit": 0,
+      "finished_at": "2026-12-26T11:43:36+08:00",
+      "wrapper_exit": 0,
+      "supplement": {
+        "exit": 0,
+        "repetitions": [
+          3,
+          3,
+          3
+        ],
+        "packet_waits": 12,
+        "unmodified_test_bodies": true
+      }
+    },
+    "combined": {
+      "reused_parts": 0,
+      "reused_tests": 0,
+      "new_parts": 47,
+      "new_tests": 702,
+      "passed": 699,
+      "skipped": 3,
+      "failed": 0,
+      "errors": 0,
+      "load_errors": 0,
+      "total": 702,
+      "segments": 4,
+      "runner_exit": 0,
+      "finished_at": "2026-12-26T12:04:06+08:00",
+      "wrapper_exit": 0,
+      "supplement": {
+        "exit": 0,
+        "repetitions": [
+          3,
+          3,
+          3
+        ],
+        "packet_waits": 12,
+        "unmodified_test_bodies": true
+      }
+    }
+  },
+  "totals": {
+    "reused_parts": 30,
+    "reused_tests": 132,
+    "new_parts": 110,
+    "new_tests": 1958,
+    "passed": 2081,
+    "skipped": 9,
+    "failed": 0,
+    "errors": 0,
+    "load_errors": 0,
+    "total": 2090
+  },
+  "classification": "Separate local checkouts. Cumulative verified batches across restarts. Completed earlier outputs are reused without an invented exit code. A target-only trial or a Mac queue-wait rerun never substitutes for a primary result.",
+  "distinct_test_ids": 702,
+  "original_source_clean": true
+}

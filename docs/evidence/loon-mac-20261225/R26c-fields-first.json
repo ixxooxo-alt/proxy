@@ -1,0 +1,156 @@
+{
+  "at": "2026-12-26T11:41:36+08:00",
+  "kind": "first_trial_only",
+  "modes": {
+    "base": {
+      "red": {
+        "at": "2026-12-26T11:38:05+08:00",
+        "exit": 1,
+        "failed": [
+          "test_quoted_before",
+          "test_comment_before",
+          "test_nested_before",
+          "test_native_tag",
+          "test_one_line_list"
+        ],
+        "log_sha256": "fced0f2d7a709933db05c22ad12e063b15df46df06ac9f8692bc3e80929f3aee"
+      },
+      "first": {
+        "tests": 22,
+        "exit": 0,
+        "log_sha256": "c3bef3607961e46f5254d1ce3886fe95bcb1471440e70885413db996d2cbbebb",
+        "preview_sha256": "1ba161cdbfc8211e9508e6ea2e813c8d6f531276e37dc458ee990c386de3ce87",
+        "repeated_three": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "extra": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "ok": 128
+          }
+        },
+        "mismatched": 128
+      }
+    },
+    "combined": {
+      "red": {
+        "at": "2026-12-26T11:38:34+08:00",
+        "exit": 1,
+        "failed": [
+          "test_quoted_before",
+          "test_comment_before",
+          "test_nested_before",
+          "test_native_tag",
+          "test_one_line_list"
+        ],
+        "log_sha256": "cddf875bf6da837842ff57292ddea5e16aff30728ab5446ab8b42358ecfd6211"
+      },
+      "first": {
+        "tests": 28,
+        "exit": 0,
+        "log_sha256": "5f3896868f40e5c7aa7b415d2815d6c39c23af10e0f9335564630e558d291255",
+        "preview_sha256": "55199e0e3ebe798416365f1624dc0bdf11c885035bd2bd0f645c585539c635fa",
+        "repeated_three": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "extra": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "ok": 128
+          }
+        },
+        "mismatched": 128
+      }
+    }
+  }
+}

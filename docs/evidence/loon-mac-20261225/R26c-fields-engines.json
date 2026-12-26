@@ -1,0 +1,99 @@
+{
+  "at": "2026-12-26T11:51:18+08:00",
+  "macos": "27.0.1",
+  "node": "v24.16.0",
+  "fixture_count": {
+    "loon": 416,
+    "bypass": 16,
+    "qx": 395
+  },
+  "fixture_sha256": "9121815cc91cfc7be50fadb1e6a4cd01b4eabc82eaa7e2e1e63a97ada5521481",
+  "modes": {
+    "base": {
+      "before": {
+        "code_sha256": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+        "matches": 827,
+        "output_sha256": "4d02df01cc963e455aaeb318c6040bf84f3ed2808262016d5aa19ca1e865aee7",
+        "qx_sha256": "33455739951d9043033aa2dae47a6c937e33e4bc32d9f0dc636a66525ce43654",
+        "bypass_untouched": true,
+        "previous_M4": {
+          "fixture_sha256": "a2b175b8b87e7627fefac76eb21a2190aaf7f3b3dc3317cd9d5c1fc94c35f28d",
+          "nodes": 3,
+          "arguments": [
+            "A",
+            "B",
+            ""
+          ],
+          "rounds": 3,
+          "engines": 2,
+          "exact": true
+        }
+      },
+      "after": {
+        "code_sha256": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775",
+        "matches": 827,
+        "output_sha256": "947a8edc7f85cdbd340bc8abb35c35027b90f740578fdfba5744f81df67336a1",
+        "qx_sha256": "33455739951d9043033aa2dae47a6c937e33e4bc32d9f0dc636a66525ce43654",
+        "bypass_untouched": true,
+        "previous_M4": {
+          "fixture_sha256": "a2b175b8b87e7627fefac76eb21a2190aaf7f3b3dc3317cd9d5c1fc94c35f28d",
+          "nodes": 3,
+          "arguments": [
+            "A",
+            "B",
+            ""
+          ],
+          "rounds": 3,
+          "engines": 2,
+          "exact": true
+        }
+      },
+      "qx_same_before_and_after": true,
+      "loon_four_encodings_equivalent_after": true
+    },
+    "combined": {
+      "before": {
+        "code_sha256": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+        "matches": 827,
+        "output_sha256": "4d02df01cc963e455aaeb318c6040bf84f3ed2808262016d5aa19ca1e865aee7",
+        "qx_sha256": "33455739951d9043033aa2dae47a6c937e33e4bc32d9f0dc636a66525ce43654",
+        "bypass_untouched": true,
+        "previous_M4": {
+          "fixture_sha256": "a2b175b8b87e7627fefac76eb21a2190aaf7f3b3dc3317cd9d5c1fc94c35f28d",
+          "nodes": 3,
+          "arguments": [
+            "A",
+            "B",
+            ""
+          ],
+          "rounds": 3,
+          "engines": 2,
+          "exact": true
+        }
+      },
+      "after": {
+        "code_sha256": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+        "matches": 827,
+        "output_sha256": "947a8edc7f85cdbd340bc8abb35c35027b90f740578fdfba5744f81df67336a1",
+        "qx_sha256": "33455739951d9043033aa2dae47a6c937e33e4bc32d9f0dc636a66525ce43654",
+        "bypass_untouched": true,
+        "previous_M4": {
+          "fixture_sha256": "a2b175b8b87e7627fefac76eb21a2190aaf7f3b3dc3317cd9d5c1fc94c35f28d",
+          "nodes": 3,
+          "arguments": [
+            "A",
+            "B",
+            ""
+          ],
+          "rounds": 3,
+          "engines": 2,
+          "exact": true
+        }
+      },
+      "qx_same_before_and_after": true,
+      "loon_four_encodings_equivalent_after": true
+    }
+  },
+  "note": "JavaScriptCore function with four isolated arguments and Node pinned runner. Synthetic data; cross-engine equality alone is not correctness. QX is checked for behavioral equivalence, not for Loon fixes.",
+  "finished": "2026-12-26T11:51:28+08:00"
+}

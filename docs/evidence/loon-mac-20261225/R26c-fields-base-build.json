@@ -1,0 +1,200 @@
+{
+  "mode": "base",
+  "commit": "48d86cd1ef76b05ec34f613ee94cdcf5a5fa7ffc",
+  "patches": {},
+  "python": "3.12.13",
+  "pyyaml": "6.0.3",
+  "pinned_inputs": 5,
+  "started": "2026-12-26T11:46:16+08:00",
+  "seq": "1",
+  "candidate": "M4-loon-parser-fields-candidate.patch",
+  "candidate_sha256": "73f28fe42cc770da905607843cda80e55a000f46ba41f4b1614cc68c2a07c27c",
+  "steps": [
+    {
+      "stage": "clone",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 1.987
+    },
+    {
+      "stage": "detach",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 1.364
+    },
+    {
+      "stage": "rev",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "cf6c90bfd2dc85f01b8b083b36006d0db3ab2b08bee0f9fcc278ce0be2ed1dcf",
+      "seconds": 0.078
+    },
+    {
+      "stage": "clean",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 1.339
+    },
+    {
+      "stage": "check-patch",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.082
+    },
+    {
+      "stage": "add-tests",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.079
+    },
+    {
+      "stage": "before",
+      "exit": 1,
+      "expected": 1,
+      "sha256": "100178cbea5dc4f0d82e520f9d692e4d61dcc56ae532074ecf72fbf84b57d9e4",
+      "seconds": 29.952
+    },
+    {
+      "stage": "apply-fields",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.195
+    },
+    {
+      "stage": "reverse-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.08
+    },
+    {
+      "stage": "diff-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.076
+    },
+    {
+      "stage": "build",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "6949303fc14d2d684708469a6b1dfa2d0835df6f16cf7635f05627441ba80fb9",
+      "seconds": 44.003
+    },
+    {
+      "stage": "build-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "062f60a9c7c8d33742b72d893b06794f8b98205231de8a0abf49d4054236c7ba",
+      "seconds": 23.693
+    },
+    {
+      "stage": "node-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.293
+    },
+    {
+      "stage": "after",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "5e56d17257fcee6c8a42d13943e957d2950da531922b1c7d633d7285c1e966a1",
+      "seconds": 100.308
+    }
+  ],
+  "passed": true,
+  "before_sha256": "f1c26e2169549ecff0709f2cf42016f07a04f14cd34f58a4640980a8affd5a50",
+  "test_sha256": "eb11439bb70addc36feb1f23c6e704fadeb9fd724774031242350c68eae85f37",
+  "tests": 709,
+  "batches": 47,
+  "extra_ids": [
+    "test_loon_parser_fields.LoonParserFields.test_bare_dash",
+    "test_loon_parser_fields.LoonParserFields.test_comment_before",
+    "test_loon_parser_fields.LoonParserFields.test_compact_json",
+    "test_loon_parser_fields.LoonParserFields.test_flow_comment_with_brackets",
+    "test_loon_parser_fields.LoonParserFields.test_multiline_fallback",
+    "test_loon_parser_fields.LoonParserFields.test_multiple_inline_maps",
+    "test_loon_parser_fields.LoonParserFields.test_native_spacing",
+    "test_loon_parser_fields.LoonParserFields.test_native_tag",
+    "test_loon_parser_fields.LoonParserFields.test_nested_before",
+    "test_loon_parser_fields.LoonParserFields.test_nested_flow_and_quotes",
+    "test_loon_parser_fields.LoonParserFields.test_no_change_outside_node_resource",
+    "test_loon_parser_fields.LoonParserFields.test_one_line_list",
+    "test_loon_parser_fields.LoonParserFields.test_plain_and_comment",
+    "test_loon_parser_fields.LoonParserFields.test_quantumult_tag",
+    "test_loon_parser_fields.LoonParserFields.test_quoted_before",
+    "test_loon_parser_fields.LoonParserFields.test_unhandled_documents_unchanged",
+    "test_loon_parser_fields.LoonParserFields.test_whole_mapping_with_outer_fields"
+  ],
+  "before": {
+    "exit": 1,
+    "failed_tests": [
+      "test_bare_dash",
+      "test_comment_before",
+      "test_compact_json",
+      "test_flow_comment_with_brackets",
+      "test_multiline_fallback",
+      "test_multiple_inline_maps",
+      "test_native_spacing",
+      "test_native_tag",
+      "test_nested_before",
+      "test_nested_flow_and_quotes",
+      "test_one_line_list",
+      "test_quoted_before",
+      "test_unhandled_documents_unchanged",
+      "test_whole_mapping_with_outer_fields"
+    ],
+    "ran": 17,
+    "seconds": 29.197,
+    "ids_match": true,
+    "ok": 3,
+    "skipped": 0,
+    "failures": 14,
+    "errors": 0,
+    "complete_ok": false
+  },
+  "after_sha256": "58a0e079901e88605e8353b684c784f304d1fd2ed67f63eab76b6524ce665b6b",
+  "default": {
+    "files": 40,
+    "changes": [
+      "backup/backup-parser.js",
+      "manifest.json"
+    ],
+    "unchanged": 38,
+    "manifest_hashes_verified": true,
+    "equal_loon_files": 6,
+    "equal_stash_files": 10,
+    "old_sha256": {
+      "backup/backup-parser.js": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+      "manifest.json": "13c03532fff67df8397bbc17a050a829181057e67548937ebace61fb47f20ca9"
+    },
+    "new_sha256": {
+      "backup/backup-parser.js": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775",
+      "manifest.json": "b7410a747613ec97519d5fce84af640b63df1be002cb42ce22d6b114e7cc5f1e"
+    }
+  },
+  "after": {
+    "exit": 0,
+    "ran": 38,
+    "seconds": 99.626,
+    "ids_match": true,
+    "ok": 38,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "complete_ok": true
+  },
+  "targeted": [
+    "test_loon_parser_fields",
+    "test_backup",
+    "test_stash.TwoAirports"
+  ],
+  "finished": "2026-12-26T11:49:44+08:00"
+}

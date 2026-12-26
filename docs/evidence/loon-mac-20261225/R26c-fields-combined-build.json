@@ -1,0 +1,265 @@
+{
+  "mode": "combined",
+  "commit": "48d86cd1ef76b05ec34f613ee94cdcf5a5fa7ffc",
+  "patches": {
+    "M3-loon-source-order.patch": "8c426a2bdc0beb189b356deff0837c94034db0c1b14f21f9efef87ad42779555",
+    "M2-loon-repeat-suffix-candidate.patch": "096ab7c9e7e225da276bac4e712b78e896c67b282a2864cf23e38d2f9294b168"
+  },
+  "python": "3.12.13",
+  "pyyaml": "6.0.3",
+  "pinned_inputs": 5,
+  "started": "2026-12-26T11:46:16+08:00",
+  "seq": "1",
+  "candidate": "M4-loon-parser-fields-after-M2.patch",
+  "candidate_sha256": "438e0527cad5886c7675f16f02561aadf3edf6fc5ad4cf0829fde1176bcb121b",
+  "steps": [
+    {
+      "stage": "clone",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 2.031
+    },
+    {
+      "stage": "detach",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 2.408
+    },
+    {
+      "stage": "rev",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "cf6c90bfd2dc85f01b8b083b36006d0db3ab2b08bee0f9fcc278ce0be2ed1dcf",
+      "seconds": 0.078
+    },
+    {
+      "stage": "clean",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.181
+    },
+    {
+      "stage": "check-M3",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.083
+    },
+    {
+      "stage": "apply-M3",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.082
+    },
+    {
+      "stage": "check-M2",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.088
+    },
+    {
+      "stage": "apply-M2",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.09
+    },
+    {
+      "stage": "check-patch",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.077
+    },
+    {
+      "stage": "add-tests",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.091
+    },
+    {
+      "stage": "before",
+      "exit": 1,
+      "expected": 1,
+      "sha256": "8fd4a615c5ae7dee96c4c560f6cd6978eaeecc67a1e9a785c449663543f70ecb",
+      "seconds": 29.843
+    },
+    {
+      "stage": "apply-fields",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.076
+    },
+    {
+      "stage": "reverse-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.08
+    },
+    {
+      "stage": "diff-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.131
+    },
+    {
+      "stage": "build",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "6949303fc14d2d684708469a6b1dfa2d0835df6f16cf7635f05627441ba80fb9",
+      "seconds": 43.817
+    },
+    {
+      "stage": "build-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "062f60a9c7c8d33742b72d893b06794f8b98205231de8a0abf49d4054236c7ba",
+      "seconds": 23.771
+    },
+    {
+      "stage": "ordered",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "c397cd4b3b41187e6dcf524910c7b0a90dd60402f3a9a0a30c55c4e7857a4750",
+      "seconds": 40.6
+    },
+    {
+      "stage": "ordered-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "062f60a9c7c8d33742b72d893b06794f8b98205231de8a0abf49d4054236c7ba",
+      "seconds": 23.135
+    },
+    {
+      "stage": "node-check",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.134
+    },
+    {
+      "stage": "after",
+      "exit": 0,
+      "expected": 0,
+      "sha256": "014d6f58e59276f973aafb0e2dd150ca48e35170e4b606410481b0ce66a49f8f",
+      "seconds": 103.659
+    }
+  ],
+  "passed": true,
+  "before_sha256": "17a86a25d644669327a019f2b0dff5610589f78f4e6e7130238bed27472a30d5",
+  "test_sha256": "eb11439bb70addc36feb1f23c6e704fadeb9fd724774031242350c68eae85f37",
+  "tests": 719,
+  "batches": 48,
+  "extra_ids": [
+    "test_loon_parser_fields.LoonParserFields.test_bare_dash",
+    "test_loon_parser_fields.LoonParserFields.test_comment_before",
+    "test_loon_parser_fields.LoonParserFields.test_compact_json",
+    "test_loon_parser_fields.LoonParserFields.test_flow_comment_with_brackets",
+    "test_loon_parser_fields.LoonParserFields.test_multiline_fallback",
+    "test_loon_parser_fields.LoonParserFields.test_multiple_inline_maps",
+    "test_loon_parser_fields.LoonParserFields.test_native_spacing",
+    "test_loon_parser_fields.LoonParserFields.test_native_tag",
+    "test_loon_parser_fields.LoonParserFields.test_nested_before",
+    "test_loon_parser_fields.LoonParserFields.test_nested_flow_and_quotes",
+    "test_loon_parser_fields.LoonParserFields.test_no_change_outside_node_resource",
+    "test_loon_parser_fields.LoonParserFields.test_one_line_list",
+    "test_loon_parser_fields.LoonParserFields.test_plain_and_comment",
+    "test_loon_parser_fields.LoonParserFields.test_quantumult_tag",
+    "test_loon_parser_fields.LoonParserFields.test_quoted_before",
+    "test_loon_parser_fields.LoonParserFields.test_unhandled_documents_unchanged",
+    "test_loon_parser_fields.LoonParserFields.test_whole_mapping_with_outer_fields"
+  ],
+  "before": {
+    "exit": 1,
+    "failed_tests": [
+      "test_bare_dash",
+      "test_comment_before",
+      "test_compact_json",
+      "test_flow_comment_with_brackets",
+      "test_multiline_fallback",
+      "test_multiple_inline_maps",
+      "test_native_spacing",
+      "test_native_tag",
+      "test_nested_before",
+      "test_nested_flow_and_quotes",
+      "test_one_line_list",
+      "test_quoted_before",
+      "test_unhandled_documents_unchanged",
+      "test_whole_mapping_with_outer_fields"
+    ],
+    "ran": 17,
+    "seconds": 29.107,
+    "ids_match": true,
+    "ok": 3,
+    "skipped": 0,
+    "failures": 14,
+    "errors": 0,
+    "complete_ok": false
+  },
+  "after_sha256": "d34042171074475d9907221b93c9db54874a6ada4f107e4266afa74164c34521",
+  "default": {
+    "files": 40,
+    "changes": [
+      "backup/backup-parser.js",
+      "manifest.json"
+    ],
+    "unchanged": 38,
+    "manifest_hashes_verified": true,
+    "equal_loon_files": 6,
+    "equal_stash_files": 10,
+    "old_sha256": {
+      "backup/backup-parser.js": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+      "manifest.json": "deb9ab5025a86cc2540371ca24fc93161cc719ee5b81ba229ec68b59472d83b8"
+    },
+    "new_sha256": {
+      "backup/backup-parser.js": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+      "manifest.json": "9690074053210c300b6ee318d98b52c1eddd5b4bc645d587263aa1dfc3a3f350"
+    }
+  },
+  "ordered": {
+    "files": 40,
+    "changes": [
+      "backup/backup-parser.js",
+      "manifest.json"
+    ],
+    "unchanged": 38,
+    "manifest_hashes_verified": true,
+    "equal_loon_files": 6,
+    "equal_stash_files": 10,
+    "old_sha256": {
+      "backup/backup-parser.js": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+      "manifest.json": "a267629297a10ae263bc0d836868e8eddc330896f50a0bdf8df7a274dbe8c5bf"
+    },
+    "new_sha256": {
+      "backup/backup-parser.js": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+      "manifest.json": "8faebcceb37b02c45019e73a112e34f6960655cbe41c419b6ae38a1cbaa431d2"
+    }
+  },
+  "after": {
+    "exit": 0,
+    "ran": 48,
+    "seconds": 102.9,
+    "ids_match": true,
+    "ok": 48,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "complete_ok": true
+  },
+  "targeted": [
+    "test_loon_parser_fields",
+    "test_backup",
+    "test_stash.TwoAirports",
+    "test_loon_source_order"
+  ],
+  "finished": "2026-12-26T11:50:51+08:00"
+}

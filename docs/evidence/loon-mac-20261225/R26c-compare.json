@@ -1,0 +1,83 @@
+{
+  "start": "2026-12-26T11:25:12+08:00",
+  "reproduced_all_40": [
+    "base",
+    "order"
+  ],
+  "clean_rebuild": true,
+  "base_to_order": [
+    "loon/loon-jiakuan.conf",
+    "loon/loon-simple-strict.conf",
+    "loon/loon-simple.conf",
+    "manifest.json"
+  ],
+  "order_to_combined": [
+    "backup/backup-parser.js",
+    "manifest.json",
+    "stash/stash-jiakuan-2.stoverride",
+    "stash/stash-simple-2.stoverride"
+  ],
+  "scope": "No live sources. URL inputs use reserved invalid domains. Compare generated content only.",
+  "fixture": {
+    "base": {
+      "build_exit": 0,
+      "private_outputs": 22,
+      "unchanged_sections": {
+        "loon.conf": 11,
+        "loon-jiakuan.conf": 11,
+        "loon-strict.conf": 11,
+        "loon-simple-strict.conf": 11,
+        "loon-simple.conf": 11
+      },
+      "two_fixture_entries_in_order": true,
+      "no_public_fixture": true
+    },
+    "order": {
+      "build_exit": 0,
+      "private_outputs": 22,
+      "unchanged_sections": {
+        "loon.conf": 11,
+        "loon-jiakuan.conf": 11,
+        "loon-strict.conf": 11,
+        "loon-simple-strict.conf": 11,
+        "loon-simple.conf": 11
+      },
+      "two_fixture_entries_in_order": true,
+      "no_public_fixture": true
+    },
+    "combined": {
+      "build_exit": 0,
+      "private_outputs": 22,
+      "unchanged_sections": {
+        "loon.conf": 11,
+        "loon-jiakuan.conf": 11,
+        "loon-strict.conf": 11,
+        "loon-simple-strict.conf": 11,
+        "loon-simple.conf": 11
+      },
+      "two_fixture_entries_in_order": true,
+      "no_public_fixture": true
+    }
+  },
+  "fixture_base_to_order": [
+    "loon-jiakuan.conf",
+    "loon-simple-strict.conf",
+    "loon-simple.conf",
+    "manifest.json"
+  ],
+  "fixture_order_to_combined": [
+    "manifest.json"
+  ],
+  "finished": "2026-12-26T11:28:43+08:00",
+  "manifest_changes": {
+    "base-order": [
+      "outputs",
+      "source_sha256"
+    ],
+    "order-combined": [
+      "source_sha256"
+    ]
+  },
+  "manifests_bound_to_sources_and_outputs": true,
+  "initial_comparison_exit": 1
+}

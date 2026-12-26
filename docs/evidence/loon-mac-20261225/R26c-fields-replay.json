@@ -1,0 +1,282 @@
+{
+  "at": "2026-12-26T11:51:09+08:00",
+  "tool_sha256": "080471bcf851f4e97583b034e84ff8fee145c0994d5e7d9a0c0fd98274ad822c",
+  "runs": [
+    {
+      "mode": "base",
+      "phase": "before",
+      "exit": 1,
+      "result": {
+        "version": "base before",
+        "parser_sha256": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": false,
+            "correct_name": null,
+            "other_fields_intact": null
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          }
+        },
+        "rounds": 3,
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 48,
+        "by_style": {
+          "block": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          }
+        }
+      }
+    },
+    {
+      "mode": "base",
+      "phase": "after",
+      "exit": 0,
+      "result": {
+        "version": "base after",
+        "parser_sha256": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775",
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "rounds": 3,
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 384,
+        "by_style": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "ok": 128
+          },
+          "flow": {
+            "ok": 128
+          }
+        }
+      }
+    },
+    {
+      "mode": "combined",
+      "phase": "before",
+      "exit": 1,
+      "result": {
+        "version": "combined before",
+        "parser_sha256": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": false,
+            "correct_name": null,
+            "other_fields_intact": null
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          }
+        },
+        "rounds": 3,
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 48,
+        "by_style": {
+          "block": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          }
+        }
+      }
+    },
+    {
+      "mode": "combined",
+      "phase": "after",
+      "exit": 0,
+      "result": {
+        "version": "combined after",
+        "parser_sha256": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "rounds": 3,
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 384,
+        "by_style": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "ok": 128
+          },
+          "flow": {
+            "ok": 128
+          }
+        }
+      }
+    }
+  ],
+  "empty_checkout_rejected": true,
+  "finished": "2026-12-26T11:51:34+08:00"
+}

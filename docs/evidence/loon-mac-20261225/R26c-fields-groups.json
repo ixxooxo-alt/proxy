@@ -1,0 +1,244 @@
+{
+  "at": "2026-12-26T11:54:59+08:00",
+  "method": "A/B labels on two synthetic formats. One panel reuses 404 de-identified names in historical benchmark order by source. The collision panel duplicates all 174 primary names into the other source. No real data beyond the de-identified display names. Aggregated output only. No app load, traffic, or endpoint verification.",
+  "panels": {
+    "historical": {
+      "counts": [
+        174,
+        230
+      ],
+      "same_names": 0,
+      "modes": {
+        "base": {
+          "before_plain": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              230
+            ],
+            "unique": 404,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "before_stress": {
+            "a_exact": false,
+            "b_fields_and_names_ok": false,
+            "parsed_names": [
+              174,
+              0
+            ],
+            "unique": 174,
+            "all_correct": false,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "after_stress": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              230
+            ],
+            "unique": 404,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "source_sha256": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775"
+        },
+        "combined": {
+          "before_plain": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              230
+            ],
+            "unique": 404,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "before_stress": {
+            "a_exact": false,
+            "b_fields_and_names_ok": false,
+            "parsed_names": [
+              174,
+              0
+            ],
+            "unique": 174,
+            "all_correct": false,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "after_stress": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              230
+            ],
+            "unique": 404,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 4
+          },
+          "source_sha256": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523"
+        }
+      },
+      "foundation_seconds": 3.14,
+      "compared": 247248,
+      "engine_discrepancies": 0,
+      "affected_filters": 0,
+      "projections": {
+        "home-base": {
+          "total": 404,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 15
+        },
+        "simple-base": {
+          "total": 404,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 12
+        },
+        "home-combined": {
+          "total": 404,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 0
+        },
+        "simple-combined": {
+          "total": 404,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 0
+        }
+      }
+    },
+    "paired_names": {
+      "counts": [
+        174,
+        174
+      ],
+      "same_names": 174,
+      "modes": {
+        "base": {
+          "before_plain": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              174
+            ],
+            "unique": 348,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "before_stress": {
+            "a_exact": false,
+            "b_fields_and_names_ok": false,
+            "parsed_names": [
+              174,
+              0
+            ],
+            "unique": 174,
+            "all_correct": false,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "after_stress": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              174
+            ],
+            "unique": 348,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "source_sha256": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775"
+        },
+        "combined": {
+          "before_plain": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              174
+            ],
+            "unique": 348,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "before_stress": {
+            "a_exact": false,
+            "b_fields_and_names_ok": false,
+            "parsed_names": [
+              174,
+              0
+            ],
+            "unique": 174,
+            "all_correct": false,
+            "equal_in_engines": true,
+            "rounds": 1
+          },
+          "after_stress": {
+            "a_exact": true,
+            "b_fields_and_names_ok": true,
+            "parsed_names": [
+              174,
+              174
+            ],
+            "unique": 348,
+            "all_correct": true,
+            "equal_in_engines": true,
+            "rounds": 4
+          },
+          "source_sha256": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523"
+        }
+      },
+      "foundation_seconds": 2.6,
+      "compared": 212976,
+      "engine_discrepancies": 0,
+      "affected_filters": 0,
+      "projections": {
+        "home-base": {
+          "total": 348,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 43
+        },
+        "simple-base": {
+          "total": 348,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 43
+        },
+        "home-combined": {
+          "total": 348,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 0
+        },
+        "simple-combined": {
+          "total": 348,
+          "duplicates": 0,
+          "missing": 0,
+          "returns_to_main_six": 0
+        }
+      }
+    }
+  },
+  "regexes": 306,
+  "swift_sha256": "c4268eaefaf3372d3d07071c70e33c6947a7b8dd2ec26fc6e01c13fe8d27f59d",
+  "comparisons": 460224,
+  "finished": "2026-12-26T11:55:20+08:00"
+}

@@ -1,0 +1,190 @@
+{
+  "at": "2026-12-26T11:35:58+08:00",
+  "method": "Three isolated processes per parser, synthetic names and fields only. YAML ground truth by PyYAML. Native fixture checked byte-for-byte after equals. No live evidence.",
+  "parsers": {
+    "approved": {
+      "hash": "b76e2bdbeffc0b8fae1a9b386b150348d792a51dfc72a77fe21ee40020b5d767",
+      "repetitions": 3,
+      "results": {
+        "plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "flow_after": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "quoted_before": {
+          "parseable": false,
+          "correct_name": null,
+          "other_fields_intact": null
+        },
+        "comment_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        },
+        "nested_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "native_plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "native_tag": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "one_line_list": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        }
+      }
+    },
+    "base": {
+      "hash": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+      "repetitions": 3,
+      "results": {
+        "plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "flow_after": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "quoted_before": {
+          "parseable": false,
+          "correct_name": null,
+          "other_fields_intact": null
+        },
+        "comment_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        },
+        "nested_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "native_plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "native_tag": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "one_line_list": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        }
+      }
+    },
+    "order": {
+      "hash": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+      "repetitions": 3,
+      "results": {
+        "plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "flow_after": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "quoted_before": {
+          "parseable": false,
+          "correct_name": null,
+          "other_fields_intact": null
+        },
+        "comment_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        },
+        "nested_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "native_plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "native_tag": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "one_line_list": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        }
+      }
+    },
+    "combined": {
+      "hash": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+      "repetitions": 3,
+      "results": {
+        "plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "flow_after": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "quoted_before": {
+          "parseable": false,
+          "correct_name": null,
+          "other_fields_intact": null
+        },
+        "comment_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        },
+        "nested_before": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "native_plain": {
+          "parseable": true,
+          "correct_name": true,
+          "other_fields_intact": true
+        },
+        "native_tag": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": false
+        },
+        "one_line_list": {
+          "parseable": true,
+          "correct_name": false,
+          "other_fields_intact": true
+        }
+      }
+    }
+  }
+}

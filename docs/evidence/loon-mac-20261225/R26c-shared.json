@@ -1,0 +1,22 @@
+{
+  "at": "2026-12-26T11:08:52+08:00",
+  "changed": [
+    "backup/backup-parser.js",
+    "manifest.json",
+    "stash/stash-jiakuan-2.stoverride",
+    "stash/stash-simple-2.stoverride"
+  ],
+  "method": "Pinned Node VM, no real clients, network or provider credentials. Compare entire response, simulated requests, storage and notifications.",
+  "files": {
+    "stash/stash-jiakuan-2.stoverride": {
+      "equal_cases": 14,
+      "renaming": 4,
+      "recovery_storage_domains": 10
+    },
+    "stash/stash-simple-2.stoverride": {
+      "equal_cases": 14,
+      "renaming": 4,
+      "recovery_storage_domains": 10
+    }
+  }
+}

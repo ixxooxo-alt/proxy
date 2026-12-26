@@ -1,0 +1,590 @@
+{
+  "at": "2026-12-26T10:51:10+08:00",
+  "method": "Recursive expansion of declared select and fallback memberships over 404 de-identified historical labels. Counts include both manual and automatic paths, deduplicated. Region cues and tiers inferred only from labels. No active profile, failover, traffic, region or ISP verification.",
+  "results": {
+    "home": {
+      "original": {
+        "count": 66,
+        "head": [
+          "Claude",
+          "OpenAI",
+          "Google AI",
+          "PayPal",
+          "国外默认"
+        ],
+        "Claude": [
+          "新加坡家宽",
+          "台湾家宽",
+          "日本家宽",
+          "美国家宽",
+          "韩国家宽"
+        ],
+        "OpenAI": [
+          "台湾",
+          "日本",
+          "新加坡",
+          "韩国",
+          "美国",
+          "其他地区"
+        ],
+        "PayPal": [
+          "美国家宽"
+        ],
+        "Claude_by_region": {
+          "新加坡": {
+            "choice_count": 3,
+            "tiers": {
+              "residential_label": 3
+            },
+            "main": 1,
+            "backup": 2,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "台湾": {
+            "choice_count": 11,
+            "tiers": {
+              "residential_label": 11
+            },
+            "main": 7,
+            "backup": 4,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "日本": {
+            "choice_count": 19,
+            "tiers": {
+              "residential_label": 17,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 5,
+            "backup": 14,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 1,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "美国": {
+            "choice_count": 13,
+            "tiers": {
+              "residential_label": 13
+            },
+            "main": 6,
+            "backup": 7,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 2,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "韩国": {
+            "choice_count": 9,
+            "tiers": {
+              "residential_label": 7,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 4,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 5,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          }
+        },
+        "PayPal_profile": {
+          "choice_count": 13,
+          "tiers": {
+            "residential_label": 13
+          },
+          "main": 6,
+          "backup": 7,
+          "label_region_conflicts": 0,
+          "name_lacks_simple_region_cue": 0,
+          "hong_kong_labels": 0,
+          "six_negative_prior_benchmarks": 2,
+          "loopback_placeholders": 1,
+          "direct_member": false,
+          "unresolved_or_other_literals": 0,
+          "method": "fallback"
+        },
+        "process_rules": 3,
+        "seven_loopback_placeholders": true,
+        "Claude_expected_choices": true,
+        "OpenAI_expected_choices": true,
+        "Claude_no_direct_or_HK_name": true,
+        "PayPal_expected_choice": true,
+        "non_residential_named_choices_sum": 4,
+        "Claude_6miss_count": 8
+      },
+      "sorted": {
+        "count": 66,
+        "head": [
+          "Claude",
+          "OpenAI",
+          "Google AI",
+          "PayPal",
+          "国外默认"
+        ],
+        "Claude": [
+          "新加坡家宽",
+          "台湾家宽",
+          "日本家宽",
+          "美国家宽",
+          "韩国家宽"
+        ],
+        "OpenAI": [
+          "台湾",
+          "日本",
+          "新加坡",
+          "韩国",
+          "美国",
+          "其他地区"
+        ],
+        "PayPal": [
+          "美国家宽"
+        ],
+        "Claude_by_region": {
+          "新加坡": {
+            "choice_count": 3,
+            "tiers": {
+              "residential_label": 3
+            },
+            "main": 1,
+            "backup": 2,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "台湾": {
+            "choice_count": 11,
+            "tiers": {
+              "residential_label": 11
+            },
+            "main": 7,
+            "backup": 4,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "日本": {
+            "choice_count": 19,
+            "tiers": {
+              "residential_label": 17,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 5,
+            "backup": 14,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 1,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "美国": {
+            "choice_count": 13,
+            "tiers": {
+              "residential_label": 13
+            },
+            "main": 6,
+            "backup": 7,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 2,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          },
+          "韩国": {
+            "choice_count": 9,
+            "tiers": {
+              "residential_label": 7,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 4,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 5,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "fallback"
+          }
+        },
+        "PayPal_profile": {
+          "choice_count": 13,
+          "tiers": {
+            "residential_label": 13
+          },
+          "main": 6,
+          "backup": 7,
+          "label_region_conflicts": 0,
+          "name_lacks_simple_region_cue": 0,
+          "hong_kong_labels": 0,
+          "six_negative_prior_benchmarks": 2,
+          "loopback_placeholders": 1,
+          "direct_member": false,
+          "unresolved_or_other_literals": 0,
+          "method": "fallback"
+        },
+        "process_rules": 3,
+        "seven_loopback_placeholders": true,
+        "Claude_expected_choices": true,
+        "OpenAI_expected_choices": true,
+        "Claude_no_direct_or_HK_name": true,
+        "PayPal_expected_choice": true,
+        "non_residential_named_choices_sum": 4,
+        "Claude_6miss_count": 8
+      },
+      "all_three_and_each_Claude_region_memberships_equal": true,
+      "unchanged_sections": [
+        "General",
+        "Rule",
+        "Host",
+        "Remote Rule",
+        "Proxy",
+        "Plugin",
+        "MITM"
+      ]
+    },
+    "simple": {
+      "original": {
+        "count": 51,
+        "head": [
+          "Claude",
+          "OpenAI",
+          "Google AI",
+          "PayPal",
+          "国外默认"
+        ],
+        "Claude": [
+          "新加坡",
+          "台湾",
+          "日本",
+          "美国",
+          "韩国"
+        ],
+        "OpenAI": [
+          "日本",
+          "韩国",
+          "台湾",
+          "新加坡",
+          "美国",
+          "其他地区"
+        ],
+        "PayPal": [
+          "PayPal·美国固定"
+        ],
+        "Claude_by_region": {
+          "新加坡": {
+            "choice_count": 17,
+            "tiers": {
+              "other": 14,
+              "residential_label": 3
+            },
+            "main": 12,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "台湾": {
+            "choice_count": 18,
+            "tiers": {
+              "other": 7,
+              "residential_label": 11
+            },
+            "main": 11,
+            "backup": 7,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "日本": {
+            "choice_count": 30,
+            "tiers": {
+              "residential_label": 17,
+              "other": 11,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 12,
+            "backup": 18,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 1,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "美国": {
+            "choice_count": 47,
+            "tiers": {
+              "other": 34,
+              "residential_label": 13
+            },
+            "main": 15,
+            "backup": 32,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 2,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "韩国": {
+            "choice_count": 9,
+            "tiers": {
+              "residential_label": 7,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 4,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 5,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          }
+        },
+        "PayPal_profile": {
+          "choice_count": 13,
+          "tiers": {
+            "residential_label": 13
+          },
+          "main": 6,
+          "backup": 7,
+          "label_region_conflicts": 0,
+          "name_lacks_simple_region_cue": 0,
+          "hong_kong_labels": 0,
+          "six_negative_prior_benchmarks": 2,
+          "loopback_placeholders": 1,
+          "direct_member": false,
+          "unresolved_or_other_literals": 0,
+          "method": "select"
+        },
+        "process_rules": 3,
+        "seven_loopback_placeholders": true,
+        "Claude_expected_choices": true,
+        "OpenAI_expected_choices": true,
+        "Claude_no_direct_or_HK_name": true,
+        "PayPal_expected_choice": true,
+        "non_residential_named_choices_sum": 70,
+        "Claude_6miss_count": 8
+      },
+      "sorted": {
+        "count": 51,
+        "head": [
+          "Claude",
+          "OpenAI",
+          "Google AI",
+          "PayPal",
+          "国外默认"
+        ],
+        "Claude": [
+          "新加坡",
+          "台湾",
+          "日本",
+          "美国",
+          "韩国"
+        ],
+        "OpenAI": [
+          "日本",
+          "韩国",
+          "台湾",
+          "新加坡",
+          "美国",
+          "其他地区"
+        ],
+        "PayPal": [
+          "PayPal·美国固定"
+        ],
+        "Claude_by_region": {
+          "新加坡": {
+            "choice_count": 17,
+            "tiers": {
+              "other": 14,
+              "residential_label": 3
+            },
+            "main": 12,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "台湾": {
+            "choice_count": 18,
+            "tiers": {
+              "other": 7,
+              "residential_label": 11
+            },
+            "main": 11,
+            "backup": 7,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 0,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "日本": {
+            "choice_count": 30,
+            "tiers": {
+              "residential_label": 17,
+              "other": 11,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 12,
+            "backup": 18,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 1,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "美国": {
+            "choice_count": 47,
+            "tiers": {
+              "other": 34,
+              "residential_label": 13
+            },
+            "main": 15,
+            "backup": 32,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 2,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          },
+          "韩国": {
+            "choice_count": 9,
+            "tiers": {
+              "residential_label": 7,
+              "cell": 1,
+              "satellite": 1
+            },
+            "main": 4,
+            "backup": 5,
+            "label_region_conflicts": 0,
+            "name_lacks_simple_region_cue": 0,
+            "hong_kong_labels": 0,
+            "six_negative_prior_benchmarks": 5,
+            "loopback_placeholders": 1,
+            "direct_member": false,
+            "unresolved_or_other_literals": 0,
+            "method": "select"
+          }
+        },
+        "PayPal_profile": {
+          "choice_count": 13,
+          "tiers": {
+            "residential_label": 13
+          },
+          "main": 6,
+          "backup": 7,
+          "label_region_conflicts": 0,
+          "name_lacks_simple_region_cue": 0,
+          "hong_kong_labels": 0,
+          "six_negative_prior_benchmarks": 2,
+          "loopback_placeholders": 1,
+          "direct_member": false,
+          "unresolved_or_other_literals": 0,
+          "method": "select"
+        },
+        "process_rules": 3,
+        "seven_loopback_placeholders": true,
+        "Claude_expected_choices": true,
+        "OpenAI_expected_choices": true,
+        "Claude_no_direct_or_HK_name": true,
+        "PayPal_expected_choice": true,
+        "non_residential_named_choices_sum": 70,
+        "Claude_6miss_count": 8
+      },
+      "all_three_and_each_Claude_region_memberships_equal": true,
+      "unchanged_sections": [
+        "General",
+        "Rule",
+        "Host",
+        "Remote Rule",
+        "Proxy",
+        "Plugin",
+        "MITM"
+      ]
+    }
+  }
+}

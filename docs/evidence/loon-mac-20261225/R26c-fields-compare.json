@@ -1,0 +1,483 @@
+{
+  "at": "2026-12-26T11:51:16+08:00",
+  "commit": "48d86cd1ef76b05ec34f613ee94cdcf5a5fa7ffc",
+  "python": "3.12.13",
+  "pyyaml": "6.0.3",
+  "node": "v24.16.0",
+  "details": "Three independent Node processes per eight-case panel and parser. PyYAML compares the complete document for 384 generated fixtures with three nodes each. 174 and 230 anonymized names with fictional fields and separate A/B arguments are compared with the actual results, not just the input names. Separate tests, not live traffic. No client installation or update.",
+  "modes": {
+    "base": {
+      "prerequisites": {},
+      "patch": "M4-loon-parser-fields-candidate.patch",
+      "patch_sha256": "73f28fe42cc770da905607843cda80e55a000f46ba41f4b1614cc68c2a07c27c",
+      "before": {
+        "start": "2026-12-26T11:47:34+08:00",
+        "end": "2026-12-26T11:47:40+08:00",
+        "script_sha256": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+        "repetitions": 3,
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": false,
+            "correct_name": null,
+            "other_fields_intact": null
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          }
+        },
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 48,
+        "by_style": {
+          "block": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          }
+        },
+        "historical": {
+          "plain": true,
+          "tag_inside_value": false,
+          "clash": true,
+          "primary": 174,
+          "secondary": 230,
+          "correct_primary": 174,
+          "correct_primary_with_trap": 0,
+          "correct_secondary": 230,
+          "unique_plain": 404,
+          "unique_with_trap": 404,
+          "replay_rounds": 1
+        }
+      },
+      "after": {
+        "start": "2026-12-26T11:51:00+08:00",
+        "end": "2026-12-26T11:51:07+08:00",
+        "script_sha256": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775",
+        "repetitions": 3,
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 384,
+        "by_style": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "ok": 128
+          },
+          "flow": {
+            "ok": 128
+          }
+        },
+        "historical": {
+          "plain": true,
+          "tag_inside_value": true,
+          "clash": true,
+          "primary": 174,
+          "secondary": 230,
+          "correct_primary": 174,
+          "correct_primary_with_trap": 174,
+          "correct_secondary": 230,
+          "unique_plain": 404,
+          "unique_with_trap": 404,
+          "replay_rounds": 1
+        }
+      },
+      "new_unit_tests": 17,
+      "failed_before": [
+        "test_bare_dash",
+        "test_comment_before",
+        "test_compact_json",
+        "test_flow_comment_with_brackets",
+        "test_multiline_fallback",
+        "test_multiple_inline_maps",
+        "test_native_spacing",
+        "test_native_tag",
+        "test_nested_before",
+        "test_nested_flow_and_quotes",
+        "test_one_line_list",
+        "test_quoted_before",
+        "test_unhandled_documents_unchanged",
+        "test_whole_mapping_with_outer_fields"
+      ],
+      "passed_after": 17,
+      "targeted_after": {
+        "exit": 0,
+        "ran": 38,
+        "seconds": 99.626,
+        "ids_match": true,
+        "ok": 38,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "complete_ok": true
+      },
+      "build_default": {
+        "files": 40,
+        "changes": [
+          "backup/backup-parser.js",
+          "manifest.json"
+        ],
+        "unchanged": 38,
+        "manifest_hashes_verified": true,
+        "equal_loon_files": 6,
+        "equal_stash_files": 10,
+        "old_sha256": {
+          "backup/backup-parser.js": "df570a2519f289165d42a7cb32664a83a2c179f696aad6f433fb7053952579f2",
+          "manifest.json": "13c03532fff67df8397bbc17a050a829181057e67548937ebace61fb47f20ca9"
+        },
+        "new_sha256": {
+          "backup/backup-parser.js": "555af32c1e0dfec00f2599242a9f5d1d2ac59679f51929dcf35060dcac38c775",
+          "manifest.json": "b7410a747613ec97519d5fce84af640b63df1be002cb42ce22d6b114e7cc5f1e"
+        }
+      },
+      "build_ordered": null
+    },
+    "combined": {
+      "prerequisites": {
+        "M3-loon-source-order.patch": "8c426a2bdc0beb189b356deff0837c94034db0c1b14f21f9efef87ad42779555",
+        "M2-loon-repeat-suffix-candidate.patch": "096ab7c9e7e225da276bac4e712b78e896c67b282a2864cf23e38d2f9294b168"
+      },
+      "patch": "M4-loon-parser-fields-after-M2.patch",
+      "patch_sha256": "438e0527cad5886c7675f16f02561aadf3edf6fc5ad4cf0829fde1176bcb121b",
+      "before": {
+        "start": "2026-12-26T11:47:40+08:00",
+        "end": "2026-12-26T11:47:47+08:00",
+        "script_sha256": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+        "repetitions": 3,
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": false,
+            "correct_name": null,
+            "other_fields_intact": null
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": false
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": false,
+            "other_fields_intact": true
+          }
+        },
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 48,
+        "by_style": {
+          "block": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          },
+          "inline": {
+            "unchanged": 32,
+            "invalid": 96
+          },
+          "flow": {
+            "other_fields": 86,
+            "invalid": 18,
+            "ok": 24
+          }
+        },
+        "historical": {
+          "plain": true,
+          "tag_inside_value": false,
+          "clash": true,
+          "primary": 174,
+          "secondary": 230,
+          "correct_primary": 174,
+          "correct_primary_with_trap": 0,
+          "correct_secondary": 230,
+          "unique_plain": 404,
+          "unique_with_trap": 404,
+          "replay_rounds": 4,
+          "replay_matches": [
+            [
+              true,
+              true,
+              true
+            ],
+            [
+              true,
+              true,
+              true
+            ],
+            [
+              true,
+              true,
+              true
+            ]
+          ]
+        }
+      },
+      "after": {
+        "start": "2026-12-26T11:51:07+08:00",
+        "end": "2026-12-26T11:51:16+08:00",
+        "script_sha256": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+        "repetitions": 3,
+        "eight_samples": {
+          "plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "flow_after": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "quoted_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "comment_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "nested_before": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_plain": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "native_tag": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          },
+          "one_line_list": {
+            "parseable": true,
+            "correct_name": true,
+            "other_fields_intact": true
+          }
+        },
+        "fixture_sha256": "19ee0757960089a40a8960385fcfe2a59c0b9b61f3f37d39d6c53b3d8f7961cb",
+        "fixtures": 384,
+        "matched": 384,
+        "by_style": {
+          "block": {
+            "ok": 128
+          },
+          "inline": {
+            "ok": 128
+          },
+          "flow": {
+            "ok": 128
+          }
+        },
+        "historical": {
+          "plain": true,
+          "tag_inside_value": true,
+          "clash": true,
+          "primary": 174,
+          "secondary": 230,
+          "correct_primary": 174,
+          "correct_primary_with_trap": 174,
+          "correct_secondary": 230,
+          "unique_plain": 404,
+          "unique_with_trap": 404,
+          "replay_rounds": 4,
+          "replay_matches": [
+            [
+              true,
+              true,
+              true
+            ],
+            [
+              true,
+              true,
+              true
+            ],
+            [
+              true,
+              true,
+              true
+            ]
+          ]
+        }
+      },
+      "new_unit_tests": 17,
+      "failed_before": [
+        "test_bare_dash",
+        "test_comment_before",
+        "test_compact_json",
+        "test_flow_comment_with_brackets",
+        "test_multiline_fallback",
+        "test_multiple_inline_maps",
+        "test_native_spacing",
+        "test_native_tag",
+        "test_nested_before",
+        "test_nested_flow_and_quotes",
+        "test_one_line_list",
+        "test_quoted_before",
+        "test_unhandled_documents_unchanged",
+        "test_whole_mapping_with_outer_fields"
+      ],
+      "passed_after": 17,
+      "targeted_after": {
+        "exit": 0,
+        "ran": 48,
+        "seconds": 102.9,
+        "ids_match": true,
+        "ok": 48,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "complete_ok": true
+      },
+      "build_default": {
+        "files": 40,
+        "changes": [
+          "backup/backup-parser.js",
+          "manifest.json"
+        ],
+        "unchanged": 38,
+        "manifest_hashes_verified": true,
+        "equal_loon_files": 6,
+        "equal_stash_files": 10,
+        "old_sha256": {
+          "backup/backup-parser.js": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+          "manifest.json": "deb9ab5025a86cc2540371ca24fc93161cc719ee5b81ba229ec68b59472d83b8"
+        },
+        "new_sha256": {
+          "backup/backup-parser.js": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+          "manifest.json": "9690074053210c300b6ee318d98b52c1eddd5b4bc645d587263aa1dfc3a3f350"
+        }
+      },
+      "build_ordered": {
+        "files": 40,
+        "changes": [
+          "backup/backup-parser.js",
+          "manifest.json"
+        ],
+        "unchanged": 38,
+        "manifest_hashes_verified": true,
+        "equal_loon_files": 6,
+        "equal_stash_files": 10,
+        "old_sha256": {
+          "backup/backup-parser.js": "ad60f1002f75aa8710473246af345198009bdbb74327274a0eb98ebdfb826e21",
+          "manifest.json": "a267629297a10ae263bc0d836868e8eddc330896f50a0bdf8df7a274dbe8c5bf"
+        },
+        "new_sha256": {
+          "backup/backup-parser.js": "63ac35b9b9f9deb4e2796acdd72e7a69a3d2c985d3a1d071fe5b6d15d7128523",
+          "manifest.json": "8faebcceb37b02c45019e73a112e34f6960655cbe41c419b6ae38a1cbaa431d2"
+        }
+      }
+    }
+  }
+}
