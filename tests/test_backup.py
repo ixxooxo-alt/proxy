@@ -15,6 +15,7 @@ from urllib.parse import quote, unquote
 import yaml
 
 from helpers import ROOT, outputs
+import test_region_groups as region_groups
 from generator import backup, verify
 
 NODE = shutil.which("node")
@@ -61,6 +62,7 @@ CLASH = "\n".join(["dns:", "  enable: true", "  nameserver:", "    - 192.0.2.53"
 
 def loon_row(line):
     """Loon 的一行拆开：名字、协议和按位置写的几项、后面的“参数=值”。引号里的逗号不算分隔；引号去掉再比。"""
+    assert " = " in line, f"不是 Loon 的一行节点：{line[:200]}"
     name, rest = line.split(" = ", 1)
     parts = re.findall(r'(?:[^,"]|"[^"]*")+', rest)
     at = next((i for i, p in enumerate(parts) if re.match(r"[a-z][\w-]*=", p)), len(parts))
@@ -69,6 +71,7 @@ def loon_row(line):
 
 def qx_row(line):
     """Quantumult X 的一行拆开：名字（tag）、协议和地址、别的“参数=值”。"""
+    assert ", tag=" in line, f"不是 Quantumult X 的一行节点：{line[:200]}"
     first, *rest = line.split(", ")
     rest = dict(p.split("=", 1) for p in rest)
     return rest.pop("tag"), first.split("=", 1), rest
@@ -80,8 +83,8 @@ PIN = "0123456789abcdef" * 4
 # 每行：Clash 节点（没写 server、port 的是 s.example、443）；Loon 那行按位置写的几项和参数；Quantumult X 那行的协议和参数。
 # 写不出来的写原因。左边没写的几项（sni、Host、ws 的路径……）照官方内核的默认补，右边照两家官方文档的例子写
 NODES = [
-    ("type: anytls, password: 'p,w=1', udp: true, sni: a.example, skip-cert-verify: true, idle-session-timeout: 30",
-     (["AnyTLS", "p,w=1"], {"sni": "a.example", "skip-cert-verify": "true", "idle-session-timeout": "30", "udp": "true"}), "值里有逗号"),
+    ("type: anytls, password: 'p,w=1', udp: true, sni: a.example, skip-cert-verify: true, idle-session-timeout: 30, client-fingerprint: chrome",
+     (["AnyTLS", "p,w=1"], {"sni": "a.example", "skip-cert-verify": "true", "tls-profile": "chrome", "idle-session-timeout": "30", "udp": "true"}), "值里有逗号"),
     ("type: anytls, password: p",                          # 没写 sni 的用服务器的域名；两边都写明要验证书（Quantumult X 不写就是不验）
      (["AnyTLS", "p"], {"sni": "s.example", "skip-cert-verify": "false"}),
      ("anytls", {"password": "p", "over-tls": "true", "tls-host": "s.example", "tls-verification": "true"})),
@@ -151,11 +154,12 @@ NODES = [
 UNABLE = [("type: tuic, uuid: x, password: p", "tuic（没有换这种）"), ("type: wireguard, private-key: x", "wireguard（没有换这种）"),
           ("type: ss, cipher: aes-128-ccm, password: p", "ss（加密方式 aes-128-ccm）"),
           ("type: ss, cipher: aes-128-gcm, password: p, plugin: v2ray-plugin, plugin-opts: {mode: websocket}", "ss（v2ray-plugin）"),
-          ("type: vmess, uuid: x, cipher: auto, tls: true, network: h2", "vmess（h2）"), ("type: vless, uuid: x, tls: true, network: xhttp", "vless（xhttp）"),
-          ("type: vless, uuid: x, encryption: mlkem768x25519plus.native.0rtt.x", "vless（encryption）"),
-          ("type: vmess, uuid: x, cipher: auto, network: ws, ws-opts: {v2ray-http-upgrade: true}", "vmess（ws-opts.v2ray-http-upgrade）"),
+          (f"type: vmess, uuid: {UUID}, cipher: auto, tls: true, network: h2", "vmess（h2）"), (f"type: vless, uuid: {UUID}, tls: true, network: xhttp", "vless（xhttp）"),
+          (f"type: vless, uuid: {UUID}, encryption: mlkem768x25519plus.native.0rtt.x", "vless（encryption）"),
+          (f"type: vmess, uuid: {UUID}, cipher: auto, network: ws, ws-opts: {{v2ray-http-upgrade: true}}", "vmess（ws-opts.v2ray-http-upgrade）"),
+          ("type: vmess, uuid: not-a-uuid, cipher: auto", "vmess（用户编号不对）"), (f"type: vless, uuid: {UUID}0", "vless（用户编号不对）"), ("type: vless", "vless（用户编号不对）"),
           ("type: trojan, password: p, dialer-proxy: 别的节点", "trojan（dialer-proxy）"), ("type: trojan, password: p, ss-opts: {enabled: true}", "trojan（ss-opts.enabled）"),
-          ("type: vless, uuid: x, tls: true, ech-opts: {enable: true}", "vless（ech-opts.enable）"), ("type: anytls, password: ''", "anytls（没有密码）"),
+          (f"type: vless, uuid: {UUID}, tls: true, ech-opts: {{enable: true}}", "vless（ech-opts.enable）"), ("type: anytls, password: ''", "anytls（没有密码）"),
           ("type: anytls, password: p, port: 99999", "anytls（名字、地址或端口不对）"), ("type: anytls, password: p, port: 0", "anytls（名字、地址或端口不对）"),
           ("type: anytls, password: p, port: abc", "anytls（名字、地址或端口不对）"), ("type: anytls, password: p, server: ''", "anytls（名字、地址或端口不对）")]
 
@@ -296,7 +300,7 @@ class Parser(unittest.TestCase):
                 self.assertTrue("台湾 00·A" in rows[0] and "台湾 02·A" in rows[1], node)
                 self.assertEqual(rows[2], f"# 写不出来、没有带过来的节点：{why}×1", node)
         # 哪几项没带过去也写明（只写名字，不写值）；一个都写不出来时没有节点行，软件会报“没有节点”，不会悄悄当成别的
-        for rows in self.both(clash(good + ", client-fingerprint: chrome, ws-opts: {headers: {X-Secret: abc}}", good + ", client_fingerprint: ios, tfo: true")):
+        for rows in self.both(clash(good + ", client-fingerprint: firefox, ws-opts: {headers: {X-Secret: abc}}", good + ", client_fingerprint: random, tfo: true")):
             self.assertEqual(rows[2:], ["# 没有带过来的项：client-fingerprint×2、ws-opts.headers.x-secret×1、tfo×1"])
         for rows in self.both(clash("type: tuic, password: p")):
             self.assertEqual(rows, ["# 写不出来、没有带过来的节点：tuic（没有换这种）×1"])
@@ -345,6 +349,53 @@ class Parser(unittest.TestCase):
             rows = [qx_row(x) for x in there["content"].split("\n") if not x.startswith("#")]
             self.assertEqual([(name, first[1], x["password"], x["tls-host"]) for name, first, x in rows],
                              [(p["name"] + "·机场甲", f"{p['server']}:{p['port']}", p["password"], p["sni"]) for p in can], text)
+
+    def test_styles_mixed_in_one_subscription(self):
+        """同一份里几种写法混着：Clash 的一行一个、一项一行、JSON 样子的；Loon、Quantumult X 自己的一行和分享链接混着的，各改各的，注释不动。"""
+        text = ("proxies:\n  - {password: 'x, name: 假的', name: 台湾 01, type: anytls, server: a.example, port: 1}\n  # - {name: 停用}\n"
+                "  - type: anytls # name: 假的\n    tls-opts:\n      name: 假的\n    name: '台湾 02'\n    server: b.example\n    port: 2\n    password: y\n\n"
+                "  - {\"name\":\"\\U0001F1F9\\U0001F1FC 台湾 03\",\"type\":\"anytls\",\"server\":\"c.example\",\"port\":3,\"password\":\"z\"}\nrules: []\n")
+        here, there = self.both(text)
+        want = [("台湾 01·A", "a.example", "1", "x, name: 假的"), ("台湾 02·A", "b.example", "2", "y"), ("🇹🇼 台湾 03·A", "c.example", "3", "z")]
+        self.assertEqual([(name, *first[1:]) for name, first, _ in map(loon_row, here[:3])], want)
+        self.assertEqual([(name, first[1], x["password"]) for name, first, x in map(qx_row, there[:2])], [(n, f"{s}:{p}", k) for n, s, p, k in want[1:]])
+        self.assertEqual((here[3:], there[2:]), (["# 没有带过来的项：tls-opts.name×1"], ["# 写不出来、没有带过来的节点：anytls（值里有逗号）×1", "# 没有带过来的项：tls-opts.name×1"]))
+        uri = "trojan://p@d.example:443?sni=d.example#" + quote("日本 01")
+        loon_text = "\n".join([self.LINES[0], "# 日本 = 说明", uri, self.LINES[1]])
+        qx_text = "\n".join(["trojan=e.example:443, password=a=b, over-tls=true, tag=美国 01", "; 停用 = 1", uri])
+        self.assertEqual(loon(loon_text), [loon_text.replace("家宽 =", "家宽·A =").replace("香港 01=", "香港 01·A=").replace(uri, uri + quote(A)) + DONE])
+        self.assertEqual(qx((qx_text, "A")), [{"content": qx_text.replace("美国 01", "美国 01·A").replace(uri, uri + quote(A))}])
+
+    def test_two_airports_with_the_same_names(self):
+        """两个机场的节点名一模一样，一个发软件自己的写法、一个发 Clash 格式，合在一起看：个数、名字、字段、每个地区组里的先后，分开比。
+        组里照订阅的先后收节点（“先列完一个机场、再列下一个”）是照文档推断的，真机上要看。"""
+        names = ["台湾 01", "台湾 05 家宽", "日本 01", "台湾 05 家宽", "美国 02 住宅", "香港 01", "台湾 蜂窝 03", "剩余流量：99 GB"]      # 一个机场自己也有重名的
+        yours = clash(*[f"name: '{n}', type: ss, cipher: aes-128-gcm, server: b.example, port: {i + 1}, password: b{i}" for i, n in enumerate(names)])
+        mine = {"loon": "\n".join(f'{n} = AnyTLS,a.example,{i + 1},"a{i}",sni=a.example,udp=true' for i, n in enumerate(names)),
+                "quantumultx": "\n".join(f"anytls=a.example:{i + 1}, password=a{i}, over-tls=true, tls-host=a.example, tag={n}" for i, n in enumerate(names))}
+        got = {"loon": [loon(mine["loon"], argument={"name": "甲"})[0], loon(yours, argument={"name": "乙"})[0]],
+               "quantumultx": [x["content"] for x in qx((mine["quantumultx"], "甲"), (yours, "乙"))]}
+        for app, (first, second) in got.items():
+            rows = [[(loon_row if app == "loon" else qx_row)(x) for x in t.split("\n") if not x.startswith("#")] for t in (first, second)]
+            self.assertEqual([len(x) for x in rows], [len(names)] * 2, app)
+            self.assertEqual([[r[0] for r in x] for x in rows], [[n + s for n in names] for s in ("·甲", "·乙")], app)
+            for i in range(len(names)):
+                (_, a, more_a), (_, b, more_b) = rows[0][i], rows[1][i]
+                if app == "loon":
+                    self.assertEqual((a, more_a), (["AnyTLS", "a.example", str(i + 1), f"a{i}"], {"sni": "a.example", "udp": "true"}))
+                    self.assertEqual((b, more_b), (["Shadowsocks", "b.example", str(i + 1), "aes-128-gcm", f"b{i}"], {}))
+                else:
+                    self.assertEqual((a, more_a), (["anytls", f"a.example:{i + 1}"], {"password": f"a{i}", "over-tls": "true", "tls-host": "a.example"}))
+                    self.assertEqual((b, more_b), (["shadowsocks", f"b.example:{i + 1}"], {"method": "aes-128-gcm", "password": f"b{i}"}))
+            for edition, manual in (("jiakuan", "·手动"), ("simple", "")):
+                rel = f"{app}/{app}-{edition}.conf"
+                groups = region_groups.READ[app](outputs()[rel])
+                for order in (rows, rows[::-1]):                                # 哪个机场在前由使用者加订阅的先后定
+                    every = [r[0] for x in order for r in x]
+                    for region in ("台湾", "日本", "美国", "香港"):
+                        pulls = [x for x in groups[region + manual][1] if isinstance(x, re.Pattern)]
+                        seen = [n for rx in pulls for n in every if rx.search(n)]
+                        self.assertEqual(seen, [n for n in every if region in n], (rel, region))
 
     def test_names_that_would_break_the_line(self):
         """名字里的“=”“,”“"”会把一行断开，换成空格；开头的“#”会让整行变成注释，去掉。别的一个字都不动。"""

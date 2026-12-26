@@ -109,6 +109,7 @@ function fields(item, get) {
   if (!name || !/^[^\s,="]+$/.test(server) || !/^\d{1,5}$/.test(port) || port < 1 || port > 65535) no("名字、地址或端口不对");
 
   const isV = type === "vmess" || type === "vless";
+  if (isV && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(get("uuid"))) no("用户编号不对");
   const net = ((isV || type === "trojan") && get("network")) || "tcp";
   const tls = /^(?:trojan|anytls|hysteria2)$/.test(type) || yes("tls");
   const cipher = get("cipher");
@@ -124,6 +125,7 @@ function fields(item, get) {
   if (odd) no(odd);
 
   const host = get(net + "-opts.headers.host");
+  const looks = inLoon && tls && type !== "hysteria2" && { chrome: "chrome", safari: "safari-ios18", ios: "safari-ios18" }[item["client-fingerprint"]];
   const [, down] = /^(\d+)(?:\s*Mbps)?$/.exec(get("down")) || [];
   return {
     type, name: name + SUFFIX, server, port, net, tls, host, cipher, plugin, down, ports,
@@ -132,6 +134,7 @@ function fields(item, get) {
     service: get("grpc-opts.grpc-service-name"),
     sni: get(isV ? "servername" : "sni") || (isV && net === "ws" && host) || (/[a-z]/i.test(server) && !server.includes(":") ? server : ""),
     skip: yes("skip-cert-verify"),
+    looks: looks && get("client-fingerprint") && looks,
     cert: /^(?:[\da-f]{2}:?){32}$/i.test(get("fingerprint")) && get("fingerprint").replace(/:/g, "").toLowerCase(),
     reality: get("reality-opts.public-key"),
     shortId: get("reality-opts.short-id"),
@@ -173,7 +176,8 @@ function loonRow(n) {
     hysteria2: ["Hysteria2", [], [["alpn", n.alpn], [n.obfs + "-password", n.obfs && n.obfsKey], ["server-ports", n.ports.replace(/-/g, ":")], ["hop-interval", n.hop],
       ["download-bandwidth", n.down]]],
   }[n.type];
-  const secure = n.tls ? [["sni", n.sni], ["skip-cert-verify", !n.reality && String(n.skip)], ["tls-cert-sha256", n.cert], ["public-key", n.reality], ["short-id", n.shortId]] : [];
+  const secure = n.tls ? [["sni", n.sni], ["skip-cert-verify", !n.reality && String(n.skip)], ["tls-profile", n.looks],
+    ["tls-cert-sha256", n.cert], ["public-key", n.reality], ["short-id", n.shortId]] : [];
   const always = ["public-key", "grpc-service-name", "alpn", "server-ports"];
   const options = [...more, ...secure, ["udp", n.udp]].filter(([, x]) => x)
     .map(([key, x]) => key + "=" + (always.includes(key) || /[,\s"]/.test(x) ? quoted(x) : x));

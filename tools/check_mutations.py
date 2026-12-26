@@ -2302,10 +2302,10 @@ cases = [
         'section(renameNodes(text, "·" + name.trim()), "proxies")', 'renameNodes(text, "·" + name.trim())', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M629 Stash 两个机场：节点里面别的 name（例如请求头里的）也被改了', [('generator/clash_text.js', lambda s: s.replace(
-        '    waiting = false;\n', '', 1))],
+        '      found[key] = braces();\n', '      found[key] = braces(spots);\n', 1))],
      'test_stash.TwoAirports.test_names'),
     ('M630 Stash 两个机场：备用机场的节点名又不加后缀', [('generator/clash_text.js', lambda s: s.replace(
-        'bare + inQuotes(suffix) + ', 'bare + ', 1))],
+        '{ name: name + suffix }', '{ name }', 1))],
      'test_stash.TwoAirports.test_names'),
     ('M631 写盘前检查又放过覆写里多写的几项（会改到机场的配置）', [('generator/verify.py', lambda s: s.replace(
         '    if not isinstance(c, dict) or list(c) != keys:\n', '    if not isinstance(c, dict):\n', 1))],
@@ -2321,7 +2321,7 @@ cases = [
         '    if (head || part !== "proxy" || ', '    if (head || ', 1))],
      'test_loon_sections'),
     ('M635 解析器又不解开整份 Base64 的订阅', [('generator/backup_parser.js', lambda s: s.replace(
-        '  if (/^[\\w+/=\\s-]+$/.test(text)) {', '  if (false) {', 1))],
+        'const plain = /^[\\w+/=\\s-]+$/.test(all) ? ', 'const plain = false ? ', 1))],
      'test_backup.Parser.test_links'),
     ('M636 解析器又不改 vmess 链接里的名字', [('generator/backup_parser.js', lambda s: s.replace(
         '  if (/^vmess$/i.test(scheme) && ', '  if (false && ', 1))],
@@ -2377,23 +2377,23 @@ cases = [
     ('M652 版本对比又看不出“挪了位置又改了内容”的组', [('tools/compare_versions.py', lambda s: s.replace(
         '        same_name = {k for k, _ in added} & set(rk)', '        same_name = set()', 1))],
      'test_moved_group_whose_content_also_changed_is_reported'),
-    ('M653 Loon、圈叉的改名脚本又不认 Clash 格式（230 个节点变成 0 个）', [('generator/backup_parser.js', lambda s: s.replace(
-        '  if (clash) return clash;\n', '', 1))],
-     'test_backup.Parser.test_clash_yaml'),
+    ('M653 Loon、圈叉的脚本又不把 Clash 格式换成它们自己的写法（导入 0 个节点）', [('generator/backup_parser.js', lambda s: s.replace(
+        'const clash = fresh ? fromClash(text) : "";', 'const clash = "";', 1))],
+     'test_clash_becomes_their_own_format'),
     ('M654 Loon、圈叉的改名脚本又不去掉开头的 BOM', [('generator/backup_parser.js', lambda s: s.replace(
         '.replace(/^\\uFEFF/, "")', '', 1))],
-     'test_backup.Parser.test_clash_yaml'),
+     'test_clash_text_of_every_style'),
     ('M655 Stash 两个机场：又不去掉开头的 BOM', [('generator/stash_rename.js', lambda s: s.replace(
         '.replace(/^\\uFEFF/, "")', '', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M656 Stash 两个机场：备用机场的 hosts 别名又不用', [('generator/clash_text.js', lambda s: s.replace(
-        '    const to = aliasOf(from.toLowerCase());\n', '    const to = null;\n', 1))],
+        'const to = typeof server === "string" && aliasOf(server.toLowerCase());', 'const to = "";', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M657 Stash 两个机场：换成别名以后又不补握手用的名字', [('generator/clash_text.js', lambda s: s.replace(
-        '[pair("sni", from), pair("servername", from)]', '[]', 1))],
+        '{ sni: server, servername: Host }', '{}', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M658 Stash 两个机场：节点自己写了 sni 的又被多写一个', [('generator/clash_text.js', lambda s: s.replace(
-        '.test(node) ? [] : [pair', '.test("") ? [] : [pair', 1))],
+        '...(sni || servername ? {} : ', '...(false ? {} : ', 1))],
      'test_the_airports_own_hosts_and_dns'),
     ('M659 Stash 两个机场：没填 DNS 又照样换成别名（哪个 DNS 都查不到）', [('generator/stash_rename.js', lambda s: s.replace(
         '    return dns.trim() === usual ? "" : to;\n', '    return to;\n', 1))],
@@ -2551,11 +2551,11 @@ cases = [
     ("M727 Loon：机场的 DNS 后面跟着的组名又带过去（Loon 里没有那个组）", [("generator/backup_parser.js", lambda s: s.replace(
         "x.replace(/^udp:\\/\\/|#.*/g, \"\")", "x.replace(/^udp:\\/\\//g, \"\")", 1))],
      "test_backup.Parser.test_the_airports_own_hosts_and_dns"),
-    ("M728 Loon：发的是 Clash 格式时，别名又没换到节点上", [("generator/backup_parser.js", lambda s: s.replace(
-        "(name) => hosts[name]", "() => \"\"", 1))],
-     "test_backup.Parser.test_clash_yaml"),
+    ("M728 Loon：发的是 Clash 格式时，里面写着的别名和 DNS 又丢了", [("generator/backup_parser.js", lambda s: s.replace(
+        "$done(loonSections(forNodes(text)) + clash + ", "$done(clash + ", 1))],
+     "test_clash_brings_its_own_hosts_and_dns"),
     ("M729 整张节点表写在一行里的又认不出（Stash 的备用机场一个节点都没有）", [("generator/clash_text.js", lambda s: s.replace(
-        "const text = given.replace(", "const text = given || given.replace(", 1))],
+        "  if (line) {", "  if (false) {", 1))],
      "test_stash.TwoAirports.test_names"),
     ("M730 写盘前检查又不管 Loon 的改名脚本下载什么、验不验证书", [("generator/verify.py", lambda s: s.replace(
         '        if code.count("$httpClient") != 1 or ', '        if False and ', 1))],
@@ -2563,6 +2563,58 @@ cases = [
     ("M731 Loon：第一次导入、还没有节点时，照分流走不通就算了，不再直连试一次", [("generator/backup_parser.js", lambda s: s.replace(
         'ask([{}, { node: "DIRECT" }]);', "ask([{}]);", 1))],
      "test_backup.Parser.test_the_airports_own_hosts_and_dns"),
+    # ---- Loon、Quantumult X：Clash 格式换成它们自己的写法；按位置读节点，2026-12-27 ----
+    ('M732 读 Clash 节点：一个读不懂，又整份失败', [('generator/clash_text.js', lambda s: s.replace(
+        '    return { where: {} };\n', '    throw e;\n', 1))],
+     'test_what_cannot_be_written'),
+    ('M733 读 Clash 节点：注释里的“name:”又当成名字', [('generator/clash_text.js', lambda s: s.replace(
+        'take(/(?:[ \\t\\n]+|#.*)*/y);\n    return at - ', 'take(/[ \\t\\n]*/y);\n    return at - ', 1))],
+     'test_stash.TwoAirports.test_names'),
+    ('M734 读 Clash 节点：80 列折行断成两行的名字，换行又留在名字里', [('generator/clash_text.js', lambda s: s.replace(
+        'const joined = (x) => x.replace(/[ \\t]*\\n[ \\t]*/g, " ");', 'const joined = (x) => x;', 1))],
+     'test_stash.TwoAirports.test_names'),
+    ('M735 读 Clash 节点：双引号里的 \\U 写法（表情）又不认', [('generator/clash_text.js', lambda s: s.replace(
+        '|U(.{8})', '|U(.{99})', 1))],
+     'test_clash_text_of_every_style'),
+    ('M736 换写法：没写 sni 的又不补服务器的域名（握手用错名字，连不上）', [('generator/backup_parser.js', lambda s: s.replace(
+        '(/[a-z]/i.test(server) && !server.includes(":") ? server : "")', '""', 1))],
+     'test_clash_becomes_their_own_format'),
+    ('M737 换写法：vmess、vless 走 ws 又不用 Host 当握手的名字', [('generator/backup_parser.js', lambda s: s.replace(
+        '(isV && net === "ws" && host) || ', '', 1))],
+     'test_clash_becomes_their_own_format'),
+    ('M738 换写法：圈叉的节点又不写明要验证书（它不写就是不验）', [('generator/backup_parser.js', lambda s: s.replace(
+        '["tls-verification", !n.reality && String(!n.skip)]', '["tls-verification", n.skip && "false"]', 1))],
+     'test_clash_becomes_their_own_format'),
+    ('M739 换写法：机场写的 TLS 指纹又不带给 Loon', [('generator/backup_parser.js', lambda s: s.replace(
+        '["tls-profile", n.looks]', '["tls-profile", ""]', 1))],
+     'test_clash_becomes_their_own_format'),
+    ('M740 换写法：少了某一项就连不上的节点又照样写出去', [('generator/backup_parser.js', lambda s: s.replace(
+        '  if (odd) no(odd);\n', '', 1))],
+     'test_what_cannot_be_written'),
+    ('M741 换写法：99999 这样的端口又照样写出去', [('generator/backup_parser.js', lambda s: s.replace(
+        ' || port < 1 || port > 65535) no(', ') no(', 1))],
+     'test_what_cannot_be_written'),
+    ('M742 换写法：不成样子的用户编号又照样写出去', [('generator/backup_parser.js', lambda s: s.replace(
+        '  if (isV && !/^[', '  if (false && !/^[', 1))],
+     'test_what_cannot_be_written'),
+    ('M743 换写法：少了几个节点、为什么，又不写在末尾', [('generator/backup_parser.js', lambda s: s.replace(
+        'say("写不出来、没有带过来的节点", missing), ', '', 1))],
+     'test_what_cannot_be_written'),
+    ('M744 换写法：哪几项没带过去又不写明', [('generator/backup_parser.js', lambda s: s.replace(
+        ', say("没有带过来的项", ignored)]', ']', 1))],
+     'test_what_cannot_be_written'),
+    ('M745 换写法：圈叉的值里有逗号，又照样写出去（后面的全错位）', [('generator/backup_parser.js', lambda s: s.replace(
+        '  if (options.some(([key, x]) => key !== "port-hopping" && /[,\\n]/.test(x))) throw new Error("值里有逗号");\n', '', 1))],
+     'test_clash_becomes_their_own_format'),
+    ('M746 换写法：Loon 的值里有引号，又照样写出去', [('generator/backup_parser.js', lambda s: s.replace(
+        '    if (/["\\n]/.test(x)) throw new Error("值里有引号");\n', '', 1))],
+     'test_what_cannot_be_written'),
+    ('M747 换写法：名字里的等号、逗号又留着（那一行就断了）', [('generator/backup_parser.js', lambda s: s.replace(
+        '.replace(/[=,"\\r\\n]/g, " ")', '', 1))],
+     'test_names_that_would_break_the_line'),
+    ('M748 没填机场名字时，Clash 格式又原样交回去', [('generator/backup_parser.js', lambda s: s.replace(
+        'const fresh = isNodes && ', 'const fresh = isNodes && airport && ', 1))],
+     'test_clash_brings_its_own_hosts_and_dns'),
 ]
 
 

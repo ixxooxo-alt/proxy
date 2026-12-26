@@ -4,7 +4,7 @@
   "simple_version": "2026.12.27-1",
   "home_version": "2026.12.27-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "217d44fc27a4e46c5e554a7518bc5241511165c79537c821e8a5e8d3fbbdbbbc",
+  "source_sha256": "b98470c1e6f5949cf19eab3c9e217429842afc0034fa2aa57481f8d2799eacce",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 12,
@@ -28,7 +28,7 @@
   "outputs": {
     "backup/backup-loon-1.plugin": "a70299b70811477678e2e19f21eead479a058f4720efa03658c1337b0e4d136d",
     "backup/backup-loon-2.plugin": "323917c7e9cf22cd4acefdd4e42a0c578ba0229c80488841d6bcb92acee7bd72",
-    "backup/backup-parser.js": "031f128a0612bf764e1abefc859e61b2eb3e70075806ed564778c70c0047bb51",
+    "backup/backup-parser.js": "12b09ca3e0154222513039e962cc099e731c4943e9b688b86f941ee1a03e2522",
     "flclash/flclash-fill.html": "8b8352af8b1d761d3a284dcdd640dc5f6b0fbce0fbddc590607f93e6a2163a36",
     "flclash/flclash-jiakuan.js": "a47f342e4cd16d2c9c2791bca1315e131c8b6e9e20d5b19585bf1674a046d1e6",
     "flclash/flclash-simple.js": "bb9d506786deaa635b8167dc531ddcc7596f1a34607cd021708f2e2cd6cb4aba",

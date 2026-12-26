@@ -180,7 +180,9 @@ class SameAsFullOutsideGroups(unittest.TestCase):
                                      [line.format(r + HOLDER) for r in REGIONS + [OTHER]], client)
                     self.assertEqual([x for x in lb if x], [], FULL_OF[client])
                 elif name not in group_sections:
-                    self.assertEqual(la, lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
+                    more = [x for x in la if x.startswith("# 两个机场同时开的")]      # Loon 多这一行说明（2026-12-26：谁排在前）
+                    self.assertEqual(len(more), int(name == "Remote Proxy"), client)
+                    self.assertEqual([x for x in la if x not in more], lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
 
     def test_stash(self):
         """Stash：proxy-groups 以外的各项（DNS、占位节点、订阅、规则、规则集合）都相同；规则段连注释逐字相同。"""

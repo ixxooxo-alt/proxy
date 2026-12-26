@@ -627,8 +627,11 @@ class TwoAirports(unittest.TestCase):
         return got
 
     def nodes(self, answer):
-        got = yaml.safe_load(answer["response"]["body"])
-        self.assertEqual(list(got), ["proxies"])          # 只交节点：机场的组、规则、hosts、dns 不带过来
+        try:
+            got = yaml.safe_load(answer["response"]["body"])
+        except yaml.YAMLError as e:
+            self.fail(f"交给 Stash 的读不出来了：{e}")
+        self.assertEqual(list(got or []), ["proxies"], answer["response"]["body"][:200])      # 只交节点：机场的组、规则、hosts、dns 不带过来
         return got["proxies"]
 
     def merged(self, rel, theirs):
@@ -666,8 +669,7 @@ class TwoAirports(unittest.TestCase):
             self.assertEqual(self.nodes(got), want)
             self.assertEqual(got["response"]["status"], 200)
         # 读不懂的那个（几行连成一个值的、引用别处的）原样留着，只是没有后缀，不连累别的
-        got, = self.rename(rel, "x: &x {type: ss}\nproxies:\n  - {name: 香港 01, <<: *x}\n  - {name: 日本 02, type: ss}\n  - name: |\n      台湾 03\n    type: ss\n"
-                           .replace("{name: 香港 01, <<: *x}", "{name: 香港 01, type: ss, tag: *y}").replace("x: &x", "x: &y"))
+        got, = self.rename(rel, "proxies:\n  - {name: 香港 01, type: ss, tag: *y}\n  - {name: 日本 02, type: ss}\n  - name: |\n      台湾 03\n    type: ss\n")
         self.assertIn("{name: 香港 01, type: ss, tag: *y}\n  - {name: \"日本 02·B\", type: ss}\n  - name: |\n      台湾 03\n", got["response"]["body"])
         odd = 'A "1"\\ 🐔 '
         self.assertEqual([p["name"] for p in self.nodes(self.rename(rel, texts[0], name=odd)[0])], ["台湾 05 家宽·" + odd.strip(), "香港 01·" + odd.strip()])
