@@ -1,0 +1,17 @@
+package main
+import ("encoding/json";"fmt";"os";"runtime";"runtime/debug";"time";"github.com/dlclark/regexp2")
+func mb() (float64,float64) { runtime.GC(); var m runtime.MemStats; runtime.ReadMemStats(&m); return float64(m.HeapAlloc)/1048576, float64(m.Sys)/1048576 }
+func main(){
+ b,_:=os.ReadFile(os.Args[1]); var fs []string; json.Unmarshal(b,&fs)
+ names:=[]string{}
+ for i:=1;i<=404;i++{ names=append(names,fmt.Sprintf("🇹🇼 台湾家宽 %02d | 2x TW·备用",i)) }
+ debug.SetGCPercent(50)
+ h0,s0:=mb(); t:=time.Now()
+ var rs []*regexp2.Regexp
+ for _,f:=range fs { r,e:=regexp2.Compile(f,regexp2.None); if e!=nil{panic(e)}; rs=append(rs,r)}
+ h1,s1:=mb(); t1:=time.Since(t); t=time.Now(); n:=0
+ for _,r:=range rs { for _,x:=range names { ok,_:=r.MatchString(x); if ok{n++} } }
+ h2,s2:=mb()
+ fmt.Printf("%s 条数%d 开始%.1f 编好%.1f 匹配后%.1f MB  Sys %.1f→%.1f→%.1f 编译%v 匹配%v 命中%d\n",os.Args[1],len(fs),h0,h1,h2,s0,s1,s2,t1,time.Since(t),n)
+ runtime.KeepAlive(rs)
+}

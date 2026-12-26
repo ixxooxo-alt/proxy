@@ -1,0 +1,12 @@
+package main
+import ("encoding/json";"fmt";"os";"strings";"github.com/dlclark/regexp2")
+type D struct{Names []string `json:"names"`; Real int `json:"real"`; Sets map[string][][]json.RawMessage `json:"sets"`}
+func main(){ b,_:=os.ReadFile(os.Args[1]); var d D; if e:=json.Unmarshal(b,&d);e!=nil{panic(e)}
+ for t,s:=range d.Sets { rm,ra,xm,xa:=0,0,map[string]string{},map[string]string{}
+  for _,x:=range s { var n,v string; var o []string; json.Unmarshal(x[0],&n);json.Unmarshal(x[1],&o);json.Unmarshal(x[2],&v)
+   nr:=regexp2.MustCompile(v,0); var or []*regexp2.Regexp; for _,q:=range o{or=append(or,regexp2.MustCompile(q,0))}
+   for i,m:=range d.Names { a:=false; for _,r:=range or{ if k,_:=r.MatchString(m);k{a=true} }; k,_:=nr.MatchString(m)
+    if a==k{continue}
+    if i<d.Real { if a{rm++;fmt.Println(t,n,"实际节点 少了:",m)}else{ra++;fmt.Println(t,n,"实际节点 多了:",m)} } else if a { xm[m]+=n+" " } else { xa[m]+=n+" " } } }
+  fmt.Printf("== %s 实际写法: 少 %d 多 %d；仓库样本: 少 %d 个名字 多 %d 个名字\n",t,rm,ra,len(xm),len(xa))
+  c:=0; for m,g:=range xa { if strings.Contains(g,"家宽·手动")||strings.Contains(g,"家宽档")||strings.Contains(g,"美国固定")||c<12 {fmt.Println("  多:",m,"→",g);c++} } } }
