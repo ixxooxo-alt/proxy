@@ -1,0 +1,25 @@
+机场的写法：别名（使用者的机场：先问自己的 127.0.0.1:7874，按 hosts 换成别名，再问机场的 DNS）；另有一个节点名一字不差的备用机场（SECOND=1）
+扩展脚本简易版 / 系统代理
+  小网页填出来的 DNS： 203.0.113.200 http://doh.second-dns.example/dns-query
+  PASS 同名的两批节点都在组里，先后对：普通节点同一个编号的挨在一起，家宽的主机场的在前 | ["台湾 01·A", "台湾 01·B", "台湾 02·A", "台湾 02·B", "台湾 03·A", "台湾 03·B", "台湾 04·A", "台湾 04·B", "台湾 05 家宽·A", "台湾 06 家宽·A", "台湾 07 家宽·A", "台湾 08 家宽·A", "台湾 09 家宽·A", "台湾 10 家宽·A", "台湾 11 家宽·A", "台湾 05 家宽·B", "台湾 06 家宽·B", "台湾 07 家宽·B", "台湾 08 家宽·B", "台湾 09 家宽·B", "台湾 10 家宽·B", "台湾 11 家宽·B"]
+  PASS 点哪个机场的就用哪个机场的（名字相同也分得清） | {"台湾 05 家宽·A": "node=台湾 05 家宽·A", "台湾 05 家宽·B": "node=台湾 05 家宽·B", "台湾 08 家宽·A": "node=台湾 08 家宽·A", "台湾 08 家宽·B": "node=台湾 08 家宽·B"}
+  连得上的节点 162/162 ；连到错地址 0 次；内存（KiB） {'VmHWM': 85920, 'VmRSS': 85920} ； {"claude.ai": "node=新加坡 01·A", "api.anthropic.com": "node=新加坡 01·A", "console.anthropic.com": "node=新加坡 01·A", "js.stripe.com": "node=新加坡 01·A", "www.paypal.com": "node=美国 10 家宽·A", "chatgpt.com": "node=日本 01·A", "en.wikipedia.org": "node=日本 01·A", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "node=日本 01·A"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 162, "缺": []}
+  PASS Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "node=新加坡 01·A", "www.paypal.com": "node=美国 10 家宽·A", "chatgpt.com": "node=日本 01·A", "api.anthropic.com": "node=新加坡 01·A", "console.anthropic.com": "node=新加坡 01·A", "js.stripe.com": "node=新加坡 01·A"}
+  PASS 百度直连 | "node=direct"
+  PASS 直连的只有百度 | ["www.baidu.com"]
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  PASS 境外 DNS 收到了规则不认识的那个名字，并且只经节点去问 | ["www.not-in-any-rule-lab.com"]
+扩展脚本简易版 / 虚拟网卡
+  小网页填出来的 DNS： 203.0.113.200 http://doh.second-dns.example/dns-query
+  PASS 同名的两批节点都在组里，先后对：普通节点同一个编号的挨在一起，家宽的主机场的在前 | ["台湾 01·A", "台湾 01·B", "台湾 02·A", "台湾 02·B", "台湾 03·A", "台湾 03·B", "台湾 04·A", "台湾 04·B", "台湾 05 家宽·A", "台湾 06 家宽·A", "台湾 07 家宽·A", "台湾 08 家宽·A", "台湾 09 家宽·A", "台湾 10 家宽·A", "台湾 11 家宽·A", "台湾 05 家宽·B", "台湾 06 家宽·B", "台湾 07 家宽·B", "台湾 08 家宽·B", "台湾 09 家宽·B", "台湾 10 家宽·B", "台湾 11 家宽·B"]
+  PASS 点哪个机场的就用哪个机场的（名字相同也分得清） | {"台湾 05 家宽·A": "node=台湾 05 家宽·A", "台湾 05 家宽·B": "node=台湾 05 家宽·B", "台湾 08 家宽·A": "node=台湾 08 家宽·A", "台湾 08 家宽·B": "node=台湾 08 家宽·B"}
+  连得上的节点 154/162 ；连到错地址 0 次；内存（KiB） {'VmHWM': 88392, 'VmRSS': 88392} ； {"claude.ai": "node=新加坡 01·A", "api.anthropic.com": "node=新加坡 01·A", "console.anthropic.com": "node=新加坡 01·A", "js.stripe.com": "node=新加坡 01·A", "www.paypal.com": "node=美国 10 家宽·A", "chatgpt.com": "node=日本 01·A", "en.wikipedia.org": "node=日本 01·A", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "node=日本 01·A"}
+  FAIL 每个节点都连得上，没有连到错的地址 | {"连得上": 154, "缺": ["台湾 02·B", "台湾 05 家宽·B", "台湾 08 家宽·B", "香港 02·B", "香港 05·B"]}
+  PASS Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "node=新加坡 01·A", "www.paypal.com": "node=美国 10 家宽·A", "chatgpt.com": "node=日本 01·A", "api.anthropic.com": "node=新加坡 01·A", "console.anthropic.com": "node=新加坡 01·A", "js.stripe.com": "node=新加坡 01·A"}
+  PASS 百度直连 | "node=direct"
+  PASS 直连的只有百度 | ["www.baidu.com"]
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  PASS 境外 DNS 收到了规则不认识的那个名字，并且只经节点去问 | ["www.not-in-any-rule-lab.com"]
+  PASS 路由器的 DNS 没收到任何查询（都被内核接过去了） | []
+不通过： ['扩展脚本简易版 / 虚拟网卡：每个节点都连得上，没有连到错的地址']

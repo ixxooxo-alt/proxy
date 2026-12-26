@@ -17,7 +17,9 @@ SECOND=1：再加一个节点名一字不差的备用机场（链接贴在扩展
 主机场一个地区全挂了是不是换到备用机场的同一个地区、两边都挂了连不连得上（应该连不上），另外记下内核占的内存。
 备用机场也照使用者的备用机场写（2026-12-24）：入口域名靠它自己的 hosts 换成别名、问它自己的 DNS 才查得对。FILLED=0：不把它的 DNS、hosts 填进
 扩展脚本（Stash 是参数留默认值），这时它的节点应该一个都连不上。填的两格由脚本旁边的小网页读它的配置填出来，不是实验里写死的。
-TWODNS：它给节点写了两个 DNS（2026-12-26 的 Windows 报告：使用者的备用机场就写了两个）。头一个不答：内核一起问，后一个答得出来就该全都连得上；
+TWODNS：它给节点写了两个 DNS（2026-12-26 的 Windows 报告：使用者的备用机场就写了两个）。头一个不答：内核一起问，后一个答得出来就该全都连得上
+（FlClash 的内核在虚拟网卡起来的那一刻会把正在连的 DNS 断开（crates/engine/src/tun.rs 的 reset_connections），后一个因此报错的话，要等头一个满 5 秒才重问，
+所以这种情形里头一遍没连上的过 5 秒再测一遍；照源码看，用机场自己的配置、同样写两个也会这样，没有单独试）；
 公共的也行：头一个是阿里的公共 DNS，别名它也查得到（使用者的就是这样）。这时 Stash 加上 FILLED=0，参数留默认值也应该全都连得上。
 SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
 MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
@@ -416,7 +418,13 @@ def run(kind, tun, conf, nodes, evfile):
         time.sleep(3)
         names = [n["name"] for n in nodes]
         with concurrent.futures.ThreadPoolExecutor(8) as pool:
-            up = sorted(n for n, good in zip(names, pool.map(lambda n: works(n, kind), names)) if good)
+            count = lambda these: {n for n, good in zip(these, pool.map(lambda n: works(n, kind), these)) if good}
+            up = count(names)
+            late = sorted(set(names) - up) if TWODNS == "头一个不答" else []
+            if late:
+                print("  头一遍没连上的", len(late), "个，过 5 秒再测一遍", flush=True)
+                time.sleep(5)
+                up |= count(late)
         got = {h: fetch(h, tun) for h in CLAUDE + ["www.paypal.com", "chatgpt.com", "en.wikipedia.org", "www.baidu.com", UNKNOWN]}
         listen = {k: api("/configs").get(k) for k in ("mixed-port", "tun")}
         memory = {k: int(re.search(k + r":\s+(\d+) kB", read(f"/proc/{p.pid}/status")).group(1)) for k in ("VmHWM", "VmRSS")}

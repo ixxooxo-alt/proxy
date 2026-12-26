@@ -1,0 +1,20 @@
+这一版改到的和新加的变异类（故意改坏代码，看测试抓不抓得到），2026-12-26，在一份克隆（3ee6056）上定向试跑；没有先跑基线（同一天整套自动测试 694 项全过）。
+命令：python3 tools/check_mutations.py --skip-baseline --jobs 3 M660 M663 M668 M682 M685 M686 M712 M713 M714 M715 M716 M717 M718 M719 M720
+
+[发现] M668 读机场的 DNS 又只认写明这个域名的，不认写它上一级的：Ran 1 test in 12.543s / FAILED (failures=1)；失败项 ['test_first_time.test_first_time']（只跑了 test_first_time）；失败项里有预设的信息
+[发现] M663 FlClash 两个机场：填的备用机场 DNS 又不用：Ran 1 test in 13.768s / FAILED (failures=1)；失败项 ['test_the_backup_airports_own_hosts_and_dns.test_the_backup_airports_own_hosts_and_dns']（只跑了 test_the_backup_airports_own_hosts_and_dns）；失败项里有预设的信息
+[发现] M660 Stash 两个机场：机场换了 DNS，提醒里又不是该填的那个地址：Ran 1 test in 13.594s / FAILED (failures=1)；失败项 ['test_the_airports_own_hosts_and_dns.test_the_airports_own_hosts_and_dns']（只跑了 test_the_airports_own_hosts_and_dns）；失败项里有预设的信息
+[发现] M685 Stash 两个机场：换了备用机场，DNS 还填着上一家的，又不提醒：Ran 1 test in 10.970s / FAILED (failures=1)；失败项 ['test_another_backup_airport.test_another_backup_airport']（只跑了 test_another_backup_airport）；失败项里有预设的信息
+[发现] M686 Stash 两个机场：自己从机场的配置里抄来填上的 DNS，又天天让人改回默认的：Ran 1 test in 14.510s / FAILED (failures=1)；失败项 ['test_another_backup_airport.test_another_backup_airport']（只跑了 test_another_backup_airport）；失败项里有预设的信息
+[发现] M682 Stash 两个机场：备用机场用的就是普通 DNS 时，又让人去填同一个地址（填了也没用，别名一直不换）：Ran 1 test in 16.439s / FAILED (failures=1)；失败项 ['test_the_airports_own_hosts_and_dns.test_the_airports_own_hosts_and_dns']（只跑了 test_the_airports_own_hosts_and_dns）；失败项里有预设的信息
+[发现] M712 读机场的 DNS 又只带头一个（机场自己的配置是几个一起问）：Ran 1 test in 13.140s / FAILED (failures=1)；失败项 ['test_what_it_reads_from_the_airport.test_what_it_reads_from_the_airport']（只跑了 test_what_it_reads_from_the_airport）；失败项里有预设的信息
+[发现] M714 FlClash 两个机场：机场写在 DNS 后面的组名又留着（组已经换掉了，内核找不到）：Ran 1 test in 12.917s / FAILED (failures=1)；失败项 ['test_only_one_of_them_filled.test_only_one_of_them_filled']（只跑了 test_only_one_of_them_filled）；失败项里有预设的信息
+[发现] M713 FlClash 两个机场：填了几个 DNS，又只用头一个：Ran 1 test in 13.324s / FAILED (failures=1)；失败项 ['test_only_one_of_them_filled.test_only_one_of_them_filled']（只跑了 test_only_one_of_them_filled）；失败项里有预设的信息
+[发现] M715 Stash 两个机场：默认的 223.5.5.5 和机场写的是同一台、只是写法不同，又让人去改：Ran 1 test in 17.453s / FAILED (failures=1)；失败项 ['test_the_airports_own_hosts_and_dns.test_the_airports_own_hosts_and_dns']（只跑了 test_the_airports_own_hosts_and_dns）；失败项里有预设的信息
+[发现] M717 Stash 两个机场：填的和默认的是同一台，又让人改回默认的写法：Ran 1 test in 13.893s / FAILED (failures=1)；失败项 ['test_another_backup_airport.test_another_backup_airport']（只跑了 test_another_backup_airport）；失败项里有预设的信息
+[发现] M716 Stash 两个机场：填的是机场写的第二个 DNS，又让人改成头一个：Ran 1 test in 17.703s / FAILED (failures=1)；失败项 ['test_the_airports_own_hosts_and_dns.test_the_airports_own_hosts_and_dns']（只跑了 test_the_airports_own_hosts_and_dns）；失败项里有预设的信息
+[发现] M719 机场的 nameserver 空着，又把下一行的键当成 DNS：Ran 1 test in 10.260s / FAILED (failures=1)；失败项 ['test_what_it_reads_from_the_airport.test_what_it_reads_from_the_airport']（只跑了 test_what_it_reads_from_the_airport）；失败项里有预设的信息
+[发现] M718 读 [a, b] 这样写的 DNS，又在 IPv6 地址的方括号那里断开：Ran 1 test in 11.639s / FAILED (failures=1)；失败项 ['test_what_it_reads_from_the_airport.test_what_it_reads_from_the_airport']（只跑了 test_what_it_reads_from_the_airport）；失败项里有预设的信息
+[发现] M720 机场的 DNS 后面跟着的组名里有空格，又整个带过去（脚本按空格分，会多出一个假的，内核不收，什么网都上不了）：Ran 1 test in 11.281s / FAILED (failures=1)；失败项 ['test_what_it_reads_from_the_airport.test_what_it_reads_from_the_airport']（只跑了 test_what_it_reads_from_the_airport）；失败项里有预设的信息
+合计 15/15 被发现
+没算发现、只有报错的（待核）0 类

@@ -1,0 +1,11 @@
+2026.12.25-2（05e29b4）→ 2026.12.26-1（81b9c75），公开产物 40 → 40 个
+多出来的： 没有 ；少了的： 没有
+一字不差的 8 个；只有写版本号的行不一样的 26 个：
+  dist/backup/backup-loon-1.plugin、dist/backup/backup-loon-2.plugin、dist/backup/backup-parser.js、dist/loon/loon-jiakuan.conf、dist/loon/loon-simple-strict.conf、dist/loon/loon-simple.conf、dist/loon/loon-strict.conf、dist/loon/loon.conf、dist/mihomo/mihomo-core.yaml、dist/mihomo/mihomo-jiakuan-profile.yaml、dist/mihomo/mihomo-profile.yaml、dist/mihomo/mihomo-simple-core.yaml、dist/mihomo/mihomo-simple-profile.yaml、dist/quantumultx/quantumultx-jiakuan.conf、dist/quantumultx/quantumultx-simple-strict.conf、dist/quantumultx/quantumultx-simple.conf、dist/quantumultx/quantumultx-strict.conf、dist/quantumultx/quantumultx.conf、dist/stash/stash-jiakuan.stoverride、dist/stash/stash-jiakuan.yaml、dist/stash/stash-simple-strict.yaml、dist/stash/stash-simple-subscription.stoverride、dist/stash/stash-simple.stoverride、dist/stash/stash-simple.yaml、dist/stash/stash-strict.yaml、dist/stash/stash.yaml
+别的地方也变了的 6 个：
+  dist/flclash/flclash-fill.html：30 行
+  dist/flclash/flclash-jiakuan.js：7 行
+  dist/flclash/flclash-simple.js：7 行
+  dist/manifest.json：66 行
+  dist/stash/stash-jiakuan-2.stoverride：31 行
+  dist/stash/stash-simple-2.stoverride：31 行
