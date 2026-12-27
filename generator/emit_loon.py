@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from typing import List
 
+from . import backup
 from . import home as home_mod
 from . import strict as strict_mod
 from .groups import ALL_LABEL, GroupSpec, NodeFilter, build_groups, shared_filter_labels, simple_header
@@ -211,6 +212,9 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     if home or simple:
         # 2026-12-23 Mac 真机：后加的订阅排在最上面。组里照不照这个先后排，官方没写，也没在 App 上单独核对过
         L.append("# 两个机场同时开的：地区组里先列完一个机场的全部节点，再列下一个。后加的机场排在上面：想让哪个在前，就最后加哪个")
+        # 第 46 轮（2026-12-28 Mac 真机）：14 次切回来，原来那份配置存的节点都已经没了；同一份配置里更新失败、重开都不丢
+        L.append("# 换到别的配置以前（换回来也一样），先去机场网站把订阅打开：换到一份没有这些订阅的配置，Loon 会删掉它存的节点，"
+                 "回来要重新下载，链接关着就一个都没有（2026-12-28 Mac 实测）")
     for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
         on = "true" if sub_urls else "false"
         L.append(f"订阅{i} = {u}, udp=true, fast-open=false, vmess-aead=true, enabled={on}")
@@ -355,6 +359,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[Rewrite]", "", "[Script]", "",
           "[Plugin]",
           "# 未内置第三方插件。可自行添加（例如可莉的去广告插件）；插件规则优先级介于本地规则与订阅规则之间。",
+          *(backup.loon_plugins(m) if home or simple else []),
           # 不写空的 hostname：Mac 版 loon-cli 切换到带着空 hostname 的配置时当成“要改 MITM”，拒绝切换（mitm_disabled；2026-12-22 真机）
           "", "[MITM]", "skip-server-cert-verify = false", ""]
     return "\n".join(L)

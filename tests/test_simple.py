@@ -21,7 +21,7 @@ import yaml
 
 from helpers import (CLIENT_FILES, FULL_CLIENTS, FULL_OF, ROOT, SIMPLE_CLIENTS, SIMPLE_FILES, build, family, load_yaml,
                      model_and_plan, outputs, parsed, simple_spec, text)
-from generator import emit_qx, emit_singbox, emit_stash, regions, verify
+from generator import backup, emit_qx, emit_singbox, emit_stash, regions, verify
 from generator.groups import NodeFilter
 from generator.model import SourceError, _check_simple
 from generator.nodes import convert
@@ -204,10 +204,13 @@ class SameAsFullOutsideGroups(unittest.TestCase):
                     self.assertEqual([x for x in lb if x], [], FULL_OF[client])
                 elif name == "server_remote":               # 圈叉简易版写好两条订阅（2026-12-27）：test_home 的 test_two_subscriptions 查
                     continue
+                elif name == "Plugin":                      # Loon 简易版自带两个小插件（2026-12-28）：写法由 test_backup 查
+                    own = backup.loon_plugins(model_and_plan()[0])
+                    self.assertEqual([[x for x in la if x not in own], [x for x in la if x in own]], [lb, own], client)
                 elif name not in group_sections:
-                    # Loon 多一行说明（2026-12-26：谁排在前），圈叉多解析器的地址（2026-12-27：给备用机场的节点名加后缀）
-                    more = [x for x in la if x.startswith(("# 两个机场同时开的", "resource_parser_url="))]
-                    self.assertEqual(len(more), int(name == {"loon": "Remote Proxy", "quantumultx": "general"}[fam]), client)
+                    # Loon 多两行说明（2026-12-26 谁排在前，12-28 换配置节点会没），圈叉多解析器的地址（2026-12-27：给备用机场的节点名加后缀）
+                    more = [x for x in la if x.startswith(("# 两个机场同时开的", "# 换到别的配置以前", "resource_parser_url="))]
+                    self.assertEqual(len(more), {("loon", "Remote Proxy"): 2, ("quantumultx", "general"): 1}.get((fam, name), 0), client)
                     self.assertEqual([x for x in la if x not in more], lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
 
     def test_stash(self):

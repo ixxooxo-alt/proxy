@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote
 
 import yaml
 
+import helpers
 from helpers import ROOT, outputs
 import test_region_groups as region_groups
 from generator import backup, verify
@@ -445,21 +446,37 @@ class Parser(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_loon(self):
-        """两个插件都是官方的解析器类型，只有名字里的“一”“二”不同（Loon 按地址认插件，每个有自己的参数）；版本要求只写在说明里
-        （Mac 版另有一套版本号，写成最低版本可能装不了）。"""
+        """两个插件都是官方的解析器类型，只有“一”“二”和默认的名字不同（Loon 按地址认插件，每个有自己的参数）；版本要求只写在说明里
+        （Mac 版另有一套版本号，写成最低版本可能装不了）。备用机场的默认叫“备用”，和 Stash、圈叉一样：不填也分得清；主机场的默认空着，不改名。"""
         one, two = (outputs()[rel] for rel in backup.PLUGIN_RELS.values())
-        self.assertEqual(one.replace("机场一", "机场二"), two)
-        self.assertNotEqual(one, two)
+        self.assertEqual(one.replace("机场一", "机场二").replace('name = input,"",', 'name = input,"备用",'), two)
+        self.assertIn('name = input,"",', one)
+        self.assertIn('default: 备用\n', outputs()["stash/stash-simple-2.stoverride"])
+        self.assertIn(", tag=备用, ", outputs()["quantumultx/quantumultx-simple.conf"])
         self.assertIn("#!type=parser", one.splitlines())
         self.assertIn("3.5.0", one)
         self.assertNotIn("#!loon_version", one)
 
+    def test_loon_configs_bring_the_plugins(self):
+        """Loon 的家宽版、简易版自带两个小插件（2026-12-28）。导入新版时 Loon 把 [Plugin] 整段换掉：以前这一段是空的，使用者装的两个就没了
+        （iPhone 真机 2026-12-25：2 个变 0 个，填的名字也没了）。订阅是按标签认解析插件的，所以标签就是插件自己的名字，不能改。
+        写法照官方配置示例的 [Plugin]，见 tests/data/forms.yaml。不给订阅选上就什么都不做，只有一个机场的不用管。"""
+        for rel, text in outputs().items():
+            if not rel.startswith("loon/loon"):
+                continue
+            want = [f"{backup.plugin_url(helpers.model_and_plan()[0], x)},policy=国外默认,tag=机场{x}的名字,pin=false,enabled=true" for x in "一二"]
+            got = verify._sections(text)["Plugin"]
+            self.assertEqual(got, want if "simple" in rel or "jiakuan" in rel else [], rel)
+        for which, path in backup.PLUGIN_RELS.items():
+            self.assertTrue(backup.plugin_url(helpers.model_and_plan()[0], which).endswith("/main/dist/" + path))
+            self.assertIn(f"#!name=机场{which}的名字", outputs()[path])
+
     def test_configs_do_not_mention_it(self):
         """只有一个机场的人什么都不用管：各软件的配置里没有备用机场的东西（FlClash 的脚本里是三行没填的；Stash 是另外两份覆写；
-        圈叉的简易版、家宽版里是停用的一条订阅，见 test_home 的 QuantumultX.test_two_subscriptions）。"""
-        qx = ("quantumultx/quantumultx-simple", "quantumultx/quantumultx-jiakuan")
+        圈叉的简易版、家宽版里是停用的一条订阅，见 test_home 的 QuantumultX.test_two_subscriptions；Loon 的是上面那两行小插件）。"""
+        own = ("quantumultx/quantumultx-simple", "quantumultx/quantumultx-jiakuan", "loon/loon-simple", "loon/loon-jiakuan")
         for rel, text in outputs().items():
-            if not rel.startswith(("backup/", "flclash/") + qx) and not rel.endswith("-2.stoverride") and rel != "manifest.json":
+            if not rel.startswith(("backup/", "flclash/") + own) and not rel.endswith("-2.stoverride") and rel != "manifest.json":
                 self.assertNotIn(backup.NAME, text, rel)
                 self.assertNotIn("backup/", text, rel)
 
@@ -479,8 +496,22 @@ class Files(unittest.TestCase):
                 (backup.PLUGIN_RELS["一"], "不是解析器", swap("#!type=parser\n", "")),
                 (backup.PLUGIN_RELS["一"], "指到别的脚本", swap("backup-parser.js", "other.js")),
                 (backup.PLUGIN_RELS["二"], "参数没交给脚本", swap(",argument=[{name}]", "")),
-                (backup.PLUGIN_RELS["二"], "多一段", lambda t: t + "[Rule]\nFINAL,DIRECT\n")):
+                (backup.PLUGIN_RELS["二"], "多一段", lambda t: t + "[Rule]\nFINAL,DIRECT\n"),
+                (backup.PLUGIN_RELS["二"], "没有默认的名字", swap('input,"备用"', 'input,""')),
+                (backup.PLUGIN_RELS["一"], "主机场也改名", swap('input,""', 'input,"备用"'))):
             self.assertEqual(verify.check_backup(rel, files[rel]), [], rel)
             self.assertTrue(verify.check_backup(rel, change(files[rel])), f"{rel} {what}")
             got = verify.check_outputs({rel: change(files[rel])})
             self.assertTrue(got and all(p.startswith(rel) for p in got), f"{rel} {what}：{got[:2]}")
+        for name, more in (("jiakuan", {"home": True}), ("simple", {"simple": True})):
+            text = files[f"loon/loon-{name}.conf"]
+            self.assertEqual(verify.check_loon(text, **more), [], name)
+            for what, change in (("少一个", swap(next(x for x in text.split("\n") if "backup-loon-2" in x) + "\n", "")),
+                                 ("标签改了，订阅就认不出", swap("tag=机场二的名字", "tag=备用机场的名字")),
+                                 ("指到别的地方", swap("/dist/backup/backup-loon-1", "/dist/backup/backup-loon-3")),
+                                 ("没启用", swap("tag=机场二的名字,pin=false,enabled=true", "tag=机场二的名字,pin=false,enabled=false")),
+                                 ("多一个", swap("[Plugin]\n", "[Plugin]\nhttps://example.com/x.plugin,policy=国外默认,tag=x,pin=false,enabled=true\n"))):
+                got = verify.check_loon(change(text), **more)
+                self.assertTrue(got and all("[Plugin]" in p for p in got), f"{name} {what}：{got}")
+        full = files["loon/loon.conf"]
+        self.assertTrue(verify.check_loon(swap("[Plugin]\n", "[Plugin]\nhttps://example.com/x.plugin,policy=国外默认,tag=x,pin=false,enabled=true\n")(full)))

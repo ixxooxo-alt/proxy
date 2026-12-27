@@ -738,6 +738,12 @@ def check_loon(text: str, strict: bool = False, own: Optional[dict] = None, home
     if loop:
         problems.append("组循环引用：" + " → ".join(loop))
     problems += _loon_subscription_problems(s.get("Remote Proxy", []))
+    # 家宽版、简易版自带两个小插件（2026-12-28，generator/backup.py）；订阅按标签认它们。别的版本一个都没有
+    want = [rf"https://\S+/dist/{re.escape(rel)},policy=国外默认,tag=机场{which}的名字,pin=false,enabled=true"
+            for which, rel in backup.PLUGIN_RELS.items()] if home or simple else []
+    got = s.get("Plugin", [])
+    if len(got) != len(want) or not all(map(re.fullmatch, want, got)):
+        problems.append(f"[Plugin] 应该{'正好是自带的两个小插件，标签是“机场一的名字”“机场二的名字”，都启用' if want else '是空的'}，实际 {len(got)} 行")
     # 第 36 轮 D8-03：以前只查目标找得到、不是“国内直连”组，国内的去向写成另一个找得到的组（例如国外默认）也放过。
     # “国内直连”组本身（Apple AI、Apple Push 的选项里用它）只能是 select,DIRECT；按 IP 判断国内的 GEOIP,CN 只有一条、交给 DIRECT
     for line in s.get("Proxy Group", []):
@@ -2219,7 +2225,7 @@ def check_fill_page(text: str, scripts: List[str]) -> List[str]:
 
 def check_backup(rel: str, text: str) -> List[str]:
     """两个机场同时开时给 Loon、Quantumult X 的节点名加后缀用的文件（backup.py）：解析器只下载使用者自己那条订阅的链接、验证书，
-    不写死任何网址，两种 App 填的名字都读；两个插件都只有一个参数（空着的）、一条脚本，指向这次生成的解析器。"""
+    不写死任何网址，两种 App 填的名字都读；两个插件都只有一个参数（主机场的空着，备用机场的默认“备用”）、一条脚本，指向这次生成的解析器。"""
     from . import backup
     if rel == backup.PARSER_REL:
         code = "\n".join(x for x in text.splitlines() if not x.startswith("//"))          # 开头的说明里有网址
@@ -2229,12 +2235,13 @@ def check_backup(rel: str, text: str) -> List[str]:
             out.append("解析器只能下载一样东西：使用者自己那条订阅的链接（$resourceUrl），并且要验证书（insecure: false）")
         return out + [f"解析器里没有 {x}" for x in ("$done(", "$argument", "$resource.tag") if x not in code]
     if rel in backup.PLUGIN_RELS.values():
+        suffix = backup.SUFFIX[next(k for k, v in backup.PLUGIN_RELS.items() if v == rel)]
         lines = [x for x in text.splitlines() if x and not x.startswith("#")]
-        want = [r"\[Argument\]", 'name = input,"",tag=[^,]+,desc=[^,]+', r"\[Script\]",
+        want = [r"\[Argument\]", f'name = input,"{suffix}",tag=[^,]+,desc=[^,]+', r"\[Script\]",
                 rf"generic script-path=https://\S+/dist/{re.escape(backup.PARSER_REL)},tag=[^,]+,timeout=30,argument=\[\{{name\}}\]"]
         if "#!type=parser\n" in text and len(lines) == len(want) and all(map(re.fullmatch, want, lines)):
             return []
-        return ["Loon 插件应该是解析器类型（#!type=parser），只有一个空着的参数 name、一条脚本，指向 " + backup.PARSER_REL]
+        return [f"Loon 插件应该是解析器类型（#!type=parser），只有一个参数 name（没填时是“{suffix}”）、一条脚本，指向 {backup.PARSER_REL}"]
     return ["认不出这是哪个文件"]
 
 

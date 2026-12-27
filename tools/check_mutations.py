@@ -2768,6 +2768,19 @@ cases = [
     ('M798 Stash 两个机场：走代理被机场拒绝、直连又连不上的，当作没连上，照旧每分钟去问', [('generator/stash_rename.js', lambda s: s.replace(
         'ask(others, !error)', 'ask(others)', 1))],
      'test_a_refusal_is_not_asked_again_every_minute'),
+    # 2026-12-28 Loon Mac、iPhone：换新版时使用者装的小插件没了，改成写在配置里
+    ('M799 Loon 的配置里又不带小插件（换一次新版，使用者装的就没一次）', [('generator/emit_loon.py', lambda s: s.replace(
+        '          *(backup.loon_plugins(m) if home or simple else []),\n', '', 1))],
+     'test_backup.Files.test_loon_configs_bring_the_plugins'),
+    ('M800 Loon 自带的小插件换了标签（订阅认不出以前选的）', [('generator/backup.py', lambda s: s.replace(
+        'tag=机场{which}的名字,pin=false', 'tag=机场{which},pin=false', 1))],
+     'test_backup.Files.test_loon_configs_bring_the_plugins'),
+    ('M801 Loon 备用机场的小插件没有默认的名字（没填就分不清是哪个机场的）', [('generator/backup.py', lambda s: s.replace(
+        '"二": "备用"}', '"二": ""}', 1))],
+     'test_backup.Files.test_loon'),
+    ('M802 写盘前检查又不看 Loon 自带的小插件', [('generator/verify.py', lambda s: s.replace(
+        '    if len(got) != len(want) or not all(map(re.fullmatch, want, got)):\n', '    if False:\n', 1))],
+     'test_backup.Files.test_verify_catches'),
 ]
 
 

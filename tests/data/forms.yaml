@@ -37,6 +37,8 @@ Loon:
     - "[Rule] IP-CIDR + no-resolve"
     - "[Rule] IP-CIDR6 + no-resolve"
     - "[Rule] PROCESS-NAME"
+  官方配置示例（nsloon.app/docs/Loon/config-example，2026-12-28 读取）的 [Plugin] 一段。没上过真机:
+    - "[Plugin] 地址 + policy + tag + pin + enabled"
 圈叉:
   真机 2026-12-27，简易版 2026.12.27-1 在 iPhone（App Store 版）上导入、上网:
     - "[dns] doh-server=地址"

@@ -18,6 +18,7 @@ from helpers import (CLIENT_FILES, HOME_FILES, LOON_CLIENTS, LQ_STRICT_OF, QX_CL
                      as_written, build, emulate, expected, family, full_of, is_strict, load_yaml, model_and_plan, outputs, parsed, route, simple_spec,
                      text)
 
+from generator import backup
 from generator import strict as strict_mod
 from generator import verify
 from generator.model import most_specific
@@ -64,11 +65,15 @@ class StrictOutputs(unittest.TestCase):
         """标准版不引用自有远程规则文件、不订阅国内域名集合；Loon 标准版的 GEOIP,CN 仍然会解析（没有 no-resolve）。"""
         base = model_and_plan()[0].strict["publish_base"]
         self.assertEqual(len(STANDARD_CLIENTS), 14, "七份完整版的标准版、七份简易版的标准版")
-        # 圈叉简易版有一行指向我们自己的脚本：给备用机场的节点名加后缀用的解析器（2026-12-27），不是规则
-        parser = f"\nresource_parser_url={base}backup/backup-parser.js\n"
+        # 圈叉、Loon 的简易版有几行指向我们自己的脚本、插件：给备用机场的节点名加后缀用的（2026-12-27、28），不是规则
+        own = {"quantumultx-simple": [f"resource_parser_url={base}backup/backup-parser.js"],
+               "loon-simple": [x for x in backup.loon_plugins(model_and_plan()[0]) if x[0] != "#"]}
         for client in STANDARD_CLIENTS:
-            self.assertEqual(text(client).count(parser), int(client == "quantumultx-simple"), client)
-            self.assertNotIn(base, text(client).replace(parser, "\n"), client)
+            rest = text(client)
+            for line in own.get(client, []):
+                self.assertEqual(rest.count(f"\n{line}\n"), 1, client)
+                rest = rest.replace(f"\n{line}\n", "\n")
+            self.assertNotIn(base, rest, client)
             self.assertNotIn("ChinaMax", text(client), client)
             self.assertNotIn("严格版", text(client), client)
         self.assertIn(["GEOIP", "CN", "DIRECT"], parsed("loon")["local"])        # Loon 的国内去向直接写 DIRECT（第 24 项 ②）

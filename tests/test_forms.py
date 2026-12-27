@@ -54,7 +54,7 @@ def loon(section, line):
         return re.split(r"\s*=\s*", parts[0], maxsplit=1)[1] + (" + 成员 + " if section == "[Proxy Group]" else " + ") + params(parts[1:])
     if section == "[Rule]":
         return " + ".join([parts[0]] + parts[3:])
-    if section in ("[Remote Proxy]", "[Remote Rule]"):
+    if section in ("[Remote Proxy]", "[Remote Rule]", "[Plugin]"):
         return "地址 + " + params(parts[1:])
     if section == "[Host]":
         return re.sub(r"^(\*\.)?\S+", r"\1域名", line)
