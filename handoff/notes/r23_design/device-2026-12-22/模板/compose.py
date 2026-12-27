@@ -42,7 +42,7 @@ COPIES = {"loon-two/backup-loon-1.plugin": ("dist/backup/backup-loon-1.plugin", 
 # 脚本、小插件正式的地址指向 main，main 更新以前用不了，测试用的都固定住
 PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
         "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("293631c", "2e98a9d"),
-        "2026.12.27-3": ("21ae895", "21ae895"), "2026.12.28-1": ("d7d31d0", "", "fb180a0")}
+        "2026.12.27-3": ("21ae895", "21ae895"), "2026.12.28-1": ("d7d31d0", "d59602e", "fb180a0")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -109,7 +109,7 @@ COMPUTER = dict(
     S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", STEADY=MAC,
     STEADYKILL="看内核是不是重新启动过：`ps -axo lstart,comm | grep FlClashCore`。")
 APPS = {
-    "Loon-iPhone": dict(LOON, files={**LOON["files"], "TOOL": FOLDER + "probe/loon_probe.py"}, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone",
+    "Loon-iPhone": dict(LOON, files={**LOON["files"], "TOOL": FOLDER + "probe/loon_probe.py", **STEADY}, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone",
                         TOOLNAME="连手机的小工具（在电脑上用，要 Python 3.8 以上）", STEADYNO="N11", STEADYP="P0", STEADY=BY_MCP,
                         STEADYKILL="小工具最后一行写着 VPN 重新启动过几次、内存最多到多少。" + JETSAM),
     "Loon-Mac": dict(LOON, files={**LOON["files"], "TOOL": STEADY["STEADY"]}, TITLE="Loon（Mac）", BRANCH="audit/loon-mac",
