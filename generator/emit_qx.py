@@ -13,19 +13,22 @@
      因为官方仓库的问题单 #251（用户报告）说它放在本地时全部远程规则不再触发——广告集合和国内清单都是远程的。
      代价：这个远程文件没有加载成功时，兜底不存在，行为回到标准版（验收步骤见 docs/09）。
   2. 本地规则与标准版相同（按 IP 判断的规则全部保留，原本就是 IP 的连接照旧按它们走）。
-家宽版（2026-12-15，quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 不同；
-写法和依据见 for_qx 和文件头。
+家宽版（quantumultx-jiakuan.conf；generator/home.py 的 for_qx）：规则、DNS 与简易版相同，只有 [policy] 和 [task_local] 不同。
+策略组只用 static；节点挂了由 [task_local] 里定时跑的小脚本在同一个组里换（switch_script、qx_switch.js；2026-12-27 起，以前用 available）。
 占位节点（[server_local]，连不上）：家宽版 2026-12-15 起、简易版 2026-12-22 起都有，完整版没有。按名字筛节点的组写明一个本地区的占位，
-筛选也收它（2026-12-22 起，home.keep_placeholder：官方没写混写时认哪一样，只认其中一样时组里也有占位）；打算让这个地区一个节点都没有时
-组里还剩它、连接失败，不是空组（Quantumult X 空组怎么办官方没写，早期教程说走直连）。没在 App 上验证。
+筛选也收它（home.keep_placeholder：官方没写混写时认哪一样，只认其中一样时组里也有占位）：这个地区一个节点都没有时组里还剩它、连接失败，
+不是空组（空组走直连：官方频道 1.0.10 的教程）。2026-12-27 iPhone（1.9.1）上，简易版一个节点都没有时网页打不开、没有直连。
 要真实地址的名单（dns_exclusion_list）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
 （以前这里写着严格版另外补上，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
 from __future__ import annotations
 
+import json
+import os
 from typing import List
 
 from . import home as home_mod
 from . import strict as strict_mod
+from .emit_flclash import js_regex
 from .groups import NodeFilter, build_groups, simple_header
 from .model import Model, Plan
 from .regions import lit
@@ -34,6 +37,9 @@ from .util import Rule, check_regex_line_safe
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
 SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
 KIND_MAP = {"select": "static", "url-test": "url-latency-benchmark", "fallback": "available", "load-balance": "dest-hash"}
+# 手机有没有网（国内的）：App 自己用来判断的，和自动换节点的小脚本先试的，是同一个
+ONLINE_URL = "http://connectivitycheck.platform.hicloud.com/generate_204"
+SWITCH_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "qx_switch.js")
 
 
 def _pol(name: str) -> str:
@@ -71,7 +77,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
           home: bool = False) -> str:
     """simple：简易版（docs/10，2026-10-21）。和完整版只差 [policy]（没有自动类的策略）、[server_local] 里的占位节点（2026-12-22 起）
     和几行说明。home：家宽版（2026-12-15，generator/home.py 的 for_qx）。m、plan 要用 home.derived() 得到的；规则、DNS、占位节点
-    与简易版相同，只差 [policy] 和几行说明。家宽版只出标准版（没有严格版）。"""
+    与简易版相同，只差 [policy]、[task_local] 和几行说明。家宽版只出标准版（没有严格版）。"""
     if home and (simple or strict):
         raise ValueError("家宽版只出标准版，不和 simple / strict 一起用")
     p = m.project
@@ -110,18 +116,23 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         "[general]",
         f"server_check_url={hc['url_http']}",
         f"server_check_timeout={min(hc['timeout_ms'], 5000)}",
-        "network_check_url=http://connectivitycheck.platform.hicloud.com/generate_204",
+        f"network_check_url={ONLINE_URL}",
         "dns_exclusion_list=" + ", ".join(excl),
         "excluded_routes=192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 10.0.0.0/8",
         "fallback_udp_policy=reject",
         "",
         "[dns]",
         # 2026-12-22（问题清单 A3）：Quantumult X 的订阅只有节点，没有 DNS；机场的节点域名要问机场自己的 DNS 才查得对时，
-        # 只能写在主配置这里。写法照官方 sample.conf 的 alias、按域名指定的 doh-server。内容是各人机场的，不能写进公开产物
-        "# 机场自己的 DNS 写在这里：节点大多连不上、机场自己给的配置却能连，多半是节点的域名要问机场的 DNS 才查得对。",
-        "# 把机场给的配置里和节点域名有关的几行照这个写法加进来（去掉行首的 #）；只写在自己的设备上，不要上传、不要发给别人。",
+        # 只能写在主配置这里。写法照官方 sample.conf 的 alias、按域名指定的 doh-server。内容是各人机场的，不能写进公开产物。
+        # 2026-12-27 iPhone 真机（docs/08 第 44 轮）：主机场的节点全都只有上传、没有下载，加上 doh-server 那一行、重开圈叉就通了。
+        # 不写成对所有域名生效的：国内网站也会拿去问机场
+        "# 机场自己的 DNS 写在这里。机场的节点都打不开网页、用机场自己给的配置却可以，多半是节点的域名要问机场的 DNS 才查得对。",
+        "# 从机场给圈叉的配置里抄：它的 [dns] 里除了 223.5.5.5、119.29.29.29 这类公共的，剩下的 doh-server 就是机场自己的。",
+        "# 照下面的写法加进来（去掉行首的 #），一个地址写一行；保存以后关掉圈叉再打开。节点的域名在“DNS 缓存”里看得到。",
+        "# doh-server = /*.节点域名的后缀/机场的 DoH 地址",
+        "# 机场的配置给节点的域名写了别名（hosts、alias）的，再加一行，上面那行就写别名的后缀：",
         "# alias = /节点的域名/机场给它的别名",
-        "# doh-server = /*.别名的后缀/机场的 DoH 地址",
+        "# 只写在自己的设备上，不要上传、不要发给别人。导入新版会冲掉这几行，先抄在备忘录里。",
     ]
     if not dns["ipv6_answers"]:
         L.append("no-ipv6")
@@ -134,27 +145,19 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L += ["", "[policy]",
           "# server-tag-regex：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。"]
     if home:
-        L += ["# 家宽版：X·手动、X家宽·手动 是 static（手选，你在里面点的节点就是这个地区固定用的）；",
-              "# 地区组（香港、台湾……）、家宽组（X家宽）和每档一个的“X·Y档”都是 available（可用），只放自己地区的节点。",
-              "# 每个地区每档一条筛选（档按名字里的词分：家宽或住宅、蜂窝、星链，繁体也认；都没有是普通；有几档的词按更贵的那档算），",
-              "# 只收名字只指向这个地区的节点（自动换用）；X·手动 用宽的那条（含名字说不清落地的，只有你点了才用）。",
-              "# 一行只能写一个 server-tag-regex，所以每档一个组，组里的先后就是档的先后：",
-              "# X = [X·手动, X·普通档, X·家宽档, X·蜂窝档, X·星链档, 占位]，X家宽 = [X家宽·手动, X·家宽档, X·蜂窝档, X·星链档, 占位]。",
-              "# “国外默认”写明七个地区组，再用一条筛选接全部节点（去掉提示行，不收占位），同简易版：选地区时在那个地区里换，",
-              "# 直接点单个节点就固定用它。",
-              "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上），筛选也收它（别的地区的不收）：",
-              "# 这个地区（这一档）一个节点都没有时组里还剩它，不是空组（Quantumult X 空组怎么办，官方没写）。写两遍是因为官方没写",
-              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。每档一个的“X·Y档”是 available，只写筛选：",
-              "# 2026-12-27 iPhone 1.9.1 上，available 又写成员又写筛选，整份配置导不进去。"]
+        L += ["# 都是 static（手选）：点哪个用哪个。七个地区组放这个地区的全部节点（含名字说不清落地的），X家宽 只放名字里带家宽、住宅、",
+              f"# 蜂窝、星链的。挂了由 [task_local] 的“{home_mod.QX_SWITCH_TAG}”在同一个组里换，名字说不清落地的节点它不用，只有你自己点了才用。",
+              "# “国外默认”写明七个地区组，再用一条筛选接全部节点（去掉提示行，不收占位），同简易版：直接点单个节点就固定用它。",
+              "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上），筛选也收它（别的地区的不收）：这个地区",
+              "# 一个节点都没有时组里还剩它，不是空组。写两遍是因为官方没写写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。"]
     elif simple:
         L += ["# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行）。",
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
               "# 每个地区组在筛选前面写明了本地区的占位节点（[server_local]，连不上），筛选也收它（“国外默认”的不收）：这个地区",
-              "# 一个节点都没有时组里还剩它，不是空组（Quantumult X 空组怎么办，官方没写；早期教程说走直连）。写两遍是因为官方没写",
-              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。",
-              "# 没点过时用的可能就是这个占位，打不开网页：导入以后，用得到的地区组里都要点一个真节点（不要点占位）。",
-              "# 地区组和“国外默认”都把写明的成员和 server-tag-regex 写在同一行：官方 sample.conf 没有这样混写的例子，",
-              "# 要在设备上看两样都在、谁排在前面（docs/09）。"]
+              "# 一个节点都没有时组里还剩它，不是空组（空组走直连：官方频道 1.0.10 的教程）。写两遍是因为官方没写写明的成员和筛选",
+              "# 混写时认哪一样；列表里可能看到同一个占位两次。2026-12-27 在 iPhone（圈叉 1.9.1）上：导得进去，各地区只有自己的节点，",
+              "# 一个节点都没有时网页打不开、没有直连。",
+              "# 没点过时用的可能就是这个占位，打不开网页：导入以后，用得到的地区组里都要点一个真节点（不要点占位）。"]
     else:
         L += ["# 每个地区两条：“手动”用宽的（按名字归到这个地区的全部节点，含名字说不清落地的）；",
               "# “自动 / 故障转移 / 负载均衡”用严的（只收名字只指向这个地区的节点）。"]
@@ -163,21 +166,12 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
           "# 每行末尾的 img-url 是策略组图标的地址（图片在图标仓库里，只影响显示，不影响分流；见 source/icons.yaml）。"]
     for g in groups:
         kind = KIND_MAP[g.kind]
-        if home:
-            if g.comment:
-                L.append(f"# {g.name}：{g.comment}")
-            if kind not in ("static", "available"):
-                raise ValueError(f"Quantumult X 家宽版只有 static、available：{g.name} 是 {kind}")
+        if home and g.comment:
+            L.append(f"# {g.name}：{g.comment}")
         # 写明的成员在前，节点筛选在后（官方示例的参数都写在名字后面）：简易版、家宽版的“国外默认”是七个地区 + 一条筛选，
-        # 地区组、PayPal 固定入口和家宽版按名字筛节点的组是占位节点 + 一条筛选；完整版二选一
+        # 地区组、家宽组、PayPal 固定入口是占位节点 + 一条筛选；完整版二选一
         parts = [_pol(x) for x in g.members]
-        if home and g.tiered:
-            # available 只写筛选，不写明占位（筛选本来就收它）：官方 sample.conf 的 available 要么只写成员、要么只写筛选；
-            # 2026-12-27 iPhone 真机：混写的 available 整份配置导不进去（“配置文件语法错误，line 143”），static 混写没有报错
-            parts = [f"server-tag-regex={_regex(g.tiered[0])}"]
-            if kind != "available":
-                parts.insert(0, g.placeholder)
-        if simple and g.placeholder:
+        if (home or simple) and g.placeholder:
             parts.append(g.placeholder)
         if g.nodes is not None:
             parts.append(f"server-tag-regex={_regex(g.nodes, simple, g.placeholder)}")
@@ -185,8 +179,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         line = f"{kind}={g.name}, {body}"
         if kind == "url-latency-benchmark":
             line += f", check-interval={hc['interval_s']}, alive-checking=false, tolerance={hc['tolerance_ms']}"
-        # 家宽版每档一个的“X·Y档”不配图标（同 Stash：名字带“档”字，图标仓库里没有；Quantumult X 藏不了组，看得到这些组）
-        icon = None if (home and g.role == "home_tier_pool") else m.icon_url(g.name)
+        icon = m.icon_url(g.name)
         if icon:
             line += f", img-url={icon}"           # 图标只影响显示；地址已做百分号编码，不含逗号和空格
         L.append(line)
@@ -216,15 +209,10 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 没有账号密码；连本机 1 号端口，没有程序在听，测试和连接都会失败（多快失败没在 App 上量过；
         # Loon iPhone 第三轮真机经过占位的请求等了约 10–50 秒，docs/08）。不转发 UDP（udp-relay=false）：规则选到它的 UDP
         # 按 [general] 的 fallback_udp_policy=reject 拒绝
-        # 审核第 5 轮 E01：筛选为空时 Quantumult X 留不留写明的占位，官方没写（早期教程说走直连），不写成确定的
-        if home:
-            L.append("# 占位节点：连不上（本机 1 号端口）。打算让某个地区（某一档）一个节点都没有时组里只剩它、连接失败；"
-                     "Quantumult X 是不是这样处理、会不会走直连，没验证（见文件头的警告）。")
-            names = home_mod.placeholders(groups)
-        else:
-            L.append("# 占位节点：连不上（本机 1 号端口），不要点它。打算让某个地区一个节点都没有时组里只剩它、连接失败；"
-                     "Quantumult X 是不是这样处理、会不会走直连，没在 App 上验证（docs/09）。")
-            names = [g.placeholder for g in groups if g.role in ("region_simple", "other_region")]
+        L.append("# 占位节点：连不上（本机 1 号端口），不要点它。某个地区一个节点都没有时组里只剩它，连接失败，不会直连"
+                 "（2026-12-27 在 iPhone 上用简易版试过，圈叉 1.9.1）。")
+        names = (home_mod.placeholders(groups) if home
+                 else [g.placeholder for g in groups if g.role in ("region_simple", "other_region")])
         for ph in names:
             L.append(f"http={home_mod.PLACEHOLDER_SERVER}:{home_mod.PLACEHOLDER_PORT}, fast-open=false, udp-relay=false, tag={ph}")
     L += ["", "[filter_local]"]
@@ -262,5 +250,38 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     L.append("# ==== 9 其余目标 ====")
     L.append("final, 国外默认")
 
-    L += ["", "[rewrite_local]", "", "[task_local]", "", "[http_backend]", "", "[mitm]", ""]
+    L += ["", "[rewrite_local]", "", "[task_local]"]
+    if home:
+        L += ["# 你点的节点挂了，在同一个组里换成能用的（说明写在小脚本开头）。不想要就在 App 里把它关掉，或者删掉这一行。",
+              f"*/{m.home['health_check_interval_s'] // 60} * * * * {m.strict['publish_base']}{home_mod.QX_SWITCH_REL}, tag={home_mod.QX_SWITCH_TAG}, enabled=true"]
+    L += ["", "[http_backend]", "", "[mitm]", ""]
     return "\n".join(L)
+
+
+def switch_script(hm: Model) -> str:
+    """家宽版自动换节点的小脚本。hm 是 home.derived() 得到的模型。圈叉的手选（static）组自己不会换；官方的 sample-configuration-api.js
+    写明可以用定时任务测节点、再改手选组的选择，做成自动换的组，常用的公开脚本（KOP-XIAO 的 switch-check-*.js）也是这样做的。
+    做事的部分在 qx_switch.js；名字说得清落地的才自动用，和别的端是同一条筛选。"""
+    groups = [g.name for g in home_mod.for_qx(hm, build_groups(hm, MODES, "home")) if g.placeholder]
+    sure = {home_mod.Names(hm).region_name[r]: js_regex(hm.short_rx.strict.get(r) or hm.short_rx.loose[r]) for r in hm.home["region_order"]}
+
+    def js(x) -> str:
+        return json.dumps(x, ensure_ascii=False)
+
+    with open(SWITCH_JS, encoding="utf-8") as f:
+        code = f.read()
+    return "\n".join([
+        "// 圈叉家宽版自动换节点（quantumultx-jiakuan.conf 的 [task_local] 定时跑它）。",
+        f"// 统一源版本 {hm.project['project']['source_version']}；由统一源生成，请勿手工修改。",
+        "// 你点的节点挂了：在同一个组里按 " + " → ".join(home_mod.Names(hm).tier_name[t] for t in home_mod.tier_ids(hm))
+        + " 换成第一个能用的；你点的恢复了再换回来；整个地区都挂了就不动，还是连不上。",
+        "// 只改下面这几个组的选择，只在这个组自己的节点里换：不换地区、不直连。名字说不清落地的节点不用，只有你自己点了才用。",
+        "// 用的都是圈叉自己给脚本的功能，看得到节点的名字，看不到服务器和密码；除了试一下手机有没有网，不联系任何人。",
+        f"const GROUPS = {js(groups)};",
+        f"const TIERS = {js([t['words'] for t in hm.home['tiers']])}; // 家宽、蜂窝、星链；一个词都没有的是普通",
+        f"const ONLINE = {js(ONLINE_URL)};",
+        "// 名字只指向这个地区的节点",
+        "const SURE = {",
+        *(f"  {js(name)}: {js(rx)}," for name, rx in sure.items()),
+        "};",
+        code])

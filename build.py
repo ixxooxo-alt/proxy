@@ -80,8 +80,9 @@ PUBLIC_OUTPUTS = {
     "stash/stash-jiakuan.yaml": lambda m, p: emit_stash.build(*home.derived(m), home=True),
     # FlClash 用的只出客户端托管版（profile）：使用者用的三个 App 里只有 FlClash 读 mihomo 配置
     "mihomo/mihomo-jiakuan-profile.yaml": lambda m, p: emit_mihomo.build(*home.derived(m), "profile", home=True),
-    # Quantumult X（2026-12-15，总框架第五节 4）：照 Stash 每档一个组；组里放组、写明的成员和筛选混写都没在 App 上看过（docs/09）
+    # Quantumult X（2026-12-15；2026-12-27 重写）：只有手选的组，节点挂了由定时跑的小脚本换（说明见 home.for_qx、emit_qx.switch_script）
     "quantumultx/quantumultx-jiakuan.conf": lambda m, p: emit_qx.build(*home.derived(m), home=True),
+    home.QX_SWITCH_REL: lambda m, p: emit_qx.switch_script(home.derived(m)[0]),
     # FlClash 的扩展脚本（2026-12-22，0.9.7 起）：规则、组、DNS 和上面同一版的 mihomo-*-profile.yaml 相同，机场给节点用的 DNS 原样留着
     "flclash/flclash-jiakuan.js": lambda m, p: emit_flclash.build(*home.derived(m), home=True),
     "flclash/flclash-simple.js": lambda m, p: emit_flclash.build(m, p),

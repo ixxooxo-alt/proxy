@@ -32,6 +32,7 @@ sys.path.insert(0, ROOT)
 import build as builder  # noqa: E402
 from generator.model import build_plan, load  # noqa: E402
 from generator import verify  # noqa: E402
+from generator.home import QX_SWITCH_REL  # noqa: E402
 from generator.util import safe_stdout  # noqa: E402
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -54,7 +55,7 @@ def icons_from_outputs(files: dict) -> dict:
     for rel, text in files.items():
         got = {}
         rows = None
-        if rel.startswith("backup/"):                                 # 两个机场同时开用的脚本、插件：没有策略组
+        if rel.startswith("backup/") or rel == QX_SWITCH_REL:         # 两个机场同时开用的脚本、插件，圈叉自动换节点的小脚本：没有策略组
             continue
         if rel.startswith(("mihomo/", "stash/")) and rel.endswith((".yaml", ".stoverride")):
             rows = yaml.safe_load(text).get("proxy-groups")          # 换订阅用的覆写（2026-12-13 起）没有策略组
@@ -93,10 +94,13 @@ def layouts(per_output: dict) -> dict:
 
 def count_mismatch(per_output: dict, not_counted) -> list:
     """同一版式各端带图标的策略组数量相同。not_counted：只有几端有的组，不算——mihomo 简易版、家宽版藏起来的内部组
-    （simple.foreign_dns_group，境外DNS）。"""
+    （simple.foreign_dns_group，境外DNS）。家宽版的“X·手动”也不算：圈叉没有（直接在“X”“X家宽”里点节点）。"""
+    def counted(layout, name):
+        return name not in not_counted and not (layout == "家宽版" and name.endswith("·手动"))
+
     out = []
     for layout, rels in layouts(per_output).items():
-        counts = {rel: len([n for n in per_output[rel] if n not in not_counted]) for rel in rels}
+        counts = {rel: sum(counted(layout, n) for n in per_output[rel]) for rel in rels}
         if len(set(counts.values())) > 1:
             out.append(f"{layout}各端带图标的策略组数量不一样：{counts}")
     return out

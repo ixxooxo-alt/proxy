@@ -1893,10 +1893,10 @@ cases = [
         '        if "=" not in line:\n            problems.append(f"[policy] 第 {i} 行不是',
         '        if False:\n            problems.append(f"[policy] 第 {i} 行不是', 1))],
      "test_qx_policy_line_without_equals_is_reported"),
-    ("M502 写盘前检查又放过 Quantumult X 家宽版的 available 组里没有占位节点", [("generator/verify.py", lambda s: s.replace(
-        '        if not any(x in local for x in mem):\n            problems.append(f"家宽版 {name} 里没有占位节点',
-        '        if False:\n            problems.append(f"家宽版 {name} 里没有占位节点', 1))],
-     "test_verify_catches_breakage"),
+    ("M502 写盘前检查又放过 Quantumult X 家宽版的 available（按名字挑不到节点时可能直连）", [("generator/verify.py", lambda s: s.replace(
+        '        if kind != "static":\n            problems.append(f"家宽版 {name} 是 {kind}',
+        '        if False:\n            problems.append(f"家宽版 {name} 是 {kind}', 1))],
+     "test_home.QuantumultX.test_verify_catches_breakage"),
     ("M503 写盘前检查又不查 Quantumult X 家宽版的 fallback_udp_policy", [("generator/verify.py", lambda s: s.replace(
         '        if gen.get("fallback_udp_policy") != "reject":\n', '        if False:\n', 1))],
      "test_verify_catches_breakage"),
@@ -2047,8 +2047,7 @@ cases = [
         '        if text2.startswith(extra):\n', '        if False:\n', 1))],
      "test_placeholder_condition_keeps_the_label"),
     ("M549 图标核对又把只有 mihomo 才有的“X·故障转移”算进数量", [("tools/check_icons.py", lambda s: s.replace(
-        '        counts = {rel: len([n for n in per_output[rel] if n not in not_counted]) for rel in rels}\n',
-        '        counts = {rel: len(per_output[rel]) for rel in rels}\n', 1))],
+        '        return name not in not_counted and not (', '        return not (', 1))],
      "test_each_layout_has_the_same_number_of_icons_on_every_client"),
     ("M550 Loon 又不写 ipv6-vif（Mac 上直接连 IPv6 地址的不进 Loon）", [("generator/emit_loon.py", lambda s: s.replace(
         '        "ipv6-vif = auto",\n', '', 1))],
@@ -2074,10 +2073,6 @@ cases = [
     ("M557 写盘前检查又不查 Stash 家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
         '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n',
         '    return problems + _home_route_problems(graph, kinds, hs, set(st["filters"].values()))\n', 1))],
-     "UnusedHomeGroups.test_checked_before_writing"),
-    ("M558 写盘前检查又不查 Quantumult X 家宽版有没有没人用的组", [("generator/verify.py", lambda s: s.replace(
-        '    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, labels)\n',
-        '    return problems + _home_route_problems(graph, kinds, hs, labels)\n', 1))],
      "UnusedHomeGroups.test_checked_before_writing"),
     # ---- FlClash（mihomo），2026-12-22 ----
     ("M559 mihomo 又不拦程序自己直连的 53 端口", [("generator/emit_mihomo.py", lambda s: s.replace(
@@ -2114,7 +2109,7 @@ cases = [
      "test_rules_by_process_and_port"),
     # 2026-12-22 Quantumult X 简易版的占位节点（写法同 Loon 简易版的 M536–M542）
     ("M569 Quantumult X 简易版的地区组又没有占位节点（没有节点时是空组）", [("generator/emit_qx.py", lambda s: s.replace(
-        '        if simple and g.placeholder:\n', '        if False:\n', 1))],
+        '        if (home or simple) and g.placeholder:\n', '        if home and g.placeholder:\n', 1))],
      "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M570 Quantumult X 简易版的筛选又会收占位节点", [("generator/emit_qx.py", lambda s: s.replace(
         '_regex(g.nodes, simple, g.placeholder)', '_regex(g.nodes)', 1))],
@@ -2136,7 +2131,7 @@ cases = [
         '        if holder:\n', '        if False:\n', 1))],
      "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M576 Quantumult X 家宽版的筛选又不收自己的占位", [("generator/home.py", lambda s: s.replace(
-        'regex=keep_placeholder(g.tiered[0].final_regex(), g.placeholder)', 'regex=g.tiered[0].final_regex()', 1))],
+        'regex=keep_placeholder(f.final_regex(), g.placeholder)', 'regex=f.final_regex()', 1))],
      "test_home.QuantumultX.test_placeholders"),
     ("M577 写盘前检查又不查 Quantumult X 简易版的筛选收不收自己的占位", [("generator/verify.py", lambda s: s.replace(
         '            if hit != [want[name]]:\n', '            if False:\n', 1))],
@@ -2655,14 +2650,13 @@ cases = [
     ('M760 节点报告又不写短筛选分得不一样的名字', [('generator/regions.py', lambda s: s.replace(
         '        if (ours, sure) != (by_rx, by_strict):\n', '        if False:\n', 1))],
      'test_short_filters_are_reported'),
-    # 2026-12-27：iPhone 上圈叉家宽版整份导不进去（available 又写成员又写筛选）
-    ('M761 圈叉家宽版每档的组又写占位又写筛选（整份导不进去）', [('generator/emit_qx.py', lambda s: s.replace(
-        '            if kind != "available":\n', '            if True:\n', 1))],
-     'test_filter_groups'),
-    ('M762 写盘前检查又放过圈叉的组又写成员又写筛选', [('generator/verify.py', lambda s: s.replace(
-        '                if explicit:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选',
-        '                if False:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选', 1))],
-     'test_verify_catches_breakage'),
+    # 2026-12-27：iPhone 上圈叉家宽版整份导不进去（available 又写成员又写筛选），改成只有手选的组、另用小脚本换节点
+    ('M761 圈叉家宽版又用自动换的 available（按名字挑不到节点时可能直连）', [('generator/emit_qx.py', lambda s: s.replace(
+        '        kind = KIND_MAP[g.kind]\n', '        kind = "available" if g.role in ("home_home", "home_pool") else KIND_MAP[g.kind]\n', 1))],
+     'test_only_static'),
+    ('M762 写盘前检查又不查圈叉家宽版自动换节点的那一行', [('generator/verify.py', lambda s: s.replace(
+        '    if s.get("task_local", []) != [qx["task"]]:\n', '    if False:\n', 1))],
+     'test_home.QuantumultX.test_verify_catches_breakage'),
     # 2026-12-27：iPhone 上备用机场拒绝小脚本（403），一直 0 个节点
     ('M763 Stash 两个机场：机场拒绝小脚本，又不让 Stash 自己去下载（备用机场一个节点都没有）', [('generator/stash_rename.js', lambda s: s.replace(
         'if (kept || wantsDomains || !refused) return reply(kept);', 'return reply(kept);', 1))],
@@ -2679,6 +2673,48 @@ cases = [
     ('M767 Stash 两个机场：要的是域名的清单，也回真的链接（清单变成整份订阅）', [('generator/stash_rename.js', lambda s: s.replace(
         'if (kept || wantsDomains || !refused)', 'if (kept || !refused)', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
+    # 圈叉家宽版自动换节点的小脚本（2026-12-27）
+    ('M768 圈叉家宽版又没有自动换节点的那一行', [('generator/emit_qx.py', lambda s: s.replace(
+        '    L += ["", "[rewrite_local]", "", "[task_local]"]\n    if home:\n', '    L += ["", "[rewrite_local]", "", "[task_local]"]\n    if False:\n', 1))],
+     'test_switch_task'),
+    ('M769 圈叉的小脚本：一次没测通就换', [('generator/qx_switch.js', lambda s: s.replace('firstAlive([...first, ...rest])', 'firstAlive(rest)', 1))],
+     'test_one_failure_is_not_enough'),
+    ('M770 圈叉的小脚本：你点的恢复了不换回来', [('generator/qx_switch.js', lambda s: s.replace(
+        'const yours = last && last.now === now ? last.yours : now;', 'const yours = now;', 1))],
+     'test_same_region_and_back'),
+    ('M771 圈叉的小脚本：换过以后，你自己又点了别的不算', [('generator/qx_switch.js', lambda s: s.replace(
+        'last && last.now === now ? last.yours : now', 'last ? last.yours : now', 1))],
+     'test_new_click_wins'),
+    ('M772 圈叉的小脚本：不按 普通 → 家宽 → 蜂窝 → 星链 换', [('generator/qx_switch.js', lambda s: s.replace(
+        '.sort((a, b) => tier(a) - tier(b))', '', 1))],
+     'test_first_run_picks_a_node_everywhere'),
+    ('M773 圈叉的小脚本：名字说不清落地的也自动用', [('generator/qx_switch.js', lambda s: s.replace(
+        'nodes.filter((x) => region.test(x))', '[...nodes]', 1))],
+     'test_first_run_picks_a_node_everywhere'),
+    ('M774 圈叉的小脚本：占位也当节点', [('generator/qx_switch.js', lambda s: s.replace('candidates.filter(isNode)', 'candidates', 1))],
+     'test_first_run_picks_a_node_everywhere'),
+    ('M775 圈叉的小脚本：没有用到的组也一直测', [('generator/qx_switch.js', lambda s: s.replace(
+        ' || (isNode(now) && !used.includes(group))', '', 1))],
+     'test_groups_nobody_uses'),
+    ('M776 圈叉的小脚本：手机没有网也照样测、照样换', [('generator/qx_switch.js', lambda s: s.replace(
+        '  await $task.fetch({ url: ONLINE, opts: { policy: "direct" } });\n', '', 1))],
+     'test_offline_and_refusals'),
+    ('M777 圈叉的小脚本：一个组出错，后面的组都不测了', [('generator/qx_switch.js', lambda s: s.replace(
+        '      console.log(e.message);\n', '      throw e;\n', 1))],
+     'test_offline_and_refusals'),
+    ('M778 圈叉的小脚本连“国外默认”也管（会换到别的地区）', [('generator/emit_qx.py', lambda s: s.replace(
+        'build_groups(hm, MODES, "home")) if g.placeholder]', 'build_groups(hm, MODES, "home")) if g.nodes]', 1))],
+     'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
+    ('M779 写盘前检查又不查圈叉的小脚本管哪几个组', [('generator/verify.py', lambda s: s.replace(
+        '    if groups != want or not want:\n', '    if False:\n', 1))],
+     'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
+    ('M780 写盘前检查又不查圈叉的小脚本连哪里', [('generator/verify.py', lambda s: s.replace(
+        """code.count("$task") != 1 or '{ url: ONLINE, opts: { policy: "direct" } }' not in code:""", 'False:', 1).replace(
+        """    if re.findall(r"https?://[^\\s\\"'`]+", code) != online or False:""", '    if False:', 1))],
+     'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
+    ('M781 写盘前检查又放过家宽版没有自动换节点的小脚本', [('generator/verify.py', lambda s: s.replace(
+        '这次没有生成自动换节点的小脚本', '（没有小脚本）', 1))],
+     'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
 ]
 
 

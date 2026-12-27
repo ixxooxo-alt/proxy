@@ -56,7 +56,8 @@ class StrictOutputs(unittest.TestCase):
         # 2026-12-22 多了 FlClash 的扩展脚本、盖在机场配置上的 Stash 覆写，简易版各一份（家宽版的在 HOME_FILES 里）；
         # 同一天晚上多了两个机场同时开用的：Loon、Quantumult X 给节点名加后缀的三个文件（generator/backup.py，家宽版、简易版共用），
         # Stash 的覆写另出一份（文件名多一个 -2，家宽版、简易版各一份）；
-        # 2026-12-24 多了给 FlClash 脚本填备用机场、换新版时搬过去用的小网页（家宽版、简易版共用）
+        # 2026-12-24 多了给 FlClash 脚本填备用机场、换新版时搬过去用的小网页（家宽版、简易版共用）；
+        # 2026-12-27 多了圈叉家宽版自动换节点的小脚本（在 HOME_FILES 里）
         self.assertEqual(len(files), 33 + len(HOME_FILES))
 
     def test_standard_configs_do_not_use_any_strict_part(self):

@@ -555,7 +555,7 @@ class ShortFilters(unittest.TestCase):
     def test_filter_size_limit(self):
         """写盘前检查：手机上的三个软件，家宽版、简易版的筛选一条、合计都有上限（长的那套在 iPhone 的 Stash 上起不来）。"""
         long_rx = self.m.node_regexes()["us"]
-        for rel, line in (("stash/stash-jiakuan-2.stoverride", "    filter: '{}'"), ("quantumultx/quantumultx-jiakuan.conf", "available=x, server-tag-regex={}, img-url=y"),
+        for rel, line in (("stash/stash-jiakuan-2.stoverride", "    filter: '{}'"), ("quantumultx/quantumultx-jiakuan.conf", "static=x, server-tag-regex={}, img-url=y"),
                           ("loon/loon-jiakuan.conf", 'F-X = NameRegex, FilterKey = "{}"')):
             t = outputs()[rel]
             self.assertEqual(verify.check_filter_size(t), [], rel)

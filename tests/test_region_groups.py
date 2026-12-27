@@ -60,9 +60,10 @@ def read_yaml(t):
 
 
 READ = {"loon": read_loon, "stash": read_yaml, "mihomo": read_yaml, "quantumultx": read_qx}
-FILES = {"loon/loon-%s.conf": 66, "stash/stash-%s.yaml": 94, "mihomo/mihomo-%s-profile.yaml": 67, "quantumultx/quantumultx-%s.conf": 94}
+FILES = {"loon/loon-%s.conf": 66, "stash/stash-%s.yaml": 94, "mihomo/mihomo-%s-profile.yaml": 67, "quantumultx/quantumultx-%s.conf": 54}
 # 2026-12-24 使用者定的先后：常用的组和选节点的组在最前面
 FRONT = ["Claude", "OpenAI", "Google AI", "PayPal", "国外默认"]
+# 圈叉的家宽版没有“X·手动”（2026-12-27 起），直接在“X”“X家宽”里点节点
 PICK = {"jiakuan": [r + "家宽·手动" for r in HOMES] + [r + "·手动" for r in SEVEN],
         "simple": ["PayPal·美国固定", "香港", "日本", "韩国", "台湾", "新加坡", "美国", "其他地区"]}
 SIMPLE_COUNT = {"loon": 51, "stash": 51, "mihomo": 52, "quantumultx": 51}
@@ -98,6 +99,10 @@ class OneRegionPerGroup(unittest.TestCase):
                 for r in SEVEN:
                     mine = [n for n in SURE if NODES[n] == r]
                     unsure = [n for n, where in NODES.items() if "、" in where and r in where.split("、")]
+                    if rel.startswith("quantumultx/"):              # 圈叉只有手选的组：挂了由小脚本在同一个组里换（test_home.QuantumultXSwitch）
+                        self.assertEqual(groups[r][0], "select", r)
+                        self.only(nodes_of(groups, r), mine + unsure, r, r)
+                        continue
                     self.assertEqual((groups[r][0], groups[r + "·手动"][0]), ("fallback", "select"), r)
                     self.assertEqual(groups[r][1][0], r + "·手动")                   # 先用使用者点的那个
                     self.only(nodes_of(groups, r + "·手动"), mine + unsure, r, r)
@@ -125,6 +130,7 @@ class OneRegionPerGroup(unittest.TestCase):
             for rel, groups, count in self.each(edition):
                 with self.subTest(rel):
                     names = list(groups)
+                    pick = [x.replace("·手动", "") for x in pick] if rel.startswith("quantumultx/") else pick
                     self.assertEqual(names[:len(FRONT + pick)], FRONT + pick)
                     self.assertEqual(names[len(FRONT + pick)], "Grok")
                     self.assertEqual(len(names), count if edition == "jiakuan" else SIMPLE_COUNT[rel.split("/")[0]])

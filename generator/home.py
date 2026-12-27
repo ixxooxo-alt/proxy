@@ -11,7 +11,7 @@
 这五个首次默认就是国内直连（使用者定的），其余的业务组要使用者手动选了才用（审核第 1 轮 F12：以前笼统写“手动选了才用”）。
 
 这里只做与客户端无关的部分：读 home.yaml、校验、按档拼筛选正则、派生家宽版的模型（Copilot 并进其他 AI）、
-列出策略组（GroupSpec）。各客户端怎么写由 emit_* 决定（Stash、Quantumult X 每档一个小组等）。"""
+列出策略组（GroupSpec）。各客户端怎么写由 emit_* 决定（Stash 每档一个小组；Quantumult X 没有“X·手动”，见 for_qx）。"""
 from __future__ import annotations
 
 import dataclasses
@@ -282,7 +282,7 @@ def derive(m: Model) -> Model:
 
 
 def home_group_names(m: Model) -> List[str]:
-    """家宽版里除业务组以外的组名（手动层、地区组、家宽组；Stash、Quantumult X 的分档小组不算）。"""
+    """家宽版里除业务组以外的组名（手动层、地区组、家宽组；Stash 的分档小组不算）。"""
     n = Names(m)
     h = m.home
     order, homes = h["region_order"], h["home_regions"]
@@ -478,22 +478,34 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
     tiers = " → ".join(n.tier_name[t] for t in tier_ids(hm))
     regions = "、".join(n.region_name[r] for r in h["region_order"])
     first_domestic = [g.name for g in hm.groups if g.members and g.members[0] == DOMESTIC_GROUP]
+    every = interval_text(h["health_check_interval_s"])
+    choose = ("# “国外默认”是这七个地区，后面接全部节点：选地区时在那个地区里自动换；直接点某一个节点就固定用它，它挂了不会自动换。"
+              "“国内直连”是业务组里的一项，" + "、".join(first_domestic) + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。")
+    same = f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。"
+    if client == "qx":
+        return [
+            f"# 这是【家宽版】（{h['version']}）：{regions}这七个地区组，和"
+            + "、".join(n.of("home", r) for r in h["home_regions"]) + "这五个家宽组，都只放自己地区的节点；点哪个就用哪个。",
+            f"# 你点的节点挂了，小脚本“{QX_SWITCH_TAG}”（在最下面的 [task_local] 里，每 {every}测一次正在用的组）在同一个组里按 {tiers} 的顺序"
+            "换成第一个能用的，你点的恢复了再换回来；没点过的组，它先挑好一个。整个地区都挂了就连不上，不会换到别的地区，也不会换成直连。",
+            "# 小脚本只在电脑上试过，还没在手机上跑过。它没下载成功、没在运行的时候就是不会自动换：节点挂了要自己点别的。",
+            "# 不用圈叉自带的自动换（available）：它按名字挑节点，一个都没挑到时走直连（官方频道 1.0.10 的教程；现在的版本怎样官方没写），Claude 就漏了。"
+            "手选（static）的组里写明了一个连不上的占位节点：2026-12-27 在 iPhone（圈叉 1.9.1）上，一个节点都没有时网页打不开、没有直连。占位节点不要点。",
+            choose,
+            "# Claude、PayPal 用的是家宽组：只有名字里带家宽、住宅、蜂窝、星链的节点。",
+            same,
+        ]
     return [
         f"# 这是【家宽版】（{h['version']}）：每个地区先用你在“X·手动”里点的节点；它挂了，在本地区按 {tiers} 的顺序"
-        "找第一个能用的，" + ("它恢复了换回来。" if client != "qx" else "它恢复了什么时候换回来见下面 Quantumult X 那几行。"),
-        f"# 每个地区组（{regions}）只放自己地区的节点：整个地区都挂了就连不上，"
-        + ("不会自动换到别的地区，也不会换成直连，" if client != "qx" else "不会自动换到别的地区；按设计也不会换成直连（Quantumult X 上没验证，见下面的警告），")
-        + "要自己在业务组里换一个地区。",
-        "# “国外默认”是这七个地区，后面接全部节点：选地区时在那个地区里自动换；直接点某一个节点就固定用它，它挂了不会自动换。"
-        "“国内直连”是业务组里的一项，" + "、".join(first_domestic) + " 第一次导入时默认选它（各组说明里写了），其余的组要你手动选才用。",
+        "找第一个能用的，它恢复了换回来。",
+        f"# 每个地区组（{regions}）只放自己地区的节点：整个地区都挂了就连不上，不会自动换到别的地区，也不会换成直连，"
+        "要自己在业务组里换一个地区。",
+        choose,
         MANUAL_HEAD[client],
     ] + (LOON_DEVICE_HEAD if client == "loon" else []) + [
-        "# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上"
-        + ("。" if client != "qx" else "（Quantumult X 上没验证，见下面的警告）。")
-        + (f"自动换的组每 {interval_text(h['health_check_interval_s'])}测一次。" if client != "qx"
-           else "自动换的组什么时候测、恢复以后什么时候换回，见下面 Quantumult X 那几行。"),
-        f"# 分流规则和 DNS 与简易版 {simple_file} 相同（Copilot 的规则改交给“其他 AI”），只是策略组不同。",
-    ] + (QX_HEAD if client == "qx" else []) + (["# 断线、恢复的实验：第 2 行“目标”里的 mihomo v1.19.31 是原版内核的基线；家宽版另用 FlClash 0.9.5 自带的内核（FlClashCore）"
+        f"# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {every}测一次。",
+        same,
+    ] + (["# 断线、恢复的实验：第 2 行“目标”里的 mihomo v1.19.31 是原版内核的基线；家宽版另用 FlClash 0.9.5 自带的内核（FlClashCore）"
           "跑过同样的实验（handoff/notes/r23_design/flclash_live），所以那里“唯一验证过的版本”对家宽版不全对：FlClash 自带内核也有部分实测。"
           "FlClash App 本身（界面、预处理、启动时放回上次的选择）没验证。",
           # 审核第 3 轮 C09（2026-12-15，FlClash 自带内核实测，handoff/notes/r23_design/flclash_live/migrate.py）
@@ -529,27 +541,8 @@ LOON_DEVICE_HEAD = [
 ]
 
 
-# Quantumult X 家宽版（2026-12-15，总框架第五节 4）的文件头另加的几行。依据：官方 sample.conf（v1.9.0 build 973 那一版的注释）
-QX_HEAD = [
-    # 审核第 5 轮 E01（2026-12-15）：官方频道早期教程（1.0.10 build 291）写过“当筛选结果为空时，走直连”（GPT 查实原文在）；
-    # 现在的版本（1.9.1）怎样，官方没写。这里每档一个组，空档是正常情况，所以文件头先写警告，不写“空了只剩占位、不直连”的确定说法
-    "# ⚠ 没验证、后果可能严重：Quantumult X 官方频道早期的教程（1.0.10）写过“当筛选结果为空时，走直连”。这份每档一个组，"
-    "某个地区没有家宽、蜂窝、星链节点时那一档就没有真节点；占位节点（在这种组里只靠筛选收）能不能留住、组会不会变成直连，"
-    "现在的版本官方没写。在 iPhone 上照真机步骤确认以前，请不要日常使用这一份。",
-    "# 依据：官方 sample.conf（v1.9.0 build 973 那一版）。2026-12-27 在 iPhone 上：以前的写法（“X·Y档”又写占位又写筛选）整份导不进去，"
-    "报“配置文件语法错误”；改成只写筛选以后读得进去，还没有用它上过网。",
-    "# Quantumult X：自动换的组都是“可用”（available）类型。官方 sample.conf 说它用排在前面、第一个能用的；"
-    "设不了检查间隔：被用到、而且当前的结果不可用时才马上把成员一起测一遍，没有连接用它时不测。",
-    # 审核第 5 轮 E02：sample.conf 只说手动测速能更新节点的状态，没说会不会因此改用排在前面的
-    "#   所以（按这句说明推断，没在 App 上看过）：你点的节点挂了又恢复以后，不会像 Loon、Stash、FlClash 那样定时测、恢复了就换回；"
-    "官方说手动测速能刷新节点的状态，会不会因此换回来没写，要在 App 上看。",
-    "# 组里放组：自动换的组的成员是别的组（X·手动、每档一个的“X·Y档”），官方示例没有这样写的，没在 App 上看过（完整版的"
-    "“X·手动优先”也是这样写的）。地区组、家宽组最后都放了一个占位节点（连不上）：组里的组不起作用时还剩它；"
-    "但组里的组自己要是变成了直连（上面那条警告），这个占位挡不住。",
-    # 审核第 5 轮 E07：组都写出来了，App 里实际怎么显示没看过
-    "# Quantumult X 没有藏组的写法：这里生成的 94 个组都会列出来（App 里实际怎么显示没看过）。业务组列表里选的“香港”“台湾”等是自动换的地区组，只在自己地区里换；"
-    "“X·Y档”是给自动换用的，不用去点。",
-]
+# Quantumult X 自动换节点的小脚本（emit_qx.switch_script）：放在哪、在 App 的定时任务里叫什么
+QX_SWITCH_REL, QX_SWITCH_TAG = "quantumultx/quantumultx-jiakuan.js", "自动换节点"
 
 MANUAL_HEAD = {
     "mihomo": "# X·手动 里没点过时用排第一的（原版内核和 FlClash 自带内核实测）：名字只指向这个地区的节点按档排在前面，"
@@ -559,17 +552,12 @@ MANUAL_HEAD = {
             "名字说不清落地的排在占位后面、只有你点了才用；没点过时用排第一的（2026-12-20 iPhone 实测各地区都是这样）。",
     "stash": "# X·手动 只写一条筛选：占位节点（连不上）按文档排在订阅的节点前面，订阅的节点按订阅里的先后、不分档；"
              "没点过时是占位（没在 App 上验证），请在里面点一个真节点。",
-    # 一行只能写一个 server-tag-regex（官方示例每行一个），没法像 Loon、FlClash 那样分档排；写明的成员和筛选混写在一行，
-    # 官方示例里没有（“国外默认”、简易版 2026-12-22 起的地区组也是这样混写的，同样没验证）
-    "qx": "# X·手动 只写一条筛选（一行只能写一个 server-tag-regex），前面写明一个占位节点（连不上），筛选也收它："
-          "写明的成员和筛选混写，官方示例里没有，两样都写，只要有一样起作用组里就有占位；谁排在前面、没点过时用哪个，都没在 App 上看过；"
-          "订阅的节点按 Quantumult X 自己的先后、不分档。请在里面点一个真节点。",
 }
 
 
 def manual_filter(hm: Model, g: GroupSpec) -> NodeFilter:
     """手动层的一条筛选：这个地区（宽）的全部节点；家宽手动层只收家宽、蜂窝、星链；都不收占位节点。
-    Stash 用：Stash 的 filter 写几条正则时按什么排，文档没写（mihomo 是按正则的先后），所以手动层不分档，只写一条。"""
+    Stash 用：Stash 的 filter 写几条正则时按什么排，文档没写（mihomo 是按正则的先后），所以手动层不分档，只写一条。Quantumult X 也用：一行只能写一个 server-tag-regex。"""
     if g.role not in ("home_region_manual", "home_manual"):
         raise ValueError(f"{g.name} 不是手动层")
     cond = NO_PLACEHOLDER + (any_home_condition(hm) if g.role == "home_manual" else "")
@@ -617,45 +605,24 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
 
 
 def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
-    """Quantumult X 用（总框架第五节 4，2026-12-15）。依据是官方 sample.conf：static（手选）、available（用排在前面、第一个能用的）、
-    server-tag-regex（按节点名筛，一行一个）。一行只能写一个筛选，没法像 Loon、FlClash 那样在一个组里分档排，所以照 Stash 的写法
-    （with_tier_pools）：每个地区每档一个“X·Y档”小组，地区组 = [X·手动, 四个档的小组]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链小组]。
-    国外默认写明七个地区组，再用一条筛选接全部节点（同简易版，不收占位）。和 Stash 不同的几处：
-      写法：按名字筛节点的组（手动层、各档小组）在筛选前面写明本地区的占位节点（[server_local] 里的，连不上），2026-12-22 起筛选
-        也收这一个占位（keep_placeholder，同 Stash；别的地区的不收）。写明的成员和筛选混写在一行，官方示例里没有；Quantumult X 的筛选
-        挑不挑本地写的节点，官方也没写。两样都写，只要有一样起作用，组里就有占位，不是空组；列表里可能出现两次。要在 App 上看（docs/09）；
-      没有筛选的 available（地区组、家宽组）最后再放一个本地区的占位：组里放的组不起作用时
-        （官方示例没有组里放组的写法），组里还剩它，连接失败而不是空组（同 Loon，审核第 1 轮 F06 的理由）；
-      Quantumult X 没有藏组的写法：hidden 只是标记，不写出来，组都看得到；
-      available 设不了检查间隔（官方：被用到、当前结果不可用时才测），interval_s 不写出来。"""
-    holder = {g.region: g.placeholder for g in groups if g.role == "home_region_manual"}
+    """Quantumult X 用（2026-12-27 重写）。只有手选（static）的组：七个地区组、五个家宽组里直接放节点（没有“X·手动”），写明一个本地区的
+    占位节点（[server_local]，连不上），再写一条筛选，筛选也收这个占位——和简易版在 iPhone（1.9.1）上试过的写法一样：
+    一个节点都没有时网页打不开，没有直连。节点挂了由定时跑的小脚本在同一个组里换（emit_qx.switch_script），不用圈叉自带的
+    available，因为它按名字挑节点时：
+      又写占位又写筛选，整份配置导不进去（同一天 iPhone 上看到的，“配置文件语法错误”）；
+      只写筛选，一个节点都没挑到时“走直连”（官方频道 1.0.10 的教程；以后的版本改没改，官方没写），占位写在 [server_local] 里，
+      筛选又挑不到（Repcz 的教程）。没有蜂窝、星链节点是平常事，那样 Claude 可能悄悄直连。"""
+    n = Names(hm)
+    names = {"home_manual": ("home", "home_home"), "home_region_manual": ("pool", "home_pool")}
     out: List[GroupSpec] = []
-    for g in with_tier_pools(hm, groups):
-        if g.tiered:
-            if len(g.tiered) != 1 or g.members or not g.placeholder:
-                raise ValueError(f"Quantumult X 家宽版：{g.name} 应该正好一条筛选、一个占位节点，没有别的成员")
-            g = dataclasses.replace(g, tiered=[dataclasses.replace(
-                g.tiered[0], regex=keep_placeholder(g.tiered[0].final_regex(), g.placeholder))])
-            if g.role in ("home_region_manual", "home_manual"):
-                what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
-                        else "家宽组的手动层：这个地区名字带家宽、蜂窝、星链的节点")
-                g = dataclasses.replace(g, comment=(
-                    f"{what}，在这里点一个就是固定它；不分档（一行只能写一个筛选）。筛选前面写明了本地区的占位节点（连不上）："
-                    "写明的成员和筛选谁排在前面、没点过时用哪个，没在 App 上看过；请点一个真节点"))
-            else:
-                # 审核第 5 轮 E01：这一档没有节点时会不会只剩占位，没验证
-                g = dataclasses.replace(g, comment=g.comment.replace(
-                    "最前面是占位，这一档没有节点时组里只剩它",
-                    "占位只靠筛选收（这种组又写成员又写筛选，整份导不进去）；这一档没有节点时是只剩占位、还是像旧教程说的走直连，没在 App 上验证（见文件头）"))
-        elif g.kind == "fallback":
-            if g.placeholder or g.region not in holder:
-                raise ValueError(f"Quantumult X 家宽版：{g.name} 没想到的写法")
-            g = dataclasses.replace(g, members=list(g.members) + [holder[g.region]], comment=(
-                g.comment.replace("，恢复后换回", "，恢复后什么时候换回见文件头")
-                # 审核第 5 轮 E01：Quantumult X 上“不直连”是设计，没验证
-                .replace("全挂了连不上，不跨地区、不直连", "按设计全挂了连不上、不跨地区（Quantumult X 上会不会直连没验证，见文件头）")
-                + "；最后是占位（连不上）：组里的组不起作用时还剩它；组里的组自己变成直连时它挡不住（见文件头）"))
-        out.append(g)
+    for g in groups:
+        if g.role in names:
+            f = manual_filter(hm, g)
+            kind, role = names[g.role]
+            g = dataclasses.replace(g, name=n.of(kind, g.region), role=role, comment="", tiered=[], after_placeholder=[],
+                                    nodes=dataclasses.replace(f, regex=keep_placeholder(f.final_regex(), g.placeholder)))
+        if g.kind == "select":
+            out.append(g)
     return out
 
 

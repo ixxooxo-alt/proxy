@@ -4,7 +4,12 @@
 档：名字里有“家宽 / 家寬 / 住宅”是家宽档，“蜂窝 / 蜂窩”是蜂窝档，“星链 / 星鏈”是星链档，都没有是普通档；
 一个名字里有几档的词，按更贵的那档算（星链 > 蜂窝 > 家宽）。“住宅”从 2026-12-24 起算家宽（使用者定的）；别的叫法（Residential、Starlink、只写 5G）不认。"""
 import copy
+import json
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 from helpers import model_and_plan
@@ -72,10 +77,11 @@ def setup_model():
 
 def problems_of(files, rel, spec):
     """写盘前检查对 rel 这一份报的问题。只交给它这一份和对应的简易版：check_outputs 查一份家宽版只看这两份
-    （generator/verify.py），把三十份都交给它、每个用例重查一遍要多花几分钟（2026-12-22 对过，报的一字不差）。"""
+    （generator/verify.py），把三十份都交给它、每个用例重查一遍要多花几分钟（2026-12-22 对过，报的一字不差）。
+    圈叉家宽版的配置和自动换节点的小脚本互相对着查，一起交。"""
     from generator import verify
-    twin = rel.replace("-jiakuan", "-simple")
-    return [x for x in verify.check_outputs({r: files[r] for r in {rel, twin}}, None, spec) if x.startswith(rel)]
+    need = {rel, rel.replace("-jiakuan", "-simple")} | ({QX, QX.replace("-jiakuan", "-simple"), QX_SWITCH} if rel in (QX, QX_SWITCH) else set())
+    return [x for x in verify.check_outputs({r: files[r] for r in need if r in files}, None, spec) if x.startswith(rel)]
 
 
 class Tiers(unittest.TestCase):
@@ -861,6 +867,7 @@ class Mihomo(unittest.TestCase):
 
 # ---- Quantumult X（第 5 步，2026-12-15） ----
 QX = "quantumultx/quantumultx-jiakuan.conf"
+QX_SWITCH = "quantumultx/quantumultx-jiakuan.js"
 
 
 def qx_sections(text):
@@ -874,14 +881,24 @@ def qx_sections(text):
     return out
 
 
+def qx_groups(text):
+    """圈叉一份配置的策略组：{组名: (类型, [写明的成员], {参数: 值})}，和组名的先后。"""
+    groups, order = {}, []
+    for line in qx_sections(text)["policy"]:
+        kind, rest = [x.strip() for x in line.split("=", 1)]
+        items = [x.strip() for x in rest.split(",")]
+        groups[items[0]] = (kind, [x for x in items[1:] if "=" not in x],
+                            dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in items[1:] if "=" in x)))
+        order.append(items[0])
+    return groups, order
+
+
 class QuantumultX(unittest.TestCase):
-    """总框架第五节 4：照 Stash 每档一个组（一行只能写一个 server-tag-regex，没法在一个组里分档排）。
-    X·手动、X家宽·手动是 static（一条宽筛选）；每个地区每档一个 available“X·Y档”（一条严筛选）；
-    地区组 = [X·手动, 自己地区的四个档组, 占位]，家宽组 = [X家宽·手动, 家宽、蜂窝、星链组, 占位]；没有跨地区的组（2026-12-22 起）。
-    国外默认写明七个地区组，再用一条筛选接全部节点（同简易版，不收占位）。
-    按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连本机 1 号端口、不转发 UDP），筛选也收它
-    （2026-12-22 起；官方没写混写时认哪一样，两样都有就不会是空组），别的地区的不收。
-    Quantumult X 没有藏组、available 没有间隔：这两样都不写。"""
+    """2026-12-27 重写：只有手选（static）的组。七个地区组、五个家宽组直接放节点（没有“X·手动”），写明本地区的占位节点（[server_local]，
+    连本机 1 号端口、不转发 UDP），再写一条宽筛选，筛选也收这个占位，别的地区的不收——和简易版在 iPhone 上试过的写法一样：
+    一个节点都没有时连不上、没有直连。节点挂了由 [task_local] 的小脚本换（QuantumultXSwitch）。
+    以前自动换的组用 available：又写成员又写筛选导不进去；只写筛选的，挑不到节点时可能直连。
+    国外默认写明七个地区组，再用一条筛选接全部节点（同简易版，不收占位）。"""
 
     @classmethod
     def setUpClass(cls):
@@ -890,78 +907,50 @@ class QuantumultX(unittest.TestCase):
         cls.text = cls.files[QX]
         cls.sections = qx_sections(cls.text)
         cls.m = model_and_plan()[0]
-        cls.groups, cls.order = {}, []
-        for line in cls.sections["policy"]:
-            kind, rest = [x.strip() for x in line.split("=", 1)]
-            items = [x.strip() for x in rest.split(",")]
-            cls.groups[items[0]] = (kind, [x for x in items[1:] if "=" not in x],
-                                    dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in items[1:] if "=" in x)))
-            cls.order.append(items[0])
-        cls.wide, cls.strict = cls.m.short_rx.loose, cls.m.short_rx.strict
+        cls.groups, cls.order = qx_groups(cls.text)
+        cls.wide = cls.m.short_rx.loose
 
     def ph(self, r):
         return REGION[r] + "·无可用节点"
 
     def test_placeholders(self):
-        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收本地区的那一个（国外默认的一个都不收）。"""
+        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个（国外默认的一个都不收）。"""
         want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in PH_ORDER]
         self.assertEqual(self.sections["server_local"], want)
         for name, (_, mem, params) in self.groups.items():
-            if name == "国外默认":
-                self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], [])
-            elif "server-tag-regex" in params:
-                own = mem or [name.split("·")[0] + "·无可用节点"]        # available 只写筛选，不写明占位（见 check_filter_group）
+            if "server-tag-regex" in params:
+                own = [x for x in mem if x.endswith("·无可用节点")]
                 self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], own, name)
 
-    def check_filter_group(self, name, kind, rx, r, icon):
-        rx = "(?i)^(?:" + self.ph(r) + "$|" + rx[len("(?i)^"):] + ")"
-        k, mem, params = self.groups[name]
-        # available 又写成员又写筛选，整份配置导不进去（2026-12-27 iPhone 真机），所以只有 static 写明占位
-        self.assertEqual((k, mem), (kind, [self.ph(r)] if kind == "static" else []), name)
-        self.assertEqual(params.get("server-tag-regex"), rx, name)
-        self.assertEqual(set(params) - {"server-tag-regex"}, {"img-url"} if icon else set(), name)
-        self.assertNotIn("=", rx, name)
-        line = next(x for x in self.sections["policy"] if x.split(",", 1)[0] == f"{kind}={name}")
-        if kind == "static":
-            self.assertLess(line.index(self.ph(r)), line.index("server-tag-regex="), name)     # 写明的占位在筛选前面
+    def test_only_static(self):
+        """一个 available 都没有：它按名字挑节点时，挑不到就可能直连（官方频道 1.0.10 的教程），Claude 会漏。"""
+        self.assertEqual({kind for kind, _, _ in self.groups.values()}, {"static"})
 
-    def test_filter_groups(self):
-        for r in ORDER:
-            self.check_filter_group(REGION[r] + "·手动", "static", "(?i)^" + NO_PH + self.wide[r][len("(?i)^"):], r, True)
-            base = self.strict.get(r) or self.wide[r]
-            for t in TIER_ORDER:
-                # 各档组没有图标（同 Stash：图标仓库里没有带“档”字的图）
-                self.check_filter_group(tier_pool(r, t), "available", "(?i)^" + NO_PH + COND[t] + base[len("(?i)^"):], r, False)
-        for r in HOME_REGIONS:
-            self.check_filter_group(REGION[r] + "家宽·手动", "static",
-                                    "(?i)^" + NO_PH + ANY_HOME + self.wide[r][len("(?i)^"):], r, True)
+    def test_region_and_home_groups(self):
+        simple, _ = qx_groups(self.files["quantumultx/quantumultx-simple.conf"])
+        for names, cond, regions in ((REGION, "", ORDER), ({r: REGION[r] + "家宽" for r in HOME_REGIONS}, ANY_HOME, HOME_REGIONS)):
+            for r in regions:
+                name = names[r]
+                kind, mem, params = self.groups[name]
+                rx = "(?i)^(?:" + self.ph(r) + "$|" + NO_PH + cond + self.wide[r][len("(?i)^"):] + ")"
+                self.assertEqual((kind, mem, params["server-tag-regex"]), ("static", [self.ph(r)], rx), name)
+                self.assertEqual(set(params), {"server-tag-regex", "img-url"}, name)
+                self.assertTrue(params["img-url"].startswith(ICON), name)
+                line = next(x for x in self.sections["policy"] if x.split(",", 1)[0] == "static=" + name)
+                self.assertLess(line.index(self.ph(r)), line.index("server-tag-regex="), name)     # 写明的占位在筛选前面
+                if not cond:
+                    self.assertEqual(self.groups[name], simple[name], name + "：和在手机上试过的简易版一字不差")
 
-    def test_samples_land_in_their_tier(self):
-        """“地区名 + 档的词 + 01”只进本地区的手动层和它那一档的组（家宽、蜂窝、星链的还进家宽手动层）。"""
+    def test_samples_land_in_their_groups(self):
+        """“地区名 + 档的词 + 01”只进本地区的组（家宽、蜂窝、星链的还进这个地区的家宽组）。"""
         words = {"normal": "", "home": "家宽", "cell": "蜂窩", "sat": "星链"}
         sample_region = dict(REGION, other="英国")
         flt = {n: p["server-tag-regex"] for n, (_, _, p) in self.groups.items() if "server-tag-regex" in p and n != "国外默认"}
         for r in ORDER:
             for t in TIER_ORDER:
                 name = f"{sample_region[r]} {words[t]} 01".replace("  ", " ")
-                want = {REGION[r] + "·手动", tier_pool(r, t)}
-                if t != "normal" and r in HOME_REGIONS:
-                    want.add(REGION[r] + "家宽·手动")
+                want = {REGION[r]} | ({REGION[r] + "家宽"} if t != "normal" and r in HOME_REGIONS else set())
                 self.assertEqual({n for n, rx in flt.items() if re.search(rx, name)}, want, name)
-
-    def check_available(self, name, members):
-        kind, mem, params = self.groups[name]
-        self.assertEqual((kind, mem), ("available", members), name)
-        self.assertEqual(set(params), {"img-url"}, name)          # 没有间隔（官方：available 用到时才测）
-        self.assertTrue(params["img-url"].startswith(ICON), name)
-
-    def test_nested_groups(self):
-        for r in HOME_REGIONS:
-            self.check_available(REGION[r] + "家宽",
-                                 [REGION[r] + "家宽·手动"] + [tier_pool(r, t) for t in TIER_ORDER[1:]] + [self.ph(r)])
-
-        for r in ORDER:
-            self.check_available(REGION[r], [REGION[r] + "·手动"] + [tier_pool(r, t) for t in TIER_ORDER] + [self.ph(r)])
 
     def test_foreign_default(self):
         """国外默认（2026-12-22 使用者定的，同简易版）：static，写明七个地区组，再用一条筛选接全部节点。"""
@@ -972,19 +961,27 @@ class QuantumultX(unittest.TestCase):
         self.assertLess(line.index("其他地区"), line.index("server-tag-regex="))
 
     def test_order_counts_and_business_groups(self):
-        pools = [tier_pool(r, t) for r in ORDER for t in TIER_ORDER]
-        auto = [REGION[r] for r in ORDER] + [REGION[r] + "家宽" for r in HOME_REGIONS]
-        self.assertEqual(self.order, VISIBLE + pools + auto)
-        self.assertEqual((len(self.order), len(BUSINESS), len(MANUAL), len(pools), len(auto)), (94, 42, 12, 28, 12))
+        """先后：常用的五个，五个家宽组，七个地区组，其余的业务组。"""
+        self.assertEqual(self.order, [x.replace("·手动", "") for x in VISIBLE])
+        self.assertEqual((len(self.order), len(BUSINESS)), (54, 42))
         builtin = {"DIRECT": "direct", "REJECT": "reject"}
         for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查
             kind, mem, params = self.groups[name]
             self.assertEqual((kind, set(params)), ("static", {"img-url"}), name)
             self.assertTrue(params["img-url"].startswith(ICON), name)
         for name, want in EXPECT_MEMBERS.items():
-            self.assertEqual(self.groups[name][1], [builtin.get(x, x) for x in want], name)
+            self.assertEqual([x for x in self.groups[name][1]], [builtin.get(x, x) for x in want], name)
         for name, first in DEFAULT_FIRST.items():
             self.assertEqual(self.groups[name][1], [first] + [x for x in STANDARD if x != first], name)
+
+    def test_switch_task(self):
+        """家宽版才有自动换节点的那一行：每 5 分钟跑一次，脚本就是这次生成的那个；简易版全手动，没有。"""
+        self.assertEqual(self.sections["task_local"], [
+            f"*/{INTERVAL // 60} * * * * {self.m.strict['publish_base']}{QX_SWITCH}, tag=自动换节点, enabled=true"])
+        self.assertIn(QX_SWITCH, self.files)
+        for rel, text in self.files.items():
+            if rel.startswith("quantumultx/") and rel.endswith(".conf") and rel != QX:
+                self.assertEqual(qx_sections(text)["task_local"], [], rel)
 
     def test_routing_same_as_simple(self):
         """规则和 Quantumult X 简易版一样：用例和每条产品规则的主机去向相同；只有 Copilot 的变成其他 AI。"""
@@ -1011,32 +1008,25 @@ class QuantumultX(unittest.TestCase):
         self.assertGreater(moved, 10)
 
     def test_same_as_simple_outside_groups(self):
-        """除了 [policy] 和 Copilot 的规则，其余部分和简易版逐行相同（注释不算）。[server_local] 的七个占位节点 2026-12-22 起
-        两版一样，只有先后不同。"""
+        """除了 [policy]、[task_local]（test_switch_task）和 Copilot 的规则，其余部分和简易版逐行相同（注释不算）。[server_local] 的
+        七个占位节点 2026-12-22 起两版一样，只有先后不同。"""
         simple = qx_sections(self.files["quantumultx/quantumultx-simple.conf"])
         self.assertEqual(sorted(simple["server_local"]), sorted(self.sections["server_local"]))
         self.assertEqual(len(simple["server_local"]), 7)
         for k in set(simple) | set(self.sections):
-            if k in ("policy", "server_local", "filter_local"):
+            if k in ("policy", "task_local", "server_local", "filter_local"):
                 continue
             self.assertEqual(self.sections.get(k), simple.get(k), k)
         self.assertEqual([re.sub(r", Copilot$", ", 其他 AI", x) for x in simple["filter_local"]], self.sections["filter_local"])
         self.assertIn("fallback_udp_policy=reject", self.sections["general"])
 
     def test_header_says_what_is_unverified(self):
-        """文件头写明：available 设不了间隔、用到时才测（官方 sample.conf），所以恢复了不一定马上换回；组里放组、
-        写明的成员和筛选混写都没在 App 上看过；组都看得到。
-        审核第 5 轮 E01、E02（2026-12-15）：旧教程写过“当筛选结果为空时，走直连”，没验证以前不要日常使用；
-        手动测速只写了刷新状态，会不会换回来没写；组里的组变成直连时占位挡不住。2026-12-27 起写明手机上试到哪一步。"""
+        """文件头写明：小脚本还没在手机上跑过、没在运行就是不会自动换；为什么不用 available；在手机上看到过什么。"""
         head = self.text.split("[general]")[0]
-        for phrase in ("设不了检查间隔", "组里放组", "写明的成员和筛选混写", "没有藏组的写法", "请在里面点一个真节点",
-                       "当筛选结果为空时，走直连", "请不要日常使用", "会不会因此换回来没写", "这个占位挡不住", "以前的写法", "还没有用它上过网"):
+        for phrase in ("还没在手机上跑过", "没在运行的时候就是不会自动换", "一个都没挑到时走直连", "网页打不开、没有直连", "占位节点不要点", "每 5 分钟测一次"):
             self.assertIn(phrase, head, phrase)
-        self.assertNotIn("才会换回来", head)       # 第 5 轮 E02：sample.conf 只说手动测会刷新状态
-        self.assertNotIn("，不直连", self.text)     # 第 5 轮 E01：Quantumult X 上“不直连”没验证，不能写成确定的
-        self.assertNotIn("而不是直连", self.text)
-        self.assertNotIn("测一次。", head)         # 别的端写“自动换的组每 5 分钟测一次”，这里不能这样写
-        self.assertNotIn("它恢复了换回来", head)   # 别的端写“恢复了换回来”，这里按 sample.conf 推断不会马上换回
+        self.assertNotIn("·手动", self.text)        # 圈叉没有“X·手动”这样的组
+        self.assertNotIn("档组", self.text)
 
     def test_verify_catches_breakage(self):
         """写盘前检查（generator/verify.py 的 check_home_qx 等）：只在内存里改，每种改法都要报，
@@ -1044,8 +1034,7 @@ class QuantumultX(unittest.TestCase):
         from helpers import simple_spec
         spec = simple_spec()
         t = self.text
-        rx_normal = self.groups["香港·普通档"][2]["server-tag-regex"]
-        rx_manual = self.groups["香港·手动"][2]["server-tag-regex"]
+        rx = self.groups["香港"][2]["server-tag-regex"]
 
         def probs(text):
             return problems_of({**self.files, QX: text}, QX, spec)
@@ -1053,28 +1042,29 @@ class QuantumultX(unittest.TestCase):
         bad = {
             "PayPal 加 direct": (t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
                 "PayPal 碰得到直连"),
-            "地区组里加 direct": (t.replace("available=台湾, 台湾·手动,", "available=台湾, direct, 台湾·手动,"),
-                "自动换的组 台湾 碰得到 ['DIRECT']"),
+            "地区组里加 direct": (t.replace("static=台湾, 台湾·无可用节点,", "static=台湾, direct, 台湾·无可用节点,"),
+                "家宽版 台湾 应为 select：台湾·无可用节点,m-tw-all，实际 select：DIRECT,台湾·无可用节点,m-tw-all"),
             "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
                 "家宽版 Claude 碰得到 hk 的节点"),
-            "档组又写成员又写筛选": (t.replace("available=香港·星链档, ", "available=香港·星链档, 香港·无可用节点, "),
-                "香港·星链档 又写成员又写筛选：available 这样写，圈叉导不进去"),
-            "家宽组去掉最后的占位": (t.replace("新加坡·星链档, 新加坡·无可用节点, img-url", "新加坡·星链档, img-url"),
-                "新加坡家宽 里没有占位节点"),
-            "占位写在筛选后面": (t.replace(f"static=香港·手动, 香港·无可用节点, server-tag-regex={rx_manual},",
-                                  f"static=香港·手动, server-tag-regex={rx_manual}, 香港·无可用节点,"),
-                "香港·手动：写明的成员要写在参数前面"),
-            "筛选不收自己的占位": (t.replace("香港·普通档, server-tag-regex=(?i)^(?:香港·无可用节点$|",
-                                    "香港·普通档, server-tag-regex=(?i)^(?:香港·没有这个$|"),
-                "香港·普通档 的筛选收的占位节点应该正好是本地区的 ['香港·无可用节点']，实际 []"),
-            "筛选收了别的地区的占位": (t.replace("香港·普通档, server-tag-regex=(?i)^(?:香港·无可用节点$|",
-                                      "香港·普通档, server-tag-regex=(?i)^(?:台湾·无可用节点$|"),
-                "香港·普通档 的筛选收的占位节点应该正好是本地区的 ['香港·无可用节点']，实际 ['台湾·无可用节点']"),
-            "档组用了宽筛选": (t.replace(f"available=香港·普通档, server-tag-regex={rx_normal}",
-                                 f"available=香港·普通档, server-tag-regex={rx_manual}"),
-                "香港·普通档 直接用了名字说不清落地的节点"),
-            "available 加间隔": (t.replace("available=日本家宽, 日本家宽·手动,", "available=日本家宽, check-interval=300, 日本家宽·手动,"),
+            "家宽组改成 available": (t.replace("static=新加坡家宽,", "available=新加坡家宽,"),
+                "新加坡家宽 是 available：只该有 static"),
+            "家宽组去掉占位": (t.replace("static=新加坡家宽, 新加坡·无可用节点, ", "static=新加坡家宽, "),
+                "新加坡家宽 的筛选收的占位节点应该正好是自己写明的 []，实际 ['新加坡·无可用节点']"),
+            "占位写在筛选后面": (t.replace(f"static=香港, 香港·无可用节点, server-tag-regex={rx},",
+                                  f"static=香港, server-tag-regex={rx}, 香港·无可用节点,"),
+                "香港：写明的成员要写在参数前面"),
+            "筛选不收自己的占位": (t.replace("static=香港, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·无可用节点$|",
+                                    "static=香港, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·没有这个$|"),
+                "香港 的筛选收的占位节点应该正好是自己写明的 ['香港·无可用节点']，实际 []"),
+            "筛选收了别的地区的占位": (t.replace("static=香港, 香港·无可用节点, server-tag-regex=(?i)^(?:香港·无可用节点$|",
+                                      "static=香港, 香港·无可用节点, server-tag-regex=(?i)^(?:台湾·无可用节点$|"),
+                "香港 的筛选收的占位节点应该正好是自己写明的 ['香港·无可用节点']，实际 ['台湾·无可用节点']"),
+            "台湾家宽用了整个台湾的筛选": (t.replace(self.groups["台湾家宽"][2]["server-tag-regex"], self.groups["台湾"][2]["server-tag-regex"]),
+                "家宽版 台湾家宽 应为 select：台湾·无可用节点,m-tw-anyhome"),
+            "手选的组加间隔": (t.replace("static=日本家宽, 日本·无可用节点,", "static=日本家宽, check-interval=300, 日本·无可用节点,"),
                 "日本家宽 写了不该有的参数 ['check-interval']"),
+            "没有自动换节点": (re.sub(r"\n\*/5 [^\n]+", "", t), "[task_local] 应该正好是自动换节点的一行"),
+            "自动换节点指到别的脚本": (t.replace("quantumultx-jiakuan.js", "other.js"), "[task_local] 应该正好是自动换节点的一行"),
             "占位转发 UDP": (t.replace("udp-relay=false, tag=日本·无可用节点", "udp-relay=true, tag=日本·无可用节点"),
                 "占位节点 日本·无可用节点 应连本机 1 号端口"),
             "占位连别的端口": (t.replace("http=127.0.0.1:1, fast-open=false, udp-relay=false, tag=香港",
@@ -1089,7 +1079,7 @@ class QuantumultX(unittest.TestCase):
             "订阅删掉": (re.sub(r"\[server_remote\]\n[^\n]+\n", "[server_remote]\n", t),
                 "家宽版没有订阅（[server_remote] 是空的）"),
             "国外默认改成 url-latency-benchmark": (t.replace("static=国外默认,", "url-latency-benchmark=国外默认,"),
-                "国外默认 是 url-latency-benchmark：只该有 static、available"),
+                "国外默认 是 url-latency-benchmark：只该有 static"),
         }
         # 审核第 5 轮 E04.1：同一个占位写两行（前一行写坏）、[server_local] 多一行，以前按 tag 存字典查不出来
         first = [x for x in t.split("\n") if x.startswith("http=127.0.0.1:1,")][0]
@@ -1123,6 +1113,138 @@ class QuantumultX(unittest.TestCase):
             except Exception as e:      # 检查本身抛异常也算没报（审核第 6 轮 F06：以前没有等号的行直接抛异常、整次生成停下）
                 self.fail(f"{label}：检查本身出错 {e!r}，没有按行报")
             self.assertTrue(any(expect in x for x in got), f"{label}：没报“{expect}”，报的是 {got}")
+
+
+@unittest.skipUnless(shutil.which("node"), "没有 node")
+class QuantumultXSwitch(unittest.TestCase):
+    """圈叉自动换节点的小脚本：用 node 真跑，圈叉这边照官方 mcp-script-manual.md 演（tests/qx_switch_run.js）。组和成员从生成的配置里读：
+    写明的在前，后面是名字过了筛选的节点。你点的先用；挂了在同一个组里按 普通 → 家宽 → 蜂窝 → 星链 换；恢复了换回来；全挂了不动。"""
+    NODES = ["香港 01", "香港 02", "台湾中转 00", "台湾 01 星链", "台湾 02 蜂窝", "台湾 03 家宽", "台湾 04 住宅", "台湾 05", "日本 01 家宽",
+             "新加坡 01", "新加坡 02 家宽", "新加坡→香港 03 家宽", "美国 01", "美国 02 星链", "美国 03 家宽", "韩国 01", "英国 01"]
+
+    @classmethod
+    def setUpClass(cls):
+        from helpers import outputs
+        cls.files = outputs()
+        cls.config, _ = qx_groups(cls.files[QX])
+
+    def members(self, nodes=None):
+        return {name: mem + [x for x in nodes or self.NODES if "server-tag-regex" in p and re.search(p["server-tag-regex"], x)]
+                for name, (_, mem, p) in self.config.items()}
+
+    def play(self, *runs, nodes=None):
+        """一次一次地跑，返回每次的结果。每次都查：测的、换成的都是这个组自己的真节点；Claude、PayPal 最后落在自己的地区。"""
+        groups = self.members(nodes)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "switch.js")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(self.files[QX_SWITCH])
+            r = subprocess.run([shutil.which("node"), os.path.join(os.path.dirname(os.path.abspath(__file__)), "qx_switch_run.js"), path],
+                               input=json.dumps({"groups": groups, "picks": {g: m[0] for g, m in groups.items()}, "runs": runs}),
+                               capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        out = json.loads(r.stdout)
+        for got in out:
+            for name in [x for some in got["tested"] for x in some] + [x for _, x in got["set"]]:
+                self.assertFalse(name.endswith("·无可用节点"), name)
+            self.assertLessEqual({g for g, _ in got["set"]}, {g for g, (_, _, p) in self.config.items() if "server-tag-regex" in p} - {"国外默认"})
+            for start, region in (("Claude", got["picks"]["Claude"][:-2]), ("PayPal", "美国")):
+                at = start
+                while at in groups:
+                    at = got["picks"][at]
+                self.assertTrue(at.startswith(region), f"{start} 落在 {at}")
+        return out
+
+    def test_first_run_picks_a_node_everywhere(self):
+        """刚导入：每个组都停在占位上，各挑一个能用的（按档，不按列表的先后；名字说不清落地的不用）；没有节点的组不动。"""
+        got = self.play({"dead": ["香港 01"]})[0]
+        self.assertEqual(dict(got["set"]), {
+            "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
+            "台湾": "台湾 05", "日本": "日本 01 家宽", "新加坡": "新加坡 01", "韩国": "韩国 01", "美国": "美国 01", "其他地区": "英国 01"})
+        self.assertEqual(got["picks"]["韩国家宽"], "韩国·无可用节点")
+        self.assertEqual([(x["url"], x["opts"]) for x in got["asked"]],
+                         [("http://connectivitycheck.platform.hicloud.com/generate_204", {"policy": "direct"})])
+
+    def test_quiet_when_everything_works(self):
+        """都好好的：什么都不改，只测正在用的组各自那一个节点，日志里不说话。"""
+        got = self.play({}, {})[1]
+        self.assertEqual((got["set"], got["said"]), ([], []))
+        self.assertEqual(sorted(x for some in got["tested"] for x in some),
+                         ["台湾 05", "新加坡 02 家宽", "日本 01 家宽", "美国 01", "美国 03 家宽", "香港 01"])
+
+    def test_same_region_and_back(self):
+        """你点的蜂窝挂了：换成同一个组里排在最前的家宽；那个也挂了再往下换；你点的恢复了就换回来。"""
+        mine = {"Claude": "台湾家宽", "台湾家宽": "台湾 02 蜂窝"}
+        first, second, third, back = self.play({"click": mine, "dead": ["台湾 02 蜂窝"]}, {"dead": ["台湾 02 蜂窝", "台湾 03 家宽"]},
+                                               {"dead": ["台湾 02 蜂窝"]}, {})
+        self.assertIn(["台湾家宽", "台湾 03 家宽"], first["set"])
+        self.assertIn("台湾家宽：台湾 02 蜂窝 → 台湾 03 家宽", first["said"])
+        self.assertEqual(second["set"], [["台湾家宽", "台湾 04 住宅"]])
+        self.assertEqual(third["set"], [], "现在这个还能用，不来回换")
+        self.assertEqual(back["set"], [["台湾家宽", "台湾 02 蜂窝"]])
+
+    def test_whole_region_down(self):
+        """整个地区都挂了：什么都不改，还停在你点的那个上（连不上），不去别的地区、不直连；恢复了接着用你点的。"""
+        home = [x for x in self.NODES if x.startswith("台湾")]
+        down, back = self.play({"click": {"Claude": "台湾家宽", "台湾家宽": "台湾 02 蜂窝"}, "dead": home}, {})
+        self.assertNotIn("台湾家宽", dict(down["set"]))
+        self.assertEqual((back["picks"]["台湾家宽"], down["picks"]["台湾家宽"]), ("台湾 02 蜂窝", "台湾 02 蜂窝"))
+
+    def test_one_failure_is_not_enough(self):
+        """一次没测通不换：你点的那个再测一次，通了就接着用。"""
+        got = self.play({"click": {"Claude": "台湾家宽", "台湾家宽": "台湾 02 蜂窝"}, "flaky": ["台湾 02 蜂窝"]})[0]
+        self.assertNotIn("台湾家宽", dict(got["set"]))
+
+    def test_new_click_wins(self):
+        """换过以后你自己又点了别的：以新点的为准，不再换回更早点的那个。"""
+        got = self.play({"click": {"Claude": "台湾家宽", "台湾家宽": "台湾 02 蜂窝"}, "dead": ["台湾 02 蜂窝"]},
+                        {"click": {"台湾家宽": "台湾 04 住宅"}}, {})
+        self.assertEqual([x["picks"]["台湾家宽"] for x in got], ["台湾 03 家宽", "台湾 04 住宅", "台湾 04 住宅"])
+
+    def test_unsure_names_only_when_clicked(self):
+        """名字说不清落地的：小脚本不挑它，你自己点了照用；它挂了换成说得清的。"""
+        kept, moved = self.play({"click": {"台湾": "台湾中转 00"}}, {"dead": ["台湾中转 00"]})
+        self.assertNotIn("台湾", dict(kept["set"]))
+        self.assertEqual(dict(moved["set"])["台湾"], "台湾 05")
+
+    def test_groups_nobody_uses(self):
+        """没有用到的组，节点挂了也不测（省电）；用上了再管。"""
+        first, idle, used = self.play({}, {"dead": ["韩国 01"]}, {"click": {"YouTube": "韩国"}, "dead": ["韩国 01"]})
+        self.assertEqual(first["picks"]["韩国"], "韩国 01")
+        self.assertNotIn("韩国 01", [x for some in idle["tested"] for x in some])
+        self.assertIn("韩国 01", [x for some in used["tested"] for x in some])
+
+    def test_ten_at_a_time(self):
+        nodes = [f"香港 {i:02}" for i in range(1, 31)]
+        got = self.play({"dead": nodes[:23]}, nodes=nodes)[0]
+        self.assertEqual(got["set"], [["香港", "香港 24"]])
+        self.assertEqual([len(x) for x in got["tested"]], [10, 10, 10])
+
+    def test_offline_and_refusals(self):
+        """手机没有网：节点一个都不测、一个都不换。圈叉不答应改：写进日志，别的组照样测。"""
+        offline, refused, shut = self.play({"offline": True}, {"refuse": ["set_policy_state"]}, {"refuse": ["get_policy_state"]})
+        self.assertEqual((offline["set"], offline["tested"], offline["said"]), ([], [], ["这次没有测：没有网"]))
+        self.assertEqual(refused["set"], [])
+        self.assertEqual(refused["said"], ["set_policy_state：不答应"] * 11)
+        self.assertEqual((shut["tested"], shut["said"]), ([], ["这次没有测：get_policy_state：不答应"]))
+
+    def test_verify_catches_breakage(self):
+        """写盘前检查：每种改法都要报出对应的那一条。"""
+        from helpers import simple_spec
+        t = self.files[QX_SWITCH]
+        self.assertEqual(problems_of(self.files, QX_SWITCH, simple_spec()), [])
+        for label, a, b, want in (
+                ("多管一个组", 'GROUPS = ["新加坡家宽"', 'GROUPS = ["国外默认", "新加坡家宽"', "小脚本管的组应该正好是"),
+                ("去别的网址", 'ONLINE = "http://connectivitycheck.platform.hicloud.com', 'ONLINE = "http://example.net', "只该连一个网址"),
+                ("不直接连", 'policy: "direct"', 'policy: "国外默认"', "只该连一个网址"),
+                ("另外联网", "async function run() {", 'async function run() {\n  $httpClient.get("x");', "出现了 ['$httpClient']"),
+                ("改别的", 'ask("get_policy_state")', 'ask("set_running_mode")', "小脚本只该看组和选择"),
+                ("不交还", ".then(() => $done())", "", "一处 $done()")):
+            self.assertEqual(t.count(a), 1, label)
+            got = problems_of({**self.files, QX_SWITCH: t.replace(a, b)}, QX_SWITCH, simple_spec())
+            self.assertTrue(any(want in x for x in got), f"{label}：{got}")
+        gone = {k: v for k, v in self.files.items() if k != QX_SWITCH}
+        self.assertTrue(any("没有生成自动换节点的小脚本" in x for x in problems_of(gone, QX, simple_spec())))
 
 
 class VerifyRound2(unittest.TestCase):
@@ -1224,8 +1346,8 @@ class VerifyRound2(unittest.TestCase):
             (LOON, loon.replace(",美国,其他地区,F-ALL,img-url", ",美国,其他地区,img-url"), fd),
             (LOON, loon.replace("国外默认 = select,香港,", "国外默认 = select,F-ALL,香港,").replace(",其他地区,F-ALL,img-url", ",其他地区,img-url"), fd),
             (LOON, loon.replace("Netflix = select,国外默认,", "Netflix = select,国外默认,F-ALL,"), "家宽版 Netflix 的成员应是"),
-            (QX, qx.replace("available=台湾, 台湾·手动,", "available=台湾, 台湾·手动, 日本·手动,"), own.format("jp")),
-            (QX, qx.replace("available=台湾, 台湾·手动, 台湾·普通档,", "available=台湾, 台湾·手动, 香港·普通档, 台湾·普通档,"), own.format("hk")),
+            (QX, qx.replace("static=台湾, 台湾·无可用节点,", "static=台湾, 日本·无可用节点,"), own.format("jp")),
+            (QX, qx.replace("static=台湾, 台湾·无可用节点,", "static=台湾, 台湾·无可用节点, 香港,"), own.format("hk")),
             (QX, qx.replace(qx_all, re.sub(r", server-tag-regex=.*(, img-url=)", r"\1", qx_all)), fd),
             (ST, self.changed(ST, member("台湾", "日本·手动")), own.format("jp")),
             (ST, self.changed(ST, member("台湾", "香港·普通档")), own.format("hk")),

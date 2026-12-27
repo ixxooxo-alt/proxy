@@ -595,26 +595,24 @@ class UnusedHomeGroups(unittest.TestCase):
         lines = [[x.strip() for x in line.split("=", 1)[1].split(",")] + [line.split("=", 1)[0].strip()]
                  for line in section(files[QX_HOME], "policy")]
         qx = {x[0]: (x[-1], [y for y in x[1:-1] if "=" not in y]) for x in lines}
-        for rel, groups, count in ((STASH_HOME, stash, 94), (QX_HOME, qx, 94), (MIHOMO_HOME, mihomo, 67)):
+        for rel, groups, count in ((STASH_HOME, stash, 94), (QX_HOME, qx, 54), (MIHOMO_HOME, mihomo, 67)):
             with self.subTest(rel):
                 used = {x for _, mem in groups.values() for x in mem}
-                self.assertEqual([g for g, (kind, _) in groups.items() if kind in ("fallback", "available") and g not in used], [])
+                self.assertEqual([g for g, (kind, _) in groups.items() if kind == "fallback" and g not in used], [])
                 self.assertEqual(len(groups), count)
 
     def test_checked_before_writing(self):
-        """写盘前检查：又写出没有组用到的自动换的组，不写盘（Loon 的在 test_home.test_route_guards_loon）。"""
+        """写盘前检查：又写出没有组用到的自动换的组，不写盘（Loon 的在 test_home.test_route_guards_loon；圈叉没有自动换的组）。"""
         from helpers import simple_spec
         from test_home import problems_of
         files = outputs()
-        line = next(x for x in files[QX_HOME].split("\n") if x.startswith("available=新加坡家宽,"))
         conf = yaml.safe_load(files[STASH_HOME])
         extra = dict(next(g for g in conf["proxy-groups"] if g["name"] == "新加坡家宽"), name="新加坡·故障转移")
         conf["proxy-groups"].append(extra)
         flclash = yaml.safe_load(files[MIHOMO_HOME])
         extra = dict(next(g for g in flclash["proxy-groups"] if g["name"] == "新加坡家宽"), name="新加坡·故障转移")
         flclash["proxy-groups"].append(extra)
-        for rel, changed in ((QX_HOME, files[QX_HOME].replace(line, line + "\n" + line.replace("新加坡家宽,", "新加坡·故障转移,", 1))),
-                             (STASH_HOME, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False)),
+        for rel, changed in ((STASH_HOME, yaml.safe_dump(conf, allow_unicode=True, sort_keys=False)),
                              (MIHOMO_HOME, yaml.safe_dump(flclash, allow_unicode=True, sort_keys=False))):
             with self.subTest(rel):
                 self.assertEqual(problems_of(files, rel, simple_spec()), [])
