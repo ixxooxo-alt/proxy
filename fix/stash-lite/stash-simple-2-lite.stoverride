@@ -76,12 +76,40 @@ script-providers:
       const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
       const kept = last.link === link ? last.used : "";
       if (wantsDomains && kept) reply(kept);
-      else $httpClient.get({ url: link, timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
-        const fresh = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
-        if (renameNodes(fresh, "")) return reply(keep(fresh));
-        console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅") + (kept ? "。用上次下载的" : ""));
-        reply(kept);
-      });
+      else download(ways());
+
+      // 有的机场只认几种下载身份，有的不让从国外下载：先照原样，再换身份，再直连，哪样成了用哪样（2026-12-27 iPhone：原样是 403，Stash 自己下载却成功）
+      function ways() {
+        const own = agent ? $request.headers[agent] : "Stash";
+        const version = typeof $environment === "object" && $environment["stash-version"] || "5.1.1";
+        const agents = [...new Set([own, "Stash/" + version + " Clash/1.11.0", "Stash/" + version, "clash.meta", "ClashforWindows/0.20.39"])];
+        return [...agents.map((x) => [x, ""]), ...agents.map((x) => [x, "DIRECT"])];
+      }
+
+      function download(left) {
+        const [who, policy] = left[0];
+        const headers = { "User-Agent": who };
+        if (policy) headers["X-Stash-Selected-Proxy"] = encodeURIComponent(policy);
+        $httpClient.get({ url: link, timeout: 8, headers }, (error, response, data) => {
+          const fresh = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+          const how = "（身份 " + who + "，" + (policy ? "直连" : "照分流") + "）";
+          if (renameNodes(fresh, "")) {
+            console.log("备用机场下载成功" + how);
+            return reply(keep(fresh));
+          }
+          console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + (response.status === 200 ? "，不是 Clash 格式的订阅" : "") + whoSaid(response.headers, data)) + how + (left.length > 1 ? "" : kept ? "。用上次下载的" : ""));
+          if (left.length > 1) return download(left.slice(1));
+          reply(kept);
+        });
+      }
+
+      // 被拒绝时写明是谁拒的：前面挡着的网站防护（例如 Cloudflare），还是机场自己。网址、域名、长串的密钥都换掉，免得日志里带出链接
+      function whoSaid(headers, data) {
+        const head = Object.fromEntries(Object.entries(headers || {}).map(([key, value]) => [key.toLowerCase(), value]));
+        const words = String(data || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ")
+          .replace(/\w+:\/\/\S+/g, "（网址）").replace(/[\w-]+(?:\.[\w-]+)+\S*/g, "（网址）").replace(/[\w-]{16,}/g, "（略）").replace(/\s+/g, " ").trim();
+        return "，回的是 " + ([head.server, head["cf-mitigated"], head["content-type"], words.slice(0, 80)].filter(Boolean).join(" / ") || "空的");
+      }
 
       function keep(text) {
         const used = ["proxies", "hosts", "dns"].map((key) => section(text, key)).join("\n"); // 只留用得到的三段

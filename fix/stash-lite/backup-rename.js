@@ -31,10 +31,18 @@ function download(left) {
       console.log("备用机场下载成功" + how);
       return reply(keep(fresh));
     }
-    console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + (response.status === 200 ? "，不是 Clash 格式的订阅" : "")) + how + (left.length > 1 ? "" : kept ? "。用上次下载的" : ""));
+    console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + (response.status === 200 ? "，不是 Clash 格式的订阅" : "") + whoSaid(response.headers, data)) + how + (left.length > 1 ? "" : kept ? "。用上次下载的" : ""));
     if (left.length > 1) return download(left.slice(1));
     reply(kept);
   });
+}
+
+// 被拒绝时写明是谁拒的：前面挡着的网站防护（例如 Cloudflare），还是机场自己。网址、域名、长串的密钥都换掉，免得日志里带出链接
+function whoSaid(headers, data) {
+  const head = Object.fromEntries(Object.entries(headers || {}).map(([key, value]) => [key.toLowerCase(), value]));
+  const words = String(data || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ")
+    .replace(/\w+:\/\/\S+/g, "（网址）").replace(/[\w-]+(?:\.[\w-]+)+\S*/g, "（网址）").replace(/[\w-]{16,}/g, "（略）").replace(/\s+/g, " ").trim();
+  return "，回的是 " + ([head.server, head["cf-mitigated"], head["content-type"], words.slice(0, 80)].filter(Boolean).join(" / ") || "空的");
 }
 
 function keep(text) {
