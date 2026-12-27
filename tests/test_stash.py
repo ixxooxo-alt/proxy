@@ -606,16 +606,17 @@ class TwoAirports(unittest.TestCase):
         args = {"backup_url": self.LINK, "backup_name": name, "backup_dns": dns}
         return fill(yaml.safe_load(outputs()[rel]))
 
-    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False, resting=False):
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False, resting=False, meanwhile=None):
         """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}；
         一次用一个的写成列表）。
-        saved 是以前存在这台设备上的，full 是存不进去了；resting 是机场刚拒绝过好多次，这一次不该去问。"""
+        saved 是以前存在这台设备上的，full 是存不进去了；resting 是机场刚拒绝过好多次，这一次不该去问；
+        meanwhile 是下载的时候，同时来取的另一个刚存下的。"""
         c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
-        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "saved": saved, "full": full,
+        cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "saved": saved, "full": full, "meanwhile": meanwhile,
                             "answer": [x if isinstance(x, dict) else {"error": None, "status": 200, "data": x} for x in (a if isinstance(a, list) else [a])]}}
                  for a in answers]
         with tempfile.TemporaryDirectory() as d:
@@ -778,45 +779,72 @@ class TwoAirports(unittest.TestCase):
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
         """从来没下载成功过、收到的又读不出节点：回一个错误。回空的节点表会被当作直连（文档“远程代理集”）。"""
         rel = "stash/stash-simple-2.stoverride"
-        got = self.rename(rel, *self.CLOSED[2:]) + self.rename(rel, *self.CLOSED, what="domains")
-        for x in got:
+        nodes, names = self.rename(rel, *self.CLOSED[2:]), self.rename(rel, *self.CLOSED, what="domains")
+        for x in nodes + names:
             self.assertEqual((x["response"]["status"], x["response"]["body"]), (502, "failed"))
-        self.assertEqual([x["saved"] for x in got], [self.REFUSED if x == self.CLOSED[1] else {} for x in self.CLOSED[2:] + self.CLOSED])
+        self.assertEqual([self.refusals(x) for x in nodes], [1] * len(self.CLOSED[2:]))
+        self.assertEqual([x["saved"] for x in names], [{}] + [self.REFUSED] * len(self.CLOSED[1:]))
 
     REFUSED = {"backup-airport": json.dumps({"link": LINK, "refused": 1}, separators=(",", ":"))}
 
     def refusals(self, got):
-        """设备上记着连着拒绝了几次；时间是刚才的。"""
+        """设备上记着机场连着几次没给节点；时间都是刚才的。"""
         saved = json.loads(got["saved"]["backup-airport"])
-        self.assertEqual((set(saved), saved["link"]), ({"link", "refused", "at"}, self.LINK))
-        self.assertLess(abs(time.time() * 1000 - saved["at"]), 60_000)
+        self.assertEqual((set(saved), saved["link"]), ({"link", "refused", "at", "seen"}, self.LINK))
+        for key in ("at", "seen"):
+            self.assertLess(abs(time.time() * 1000 - saved[key]), 60_000, key)
         return saved["refused"]
 
+    def after(self, times, minutes, seconds=63, link=None):
+        """机场连着 times 次没给节点，上一次去问是 minutes 分钟以前，Stash 上一次来取是 seconds 秒以前（它自己隔一分钟来一次）。"""
+        now = time.time() * 1000
+        return {"backup-airport": json.dumps({"link": link or self.LINK, "refused": times, "at": int(now - minutes * 60_000), "seen": int(now - seconds * 1000)})}
+
     def test_a_refusal_is_not_asked_again_every_minute(self):
-        """拿不到的，Stash 每分钟再来取一次，规则集、节点都是（2026-12-27 iPhone 的脚本日志）。机场拒绝过小脚本的：取域名时不再去问机场；
-        取节点连着十次都不行，五分钟才去一次。下来了就不算拒绝；隔了一个小时、换了链接的，从头数；没连上的不算。"""
-        text, no = "proxies:\n" + self.OWN_NODES, self.CLOSED[1]
-        def after(times, minutes, link=self.LINK):
-            return {"backup-airport": json.dumps({"link": link, "refused": times, "at": int(time.time() * 1000 - minutes * 60_000)})}
+        """拿不到的，Stash 每分钟再来取一次，规则集、节点都是（2026-12-27 iPhone 的脚本日志）。机场答了、却没给节点的（拒绝，或者链接填错了，
+        回的是别的东西）：取域名时不再去问机场；取节点连着十次都不行，六小时才去问一次。下来了从头数，换了链接的也是；没连上的不算。"""
+        text, (lost, refused, *useless) = "proxies:\n" + self.OWN_NODES, self.CLOSED
         for rel in self.FILES:
-            for saved in (self.REFUSED, after(3, 1)):
-                got, = self.rename(rel, text, what="domains", saved=saved)          # 不去下载：rename 里查
+            for saved in (self.REFUSED, self.after(3, 1), self.after(40, 1)):
+                got, = self.rename(rel, text, what="domains", saved=saved)          # 不去下载：rename 里查。也不算“刚来取过节点”
                 self.assertEqual((got["response"]["status"], got["asked"], got["said"], got["saved"]), (502, [], [], saved), rel)
-            self.assertEqual(self.refusals(self.rename(rel, no, saved=self.REFUSED)[0]), 1, rel)        # 取域名时记的那一次不算
-            for times, minutes, then in ((1, 1, 2), (9, 1, 10), (10, 6, 11), (40, 6, 41), (40, 61, 1)):
-                got, = self.rename(rel, no, saved=after(times, minutes))
-                self.assertEqual((got["response"]["status"], self.refusals(got)), (302, then), f"{rel}：{times} 次，{minutes} 分钟以前")
-            for times in (10, 40):
-                early = after(times, 4)
-                got, = self.rename(rel, text, saved=early, resting=True)
-                self.assertEqual((got["response"], got["asked"], got["said"], got["saved"]), ({**got["response"], "status": 502, "body": "failed"}, [], [], early), rel)
-            good, = self.rename(rel, text, saved=after(40, 6))
+            for no, status in [(refused, 302)] + [(x, 502) for x in useless]:
+                self.assertEqual(self.refusals(self.rename(rel, no, saved=self.REFUSED)[0]), 2, rel)
+                for times, minutes in ((1, 1), (9, 1), (10, 361), (40, 361)):
+                    got, = self.rename(rel, no, saved=self.after(times, minutes))
+                    self.assertEqual((got["response"]["status"], self.refusals(got)), (status, times + 1), f"{rel}：{times} 次，{minutes} 分钟以前")
+            for times, minutes in ((10, 1), (40, 359)):
+                got, = self.rename(rel, text, saved=self.after(times, minutes), resting=True)
+                self.assertEqual((got["response"]["status"], got["response"]["body"], got["asked"], got["said"]), (502, "failed", [], []), rel)
+                kept = json.loads(got["saved"]["backup-airport"])
+                self.assertEqual((kept["refused"], round((kept["seen"] - kept["at"]) / 60_000)), (times, minutes), f"{rel}：记下它来过，去问的时间不动")
+            good, = self.rename(rel, text, saved=self.after(40, 361))
             self.assertEqual((good["response"]["status"], len(good["asked"]), list(json.loads(good["saved"]["backup-airport"]))), (200, 1, ["link", "used"]), rel)
             names, = self.rename(rel, text, what="domains", saved=good["saved"])
             self.assertEqual((names["response"]["status"], names["asked"]), (200, []), rel)
             for what in ("nodes", "domains"):
-                self.assertEqual(self.rename(rel, text, what=what, saved=after(40, 1, self.LINK + "x"))[0]["response"]["status"], 200, rel)
-                self.assertEqual(self.rename(rel, self.CLOSED[0], what=what)[0]["saved"], {}, rel)
+                self.assertEqual(self.rename(rel, text, what=what, saved=self.after(40, 1, link=self.LINK + "x"))[0]["response"]["status"], 200, rel)
+                self.assertEqual(self.rename(rel, lost, what=what)[0]["saved"], {}, rel)
+
+    def test_a_tap_on_update_always_asks(self):
+        """机场的链接打开了、你点“更新”：歇着的时候头一次不去问（分不出是谁来的），马上再点一次就去——半分钟里又来的是人，Stash 自己要隔一分钟。"""
+        text = "proxies:\n" + self.OWN_NODES
+        for rel in self.FILES:
+            first, = self.rename(rel, text, saved=self.after(40, 5), resting=True)
+            again, = self.rename(rel, text, saved=first["saved"])
+            self.assertEqual((first["response"]["status"], again["response"]["status"], len(self.nodes(again))), (502, 200, 5), rel)
+            self.assertEqual(self.refusals(self.rename(rel, self.CLOSED[1], saved=first["saved"])[0]), 41, f"{rel}：链接没打开的，再点一次也不会没完没了")
+            self.assertEqual(self.rename(rel, text, saved=self.after(40, 5, 45), resting=True)[0]["asked"], [], rel)
+
+    def test_two_requests_at_once(self):
+        """节点和域名是一起来取的。机场只答应了一个、拒绝了另一个（例如限制了一秒几次）：被拒绝的那个用刚存好的，别把它盖掉。"""
+        text = self.OWN + self.OWN_NODES
+        for rel in self.FILES:
+            for what in ("nodes", "domains"):
+                good, = self.rename(rel, text, what=what)
+                for bad in self.CLOSED:
+                    got, = self.rename(rel, bad, what=what, meanwhile=good["saved"])
+                    self.assertEqual((got["response"], got["saved"]), (good["response"], good["saved"]), f"{rel} {what}")
 
     def test_refused_by_the_airport(self):
         """机场拒绝小脚本（2026-12-27 iPhone：换身份、照分流、直连都是 403，同一条链接 Stash 当配置下载却成功，备用机场一直 0 个节点）：

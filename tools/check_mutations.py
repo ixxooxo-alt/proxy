@@ -2294,7 +2294,7 @@ cases = [
         '    status: nodes ? 200 : 502,\n', '    status: 200,\n', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     ('M627 Stash 两个机场：机场回的不是 200 也照收', [('generator/stash_rename.js', lambda s: s.replace(
-        'const refused = error || response.status !== 200;', 'const refused = error;', 1))],
+        'const failed = error || response.status !== 200;', 'const failed = error;', 1))],
      'test_refused_by_the_airport'),
     ('M628 Stash 两个机场：交给 Stash 的又不只是节点（机场自己的 hosts、dns 也带上了）', [('generator/stash_rename.js', lambda s: s.replace(
         'section(renameNodes(text, "·" + name.trim()), "proxies")', 'renameNodes(text, "·" + name.trim())', 1))],
@@ -2479,10 +2479,10 @@ cases = [
      'test_another_backup_airport'),
     # ---- Stash 两个机场：链接平时关着，下载成功的留一份（代码审核 S2），2026-12-24 ----
     ('M687 Stash 两个机场：机场的链接关着时，又不用上次下载成功的', [('generator/stash_rename.js', lambda s: s.replace(
-        '|| !refused) return reply(kept);\n', '|| !refused) return reply("");\n', 1))],
+        'if (has.used) return reply(has.used);', 'if (has.used) return reply();', 1))],
      'test_the_last_good_download_is_kept'),
     ('M688 Stash 两个机场：换了备用机场的链接，还拿上一家存着的节点来用', [('generator/stash_rename.js', lambda s: s.replace(
-        'last.link === link ? last.used : "";', 'last.used || "";', 1))],
+        'return last.link === link ? last : { link };', 'return last;', 1))],
      'test_what_is_kept_belongs_to_the_link'),
     ('M689 Stash 两个机场：没下载成功也去存，把上次好的那份盖掉', [('generator/stash_rename.js', lambda s: s.replace(
         '    if (renameNodes(fresh, "")) return reply(keep(fresh));', '    if (keep(fresh) && renameNodes(fresh, "")) return reply(fresh);', 1))],
@@ -2659,19 +2659,19 @@ cases = [
      'test_home.QuantumultX.test_verify_catches_breakage'),
     # 2026-12-27：iPhone 上备用机场拒绝小脚本（403），一直 0 个节点
     ('M763 Stash 两个机场：机场拒绝小脚本，又不让 Stash 自己去下载（备用机场一个节点都没有）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (kept || wantsDomains || !refused) return reply(kept);', 'return reply(kept);', 1))],
+        '    if (wantsDomains || !failed) return reply();\n', '    return reply();\n', 1))],
      'test_refused_by_the_airport'),
     ('M764 Stash 两个机场：照分流的线路下不来，又不直连再试一次', [('generator/stash_rename.js', lambda s: s.replace(
         'else ask(["", "DIRECT"]);', 'else ask([""]);', 1))],
      'test_refused_by_the_airport'),
     ('M765 Stash 两个机场：下载下来的是空的节点表，也让 Stash 自己去下载（空的当成直连）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (kept || wantsDomains || !refused)', 'if (kept || wantsDomains)', 1))],
+        'if (wantsDomains || !failed) return', 'if (wantsDomains) return', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     ('M766 Stash 两个机场：日志里又带出订阅链接、地址、密钥', [('generator/stash_rename.js', lambda s: s.replace(
         r'.replace(/\S*[\w-]\.[\w-]\S*|[\da-f]*:[\da-f]*:[\da-f:]*|[\w-]{16,}/gi, "…")', '', 1))],
      'test_refused_by_the_airport'),
     ('M767 Stash 两个机场：要的是域名的清单，也回真的链接（清单变成整份订阅）', [('generator/stash_rename.js', lambda s: s.replace(
-        'if (kept || wantsDomains || !refused)', 'if (kept || !refused)', 1))],
+        'if (wantsDomains || !failed) return', 'if (!failed) return', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     # 圈叉家宽版自动换节点的小脚本（2026-12-27）
     ('M768 圈叉家宽版又没有自动换节点的那一行', [('generator/emit_qx.py', lambda s: s.replace(
@@ -2740,6 +2740,31 @@ cases = [
     ('M789 圈叉的小脚本：一个能用的都没有时，日志里什么都不写', [('generator/qx_switch.js', lambda s: s.replace(
         '  if (!good) console.log(`${group}：没有换，这个组的 ${nodes.length} 个节点一个都不通`);\n', '', 1))],
      'test_home.QuantumultXSwitch.test_whole_region_down'),
+    # 2026-12-27 iPhone：Stash 拿不到的每分钟再来取一次，小脚本次次都去问机场
+    ('M790 Stash 两个机场：机场一直拒绝，取节点又每分钟去问它', [('generator/stash_rename.js', lambda s: s.replace(
+        'const resting = refused >= 10 && ', 'const resting = false && ', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M791 Stash 两个机场：机场拒绝过，取域名又每分钟去问它', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (wantsDomains ? used || refused : resting) {', 'if (wantsDomains ? used : resting) {', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M792 Stash 两个机场：机场拒绝过十次以后，再也不自己去问', [('generator/stash_rename.js', lambda s: s.replace(
+        'now - at < 6 * 3600e3 && ', '', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M793 Stash 两个机场：取域名也算“刚来取过节点”（Stash 自己来的当成人点的，又不停地问）', [('generator/stash_rename.js', lambda s: s.replace(
+        '  if (!wantsDomains) save({ ...stored(), seen: now });\n', '  save({ ...stored(), seen: now });\n', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M794 Stash 两个机场：没连上也算拒绝（手机没网的那几分钟，把去问的机会用完了）', [('generator/stash_rename.js', lambda s: s.replace(
+        '    if (!error) save({', '    save({', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M795 Stash 两个机场：歇着的时候，你点“更新”也不去问（打开了链接也更新不了）', [('generator/stash_rename.js', lambda s: s.replace(
+        ' && now - seen > 30e3;', ';', 1))],
+     'test_a_tap_on_update_always_asks'),
+    ('M796 Stash 两个机场：两个一起来取，被拒绝的把另一个刚存好的盖掉', [('generator/stash_rename.js', lambda s: s.replace(
+        'const has = stored();', 'const has = { link, used };', 1))],
+     'test_two_requests_at_once'),
+    ('M797 Stash 两个机场：链接填错了（机场回的不是节点），又每分钟去问它', [('generator/stash_rename.js', lambda s: s.replace(
+        '    if (!error) save({', '    if (failed && !error) save({', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
 ]
 
 

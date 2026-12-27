@@ -671,7 +671,7 @@ def _second_airport(m: Model) -> List[str]:
     return [
         _y({"arguments-version": 1, "arguments": {
             BACKUP_URL_ARG: {"type": "input", "title": "备用机场的订阅链接", "required": True,
-                             "description": "机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。以后换了链接，备用机场的节点、规则集 " + DOMAINS_SET + " 各更新一次。"},
+                             "description": "机场给的订阅链接（Clash / Stash 格式）。只存在这台设备上，分享这个覆写时不会带出去。填好、换过以后，到“远程资源”里把“备用机场”、" + DOMAINS_SET + " 各更新一次：“备用机场”写着“刚刚”才是下载到了，不然用的还是以前的节点。"},
             BACKUP_NAME_ARG: {"type": "input", "title": "备用机场的名字", "default": "备用", "required": True,
                               "description": "加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。改了要更新一次备用机场的节点。"},
             BACKUP_DNS_ARG: {"type": "input", "title": "备用机场的 DNS", "default": m.dns["node_server_dns"][0], "required": True,
@@ -711,10 +711,11 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
         dns["fake-ip-filter"] = ["rule-set:" + DOMAINS_SET, *dns["fake-ip-filter"]]
     kind, version = ("家宽版", m.home["version"]) if home else ("简易版", m.simple["version"])
     how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
-           else "每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。")
+           else "每个地区一个组，点哪个节点用哪个；没点过的地区连不上，选中的挂了不会自动换。")
     steps = [
         "#   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",
         "#   2. 先去备用机场的网站上把订阅打开；装上这份覆写，在“参数”里填它的订阅链接和名字，启用。装了这份，就不装只有一个机场的那一份。",
+        "#      再到“远程资源”里把“备用机场”更新一次，写着“刚刚”才是下载到了：链接填错的，它照旧用以前的节点，别处看不出来（2026-12-27 iPhone）；",
         "#      下载成功一次就行，以后链接关着，用的是存在这台设备上的那份；",
         "#      弹出通知“备用机场的 DNS 要改一下”的，把通知里的地址填进“备用机场的 DNS”，更新一次备用机场的节点；",
         f"#      以后换了链接：备用机场的节点、规则集 {DOMAINS_SET} 各更新一次（规则集不管它，一小时内也会自己跟上）；",
@@ -723,7 +724,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
         *(["# 自动换的时候先主机场、后备用机场，都在同一个地区里。"] if home else []),
         "# 名字由下面的小脚本在这台设备上加：不用装证书，除了去下载你填的链接，不往别处发任何东西；下载到的节点只存在这台设备的 Stash 里。",
         "# 有的机场拒绝小脚本去下载（2026-12-27 在 iPhone 上碰到过，403）：这时改由 Stash 自己下载，节点照样有，只是名字后面没有“·备用”。",
-        "# 这样的机场，链接关着时 Stash 会提示“无法更新”：节点不会少，不用管；想换新节点，打开链接以后等五分钟，它自己会更新。",
+        "# 这样的机场，链接关着时 Stash 会提示“无法更新”：节点不会少，不用管。想换新节点：在网站上打开链接，再点更新；还提示“无法更新”的，马上再点一次。",
         "# 小脚本接得住、改由 Stash 自己下载，在 iPhone 上都看到过（2026-12-27）。没有上过真机：主机场的配置给查节点另外指定了 DNS 时，备用机场的节点查不查得到地址。",
     ] if two else [
         "#   1. 机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",

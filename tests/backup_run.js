@@ -1,9 +1,9 @@
 // 用 node 跑给节点名加后缀的小脚本：照 Loon、Quantumult X、Stash 官方文档给它的变量，看它交回什么。
 // 用法：node backup_run.js 脚本.js < 用例.json > 结果.json；用例是下面三种的列表：
 //   {loon: {text, type, argument, answer, saved}}、{qx: {content, tag, type}}（dist/backup/backup-parser.js）；
-//   {stash: {url, headers, argument, answer: {error, status, data}, saved, full}}（Stash 覆写里的改名脚本）。
+//   {stash: {url, headers, argument, answer: {error, status, data}, saved, full, meanwhile}}（Stash 覆写里的改名脚本）。
 //   answer 是机场的回答（写成一串的，一次用一个；Loon 的不写就是链接关着，403；写了的，结果是 {made, asked, saved}），
-//   saved 是以前存在设备上的，full 是存不进去了；
+//   saved 是以前存在设备上的，full 是存不进去了，meanwhile 是下载的时候，同时来取的另一个刚存下的；
 //   asked 是它去下载了什么，told 弹了什么通知，said 日志里写了什么，saved 设备上现在存着什么。
 const fs = require("fs");
 const vm = require("vm");
@@ -21,6 +21,7 @@ const results = JSON.parse(fs.readFileSync(0, "utf8")).map(({ loon, qx, stash })
     $httpClient: {
       get(request, callback) {
         const { error, status, data, headers = {} } = answers[Math.min(asked.push(request), answers.length) - 1];
+        Object.entries(stash?.meanwhile ?? {}).forEach(([key, value]) => saved.set(key, value));
         callback(error, { status, headers }, data);
       },
     },

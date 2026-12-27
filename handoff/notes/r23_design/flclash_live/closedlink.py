@@ -1,15 +1,15 @@
 """备用机场的订阅平时下不来（403、401、断开、回一张网页）时，内核留不留旧节点；重启、缓存过期以后呢。
-用法：python3 -I lab.py 内核程序 工作目录 端口"""
+用法：python3 -I closedlink.py 内核程序 工作目录 端口；RETRY=1 只看失败以后隔多久再去问（约 90 秒）。"""
 import http.server, json, os, shutil, socketserver, subprocess, sys, threading, time, urllib.request
 core, work, base = sys.argv[1], sys.argv[2], int(sys.argv[3])
 shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
 LIST = "proxies:\n" + "".join(f"  - {{name: 台湾 0{i}, type: http, server: 127.0.0.1, port: {i}}}\n" for i in range(1, 6))
-mode = {"now": "ok"}; asked = []; FL = "FlClash" in os.path.basename(core)
+mode = {"now": "ok"}; asked = []; stamps = []; FL = "FlClash" in os.path.basename(core)
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_HEAD(self): self.do_GET()
     def do_GET(self):
-        asked.append(mode["now"])
+        asked.append(mode["now"]); stamps.append(time.time())
         m = mode["now"]
         if m == "cut": self.connection.close(); return
         code, body = {"ok": (200, LIST), "403": (403, "forbidden"), "401": (401, "no"), "page": (200, "<html>请先登录</html>"), "empty": (200, "")}[m]
@@ -68,6 +68,11 @@ def nodes():
     s, b = api("/proxies/" + quote("台湾"))
     return json.loads(b).get("all") if s == 200 else (s, b)
 def stop(p): p.terminate(); p.wait(10)
+if os.environ.get("RETRY"):      # 存下来的那份放了两天、机场一直 403，80 秒里去问了几次、第几秒（2026-12-27：Stash 是一分钟一次，看这边是不是也这样）
+    stop(start()); f = cached(); t = time.time() - 172800; os.utime(f, (t, t))
+    mode["now"] = "403"; stamps.clear(); began = time.time(); p = start(86400); time.sleep(80)
+    print("FlClash 0.9.7 自带的内核" if FL else "官方 mihomo", "：第", [round(x - began) for x in stamps], "秒去问；还有", len(nodes()) - 1, "个备用节点", flush=True)
+    stop(p); sys.exit()
 print("内核", "FlClash 0.9.7 自带的" if FL else subprocess.run([core, "-v"], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.strip()[:40], flush=True)
 p = start(); print("第一次下载成功：", len(nodes()) - 1, "个备用节点")
 print("  点“台湾 03·B”：", api("/proxies/" + quote("台湾"), "PUT", {"name": "台湾 03·B"})[0])

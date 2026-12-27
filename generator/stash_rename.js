@@ -5,15 +5,18 @@ const link = url.trim();
 const agent = Object.keys($request.headers).find((key) => key.toLowerCase() === "user-agent");
 const wantsDomains = $request.url.includes("domains");
 
-// 机场的链接平时关着，只在网站上打开的那几分钟下得来：下载成功的在这台设备上留一份，下不来时用它；换了链接就不用。
+// 机场的链接平时关着，只在网站上打开的那几分钟下得来：下载成功的在这台设备上留一份（used），下不来时用它；换了链接就不用。
 // 域名直接从留着的那份里取，不多下载一次：这样它一小时跟上一次，机场换了入口的域名、你换了备用机场，都不用等一天
-const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
-const { used: kept = "", refused = 0, at = 0 } = last.link === link ? last : {};
-// 拿不到的，Stash 每分钟再来取一次，规则集、节点都是（2026-12-27，iPhone 的日志），不能每次都去敲机场的门。机场拒绝过小脚本的（refused 是连着几次，
-// at 是最后一次的时间）：取域名时不再去问；取节点连着十次都不行，改成五分钟去一次——你在网站上打开链接有十分钟，赶得上
-const passed = Date.now() - at;
-if (wantsDomains ? kept || refused : refused >= 10 && passed < 5 * 60e3) reply(kept);
-else ask(["", "DIRECT"]); // 先照分流走；主机场的节点都不通、机场不让从国外下载的，再直连试一次
+const { used, refused = 0, at = 0, seen = 0 } = stored();
+// 拿不到的，Stash 每分钟再来取一次，规则集、节点都是（2026-12-27，iPhone 的日志），不能每次都去敲机场的门。机场答了、却没给节点的（refused 是连着几次）：
+// 取域名时不再去问；取节点连着十次都不行，改成六小时去问一次（at 是上次去问的时间）。
+// 你自己点“更新”的照样去问：离上一次来取（seen）不到半分钟又来的，就是你点的，Stash 自己要隔一分钟
+const now = Date.now();
+const resting = refused >= 10 && now - at < 6 * 3600e3 && now - seen > 30e3;
+if (wantsDomains ? used || refused : resting) {
+  if (!wantsDomains) save({ ...stored(), seen: now });
+  reply(used);
+} else ask(["", "DIRECT"]); // 先照分流走；主机场的节点都不通、机场不让从国外下载的，再直连试一次
 
 function ask([route, ...others]) {
   const headers = { "User-Agent": agent ? $request.headers[agent] : "Stash", ...(route && { "X-Stash-Selected-Proxy": route }) };
@@ -23,8 +26,10 @@ function ask([route, ...others]) {
     if (renameNodes(fresh, "")) return reply(keep(fresh));
     console.log("备用机场没有更新" + (route ? "（直连）" : "") + "：" + (error ? "没连上" : failed ? "HTTP " + response.status + whoSaid(response.headers, data) : "不是 Clash 格式的订阅"));
     if (others.length) return ask(others);
-    if (!kept && failed && !error) save(wantsDomains ? { link, refused: 1 } : { link, refused: (passed < 3600e3 ? refused : 0) + 1, at: Date.now() });
-    if (kept || wantsDomains || !failed) return reply(kept);
+    const has = stored(); // 节点和域名是一起来取的：这一个没下来，另一个可能刚存好一份，用它，别把它盖掉
+    if (has.used) return reply(has.used);
+    if (!error) save({ ...has, refused: refused + 1, ...(!wantsDomains && { at: Date.now(), seen: Date.now() }) }); // 没连上的不算
+    if (wantsDomains || !failed) return reply();
     // 有的机场拒绝小脚本，不拒绝 Stash 自己（2026-12-27，iPhone）：回一句“搬到那里了”，让它自己去下载你填的链接。节点照样有，只是名字后面没有后缀
     console.log("改由 Stash 自己下载：备用机场的节点名不加后缀");
     $done({ response: { status: 302, headers: { Location: link }, body: "" } });
@@ -44,6 +49,12 @@ function keep(text) {
   return used;
 }
 
+// 存在这台设备上的那份；换了链接的，等于没有
+function stored() {
+  const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
+  return last.link === link ? last : { link };
+}
+
 function save(what) {
   try {
     $persistentStore.write(JSON.stringify(what), "backup-airport");
@@ -53,7 +64,7 @@ function save(what) {
 }
 
 // 从来没下载成功过，就回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
-function reply(text) {
+function reply(text = "") {
   const nodes = section(renameNodes(text, "·" + name.trim()), "proxies");
   const answer = wantsDomains ? domains : useHosts;
   $done({ response: {

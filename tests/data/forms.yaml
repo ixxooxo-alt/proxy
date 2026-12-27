@@ -67,7 +67,7 @@ Loon:
   官方 sample.conf 第 375 行。没上过真机:
     - "[task_local] 每几分钟一次 + 地址 + tag + enabled=true"
 Stash:
-  真机 2026-12-27，2026.12.26-1 在 iPhone（Stash 5.1.1）上装过：简易版能启动；家宽版换成短筛选以后连着 17 分钟:
+  真机 2026-12-27，2026.12.27-2 在 iPhone（Stash 5.1.1）上装过：家宽版连着 26 分钟、简易版 9 分钟，备用机场 230 个节点:
     - "arguments-version"
     - "arguments：default + description + required + title + type"
     - "arguments：description + required + title + type"
