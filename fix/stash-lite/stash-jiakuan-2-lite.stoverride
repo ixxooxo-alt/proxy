@@ -28,7 +28,7 @@ arguments:
     title: 备用机场的名字
     default: 备用
     required: true
-    description: 加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。改了要更新一次备用机场的节点。
+    description: 现在用不上，留着默认的就行（以前加在它每个节点名的后面，例如填 B：“台湾 05 家宽”变成“台湾 05 家宽·B”。别带地区名、“家宽”这类字。改了要更新一次备用机场的节点。）
   backup_dns:
     type: input
     title: 备用机场的 DNS
@@ -36,11 +36,11 @@ arguments:
     required: true
     description: 先不用改。要改的时候会弹一条通知，把通知里的地址填进来，再更新一次备用机场的节点。
 
-# 备用机场：下面两个 example.com 的地址是假的，Stash 来取的时候由小脚本接住，换成你填的链接去下载，改好名字再交给 Stash；
-# 第二个取的是备用机场节点的域名，dns 段用它
+# 备用机场：节点由 Stash 直接照你填的链接下载，不经过小脚本（2026-12-27 iPhone：这家机场不让小脚本下载，回 403），所以名字后面不加东西；
+# 下面规则集那个 example.com 的地址是假的，由小脚本接住，取备用机场节点的域名，dns 段用它；取不到就是空的，节点照样能用，只是查地址用平常的 DNS
 proxy-providers:
   备用机场:
-    url: http://example.com/backup-airport.yaml
+    url: '${args.backup_url}'
     path: ./providers/backup-airport.yaml
     interval: 86400
     benchmark-url: http://www.gstatic.com/generate_204
@@ -79,12 +79,9 @@ script-providers:
       if (wantsDomains && kept) reply(kept);
       else download(ways());
 
-      // 有的机场只认几种下载身份，有的不让从国外下载：先照原样，再换身份，再直连，哪样成了用哪样（2026-12-27 iPhone：原样是 403，Stash 自己下载却成功）
+      // 2026-12-27 iPhone：换 5 种身份、改直连都是 403，同一条链接 Stash 自己的下载器却下得来。所以不再一次试十遍，免得被机场当成攻击封掉
       function ways() {
-        const own = agent ? $request.headers[agent] : "Stash";
-        const version = typeof $environment === "object" && $environment["stash-version"] || "5.1.1";
-        const agents = [...new Set([own, "Stash/" + version + " Clash/1.11.0", "Stash/" + version, "clash.meta", "ClashforWindows/0.20.39"])];
-        return [...agents.map((x) => [x, ""]), ...agents.map((x) => [x, "DIRECT"])];
+        return [[agent ? $request.headers[agent] : "Stash", ""]];
       }
 
       function download(left) {

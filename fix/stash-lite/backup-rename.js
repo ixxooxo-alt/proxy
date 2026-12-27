@@ -12,12 +12,9 @@ const kept = last.link === link ? last.used : "";
 if (wantsDomains && kept) reply(kept);
 else download(ways());
 
-// 有的机场只认几种下载身份，有的不让从国外下载：先照原样，再换身份，再直连，哪样成了用哪样（2026-12-27 iPhone：原样是 403，Stash 自己下载却成功）
+// 2026-12-27 iPhone：换 5 种身份、改直连都是 403，同一条链接 Stash 自己的下载器却下得来。所以不再一次试十遍，免得被机场当成攻击封掉
 function ways() {
-  const own = agent ? $request.headers[agent] : "Stash";
-  const version = typeof $environment === "object" && $environment["stash-version"] || "5.1.1";
-  const agents = [...new Set([own, "Stash/" + version + " Clash/1.11.0", "Stash/" + version, "clash.meta", "ClashforWindows/0.20.39"])];
-  return [...agents.map((x) => [x, ""]), ...agents.map((x) => [x, "DIRECT"])];
+  return [[agent ? $request.headers[agent] : "Stash", ""]];
 }
 
 function download(left) {
