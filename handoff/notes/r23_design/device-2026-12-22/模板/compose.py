@@ -36,7 +36,8 @@ COPIES = {"loon-two/backup-loon-1.plugin": ("dist/backup/backup-loon-1.plugin", 
 
 # 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
 PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
-        "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("293631c", "2e98a9d")}
+        "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("293631c", "2e98a9d"),
+        "2026.12.27-3": ("21ae895", "21ae895")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -66,10 +67,10 @@ LOON = {
     "EXTRA": "插件、脚本",
 }
 STASH = {
-    "VERSION": "2026.12.27-2", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+    "VERSION": "2026.12.27-3", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
               "NONE": FOLDER + "probe/none.yaml", "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
-    "shared": ["共同.md"], "STEADYPICK": PICK, "STEADYNO": "S18", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
+    "shared": ["共同.md"], "STEADYPICK": PICK, "STEADYNO": "S19", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
     "STEADYOURS": ROUNDS.format("`interval: 300`"),
     "MODE": "Stash 的模式不是“规则”；“连接助理”又打开了。",
     "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js` 加 `generator/clash_text.js`，"
