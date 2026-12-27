@@ -2655,6 +2655,14 @@ cases = [
     ('M760 节点报告又不写短筛选分得不一样的名字', [('generator/regions.py', lambda s: s.replace(
         '        if (ours, sure) != (by_rx, by_strict):\n', '        if False:\n', 1))],
      'test_short_filters_are_reported'),
+    # 2026-12-27：iPhone 上圈叉家宽版整份导不进去（available 又写成员又写筛选）
+    ('M761 圈叉家宽版每档的组又写占位又写筛选（整份导不进去）', [('generator/emit_qx.py', lambda s: s.replace(
+        '            if kind != "available":\n', '            if True:\n', 1))],
+     'test_filter_groups'),
+    ('M762 写盘前检查又放过圈叉的组又写成员又写筛选', [('generator/verify.py', lambda s: s.replace(
+        '                if explicit:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选',
+        '                if False:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选', 1))],
+     'test_verify_catches_breakage'),
 ]
 
 
