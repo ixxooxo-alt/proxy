@@ -27,6 +27,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 import yaml
 
+from . import backup
 from . import nodes
 from . import strict as strict_mod
 from .home import QX_SWITCH_REL
@@ -975,6 +976,7 @@ def home_spec(model) -> dict:
         "manual_home": {n.of("home_manual", r): r for r in h["home_regions"]},
         "placeholders": home_mod.placeholders(gs),
         "placeholder_server": f"{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}",
+        "parser": backup.parser_url(hm),
     }
 
 
@@ -1415,22 +1417,18 @@ def _qx_local_nodes(lines: List[str], server: str, edition: str) -> Tuple[List[s
     return list(local), problems
 
 
-def check_home_qx(text: str, hs: dict) -> List[str]:
-    """家宽版 Quantumult X（2026-12-27 重写）：组、筛选和规则源一致（home.for_qx）；只有 static（available 按名字挑不到节点时可能直连），
-    参数只有 server-tag-regex、img-url；按名字筛节点的组先写明本地区的占位节点、再写一条筛选，筛选正好也收这一个占位；
-    国外默认写明七个地区组，再用一条筛选接全部节点，不收占位（同简易版）；[server_local] 正好是占位节点、连本机 1 号端口、不转发 UDP；
-    [task_local] 正好是自动换节点的那一行；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
-    qx = hs["qx"]
-    s = _sections(text)
-    problems: List[str] = []
-    if not s.get("server_remote"):
-        problems.append("家宽版没有订阅（[server_remote] 是空的）：所有按名字筛节点的组都只剩占位节点")
-    # 审核第 5 轮 E04.2：订阅行要有 tag、不重名、开着、交给 App 转换格式（只查写法；订阅能不能取到、取到几个节点这里查不了）
-    # 审核第 6 轮 F06（2026-12-18）：以前只看同一行里有没有“enabled=true”这几个字；现在拆成字段：第一段是链接，后面每段都要是
-    # 键=值，同一个键不能写两次（写两次 App 用哪一个没核对），值要正好是 true。报错只写第几行和 tag，不写链接（私密稿里是真的订阅链接）
-    sub_tags: List[str] = []
-    for i, line in enumerate(s.get("server_remote", []), 1):
-        where = f"家宽版 [server_remote] 第 {i} 行"
+def _qx_subscriptions(s: Dict[str, List[str]], parser: str, edition: str) -> List[str]:
+    """Quantumult X 简易版、家宽版的订阅（2026-12-27）：第一条是主机场，开着、不经过解析器；后面的是备用机场，经过解析器（名字后面加标签）；
+    解析器是我们的那一个。只查写法；订阅能不能取到、取到几个节点这里查不了。
+    审核第 5 轮 E04.2：要有 tag、不重名。审核第 6 轮 F06（2026-12-18）：拆成字段查——第一段是链接，后面每段都要是键=值，
+    同一个键不能写两次（写两次 App 用哪一个没核对）。报错只写第几行和 tag，不写链接（私密稿里是真的订阅链接）。"""
+    lines = s.get("server_remote", [])
+    problems = [] if lines else [f"{edition}没有订阅（[server_remote] 是空的）：按名字筛节点的组都只剩占位节点或写明的成员"]
+    if [x for x in s.get("general", []) if x.startswith("resource_parser_url")] != [f"resource_parser_url={parser}"]:
+        problems.append(f"{edition} [general] 的 resource_parser_url 应该正好一行，是 {parser}：备用机场的节点名靠它加后缀")
+    tags: List[str] = []
+    for i, line in enumerate(lines, 1):
+        where = f"{edition} [server_remote] 第 {i} 行"
         url, *fields = [x.strip() for x in line.split(",")]
         if not re.fullmatch(r"https?://\S+", url):
             problems.append(f"{where} 的第一段不是 http(s) 链接（这里不显示链接）")
@@ -1445,12 +1443,23 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
         if not d.get("tag"):
             problems.append(f"{where} 没有 tag")
             continue
-        sub_tags.append(d["tag"])
-        for k in ("enabled", "opt-parser"):
-            if d.get(k) != "true":
-                problems.append(f"家宽版订阅 {d['tag']} 没写 {k}=true（实际 {d.get(k)!r}）")
-    if len(set(sub_tags)) != len(sub_tags):
-        problems.append(f"家宽版 [server_remote] 的订阅重名：{sub_tags}")
+        tags.append(d["tag"])
+        for k, want in (("opt-parser", ("false",) if i == 1 else ("true",)), ("enabled", ("true",) if i == 1 else ("true", "false"))):
+            if d.get(k) not in want:
+                problems.append(f"{edition}订阅 {d['tag']} 应写 {k}={'、'.join(want)}（实际 {d.get(k)!r}）")
+    if len(set(tags)) != len(tags):
+        problems.append(f"{edition} [server_remote] 的订阅重名：{tags}")
+    return problems
+
+
+def check_home_qx(text: str, hs: dict) -> List[str]:
+    """家宽版 Quantumult X（2026-12-27 重写）：组、筛选和规则源一致（home.for_qx）；只有 static（available 按名字挑不到节点时可能直连），
+    参数只有 server-tag-regex、img-url；按名字筛节点的组先写明本地区的占位节点、再写一条筛选，筛选正好也收这一个占位；
+    国外默认写明七个地区组，再用一条筛选接全部节点，不收占位（同简易版）；[server_local] 正好是占位节点、连本机 1 号端口、不转发 UDP；
+    [task_local] 正好是自动换节点的那一行；Claude、PayPal、OpenAI 碰不到不该去的地区。"""
+    qx = hs["qx"]
+    s = _sections(text)
+    problems: List[str] = _qx_subscriptions(s, hs["parser"], "家宽版")
     local, bad = _qx_local_nodes(s.get("server_local", []), hs["placeholder_server"], "家宽版")
     problems += bad
     if len(s.get("server_local", [])) != len(hs["placeholders"]):
@@ -1638,6 +1647,7 @@ def simple_spec(model) -> dict:
         "paypal_region": next(r["name"] for r in model.regions if r["id"] == model.special_entries["paypal_fixed"]["region"]),
         "paypal_pinned": model.special_entries["paypal_fixed"].get("pinned_node_name") or "",
         "placeholder_server": f"{home_mod.PLACEHOLDER_SERVER},{home_mod.PLACEHOLDER_PORT}",
+        "parser": backup.parser_url(model),
     }
 
 
@@ -1832,9 +1842,7 @@ def check_simple(fam: str, text: str, spec: Optional[dict]) -> List[str]:
         kinds = {"static": "select", "available": "fallback", "url-latency-benchmark": "url-test", "dest-hash": "load-balance",
                  "round-robin": "round-robin"}
         s = _sections(text)
-        if not s.get("server_remote"):
-            # 2026-12-22 自查：Loon、Stash、mihomo 的简易版早就查了，这里漏了
-            problems.append("简易版没有订阅（[server_remote] 是空的）：按节点筛选的组都只剩占位节点或写明的成员")
+        problems += _qx_subscriptions(s, spec["parser"], "简易版")
         local, bad = _qx_local_nodes(s.get("server_local", []), spec["placeholder_server"], "简易版")
         problems += bad
         filters = {}

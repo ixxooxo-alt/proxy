@@ -707,7 +707,9 @@ class Verifier(unittest.TestCase):
              "写了不止一行"),
             ("quantumultx-simple", lambda t: t.replace("udp-relay=false, tag=韩国·无可用节点", "udp-relay=false"), "有一行没有 tag"),
             # 没有订阅：Loon、Stash、mihomo 早就查，Quantumult X 是 2026-12-22 补的
-            ("quantumultx-simple", lambda t: re.sub(r"(?m)^https://REPLACE-ME.*\n", "", t, count=1), "[server_remote] 是空的"),
+            ("quantumultx-simple", lambda t: re.sub(r"(?m)^https://REPLACE-ME.*\n", "", t), "[server_remote] 是空的"),
+            ("quantumultx-simple", lambda t: t.replace("tag=主机场, update-interval=86400, opt-parser=false", "tag=主机场, update-interval=86400, opt-parser=true"),
+             "简易版订阅 主机场 应写 opt-parser=false"),
             # Claude 组（2026-12-22）：五个地区、这个先后
             ("loon-simple", lambda t: t.replace("Claude = select,新加坡,台湾,", "Claude = select,台湾,新加坡,"), "Claude 组的成员应正好是"),
             ("mihomo-simple-profile", lambda t: t.replace("proxies: [新加坡, 台湾, 日本, 美国, 韩国]", "proxies: [新加坡, 台湾, 日本, 美国, 韩国, 国外默认]"),

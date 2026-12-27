@@ -491,7 +491,7 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
             "# 要它跑：“风车 → 工具&分析 → HTTP 请求”右上角的闹钟（计划任务）点亮；左滑它可以马上跑一次、看日志。只在电脑上试过，还没在手机上跑过。"
             "它没下载成功、没在运行的时候就是不会自动换：节点挂了要自己点别的。",
             "# 不用圈叉自带的自动换（available）：它按名字挑节点，一个都没挑到时走直连（官方频道 1.0.10 的教程；现在的版本怎样官方没写），Claude 就漏了。"
-            "手选（static）的组里写明了一个连不上的占位节点：2026-12-27 在 iPhone（圈叉 1.9.1）上，一个节点都没有时网页打不开、没有直连。占位节点不要点。",
+            "手选（static）的组里写明了一个连不上的占位节点：2026-12-27 在 iPhone（App Store 版）上，一个节点都没有时网页打不开、没有直连。占位节点不要点。",
             choose,
             "# Claude、PayPal 用的是家宽组：只有名字里带家宽、住宅、蜂窝、星链的节点。",
             same,
@@ -607,7 +607,7 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
 
 def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Quantumult X 用（2026-12-27 重写）。只有手选（static）的组：七个地区组、五个家宽组里直接放节点（没有“X·手动”），写明一个本地区的
-    占位节点（[server_local]，连不上），再写一条筛选，筛选也收这个占位——和简易版在 iPhone（1.9.1）上试过的写法一样：
+    占位节点（[server_local]，连不上），再写一条筛选，筛选也收这个占位——和简易版在 iPhone 上试过的写法一样：
     一个节点都没有时网页打不开，没有直连。节点挂了由定时跑的小脚本在同一个组里换（emit_qx.switch_script），不用圈叉自带的
     available，因为它按名字挑节点时：
       又写占位又写筛选，整份配置导不进去（同一天 iPhone 上看到的，“配置文件语法错误”）；

@@ -17,7 +17,7 @@
 策略组只用 static；节点挂了由 [task_local] 里定时跑的小脚本在同一个组里换（switch_script、qx_switch.js；2026-12-27 起，以前用 available）。
 占位节点（[server_local]，连不上）：家宽版 2026-12-15 起、简易版 2026-12-22 起都有，完整版没有。按名字筛节点的组写明一个本地区的占位，
 筛选也收它（home.keep_placeholder：官方没写混写时认哪一样，只认其中一样时组里也有占位）：这个地区一个节点都没有时组里还剩它、连接失败，
-不是空组（空组走直连：官方频道 1.0.10 的教程）。2026-12-27 iPhone（1.9.1）上，简易版一个节点都没有时网页打不开、没有直连。
+不是空组（空组走直连：官方频道 1.0.10 的教程）。2026-12-27 iPhone（App Store 版）上，简易版一个节点都没有时网页打不开、没有直连。
 要真实地址的名单（dns_exclusion_list）的固定直连规则，2026-10-07（待决事项第 15 项）起两版都写，不再是严格版独有的
 （以前这里写着严格版另外补上，2026-11-18 第二份全项目复核 C8 指出已经过时）。"""
 from __future__ import annotations
@@ -26,6 +26,7 @@ import json
 import os
 from typing import List
 
+from . import backup
 from . import home as home_mod
 from . import strict as strict_mod
 from .emit_flclash import js_regex
@@ -36,6 +37,7 @@ from .util import Rule, check_regex_line_safe
 
 MODES = ["manual_first", "manual", "auto", "failover", "balance"]
 SUB_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为你的订阅链接"
+BACKUP_PLACEHOLDER = "https://REPLACE-ME.invalid/请替换为备用机场的订阅链接"
 KIND_MAP = {"select": "static", "url-test": "url-latency-benchmark", "fallback": "available", "load-balance": "dest-hash"}
 # 手机有没有网（国内的）：App 自己用来判断的，和自动换节点的小脚本先试的，是同一个
 ONLINE_URL = "http://connectivitycheck.platform.hicloud.com/generate_204"
@@ -55,6 +57,17 @@ def rule_line(r: Rule) -> str:
         "ip4": f"ip-cidr, {r.value}, {t}",
         "ip6": f"ip6-cidr, {r.value}, {t}",
     }[r.kind]
+
+
+def subscriptions(urls: List[str] | None) -> List[str]:
+    """[server_remote]，简易版、家宽版：第一条是主机场，后面的是备用机场（2026-12-27 起写好，以前要使用者自己加这一条和 [general] 里的解析器）。
+    备用机场的经过解析器（generator/backup.py），节点名后面加上这一条的标签。主机场的不经过它：解析器在 GitHub 上，刚导入、还没有节点时
+    下载不到，主机场要是也靠它，就一个节点都进不来了。没给链接时备用那条是停用的，只有一个机场的不用管它。"""
+    rows = [(u, "主机场" if i == 0 else f"备用{i if i > 1 else ''}", i > 0, bool(urls) or i == 0)
+            for i, u in enumerate(urls or [SUB_PLACEHOLDER, BACKUP_PLACEHOLDER])]
+    return ["# 主机场：换成你的订阅链接。只有一个机场的，“备用”那条不用管。",
+            "# 备用机场：填上链接，把它打开。节点名后面会加上“·”和这一条的标签；标签可以改，别带地区名、“家宽”这类字（节点按名字分组）。",
+            *(f"{u}, tag={tag}, update-interval=86400, opt-parser={str(parse).lower()}, enabled={str(on).lower()}" for u, tag, parse, on in rows)]
 
 
 def _regex(nf: NodeFilter, simple: bool = False, holder: str = "") -> str:
@@ -103,7 +116,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append(f"# 国内域名清单和域名兜底都在 {m.strict['publish_base']} 下：文件还没有发布、改了名、或者仓库改成私有时加载会失败——"
                  "国内清单失败，国内网站改走代理；域名兜底失败，回到标准版的行为（没命中的域名又在本机解析），App 不会有任何提示。")
     if not sub_urls:
-        L.append("# ⚠ 使用前必须把 [server_remote] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。")
+        L.append("# ⚠ 使用前必须把 [server_remote] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。"
+                 + ("两个机场一起开的，两条都换。" if home or simple else ""))
     L.append("# 证书：本配置不含任何 MITM 证书或密码。")
     L.append("")
 
@@ -120,6 +134,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         "dns_exclusion_list=" + ", ".join(excl),
         "excluded_routes=192.168.0.0/16, 172.16.0.0/12, 100.64.0.0/10, 10.0.0.0/8",
         "fallback_udp_policy=reject",
+        *([f"resource_parser_url={backup.parser_url(m)}"] if home or simple else []),   # 只给备用机场用，见 subscriptions
         "",
         "[dns]",
         # 2026-12-22（问题清单 A3）：Quantumult X 的订阅只有节点，没有 DNS；机场的节点域名要问机场自己的 DNS 才查得对时，
@@ -155,7 +170,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
               "# 每个地区组在筛选前面写明了本地区的占位节点（[server_local]，连不上），筛选也收它（“国外默认”的不收）：这个地区",
               "# 一个节点都没有时组里还剩它，不是空组（空组走直连：官方频道 1.0.10 的教程）。写两遍是因为官方没写写明的成员和筛选",
-              "# 混写时认哪一样；列表里可能看到同一个占位两次。2026-12-27 在 iPhone（圈叉 1.9.1）上：导得进去，各地区只有自己的节点，",
+              "# 混写时认哪一样；列表里可能看到同一个占位两次。2026-12-27 在 iPhone（App Store 版）上：导得进去，各地区只有自己的节点，",
               "# 一个节点都没有时网页打不开、没有直连。",
               "# 没点过时用的可能就是这个占位，打不开网页：导入以后，用得到的地区组里都要点一个真节点（不要点占位）。"]
     else:
@@ -185,8 +200,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append(line)
 
     L += ["", "[server_remote]"]
-    for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
-        L.append(f"{u}, tag=订阅{i}, update-interval=86400, opt-parser=true, enabled=true")
+    if home or simple:
+        L += subscriptions(sub_urls)
+    else:
+        for i, u in enumerate(sub_urls or [SUB_PLACEHOLDER], 1):
+            L.append(f"{u}, tag=订阅{i}, update-interval=86400, opt-parser=true, enabled=true")
 
     L += ["", "[filter_remote]",
           "# 3c 广告集合。远程分流优先级低于本地分流，位于产品根域下的广告主机需要本地前置拦截（见 filter_local 3b）"]
@@ -210,7 +228,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # Loon iPhone 第三轮真机经过占位的请求等了约 10–50 秒，docs/08）。不转发 UDP（udp-relay=false）：规则选到它的 UDP
         # 按 [general] 的 fallback_udp_policy=reject 拒绝
         L.append("# 占位节点：连不上（本机 1 号端口），不要点它。某个地区一个节点都没有时组里只剩它，连接失败，不会直连"
-                 "（2026-12-27 在 iPhone 上用简易版试过，圈叉 1.9.1）。")
+                 "（2026-12-27 在 iPhone 上用简易版试过）。")
         names = (home_mod.placeholders(groups) if home
                  else [g.placeholder for g in groups if g.role in ("region_simple", "other_region")])
         for ph in names:

@@ -1877,7 +1877,7 @@ cases = [
         '        if dup:\n            problems.append(f"{where} 有重复的键', '        if False:\n            problems.append(f"{where} 有重复的键', 1))],
      "test_verify_catches_breakage"),
     ("M497 写盘前检查又只看 Quantumult X 家宽版订阅的 enabled、opt-parser 里有没有 true 这几个字", [("generator/verify.py", lambda s: s.replace(
-        '            if d.get(k) != "true":\n', '            if "true" not in str(d.get(k)):\n', 1))],
+        '            if d.get(k) not in want:\n', '            if not any(x in str(d.get(k)) for x in want):\n', 1))],
      "test_verify_catches_breakage"),
     ("M498 写盘前检查又不查 Quantumult X 家宽版订阅行的第一段是不是链接", [("generator/verify.py", lambda s: s.replace(
         '        if not re.fullmatch(r"https?://\\S+", url):\n', '        if False:\n', 1))],
@@ -2124,7 +2124,7 @@ cases = [
         '        if tag in local:\n', '        if False:\n', 1))],
      "test_layout_breakage_is_caught"),
     ("M574 写盘前检查又放过没有订阅的 Quantumult X 简易版", [("generator/verify.py", lambda s: s.replace(
-        '        if not s.get("server_remote"):\n            # 2026-12-22 自查', '        if False:\n            # 2026-12-22 自查', 1))],
+        'problems = [] if lines else [f"{edition}没有订阅', 'problems = [] if True else [f"{edition}没有订阅', 1))],
      "test_layout_breakage_is_caught"),
     # 同一天：Quantumult X 的筛选另外收自己写明的那个占位（官方没写混写时认哪一样）
     ("M575 Quantumult X 简易版的筛选又不收自己的占位", [("generator/emit_qx.py", lambda s: s.replace(
@@ -2715,6 +2715,25 @@ cases = [
     ('M781 写盘前检查又放过家宽版没有自动换节点的小脚本', [('generator/verify.py', lambda s: s.replace(
         '这次没有生成自动换节点的小脚本', '（没有小脚本）', 1))],
      'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
+    # 同一天：圈叉简易版、家宽版写好两条订阅
+    ('M782 圈叉的备用机场那条占位订阅又是开着的', [('generator/emit_qx.py', lambda s: s.replace(
+        'i > 0, bool(urls) or i == 0)', 'i > 0, True)', 1))],
+     'test_home.QuantumultX.test_two_subscriptions'),
+    ('M783 圈叉的主机场又要靠解析器（刚导入时下载不到，一个节点都没有）', [('generator/emit_qx.py', lambda s: s.replace(
+        'i > 0, bool(urls) or i == 0)', 'True, bool(urls) or i == 0)', 1))],
+     'test_home.QuantumultX.test_two_subscriptions'),
+    ('M784 圈叉的配置里又没有写解析器的地址', [('generator/emit_qx.py', lambda s: s.replace(
+        '*([f"resource_parser_url={backup.parser_url(m)}"] if home or simple else []),', '', 1))],
+     'test_home.QuantumultX.test_two_subscriptions'),
+    ('M785 写盘前检查又不看圈叉的解析器是不是我们的', [('generator/verify.py', lambda s: s.replace(
+        '!= [f"resource_parser_url={parser}"]:', '== []:', 1))],
+     'test_verify_catches_breakage'),
+    ('M786 写盘前检查又放过圈叉的主机场经过解析器', [('generator/verify.py', lambda s: s.replace(
+        '("false",) if i == 1 else ("true",)', '("false", "true")', 1))],
+     'test_verify_catches_breakage'),
+    ('M787 圈叉家宽版又写出没有官方例子的写法（自动选的组里写明的成员和筛选混在一行）', [('generator/emit_qx.py', lambda s: s.replace(
+        '        kind = KIND_MAP[g.kind]\n', '        kind = "available" if home and g.nodes else KIND_MAP[g.kind]\n', 1))],
+     'test_forms.Forms.test_every_form_has_a_source'),
 ]
 
 

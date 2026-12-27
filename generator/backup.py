@@ -47,8 +47,8 @@ def parser(m: Model) -> str:
         "// Loon 从订阅里只读节点：机场自己给节点写的别名、DNS 也在这里补上。为这个会把同一个订阅链接再下载一次，抄到的在这台设备上留一份；",
         "// 除了你的机场，不联系任何人。不含订阅、节点。",
         "// Loon：装同一目录的 backup-loon-1.plugin、backup-loon-2.plugin，用法写在它们的说明里。只有一个机场、发的是 Clash 格式的，也装一个，名字空着。",
-        f"// Quantumult X：在配置文件的 [general] 里加一行 resource_parser_url={parser_url(m)}；",
-        "//   两个机场的订阅标签各写自己的名字，打开资源解析器（opt-parser=true）。",
+        "// Quantumult X：配置里已经写好（[general] 的 resource_parser_url），备用机场那条订阅的标签就是加上去的名字。主机场那条不经过它；",
+        "//   主机场发的是 Clash 格式、一个节点都没有时，把那条的 opt-parser 改成 true，它的节点名后面也会加上标签。",
         code, clash_js("splitNodes", "readNode", "section", "hostsIn", "forNodes", "serversFor", "serversAt"), ""])
 
 

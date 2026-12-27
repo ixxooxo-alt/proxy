@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 from helpers import model_and_plan
-from generator import groups, home
+from generator import emit_qx, groups, home
 from generator.model import SourceError
 from test_regions import expected_short
 
@@ -922,6 +922,25 @@ class QuantumultX(unittest.TestCase):
                 own = [x for x in mem if x.endswith("·无可用节点")]
                 self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], own, name)
 
+    def test_two_subscriptions(self):
+        """两个机场的订阅都写好了（2026-12-27）：主机场那条开着、不经过解析器（解析器在 GitHub 上，刚导入时下载不到，不能让它也靠这个）；
+        备用机场那条是停用的，填上链接再打开，经过解析器，节点名后面加上它的标签。解析器的地址写在 [general]。冻结的完整版不变。"""
+        tail = "update-interval=86400, opt-parser="
+        holder = "https://REPLACE-ME.invalid/请替换为"
+        for rel in (QX, QX.replace("jiakuan", "simple")):
+            s = qx_sections(self.files[rel])
+            self.assertEqual(s["server_remote"], [f"{holder}你的订阅链接, tag=主机场, {tail}false, enabled=true",
+                                                  f"{holder}备用机场的订阅链接, tag=备用, {tail}true, enabled=false"], rel)
+            self.assertEqual([x for x in s["general"] if "parser" in x], [
+                "resource_parser_url=https://raw.githubusercontent.com/ixxooxo-alt/proxy/main/dist/backup/backup-parser.js"], rel)
+        old = qx_sections(self.files["quantumultx/quantumultx.conf"])
+        self.assertEqual((old["server_remote"], [x for x in old["general"] if "parser" in x]),
+                         ([f"{holder}你的订阅链接, tag=订阅1, {tail}true, enabled=true"], []))
+        # 生成私密稿时给了链接的：第一个是主机场，后面的都开着
+        self.assertEqual([x for x in emit_qx.subscriptions(["https://a.example/1", "https://b.example/2", "https://c.example/3"]) if x[0] != "#"], [
+            f"https://a.example/1, tag=主机场, {tail}false, enabled=true", f"https://b.example/2, tag=备用, {tail}true, enabled=true",
+            f"https://c.example/3, tag=备用2, {tail}true, enabled=true"])
+
     def test_only_static(self):
         """一个 available 都没有：它按名字挑节点时，挑不到就可能直连（官方频道 1.0.10 的教程），Claude 会漏。"""
         self.assertEqual({kind for kind, _, _ in self.groups.values()}, {"static"})
@@ -1076,7 +1095,7 @@ class QuantumultX(unittest.TestCase):
                 "缺少这几条规则（或改交给了别的组）：['host-suffix,claude.ai,Claude']"),
             "DNS 改了": (t.replace("server=223.5.5.5\n", "server=8.8.8.8\n"),
                 "[dns] 和简易版不同"),
-            "订阅删掉": (re.sub(r"\[server_remote\]\n[^\n]+\n", "[server_remote]\n", t),
+            "订阅删掉": (re.sub(r"(?m)^https://REPLACE-ME.*\n", "", t),
                 "家宽版没有订阅（[server_remote] 是空的）"),
             "国外默认改成 url-latency-benchmark": (t.replace("static=国外默认,", "url-latency-benchmark=国外默认,"),
                 "国外默认 是 url-latency-benchmark：只该有 static"),
@@ -1090,20 +1109,22 @@ class QuantumultX(unittest.TestCase):
             t.replace(first + "\n", first + "\nhttp=127.0.0.1:1, fast-open=false, udp-relay=false, tag=多余\n", 1),
             "[server_local] 应该正好 7 行")
         # 审核第 5 轮 E04.2：订阅行关掉、重名（只查写法）
-        sub = [x for x in t.split("\n") if x.endswith(", tag=订阅1, update-interval=86400, opt-parser=true, enabled=true")][0]
-        bad["订阅关掉"] = (t.replace(sub, sub.replace("enabled=true", "enabled=false")), "家宽版订阅 订阅1 没写 enabled=true")
-        bad["订阅不让 App 转换"] = (t.replace(sub, sub.replace("opt-parser=true", "opt-parser=false")),
-                             "家宽版订阅 订阅1 没写 opt-parser=true")
-        bad["订阅重名"] = (t.replace(sub, sub + "\n" + sub), "[server_remote] 的订阅重名")
+        sub, sub2 = [x for x in t.split("\n") if x.startswith("https://REPLACE-ME.invalid/")]
+        bad["订阅关掉"] = (t.replace(sub, sub.replace("enabled=true", "enabled=false")), "家宽版订阅 主机场 应写 enabled=true（实际 'false'）")
+        bad["主机场也靠解析器"] = (t.replace(sub, sub.replace("opt-parser=false", "opt-parser=true")), "家宽版订阅 主机场 应写 opt-parser=false")
+        bad["备用机场不经过解析器"] = (t.replace(sub2, sub2.replace("opt-parser=true", "opt-parser=false")), "家宽版订阅 备用 应写 opt-parser=true")
+        bad["解析器换成别人的"] = (t.replace("proxy/main/dist/backup/", "other/main/"), "resource_parser_url 应该正好一行")
+        bad["没有写解析器"] = (re.sub(r"(?m)^resource_parser_url=.*\n", "", t), "resource_parser_url 应该正好一行")
+        bad["订阅重名"] = (t.replace(sub2, sub2.replace("tag=备用", "tag=主机场")), "[server_remote] 的订阅重名")
         # 审核第 6 轮 F06（2026-12-18）：拆字段查；以前同一行里出现过“enabled=true”就算写了
         bad["订阅 enabled 写两次，后一个是 false"] = (t.replace(sub, sub + ", enabled=false"),
                                                "家宽版 [server_remote] 第 1 行 有重复的键 ['enabled']")
         bad["订阅 enabled 的值不是 true"] = (t.replace(sub, sub.replace("enabled=true", "enabled=truex")),
-                                       "家宽版订阅 订阅1 没写 enabled=true（实际 'truex'）")
+                                       "家宽版订阅 主机场 应写 enabled=true（实际 'truex'）")
         bad["订阅行多一段没有等号"] = (t.replace(sub, sub + ", 多余"), "家宽版 [server_remote] 第 1 行 有一段不是“键=值”")
         bad["订阅行第一段不是链接"] = (t.replace(sub, "tag=订阅0, " + sub.split(", ", 1)[1]),
                                 "家宽版 [server_remote] 第 1 行 的第一段不是 http(s) 链接")
-        bad["订阅行没有 tag"] = (t.replace(sub, sub.replace(", tag=订阅1", "")), "家宽版 [server_remote] 第 1 行 没有 tag")
+        bad["订阅行没有 tag"] = (t.replace(sub, sub.replace(", tag=主机场", "")), "家宽版 [server_remote] 第 1 行 没有 tag")
         pol = t.index("[policy]\n") + len("[policy]\n")
         bad["[policy] 有一行没有等号"] = (t[:pol] + "坏掉的一行\n" + t[pol:], "家宽版 [policy] 第 1 行不是“类型=组名, …”：坏掉的一行")
         for label, (text, expect) in bad.items():

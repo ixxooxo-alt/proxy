@@ -387,7 +387,8 @@ class Parser(unittest.TestCase):
                 else:
                     self.assertEqual((a, more_a), (["anytls", f"a.example:{i + 1}"], {"password": f"a{i}", "over-tls": "true", "tls-host": "a.example"}))
                     self.assertEqual((b, more_b), (["shadowsocks", f"b.example:{i + 1}"], {"method": "aes-128-gcm", "password": f"b{i}"}))
-            for edition, manual in (("jiakuan", "·手动"), ("simple", "")):
+            for edition in ("jiakuan", "simple"):
+                manual = "·手动" if (app, edition) == ("loon", "jiakuan") else ""      # 圈叉的家宽版没有“X·手动”，直接在“X”里点
                 rel = f"{app}/{app}-{edition}.conf"
                 groups = region_groups.READ[app](outputs()[rel])
                 for order in (rows, rows[::-1]):                                # 哪个机场在前由使用者加订阅的先后定
@@ -454,9 +455,11 @@ class Files(unittest.TestCase):
         self.assertNotIn("#!loon_version", one)
 
     def test_configs_do_not_mention_it(self):
-        """只有一个机场的人什么都不用管：各软件的配置里没有备用机场的东西（FlClash 的脚本里是三行没填的；Stash 是另外两份覆写）。"""
+        """只有一个机场的人什么都不用管：各软件的配置里没有备用机场的东西（FlClash 的脚本里是三行没填的；Stash 是另外两份覆写；
+        圈叉的简易版、家宽版里是停用的一条订阅，见 test_home 的 QuantumultX.test_two_subscriptions）。"""
+        qx = ("quantumultx/quantumultx-simple", "quantumultx/quantumultx-jiakuan")
         for rel, text in outputs().items():
-            if not rel.startswith(("backup/", "flclash/")) and not rel.endswith("-2.stoverride") and rel != "manifest.json":
+            if not rel.startswith(("backup/", "flclash/") + qx) and not rel.endswith("-2.stoverride") and rel != "manifest.json":
                 self.assertNotIn(backup.NAME, text, rel)
                 self.assertNotIn("backup/", text, rel)
 
