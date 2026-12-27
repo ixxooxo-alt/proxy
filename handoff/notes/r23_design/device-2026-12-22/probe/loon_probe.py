@@ -456,9 +456,11 @@ def without(*subs):
     turn = lambda name, on: tool("loon_node_subscription_set_enabled", {"name": name, "enabled": on}, 120)
     groups_now = chosen()
     before = [x for x in members("国外默认") if x not in groups_now]
+    off = []
     try:
         for x in subs:
             turn(x, False)
+            off.append(x)
         time.sleep(5)
         left = [x for x in members("国外默认") if x not in groups_now and HOLDER not in x]
         print(f"关掉了 {'、'.join(subs)}，还剩 {len(left)} 个节点", flush=True)
@@ -469,11 +471,14 @@ def without(*subs):
         else:
             exits(CLAUDE, HOMELAND)
     finally:
-        for x in reversed(subs):
-            turn(x, True)
+        for x in reversed(off):
+            try:
+                turn(x, True)
+            except Loon as e:
+                print(f"  ✗ {x} 没有打开，请使用者在手机的“节点”里把它打开：{e}")
         time.sleep(5)
         after = [x for x in members("国外默认") if x not in groups_now]
-        print("都打开了，" + ("节点、先后和关掉以前一样" if after == before else f"节点 {len(before)} → {len(after)} 个，先后{'变了' if sorted(after) == sorted(before) else '、个数变了'}"))
+        print("恢复以后：" + ("节点、先后都和关掉以前一样" if after == before else f"节点 {len(before)} → {len(after)} 个，先后{'变了' if sorted(after) == sorted(before) else '、个数变了'}"))
 
 
 SAMPLE = """proxies:
