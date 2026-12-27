@@ -1,0 +1,654 @@
+diff --git a/generator/loon_native.js b/generator/loon_native.js
+new file mode 100644
+--- /dev/null
++++ b/generator/loon_native.js
+@@ -0,0 +1,253 @@
++// 只供单独生成的 Loon 脚本使用。先读解码后的原文，避免改名掩盖 YAML 类型。
++// 这里只接受一个 proxies 列表和明确支持的字段。解析、校验或映射有一项失败就保留原脚本的输出。
++// 不生成 DNS、策略、订阅或脚本段，不读取外部资源。
++function loonNativeFormat(text, suffix) {
++  if (text.length > 4 * 1024 * 1024 || !/^(?:proxies|"proxies"|'proxies') *:|^ *\{/m.test(text)) return "";
++  const invalid = () => { throw new Error("unsupported subscription form"); };
++  const expect = (x) => { if (!x) invalid(); };
++  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
++  const dict = () => Object.create(null);
++  const map = (v) => !!v && typeof v === "object" && !Array.isArray(v);
++  function keys(o, allowed) {
++    expect(map(o) && Object.keys(o).every(k => allowed.includes(k)));
++  }
++  function put(o, k, value) {
++    expect(typeof k === "string" && /^[A-Za-z][A-Za-z0-9-]{0,47}$/.test(k) && !own(o, k));
++    expect(k !== "constructor" && k !== "prototype");
++    o[k] = value;
++  }
++  function scalar(s, key) {
++    expect(s.length > 0 && s.length < 16384);
++    if (s[0] === '"') {
++      const v = JSON.parse(s);
++      expect(typeof v === "string");
++      return v;
++    }
++    if (s[0] === "'") {
++      expect(/^'(?:[^']|'')*'$/.test(s));
++      return s.slice(1, -1).replace(/''/g, "'");
++    }
++    if (s === "true" || s === "false") return s === "true";
++    expect(!/^[&*!>|@%?{}\[\],#:]|:\s|[\x00-\x1f]|^(?:null|~|yes|no|on|off)$/i.test(s));
++    // 只在确定类型和值不变时处理未加引号的标量。带引号的值在上面直接返回。
++    expect(!/^(?:true|false|[-+]?\.inf|\.nan)$/i.test(s));
++    if (/^[0-9.+-]/.test(s)) {
++      const plain = s.replace(/_/g, "");
++      const numeric = /^[+-]?(?:0[xob]|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$)/i.test(plain);
++      const decimal = /^(?:0|[1-9]\d{0,14})$/.test(s);
++      if (numeric) expect(decimal && ["port", "alterId", "password"].includes(key));
++      expect(!/^\d{4}-\d{1,2}-\d{1,2}(?:[Tt ]|$)/.test(s));
++    }
++    return s;
++  }
++
++  // Split inside a single-line collection. Commas in quotes and inner collections are data.
++  function scan(s, split) {
++    const pieces = [], ends = [];
++    let from = 0, quote = "", prev = "", end = s.length;
++    for (let i = 0; i < s.length; i++) {
++      const c = s[i];
++      if (quote) {
++        if (quote === '"' && c === "\\") i++;
++        else if (quote === "'" && c === "'" && s[i + 1] === "'") i++;
++        else if (c === quote) quote = "";
++      } else if ((c === '"' || c === "'") && (!prev || /[:,{\[]/.test(prev))) quote = c;
++      else if (c === "{" || c === "[") {
++        expect(ends.length < 8);
++        ends.push(c === "{" ? "}" : "]");
++      } else if (c === "}" || c === "]") expect(ends.pop() === c);
++      else if (c === "#" && (i === 0 || s[i - 1] === " ")) {
++        expect(!ends.length);
++        end = i;
++        break;
++      } else if (split && c === "," && !ends.length) {
++        pieces.push(s.slice(from, i).trim());
++        from = i + 1;
++      }
++      if (c !== " ") prev = c;
++    }
++    expect(!quote && !ends.length);
++    pieces.push(s.slice(from, end).trim());
++    return pieces;
++  }
++  function field(line) {
++    const m = /^([A-Za-z][A-Za-z0-9-]*|"[A-Za-z][A-Za-z0-9-]*"|'[A-Za-z][A-Za-z0-9-]*') *: *(.*)$/.exec(line);
++    expect(m);
++    // 紧凑 JSON 的引号键后可以直接接值。裸键后不留空格会变成另一个 YAML 键。
++    if (/^[A-Za-z]/.test(m[1]) && m[2]) expect(line[line.length - m[2].length - 1] === " ");
++    return [scalar(m[1]), m[2]];
++  }
++  function flow(raw, level, fieldName) {
++    expect(level <= 6 && raw.length > 0);
++    if (raw[0] === "[") {
++      expect(raw.endsWith("]"));
++      return scan(raw.slice(1, -1), true).map(s => flow(s, level + 1));
++    }
++    if (raw[0] === "{") {
++      expect(raw.endsWith("}"));
++      const out = dict();
++      for (const entry of scan(raw.slice(1, -1), true)) {
++        const [key, value] = field(entry);
++        put(out, key, flow(value, level + 1, key));
++      }
++      return out;
++    }
++    return scalar(raw, fieldName);
++  }
++  const lines = [];
++  for (const raw of text.split("\n")) {
++    if (/^ *(?:#|$)/.test(raw)) continue;
++    // 后面的 trim 只应去除普通空格。其他空白可能原本是密码或名称的一部分。
++    expect(!/[^\S ]|[\r\u0085\u2028\u2029]/.test(raw) && raw.length <= 1024 * 1024);
++    const s = raw.trimStart();
++    expect(/^ *$/.test(raw.slice(0, raw.length - s.length)));
++    const code = scan(s, false)[0];
++    expect(code && lines.length < 100000);
++    lines.push([raw.length - s.length, code]);
++  }
++  expect(lines.length && lines[0][0] === 0);
++  function block(rows, depth) {
++    const mapValue = dict();
++    expect(rows.length && depth < 5);
++    const column = rows[0][0];
++    for (let i = 0; i < rows.length;) {
++      const [pad, line] = rows[i++];
++      expect(column === pad);
++      const [key, value] = field(line);
++      if (value) put(mapValue, key, flow(value, depth, key));
++      else {
++        const start = i;
++        while (i < rows.length && rows[i][0] > column) i++;
++        put(mapValue, key, block(rows.slice(start, i), depth + 1));
++      }
++    }
++    return mapValue;
++  }
++  let nodes;
++  if (lines[0][1][0] === "{") {
++    expect(lines.length === 1);
++    const top = flow(lines[0][1], 0);
++    keys(top, ["proxies"]);
++    nodes = top.proxies;
++  } else {
++    const [tag, value] = field(lines[0][1]);
++    expect(tag === "proxies");
++    if (value) {
++      expect(lines.length === 1);
++      nodes = flow(value, 0);
++    } else {
++      expect(lines.length > 1);
++      const edge = lines[1][0];
++      nodes = [];
++      for (let i = 1; i < lines.length;) {
++        const [pad, line] = lines[i++];
++        const dash = /^-(?: +|$)/.exec(line);
++        expect(pad === edge && dash);
++        const head = line.slice(dash[0].length);
++        const start = i;
++        while (i < lines.length && lines[i][0] > edge) i++;
++        const body = lines.slice(start, i);
++        if (head[0] === "{") {
++          expect(!body.length);
++          nodes.push(flow(head, 0));
++        } else {
++          if (head) body.unshift([edge + dash[0].length, head]);
++          nodes.push(block(body, 0));
++        }
++      }
++    }
++  }
++  expect(Array.isArray(nodes) && nodes.length > 0 && nodes.length <= 4096);
++  const names = new Set();
++  const replay = nodes.every(n => map(n) && typeof n.name === "string" && n.name.endsWith(suffix));
++  function safe(s) {
++    expect(typeof s === "string" && s.length > 0 && s === s.trim() &&
++           !/[\x00-\x1f\x7f-\x9f\u2028\u2029\\"]/.test(s));
++    encodeURIComponent(s);
++    return s;
++  }
++  function hostname(s) {
++    expect(safe(s).length <= 253 && s.split(".").every(label =>
++      /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(label)));
++    return s;
++  }
++  function wsPath(value) {
++    const path = safe(value);
++    expect(/^\/(?!\/)[^,\s#]*$/.test(path) && !/%(?![a-f\d]{2})/i.test(path));
++    const q = path.indexOf("?");
++    const resource = q < 0 ? path : path.slice(0, q);
++    // 转义的路径分隔符等可能被重写。普通的编码空格和查询值不需要修改。
++    expect(!/%(?!20)/i.test(resource) && !/%(?:0[a-f\d]|1[a-f\d]|7f)/i.test(path));
++    if (q >= 0) {
++      for (const pair of path.slice(q + 1).split("&")) {
++        const key = decodeURIComponent(pair.split("=", 1)[0].replace(/\+/g, " "));
++        // 源客户端把 ed 用作提前发送数据的设置，不能将其当作普通查询参数。
++        expect(key !== "ed");
++      }
++    }
++    return path;
++  }
++  function quoted(s) { return '"' + safe(s) + '"'; }
++  function convert(node) {
++    const common = ["name", "type", "server", "port", "udp"];
++    const tls = ["sni", "skip-cert-verify"];
++    expect(map(node));
++    const name = safe(safe(node.name) + (replay ? "" : suffix));
++    expect(name.endsWith(suffix) && name.length > suffix.length && name.length < 256);
++    expect(!/[,=]|^(?:[#;\[]|\/\/)/.test(name) && !names.has(name));
++    names.add(name);
++    const server = hostname(node.server);
++    expect(typeof node.port === "string" && /^[1-9]\d{0,4}$/.test(node.port) && Number(node.port) <= 65535);
++    const parts = ["", server, node.port];
++    function strictTls(key, fallback) {
++      expect(!own(node, "skip-cert-verify") || node["skip-cert-verify"] === false);
++      if (own(node, key)) parts.push("sni=" + hostname(node[key]));
++      else if (fallback) parts.push("sni=" + hostname(fallback));
++      parts.push("skip-cert-verify=false");
++    }
++    if (node.type === "ss") {
++      keys(node, [...common, "cipher", "password"]);
++      expect(["aes-128-gcm", "aes-256-gcm", "chacha20-ietf-poly1305"].includes(node.cipher));
++      parts[0] = "Shadowsocks";
++      parts.push(node.cipher, quoted(node.password));
++    } else if (node.type === "anytls" || node.type === "trojan") {
++      keys(node, [...common, ...tls, "password"]);
++      parts[0] = node.type === "anytls" ? "AnyTLS" : "Trojan";
++      parts.push(quoted(node.password));
++      strictTls("sni");
++    } else if (node.type === "vmess") {
++      keys(node, [...common, "uuid", "cipher", "alterId", "tls", "network", "ws-opts", "servername", "skip-cert-verify"]);
++      expect(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(safe(node.uuid)));
++      // 两端 VMess 接受的名称不同，只用共同验证过的写法。SS 的选择独立。
++      expect(["auto", "aes-128-gcm"].includes(node.cipher));
++      expect(node.alterId === "0");
++      const network = own(node, "network") ? node.network : "tcp";
++      expect(["tcp", "ws"].includes(network));
++      parts[0] = "VMess";
++      parts.push(node.cipher, quoted(node.uuid), "transport=" + network, "alterId=0");
++      let wsHost;
++      if (own(node, "ws-opts")) {
++        const ws = node["ws-opts"];
++        expect(network === "ws");
++        keys(ws, ["path", "headers"]);
++        if (own(ws, "path")) {
++          parts.push("path=" + wsPath(ws.path));
++        }
++        if (own(ws, "headers")) {
++          keys(ws.headers, ["Host"]);
++          wsHost = hostname(ws.headers.Host);
++          parts.push("host=" + wsHost);
++        }
++      }
++      expect(!own(node, "tls") || typeof node.tls === "boolean");
++      parts.push("over-tls=" + (node.tls === true));
++      if (node.tls === true) strictTls("servername", wsHost);
++      else expect(!own(node, "servername") && !own(node, "skip-cert-verify"));
++    } else invalid();
++    // 在这四种来源协议中，未设置 UDP 时为关闭。避免依赖目标端的缺省值。
++    expect(!own(node, "udp") || typeof node.udp === "boolean");
++    parts.push("udp=" + (node.udp === true));
++    return name + " = " + parts.join(",");
++  }
++  return "[Proxy]\n" + nodes.map(convert).join("\n") + "\n";
++}
+diff --git a/generator/loon_native.py b/generator/loon_native.py
+new file mode 100644
+--- /dev/null
++++ b/generator/loon_native.py
+@@ -0,0 +1,54 @@
++"""Opt-in native subscription output for Mac Loon. No writes to dist or client directories."""
++from __future__ import annotations
++
++import argparse
++from pathlib import Path
++
++from . import backup, verify
++from .model import load
++
++
++def render(model):
++    base = backup.parser(model)
++    marker = "  let seen = false, allNamed = true;"
++    required = ["function loonYamlNames(", "const finish = (made) => inLoon && seen && allNamed"]
++    if base.count(marker) != 1 or not all(x in base for x in required):
++        raise ValueError("Apply M2 followed by the M4 after-M2 variant first")
++    helper = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
++    # Hook after BOM/base64 handling, before any edit. Returning an empty string
++    # or throwing falls through to the existing rename-only path for the whole input.
++    dispatch = ('  if (inLoon) {\n'
++                '    const native = attempt(() => loonNativeFormat(lines.join("\\n"), SUFFIX), "");\n'
++                '    if (native) return native;\n'
++                '  }\n')
++    text = base.replace(marker, dispatch + marker)
++    lines = text.splitlines()
++    if not lines[2].startswith("// 两个机场"):
++        raise ValueError("Unexpected parser header")
++    lines[2] = "// 可选 Loon 版。只有能完整映射的单一 proxies 节点列表才转成原生格式，其他输入沿用改名结果。"
++    output = "\n".join(lines) + "\n\n" + helper.rstrip() + "\n"
++    if verify.check_backup(backup.PARSER_REL, output):
++        raise ValueError("Parser failed static checks")
++    return output
++
++
++def main():
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("--out", type=Path, required=True, help="new local .js file")
++    cli.add_argument("--check", action="store_true")
++    opts = cli.parse_args()
++    project = Path(__file__).resolve().parents[1]
++    dest = opts.out
++    if dest.suffix != ".js" or dest.is_symlink() or (project / "dist") in dest.resolve().parents:
++        cli.error("choose a new .js file outside dist")
++    data = render(load(str(project), include_local=False)).encode("utf-8")
++    if opts.check:
++        if dest.read_bytes() != data:
++            cli.error("generated content differs")
++        return
++    with dest.open("xb") as output:
++        output.write(data)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/test_loon_native.py b/tests/test_loon_native.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_loon_native.py
+@@ -0,0 +1,185 @@
++"""Private-free regression witnesses for an optional, separate Loon parser output."""
++import base64
++import csv
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import tempfile
++import unittest
++
++from helpers import ROOT
++from generator import backup, verify
++from generator.model import load
++
++
++def script():
++    model = load(ROOT, include_local=False)
++    source = backup.parser(model)
++    from generator.loon_native import render
++    return source, render(model)
++
++
++def run_js(src, inputs):
++    with tempfile.TemporaryDirectory() as folder:
++        js = Path(folder) / "candidate.js"
++        js.write_text(src, encoding="utf8")
++        result = subprocess.run(["node", str(Path(ROOT) / "tests/backup_run.js"), str(js)],
++                                input=json.dumps(inputs), text=True, encoding="utf8",
++                                capture_output=True, check=True, timeout=30)
++        return json.loads(result.stdout)
++
++
++def loon(value, argument="name=A", kind=1):
++    return dict(loon=dict(text=value, type=kind, argument=argument))
++
++
++def ss(name, port="443", password="synthetic", extra=""):
++    return (f"{{type: ss, server: test.invalid, port: {port}, cipher: aes-128-gcm, "
++            f"password: {password}, name: {name}{extra}}}")
++
++
++def body(*nodes):
++    return "proxies:\n" + "".join("  - " + node + "\n" for node in nodes)
++
++
++def parsed(value):
++    header, *lines = value.splitlines()
++    if header != "[Proxy]" or not lines:
++        raise AssertionError("expected native subscription with at least one node")
++    return [(line.split(" = ", 1)[0], next(csv.reader([line.split(" = ", 1)[1]], strict=True)))
++            for line in lines]
++
++
++@unittest.skipUnless(shutil.which("node"), "requires Node")
++class LoonNative(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.baseline, cls.script = script()
++
++    def parse(self, *values):
++        return run_js(self.script, [loon(x) for x in values])
++
++    def test_three_clash_nodes_must_be_native(self):
++        names = ["台湾 01 试样", "新加坡 02 试样", "日本 03 试样"]
++        text = "# Synthetic\nproxies:\n" + "".join(
++            f'  - name: "{s}"\n    type: ss\n    server: test.invalid\n    port: {44000 + i}\n'
++            '    cipher: aes-128-gcm\n    password: "synthetic-only"\n' for i, s in enumerate(names))
++        for answer in self.parse(text, text.replace("\n", "\r\n"), "\ufeff" + text,
++                                 base64.b64encode(text.encode()).decode()):
++            self.assertEqual(parsed(answer), [(s + "·A", ["Shadowsocks", "test.invalid", str(44000 + i),
++                                                        "aes-128-gcm", "synthetic-only", "udp=false"]) for i, s in enumerate(names)])
++
++    def test_metadata_and_credential_preserved(self):
++        text = body(ss("节点", password="'x, name: quux'", extra=", udp: false"))
++        [(name, row)] = parsed(self.parse(text)[0])
++        self.assertEqual(name, "节点·A")
++        self.assertEqual(row[4:], ["x, name: quux", "udp=false"])
++
++    def test_comment_and_flow(self):
++        text = body(ss("'样本'"))
++        values = [text, "proxies: [" + ss("样本") + "]\n",
++                  text.replace("  - {type: ss, ", "  - type: ss # name: other\n    ").replace(
++                      ", ", "\n    ").replace("}", ""),
++                  json.dumps({"proxies": [{"name": "样本", "type": "ss", "server": "test.invalid",
++                                            "port": 443, "cipher": "aes-128-gcm", "password": "synthetic"}]},
++                             ensure_ascii=False, separators=(",", ":"))]
++        for answer in self.parse(*values):
++            self.assertEqual(parsed(answer)[0][0], "样本·A")
++
++    def test_batch_suffix_and_replay(self):
++        docs = [body(ss("one·A")), body(ss("one"), ss("one·A"))]
++        first = self.parse(*docs)
++        self.assertEqual([a for a, _ in parsed(first[0])], ["one·A"])
++        self.assertEqual([a for a, _ in parsed(first[1])], ["one·A", "one·A·A"])
++        self.assertEqual(self.parse(*first), first)
++
++    def test_native_and_foreign_unchanged_against_reference(self):
++        docs = [loon('[DNS]\ndns-server = system\n[Proxy]\nN = AnyTLS,test.invalid,443,"x, tag=hold"'),
++                loon(body(ss("N")), kind=2), loon(body(ss("N")), argument={}),
++                dict(qx=dict(content=body(ss("N")), tag="A")), loon("nonsense"),
++                loon("vmess://synthetic#Node"), loon('[Proxy]\nN·A = AnyTLS,test.invalid,443,"s"')]
++        self.assertEqual(run_js(self.script, docs), run_js(self.baseline, docs))
++
++    def test_whole_source_fallback(self):
++        first = body(ss("good"))
++        docs = [first + "  - " + x + "\n" for x in [
++            ss("bad", extra=", plugin: unknown"), ss("bad", "0"), ss("bad", "65536"),
++            ss("bad", "080"), ss("bad", extra=", skip-cert-verify: true"), ss("good"),
++            ss("'x = control'"), ss('"bad\\nname"'), ss("bad", extra=", name: later"),
++            ss("bad", password="'unsafe\"quote'"), ss("bad", password="'wrong\\escape'"),
++            ss("bad", extra=", __proto__: unsafe"), ss("bad", extra=", udp: yes"),
++            ss("bad").replace("type: ss", "type: unknown"), ss("bad").replace("test.invalid", "host/path"),
++            ss("bad").replace("type: ss", "type: *alias"), "*anchor", "!tag " + ss("bad"),
++        ]]
++        docs.extend([first + "dns: {enable: true}\n", first + "hosts: {}\n", first + "rules: []\n",
++                     first + "proxy-providers: {}\n", first + first, first + "---\n", first + "  -\n"])
++        inputs = [loon(x) for x in docs]
++        self.assertEqual(run_js(self.script, inputs), run_js(self.baseline, inputs))
++
++    def test_explicit_transport(self):
++        raw = ("proxies:\n  - type: vmess\n    name: Test\n    server: test.invalid\n    port: 443\n"
++               "    uuid: 00000000-0000-4000-8000-000000000001\n    cipher: auto\n    alterId: 0\n"
++               "    tls: true\n    servername: test.invalid\n    network: ws\n    ws-opts:\n"
++               "      path: /sample\n      headers:\n        Host: alt.invalid\n")
++        row = parsed(self.parse(raw)[0])[0][1]
++        self.assertEqual(row[0], "VMess")
++        self.assertTrue({"path=/sample", "host=alt.invalid", "transport=ws", "over-tls=true",
++                         "sni=test.invalid", "skip-cert-verify=false", "alterId=0"}.issubset(row))
++
++    def test_tls_modes(self):
++        for protocol, native in (("trojan", "Trojan"), ("anytls", "AnyTLS")):
++            src = body("{type: " + protocol + ", name: Fixture, server: test.invalid, port: 443, "
++                       "password: 'synthetic, x', sni: test.invalid, skip-cert-verify: false}")
++            fields = parsed(self.parse(src)[0])[0][1]
++            self.assertEqual([fields[0], fields[3]], [native, "synthetic, x"])
++            self.assertIn("skip-cert-verify=false", fields)
++            inputs = [loon(src.replace("verify: false", "verify: true"))]
++            self.assertEqual(run_js(self.script, inputs), run_js(self.baseline, inputs))
++
++    def test_optional_build_has_no_remote_operations(self):
++        self.assertFalse(verify.check_backup(backup.PARSER_REL, self.script))
++        self.assertNotIn("function loonNativeFormat", self.baseline)
++        self.assertEqual(self.script.count("function loonNativeFormat"), 1)
++        self.assertEqual(self.script.count("$done("), 1)
++
++    def test_unknown_websocket_header_does_not_disappear(self):
++        raw = ("proxies:\n  - type: vmess\n    network: ws\n    ws-opts:\n      headers:\n"
++               "        name: nested\n    name: Outer\n    server: test.invalid\n    port: 443\n"
++               "    uuid: 00000000-0000-0000-0000-000000000000\n    cipher: auto\n")
++        self.assertEqual(self.parse(raw), run_js(self.baseline, [loon(raw)]))
++        self.assertIn("name: nested", self.parse(raw)[0])
++        self.assertNotIn("[Proxy]", self.parse(raw)[0])
++
++    def test_unsupported_source_is_never_partially_converted(self):
++        first = body(ss("ok"))
++        cases = [
++            first + "  - {type: ss, name: unsupported, burst: true}\n",
++            first + "  - {name: bad, type: ss, server: test.invalid, port: 443, password: ''}\n",
++            first + "  - " + ss("ok", extra=", udp: true") + "\n",
++            first + "  - " + ss("second", extra=", udp: false, udp: true") + "\n",
++            first + "  - " + ss("second", password='"X\\r\\n[Host]"') + "\n",
++            first + "  - " + ss("second", password='"X\\u2028Y"') + "\n",
++            first + "  - " + ss("second", extra=", plugin-opts: {name: example}") + "\n",
++            "proxy-groups: []\n" + first,
++            "hosts: {origin: alias}\n" + first,
++            first + "dns: {nameserver: []}\n",
++            first + "proxy-providers: {other: {}}\n",
++        ]
++        inputs = [loon(item) for item in cases]
++        self.assertEqual(run_js(self.script, inputs), run_js(self.baseline, inputs))
++
++    def test_suffix_delimiters_cannot_create_a_native_setting(self):
++        values = [loon(body(ss("alpha")), argument={"name": v})
++                  for v in ("one\ntwo", "part=break", "two,parts", "x\u2029y")]
++        for output in run_js(self.script, values):
++            self.assertFalse(output.startswith("[Proxy]"))
++
++    def test_two_styles_and_realistic_batch_size(self):
++        names = [f"样本 {i}" for i in range(230)]
++        content = [ss(n, password="'one, name: other'") for n in names]
++        docs = [body(*content), "proxies: [" + ", ".join(content) + "]"]
++        for result in self.parse(*docs):
++            rows = parsed(result)
++            self.assertEqual([r[0] for r in rows], [n + "·A" for n in names])
++            self.assertTrue(all(f[4] == "one, name: other" for _, f in rows))
+diff --git a/tests/test_loon_native_fidelity.py b/tests/test_loon_native_fidelity.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_loon_native_fidelity.py
+@@ -0,0 +1,142 @@
++"""Checks for the optional generator. Only invented, non-routable test fixtures."""
++import base64
++import json
++import shutil
++import unittest
++
++from test_loon_native import body, loon, parsed, run_js, script, ss
++
++
++def ws(*, identity=", alterId: 0", tls="true", override="", headers="{Host: edge.invalid}"):
++    return ("{name: Fixture, type: vmess, server: test.invalid, port: 443, "
++            "uuid: 00000000-0000-4000-8000-000000000001, cipher: auto" + identity +
++            ", network: ws, tls: " + tls + override +
++            ", ws-opts: {path: /socket?v=1, headers: " + headers + "}}")
++
++
++@unittest.skipUnless(shutil.which("node"), "requires Node")
++class LoonNativeFidelity(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.base, cls.native = script()
++
++    def unchanged(self, docs):
++        queries = [loon(x) for x in docs]
++        expected = run_js(self.base, queries)
++        actual = run_js(self.native, queries)
++        self.assertEqual(len(actual), len(expected))
++        for i, (got, wanted) in enumerate(zip(actual, expected)):
++            with self.subTest(i=i):
++                self.assertEqual(got, wanted)
++                self.assertFalse(got.startswith("[Proxy]"))
++
++    def test_plain_non_string_names_are_checked_before_adding_suffix(self):
++        tokens = ["0123", "0x1a", "-0", ".25", "1_000", "1.0", "1e3", "true", "TRUE", "False",
++                  "null", "~", "2024-01-02", "2024-01-02T03:04:05Z", ".inf", ".NaN", "08", "123"]
++        self.unchanged([body(ss(token)) for token in tokens])
++
++    def test_scalar_changes_in_password_prevent_conversion(self):
++        tokens = ["0123", "0x1a", "0o123", "0b11", "-0", ".25", "1_000", "1.0", "1e3", "TRUE",
++                  "False", "2024-01-02", "2024-01-02T03:04:05Z", ".inf", ".NaN", "08", "+2",
++                  "1e+2", "-.Inf", "-.1e-2", "+0_X1", "0xA_B", "+.25", "1.2_0", "-.inf"]
++        self.unchanged([body(ss("ok"), ss("s", password=token)) for token in tokens])
++
++    def test_ambiguous_sources_never_partially_convert(self):
++        raw = body(ss("safe"), ss("0123", password="1.0"))
++        self.unchanged([raw, raw.replace("\n", "\r\n"), "\ufeff" + raw,
++                        base64.b64encode(raw.encode()).decode(), "proxies: [" + ss("TRUE") + "]"])
++
++    def test_quoted_values_canonical_ports_and_literal_punctuation(self):
++        cases = ["0123", "TRUE", "False", "2024-01-02", "1_000", ".inf", "null", "0xb", "x, name: value"]
++        texts = [body(ss("'0123'", port='"443"', password=json.dumps(p))) for p in cases]
++        texts += [body(ss("2fast", port="'443'", password=x)) for x in ("123", "1:23", "x#y")]
++        for i, reply in enumerate(run_js(self.native, [loon(x) for x in texts])):
++            [(name, fields)] = parsed(reply)
++            self.assertEqual(name, ("0123" if i < len(cases) else "2fast") + "·A")
++            self.assertEqual(fields[2], "443")
++            self.assertEqual(fields[4], (cases + ["123", "1:23", "x#y"])[i])
++
++    def test_plain_key_must_have_separation(self):
++        self.unchanged([body(ss("ok").replace(k + ": ", k + ":"))
++                        for k in ("name", "server", "password", "port", "cipher", "type")])
++
++    def test_wide_spaces_are_not_removed_from_credentials(self):
++        self.unchanged([body(ss("ok", password="sample" + c)) for c in ("\u00a0", "\u3000", "\ufeff")])
++
++    def test_missing_alterid_is_not_invented(self):
++        self.unchanged([body(ws(identity="")), body(ws(identity=", alterId: 1"))])
++
++    def test_tls_websocket_sni_follows_explicit_name_then_host(self):
++        docs = [body(ws()), body(ws(override=", servername: pinned.invalid")), body(ws(tls="false"))]
++        for data, want in zip(run_js(self.native, [loon(t) for t in docs]),
++                              ["sni=edge.invalid", "sni=pinned.invalid", None]):
++            [(name, fields)] = parsed(data)
++            self.assertEqual(name, "Fixture·A")
++            self.assertIn("host=edge.invalid", fields)
++            self.assertIn("path=/socket?v=1", fields)
++            self.assertEqual([x for x in fields if x.startswith("sni=")], [want] if want else [])
++
++    def test_custom_headers_never_dropped_with_valid_alterid(self):
++        self.unchanged([body(ss("ok"), ws(headers=h)) for h in (
++            "{Host: edge.invalid, name: other}", "{name: hidden}", "{Host: a.invalid, Host: b.invalid}",
++            "{Host: edge.invalid, User-Agent: browser}", "{Host: 0123}")])
++
++    def test_typed_hosts_and_names_cannot_be_smuggled_in_collections(self):
++        variants = [ss("a").replace("test.invalid", x) for x in ["0x1a", "TRUE", "2024-01-02", "0123"]]
++        self.unchanged(["proxies: [" + variant + "]" for variant in variants])
++        self.unchanged([body(ws(override=", servername: 0123"))])
++
++    def test_valid_json_escaped_suffix_replays_exactly(self):
++        node = {"name": "node·A", "type": "ss", "server": "test.invalid", "port": 443,
++                "cipher": "aes-128-gcm", "password": "no, name: edit"}
++        raw = json.dumps({"proxies": [node]}, separators=(",", ":"))
++        [result] = run_js(self.native, [loon(raw)])
++        [(name, fields)] = parsed(result)
++        self.assertEqual(name, "node·A")
++        self.assertEqual(fields[4], "no, name: edit")
++        self.assertEqual(run_js(self.native, [loon(result)]), [result])
++
++    def test_mixed_replay_keeps_both_distinct(self):
++        original = body(ss("'a'"), ss('"a\\u00b7A"'))
++        [result] = run_js(self.native, [loon(original)])
++        self.assertEqual([name for name, _ in parsed(result)], ["a·A", "a·A·A"])
++        self.assertEqual(run_js(self.native, [loon(result)]), [result])
++
++    def test_transport_query_and_ambiguous_paths_stop_the_whole_source(self):
++        paths = ["/s?ed=256", "/s?a=b&ed=100", "/s?%65d=1", "/s?e%64=1", "/s?ed=0", "/a%2Fb",
++                 "//other.invalid/test", "/a%2Cb", "/bad%", "/s?%zz=1", "/s?x=%0A", "/%2e%2e/x"]
++        self.unchanged([body(ss("good"), ws().replace("/socket?v=1", path)) for path in paths])
++
++    def test_literal_ws_path_and_ordinary_query_values_are_preserved(self):
++        paths = ["/", "/socket", "/a=b", "/a;b", "/foo?edition=x", "/foo?tag=ed", "/a%20b",
++                 "/foo?v=%2F", "/test?author=red&other=good"]
++        output = run_js(self.native, [loon(body(ws().replace("/socket?v=1", p))) for p in paths])
++        for path, result in zip(paths, output):
++            [(name, fields)] = parsed(result)
++            self.assertEqual(name, "Fixture·A")
++            self.assertEqual([f for f in fields if f.startswith("path=")], ["path=" + path])
++
++    def test_udp_default_and_explicit_values_are_preserved_for_every_supported_protocol(self):
++        nodes = [ss("SS"), ws(), "{name: T, type: trojan, server: test.invalid, port: 443, password: synthetic}",
++                 "{name: A, type: anytls, server: test.invalid, port: 443, password: synthetic}"]
++        queries = [loon(body(n[:-1] + extra + "}"))
++                   for n in nodes for extra in ("", ", udp: true", ", udp: false")]
++        for idx, answer in enumerate(run_js(self.native, queries)):
++            [(name, fields)] = parsed(answer)
++            self.assertTrue(name.endswith("·A"))
++            self.assertEqual([f for f in fields if f.startswith("udp=")],
++                             ["udp=true" if idx % 3 == 1 else "udp=false"])
++
++    def test_vmess_only_uses_spellings_accepted_on_both_sides(self):
++        # Only field names common to these client versions. Do not guess aliases.
++        docs = [body(ss("good"), ws().replace("cipher: auto", "cipher: " + value))
++                for value in ("chacha20-poly1305", "chacha20-ietf-poly1305", "unknown-mode")]
++        self.unchanged(docs)
++
++    def test_ss_keeps_its_own_distinct_cipher_list(self):
++        doc = body(ss("ss-node").replace("aes-128-gcm", "chacha20-ietf-poly1305"))
++        [result] = run_js(self.native, [loon(doc)])
++        [(name, fields)] = parsed(result)
++        self.assertEqual(name, "ss-node·A")
++        self.assertEqual(fields[0], "Shadowsocks")
++        self.assertEqual(fields[3], "chacha20-ietf-poly1305")

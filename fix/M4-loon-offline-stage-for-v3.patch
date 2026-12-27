@@ -1,0 +1,169 @@
+diff --git a/device-tools/loon_native_stage.cjs b/device-tools/loon_native_stage.cjs
+new file mode 100644
+--- /dev/null
++++ b/device-tools/loon_native_stage.cjs
+@@ -0,0 +1,85 @@
++'use strict';
++// Optional, offline first-import step for the reviewed v3 parser. No client access.
++// Usage: node loon_native_stage.cjs parser.js N new-file.txt < local-source.yaml
++// Treat both the source and the output as secrets. Use a private local directory.
++const fs = require('node:fs');
++const path = require('node:path');
++const vm = require('node:vm');
++const {createHash, randomBytes} = require('node:crypto');
++const {TextDecoder} = require('node:util');
++const PIN = 'b4e955ef5e7848f094a7cad340ccffc83589ddec26452b86d1a5a61d24e244e5';
++const LIMIT = 4 * 1024 * 1024;
++function requireValid(condition) {
++  if (!condition) throw new Error('unsupported');
++}
++function stage(parser, bytes, label) {
++  try {
++    requireValid(Buffer.isBuffer(parser) && parser.length < 1024 * 1024);
++    requireValid(createHash('sha256').update(parser).digest('hex') === PIN);
++    requireValid(Buffer.isBuffer(bytes) && bytes.length > 0 && bytes.length <= LIMIT);
++    requireValid(typeof label === 'string' && /^[\p{L}\p{N}_-]{1,32}$/u.test(label));
++    const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes).replace(/\r\n/g,'\n');
++    const program = new vm.Script(
++      '"use strict"; let result, count=0; function $done(value){count++;result=value;}\n' +
++      parser.toString('utf8') +
++      '\n[count, result, exact ? loonNativeFormat($resource, SUFFIX) : null]');
++    const run = (value, exact) => program.runInNewContext({
++      $resource:value, $argument:label, $resourceType:1, exact
++    }, {timeout:4000,contextCodeGeneration:{strings:false,wasm:false}});
++    const [calls, output, native] = run(text,true);
++    requireValid(calls === 1 && typeof output === 'string' && output === native);
++    requireValid(output.startsWith('[Proxy]\n') && output.endsWith('\n'));
++    const entries = output.split('\n').slice(1,-1);
++    requireValid(entries.length > 0 && entries.length <= 4096);
++    const seen = new Set();
++    for (const entry of entries) {
++      const group = /^([^=\r\n]+) = (?:VMess|Shadowsocks|Trojan|AnyTLS),/.exec(entry);
++      requireValid(group && !seen.has(group[1]));
++      const suffix = '·' + label;
++      requireValid(group[1].endsWith(suffix) && !group[1].slice(0,-suffix.length).endsWith(suffix));
++      seen.add(group[1]);
++    }
++    const [again, replay] = run(output,false);
++    requireValid(again === 1 && replay === output);
++    return output;
++  } catch {
++    throw new Error('unsupported');
++  }
++}
++function saveExclusive(dest, output) {
++  const base = path.dirname(path.resolve(dest));
++  const dir = fs.lstatSync(base);
++  requireValid(dir.isDirectory() && dir.uid === process.getuid() && (dir.mode & 0o077) === 0);
++  const tmp = path.join(base,'.stage-'+randomBytes(16).toString('hex'));
++  const fd = fs.openSync(tmp,'wx',0o600);
++  try {
++    try {
++      fs.writeFileSync(fd,output);
++      fs.fsyncSync(fd);
++    } finally { fs.closeSync(fd); }
++    // Same-volume creation. Existing files, including symlinks, block publication.
++    fs.linkSync(tmp,dest);
++  } finally { fs.unlinkSync(tmp); }
++}
++async function main() {
++  requireValid(process.argv.length === 5 && !process.stdin.isTTY && process.platform !== 'win32');
++  const [script,label,dest] = process.argv.slice(2);
++  const source = fs.lstatSync(script);
++  requireValid(source.isFile() && source.size < 1024 * 1024);
++  const buf = []; let size = 0;
++  for await (const part of process.stdin) {
++    size += part.length;
++    requireValid(size <= LIMIT);
++    buf.push(part);
++  }
++  const output = stage(fs.readFileSync(script),Buffer.concat(buf),label);
++  saveExclusive(dest,output);
++  process.stdout.write('Prepared '+(output.split('\n').length-2)+' nodes offline. Verify in a separate profile.\n');
++}
++module.exports = { stage };
++if (require.main === module) {
++  main().catch(() => {
++    process.stderr.write('Stage failed. Keep the original source and check the destination.\n');
++    process.exitCode=1;
++  });
++}
+diff --git a/device-tools/test_loon_native_stage.cjs b/device-tools/test_loon_native_stage.cjs
+new file mode 100644
+--- /dev/null
++++ b/device-tools/test_loon_native_stage.cjs
+@@ -0,0 +1,74 @@
++'use strict';
++const assert = require('node:assert/strict');
++const test = require('node:test');
++const fs = require('node:fs');
++const path = require('node:path');
++const os = require('node:os');
++const { spawnSync } = require('node:child_process');
++const { stage } = require('./loon_native_stage.cjs');
++const file = process.env.ASTRA_PARSER;
++const parser = fs.readFileSync(file);
++const sample = (name = 'Fixture') => ({
++  name, type: 'ss', server: 'sample.invalid', port: 443,
++  cipher: 'aes-128-gcm', password: 'synthetic-only'
++});
++const feed = (...nodes) => Buffer.from(JSON.stringify({ proxies: nodes }));
++const ok = (bytes, tag = 'N') => stage(parser, bytes, tag);
++const reject = (body, tag = 'N') => assert.throws(() => ok(body, tag), /unsupported/);
++test('emits exact text for YAML block and flow lists', () => {
++  const yaml = Buffer.from('proxies:\n  - name: Fixture\n    type: ss\n    server: sample.invalid\n    port: 443\n    password: "synthetic-only"\n    cipher: aes-128-gcm\n');
++  const expected = '[Proxy]\nFixture·N = Shadowsocks,sample.invalid,443,aes-128-gcm,"synthetic-only",udp=false\n';
++  for (const data of [yaml, feed(sample()), feed(sample('Fixture·N'))]) assert.equal(ok(data), expected);
++});
++test('keeps the input order and the chosen suffix', () => {
++  const data = ok(feed(sample('乙'), sample('甲')), '演示');
++  assert.deepEqual(data.trim().split('\n').slice(1).map(q => q.split(' = ')[0]), ['乙·演示', '甲·演示']);
++});
++test('rejects a modified script before execution', () => {
++  const fake = Buffer.concat([parser, Buffer.from('throw Error("sample")')]);
++  assert.throws(() => stage(fake, feed(sample()), 'N'), /unsupported/);
++});
++test('rejects malformed bytes and oversize input', () => {
++  for (const item of [Buffer.alloc(0), Buffer.from([0xff]), Buffer.alloc(4194305)]) reject(item);
++});
++test('rejects labels that might change a directive', () => {
++  for (const label of ['', ' ', 'x,y', 'x=y', 'a\n', '【', 'x'.repeat(33), '·']) reject(feed(sample()), label);
++});
++test('rejects unrecognized, already native and mixed documents', () => {
++  for (const t of ['junk',ok(feed(sample())), 'proxies: []','{}', JSON.stringify({proxies:[sample()],dns:{}})]) reject(Buffer.from(t));
++});
++test('rejects duplicate identifiers', () => reject(feed(sample(), sample())));
++test('rejects repeated or ambiguous suffixes', () => {
++  reject(feed(sample('x·N·N')));
++  reject(feed(sample('a·N'), sample('b')));
++});
++test('rejects a mixed batch if even one row is not convertible', () => {
++  for (const extra of [{unknown:true},{port:0},{type:'other'},{'skip-cert-verify':true},{udp:'true'}]) {
++    reject(feed(sample(), {...sample('B'), ...extra}));
++  }
++});
++test('rejects custom WebSocket headers and early data', () => {
++  const ws = { name:'VM', type:'vmess', server:'ws.invalid', port:443, network:'ws', cipher:'auto',
++    uuid:'00000000-0000-4000-8000-000000000001', alterId:0, tls:true };
++  for (const h of [{path:'/a?ed=32'},{path:'/a%2Fz'},{headers:{Other:'synthetic'}}]) reject(feed({...ws,'ws-opts':h}));
++  const good = ok(feed({...ws,'ws-opts':{headers:{Host:'example.invalid'},path:'/ok'}}));
++  assert.match(good, /path=\/ok,host=example.invalid,over-tls=true,sni=example.invalid,skip-cert-verify=false,udp=false/);
++});
++test('cannot add a second section', () => reject(feed(sample('n\n[Script]'))));
++test('no output bytes or paths on CLI errors, no clobber, private output on success', () => {
++  const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'loon-synthetic-'));
++  const work = path.join(tmp,'result.txt');
++  const cli = (data) => spawnSync(process.execPath,[require.resolve('./loon_native_stage.cjs'),file,'N',work],{input:data});
++  try {
++    let r = cli(feed({...sample(),unsupported:true}));
++    assert.notEqual(r.status,0);
++    assert.ok(!fs.existsSync(work));
++    assert.doesNotMatch(r.stderr.toString(), /synthetic-only|sample\.invalid|result\.txt/);
++    r=cli(feed(sample())); assert.equal(r.status,0);
++    assert.equal(fs.readFileSync(work,'utf8'),ok(feed(sample())));
++    assert.equal(fs.statSync(work).mode & 0o777,0o600);
++    assert.doesNotMatch(r.stdout.toString(),/synthetic-only|sample\.invalid|result\.txt/);
++    assert.notEqual(cli(feed(sample('changed'))).status,0);
++    assert.equal(fs.readFileSync(work,'utf8'),ok(feed(sample())));
++  } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
++});

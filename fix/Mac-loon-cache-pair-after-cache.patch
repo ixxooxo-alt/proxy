@@ -1,0 +1,316 @@
+diff --git a/device-tools/loon_cache_pair.py b/device-tools/loon_cache_pair.py
+new file mode 100644
+--- /dev/null
++++ b/device-tools/loon_cache_pair.py
+@@ -0,0 +1,87 @@
++"""Opt-in two-source recovery on the same Mac, built on loon_cache_guard.
++
++The caller identifies one profile and two independent cache/backup pairs before
++leaving it. Consult restore_missing() only when it is safe to switch back.
++There is no multi-file transaction. On refusal, do not switch. Recheck both
++files independently, including when CacheRefused.published is true.
++No application commands, subscription downloads, or automatic execution.
++"""
++import os
++import threading
++from typing import NamedTuple
++
++from loon_cache_guard import CacheGuard, CacheRefused, _locations, _read, _require
++
++
++class CacheEntry(NamedTuple):
++    cache: object
++    backup: object
++    sha256: str
++
++
++class CachePair:
++    """Single use. The input order is also the order of the two results."""
++
++    __slots__ = ('_guards', '_pid', '_used', '_published', '_lock')
++
++    def __init__(self, profile, first, second, *, profile_sha256):
++        self._pid = os.getpid()
++        self._lock = threading.Lock()
++        self._used = True
++        self._published = False
++        _require(type(first) is CacheEntry and type(second) is CacheEntry, 'pair-entries')
++        self._guards = tuple(
++            CacheGuard(profile, item.cache, item.backup,
++                       profile_sha256=profile_sha256, cache_sha256=item.sha256)
++            for item in (first, second))
++        left, right = self._guards
++        _require(left._paths[0] == right._paths[0] and left._baseline[1] == right._baseline[1],
++                 'pair-profile')
++        # Resolve case-insensitive aliases and repeated backups by inode as well.
++        _require(len({left._paths[0], *left._paths[1:], *right._paths[1:]}) == 5,
++                 'pair-duplicate-path')
++        self._inspect(require_both=True)
++        self._used = False
++
++    def __reduce_ex__(self, protocol):
++        raise TypeError('single-use pair')
++
++    def _inspect(self, *, require_both):
++        identities = {self._guards[0]._baseline[1].identity}
++        try:
++            for guard in self._guards:
++                with _locations(guard._paths) as (places, roots):
++                    data = guard._check(places, roots)
++                    backup = guard._baseline[2].identity
++                    _require(backup not in identities, 'pair-identity')
++                    identities.add(backup)
++                    actual = _read(places[1], guard._digests[1], optional=not require_both)
++                    if actual is None:
++                        continue
++                    stamp, body = actual
++                    _require(stamp.identity not in identities and data == body, 'pair-content')
++                    identities.add(stamp.identity)
++        except (OSError, TypeError, ValueError, NotImplementedError):
++            raise CacheRefused('pair-inspection') from None
++
++    def restore_missing(self):
++        """Validate both pairs before each operation, and both again at the end."""
++        _require(os.getpid() == self._pid, 'process-changed')
++        with self._lock:
++            _require(not self._used, 'consumed')
++            self._used = True
++        results = []
++        try:
++            for guard in self._guards:
++                self._inspect(require_both=False)
++                result = guard.restore_missing()
++                self._published |= result == 'restored'
++                results.append(result)
++            self._inspect(require_both=True)
++        except CacheRefused as exc:
++            if self._published or exc.published:
++                raise CacheRefused('pair-published-recheck', published=True) from None
++            raise
++        except (OSError, ValueError, TypeError, NotImplementedError):
++            raise CacheRefused('pair-io', published=self._published) from None
++        return tuple(results)
+diff --git a/device-tools/test_loon_cache_pair.py b/device-tools/test_loon_cache_pair.py
+new file mode 100644
+--- /dev/null
++++ b/device-tools/test_loon_cache_pair.py
+@@ -0,0 +1,219 @@
++"""Tests with synthetic files only. No Loon, network or home-directory reads."""
++import hashlib
++import os
++import pickle
++from pathlib import Path
++import sys
++import tempfile
++import threading
++import unittest
++from unittest.mock import patch
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++try:
++    from loon_cache_pair import CachePair, CacheEntry, CacheRefused, CacheGuard
++finally:
++    sys.path.pop(0)
++
++
++def digest(content):
++    return hashlib.sha256(content).hexdigest()
++
++
++def put(p, data):
++    with p.open('xb') as stream:
++        stream.write(data)
++    p.chmod(0o600)
++
++
++class TestPair(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        self.home = Path(temp.name).resolve()
++        self.profile = self.home / 'mock'
++        self.vault = self.home / 'vault'
++        self.cache = self.home / 'list'
++        self.vault.mkdir(mode=0o700)
++        self.cache.mkdir(mode=0o700)
++        put(self.profile, b'fixture')
++        self.entries = []
++        for sample in ('alpha', 'beta'):
++            for parent in (self.vault, self.cache):
++                put(parent / sample, sample.encode())
++            self.entries.append(CacheEntry(self.cache / sample, self.vault / sample,
++                                           digest(sample.encode())))
++        self.a, self.b = self.entries
++
++    def arm(self):
++        return CachePair(self.profile, *self.entries, profile_sha256=digest(b'fixture'))
++
++    def missing(self):
++        for item in self.entries:
++            item.cache.unlink()
++
++    def test_pair(self):
++        task = self.arm()
++        self.missing()
++        self.assertEqual(task.restore_missing(), ('restored', 'restored'))
++        for item in self.entries:
++            self.assertEqual(item.backup.read_bytes(), item.cache.read_bytes())
++            self.assertFalse(item.cache.samefile(item.backup))
++            self.assertEqual(item.cache.stat().st_mode & 0o777, 0o600)
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++
++    def test_one_only(self):
++        for index in (0, 1):
++            task = self.arm()
++            self.entries[index].cache.unlink()
++            other = self.entries[1 - index].cache
++            before = other.stat()
++            out = task.restore_missing()
++            self.assertEqual(out[index], 'restored')
++            self.assertEqual(out[1 - index], 'unchanged')
++            self.assertEqual(before.st_ino, other.stat().st_ino)
++            self.assertEqual(before.st_mtime_ns, other.stat().st_mtime_ns)
++
++    def test_intact(self):
++        self.assertEqual(self.arm().restore_missing(), ('unchanged', 'unchanged'))
++
++    def test_missing_before_arm(self):
++        self.b.cache.unlink()
++        with self.assertRaises(CacheRefused):
++            self.arm()
++
++    def test_reject_same_entry(self):
++        self.entries[1] = self.entries[0]
++        with self.assertRaises(CacheRefused):
++            self.arm()
++
++    def test_reject_wrong_digest(self):
++        self.entries[1] = self.b._replace(sha256=digest(b'changed'))
++        with self.assertRaises(CacheRefused):
++            self.arm()
++
++    def test_reject_swapped_vault(self):
++        self.entries[0] = self.a._replace(backup=self.b.backup)
++        with self.assertRaises(CacheRefused):
++            self.arm()
++
++    def test_conflict_blocks_first_write(self):
++        task = self.arm()
++        self.missing()
++        put(self.b.cache, b'different')
++        with self.assertRaises(CacheRefused) as ctx:
++            task.restore_missing()
++        self.assertFalse(ctx.exception.published)
++        self.assertFalse(self.a.cache.exists())
++        self.assertEqual(self.b.cache.read_bytes(), b'different')
++        self.b.cache.unlink()
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++
++    def test_changed_profile(self):
++        task = self.arm()
++        self.missing()
++        new = self.home / 'new'
++        put(new, b'fixture')
++        new.replace(self.profile)
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++        self.assertFalse(self.a.cache.exists())
++
++    def test_changed_second_backup(self):
++        task = self.arm()
++        self.missing()
++        self.b.backup.chmod(0o644)
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++        self.assertFalse(self.a.cache.exists())
++
++    def test_symlink(self):
++        task = self.arm()
++        self.missing()
++        self.b.cache.symlink_to(self.b.backup)
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++        self.assertTrue(self.b.cache.is_symlink())
++        self.assertFalse(self.a.cache.exists())
++
++    def test_hardlink(self):
++        task = self.arm()
++        self.missing()
++        os.link(self.b.backup, self.b.cache)
++        with self.assertRaises(CacheRefused):
++            task.restore_missing()
++        self.assertFalse(self.a.cache.exists())
++
++    def test_change_after_first(self):
++        task = self.arm()
++        self.missing()
++        original = CacheGuard.restore_missing
++
++        def inject(guard):
++            result = original(guard)
++            put(self.b.cache, b'new version')
++            return result
++
++        with patch.object(CacheGuard, 'restore_missing', inject):
++            with self.assertRaises(CacheRefused) as ctx:
++                task.restore_missing()
++        self.assertTrue(ctx.exception.published)
++        self.assertEqual(self.a.cache.read_bytes(), b'alpha')
++        self.assertEqual(self.b.cache.read_bytes(), b'new version')
++
++    def test_late_removal(self):
++        task = self.arm()
++        self.missing()
++        original = CacheGuard.restore_missing
++
++        def inject(guard):
++            result = original(guard)
++            if self.b.cache.exists():
++                self.a.cache.unlink()
++            return result
++
++        with patch.object(CacheGuard, 'restore_missing', inject):
++            with self.assertRaises(CacheRefused) as ctx:
++                task.restore_missing()
++        self.assertTrue(ctx.exception.published)
++        self.assertFalse(self.a.cache.exists())
++        self.assertEqual(self.b.cache.read_bytes(), b'beta')
++
++    def test_cannot_serialize(self):
++        with self.assertRaises(TypeError):
++            pickle.dumps(self.arm())
++
++    def test_process(self):
++        task = self.arm()
++        self.missing()
++        with patch('os.getpid', return_value=-1):
++            with self.assertRaises(CacheRefused):
++                task.restore_missing()
++        self.assertFalse(self.a.cache.exists())
++
++    def test_concurrent_once(self):
++        task = self.arm()
++        self.missing()
++        results = []
++        gate = threading.Barrier(2)
++
++        def run():
++            gate.wait()
++            try:
++                results.append(task.restore_missing())
++            except CacheRefused:
++                results.append('refused')
++
++        pool = [threading.Thread(target=run) for _ in range(2)]
++        for t in pool:
++            t.start()
++        for t in pool:
++            t.join(10)
++            self.assertFalse(t.is_alive())
++        self.assertCountEqual(results, ['refused', ('restored', 'restored')])
++
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,260 @@
+diff --git a/build.py b/build.py
+--- a/build.py
++++ b/build.py
+@@ -5,6 +5,7 @@
+ 
+ 用法：
+   python3 build.py                         生成公开产物到 dist/（订阅为占位符，可分享）
++  python3 build.py --loon-paypal-manual    仅 Loon 家宽版把 PayPal 指向美国家宽·手动
+   python3 build.py --loon-source-order     Loon 家宽、简易版地区手动列表按来源整批排列，完整版不变
+   python3 build.py --check                 只检查 dist/ 是否与统一源一致（含 manifest.json，不写文件）
+   python3 build.py --sub-url URL [...]     额外生成已填好订阅的私密产物到 dist/private/（勿分享）
+@@ -98,7 +99,7 @@
+ PRIVATE_NOTE = "本目录包含你的订阅链接、节点凭据或个人覆盖（local.yaml），只用于导入自己的设备，不要上传、提交或发给别人。\n"
+ 
+ 
+-def render_public(model, plan, root: str = ROOT, *, source_order: bool = False) -> dict:
++def render_public(model, plan, root: str = ROOT, *, source_order: bool = False, paypal_manual: bool = False) -> dict:
+     outputs = PUBLIC_OUTPUTS.copy()
+     if source_order:
+         outputs.update({
+@@ -106,6 +107,9 @@
+             "loon/loon-simple.conf": lambda m, p: emit_loon.build(m, p, simple=True, source_order=True),
+             "loon/loon-simple-strict.conf": lambda m, p: emit_loon.build(m, p, simple=True, strict=True, source_order=True),
+         })
++    if paypal_manual:
++        outputs["loon/loon-jiakuan.conf"] = lambda m, p: emit_loon.build(
++            *home.derived(m), home=True, source_order=source_order, paypal_manual=True)
+     files = {path: fn(model, plan) for path, fn in outputs.items()}
+     manifest = {
+         "generator_version": GENERATOR_VERSION,
+@@ -357,6 +361,7 @@
+ def main(argv=None, root: str = ROOT) -> int:
+     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     ap.add_argument("--check", action="store_true")
++    ap.add_argument("--loon-paypal-manual", action="store_true", help="Loon 家宽版让 PayPal 直接使用美国家宽·手动")
+     ap.add_argument("--loon-source-order", action="store_true", help="Loon 六个地区的手动列表按订阅顺序排列")
+     ap.add_argument("--sub-url", action="append", default=[])
+     ap.add_argument("--singbox-nodes")
+@@ -372,7 +377,7 @@
+         print(e, file=sys.stderr)
+         print("统一源有错误，未改动任何产物。", file=sys.stderr)
+         return 2
+-    files = render_public(model, plan, root, source_order=a.loon_source_order)
++    files = render_public(model, plan, root, source_order=a.loon_source_order, paypal_manual=a.loon_paypal_manual)
+ 
+     if a.check:
+         drift = []
+@@ -465,7 +470,8 @@
+             private["stash-simple-strict.yaml"] = emit_stash.build(pmodel, pplan, subs, strict=True, simple=True)
+             # 家宽版（2026-12-13）
+             hmodel, hplan = home.derived(pmodel)
+-            private["loon-jiakuan.conf"] = emit_loon.build(hmodel, hplan, subs, home=True, source_order=a.loon_source_order)
++            private["loon-jiakuan.conf"] = emit_loon.build(
++                hmodel, hplan, subs, home=True, source_order=a.loon_source_order, paypal_manual=a.loon_paypal_manual)
+             private["stash-jiakuan.yaml"] = emit_stash.build(hmodel, hplan, subs, home=True)
+             private["mihomo-jiakuan-profile.yaml"] = emit_mihomo.build(hmodel, hplan, "profile", subs, home=True)
+             private["quantumultx-jiakuan.conf"] = emit_qx.build(hmodel, hplan, subs, home=True)
+@@ -554,8 +560,11 @@
+ 
+     # ---------- 3. 写盘前的结构检查（审核 F09） ----------
+     own = verify.own_files(model, files)
+-    problems = verify.check_outputs(files, own, verify.simple_spec(model, source_order=a.loon_source_order)) + \
+-        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, verify.simple_spec(pmodel, source_order=a.loon_source_order))
++    def checks(current):
++        return verify.simple_spec(current, source_order=a.loon_source_order, paypal_manual=a.loon_paypal_manual)
++
++    problems = verify.check_outputs(files, own, checks(model)) + \
++        verify.check_outputs({f"private/{k}": v for k, v in private.items()}, own, checks(pmodel))
+     if problems:
+         print("生成的配置结构有问题，未改动任何产物：\n  - " + "\n  - ".join(problems) + "\n" + _stale_private(a.out), file=sys.stderr)
+         return 2
+diff --git a/generator/emit_loon.py b/generator/emit_loon.py
+--- a/generator/emit_loon.py
++++ b/generator/emit_loon.py
+@@ -146,16 +146,26 @@
+ 
+ 
+ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool = False, simple: bool = False,
+-          home: bool = False, *, source_order: bool = False) -> str:
++          home: bool = False, *, source_order: bool = False, paypal_manual: bool = False) -> str:
+     """simple：简易版（docs/10，2026-10-21）。和完整版只差策略组（[Remote Filter] 多一条全部节点、没有自动类的组）和几行说明。
+     home：家宽版（2026-12-13，generator/home.py）。m、plan 要用 home.derived() 得到的；规则、DNS 与简易版相同，只有策略组不同。
+     家宽版只出标准版（没有严格版）。"""
++    if paypal_manual and not home:
++        raise ValueError("PayPal 手选开关只适用于 Loon 家宽版")
+     if home and (simple or strict):
+         raise ValueError("家宽版只出标准版，不和 simple / strict 一起用")
+     p = m.project
+     hc = m.hc
+     dns = m.dns
+     groups = layout_groups(m, "home" if home else ("simple" if simple else "full"), source_order=source_order)
++    if paypal_manual:
++        target = home_mod.Names(m).of("home_manual", "us")
++        if [g.members for g in groups if g.name == "PayPal"] != [[home_mod.Names(m).of("home", "us")]]:
++            raise ValueError("PayPal 默认入口变化，须重新审核")
++        if [g.kind for g in groups if g.name == target] != ["select"]:
++            raise ValueError("找不到唯一的美国手动组")
++        note = f"与美国的家宽组共用 {target}。请手选已核实的美国节点，失效时不会通过自动组换节点。"
++        groups = [replace(g, members=[target], comment=note) if g.name == "PayPal" else g for g in groups]
+     names = home_filter_names(groups) if home else simple_filter_names(m, groups)
+     flat = home_mod.loon_members(groups) if home else {g.name: home_mod.own_items(g) for g in groups}
+ 
+@@ -174,6 +184,9 @@
+             header[header.index(home_mod.MANUAL_HEAD["loon"])] = (
+                 "# 六个地区的 X·手动 按订阅顺序列出落地明确的节点，主机场整批在前需要主机场订阅排在第一。"
+                 "占位之后的节点只供手选。家宽手动组、自动回退池仍按档排列。")
++        if paypal_manual:
++            header = [line.replace("Claude、PayPal 用的家宽组", "Claude 用的家宽组") for line in header]
++            header.append("# PayPal 使用美国家宽·手动。修改该组也会改变 PayPal 的选择，节点下架后请重新确认。")
+         L += header
+     if strict:
+         L.append("# 这是【严格版】：没有命中任何域名规则的连接，不为判断规则在本机解析域名，直接交给“国外默认”；国内网站靠 [Remote Rule] 里的国内域名清单认出来。")
+diff --git a/generator/verify.py b/generator/verify.py
+--- a/generator/verify.py
++++ b/generator/verify.py
+@@ -905,7 +905,7 @@
+              "timeout_ms": 5000, "status": "204", "tolerance_ms": 50}
+ 
+ 
+-def home_spec(model, *, source_order: bool = False) -> dict:
++def home_spec(model, *, source_order: bool = False, paypal_manual: bool = False) -> dict:
+     """家宽版的结构核对要用的东西（从模型算出来；verify 只看文本）。
+     filters：{筛选正则: 标签}，标签形如 hk-home（名字只指向这个地区的，按档）、hk-01 / hk-rest（手动层按编号拆开的）、
+     u-hk-all / u-hk-home（名字说不清落地的，只在手动层排在占位后面）、all（全部节点，只给国外默认）；同一条正则只给一个标签。
+@@ -923,6 +923,8 @@
+     lg = by_subscription(hm, gs) if source_order else mix_by_number(hm, gs)
+     filters = labels_of(lg)
+     flat = home_mod.loon_members(lg)
++    if paypal_manual:
++        flat["PayPal"] = ["美国家宽·手动"]
+     groups = [(g.name, g.kind, [x if isinstance(x, str) else filters[x.final_regex()] for x in flat[g.name]]) for g in lg]
+     h = hm.home
+     n = home_mod.Names(hm)
+@@ -965,6 +967,7 @@
+         "qx": qx,
+         "placeholder_of": {r: home_mod.placeholder_name(hm, r) for r in h["region_order"]},
+         "filters": filters, "groups": groups, "interval_s": h["health_check_interval_s"],
++        "loon_paypal_manual": paypal_manual,
+         "no_hk": h["no_hk_region"], "us": "us", "other": hm.other_region["id"],
+         "claude": "Claude", "openai": "OpenAI", "paypal": "PayPal",
+         "business": [g.name for g in hm.groups],
+@@ -1061,7 +1064,8 @@
+                 problems.append(f"家宽版 {name} 的最后一个应是占位节点（Loon 忽略组里的 X·手动 时也不是空组）")
+         if extra:
+             problems.append(f"家宽版 {name} 写了不该有的参数 {sorted(extra)}")
+-    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(graph, kinds, hs, set(hs["filters"].values()))
++    return problems + _unused_group_problems(graph, kinds) + _home_route_problems(
++        graph, kinds, hs, set(hs["filters"].values()), loon_paypal_manual=hs.get("loon_paypal_manual") is True)
+ 
+ 
+ def _unused_group_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], dns_group: str = "") -> List[str]:
+@@ -1091,7 +1095,8 @@
+     return None
+ 
+ 
+-def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
++def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str],
++                         *, loon_paypal_manual: bool = False) -> List[str]:
+     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
+     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
+     每个地区组（按名字认，HOME_REGION_GROUP）一路往下只碰得到自己地区的节点（使用者 2026-12-22：所有软件都一样，除了国外默认）；
+@@ -1134,7 +1139,11 @@
+         hit = reach([name]) & bad_direct
+         if hit:
+             problems.append(f"家宽版 {name} 碰得到直连：{sorted(hit)}")
++    if loon_paypal_manual and any(kinds.get(g) != "select" for g in ("PayPal", "美国家宽·手动")):
++        problems.append("Loon 手选版的 PayPal 和美国家宽·手动都必须是选择组")
+     for name, want in HOME_FIXED_MEMBERS.items():
++        if loon_paypal_manual and name == "PayPal":
++            want = ["美国家宽·手动"]
+         if name in graph and graph[name] != want:
+             problems.append(f"家宽版 {name} 的成员应是 {want}（使用者定的，docs/06），实际 {graph[name]}")
+     # 其余业务组（B10）：默认选别的那几个是 [默认] + 标准顺序去掉它，别的都是标准顺序。业务组的名单从模型来（规则交给哪些组），
+@@ -1602,14 +1611,14 @@
+     return problems
+ 
+ 
+-def simple_spec(model, *, source_order: bool = False) -> dict:
++def simple_spec(model, *, source_order: bool = False, paypal_manual: bool = False) -> dict:
+     """简易版的结构核对要用的名字（verify 只看文本，名字从模型取）。
+     2026-12-13 起也带家宽版的（home 一项，见 home_spec）。"""
+     from . import emit_loon, home as home_mod
+     loon = emit_loon.layout_groups(model, "simple", source_order=source_order)
+     names = emit_loon.simple_filter_names(model, loon)
+     return {
+-        "home": home_spec(model, source_order=source_order),
++        "home": home_spec(model, source_order=source_order, paypal_manual=paypal_manual),
+         # Loon 每个组引用的节点筛选：[(筛选名, 正则)]，按写的先后（2026-12-25 起一个地区有二十一条）
+         "loon_filters": {g.name: [(names[x.final_regex()], emit_loon.filter_regex(x, no_placeholder=True))
+                                   for x in home_mod.own_items(g) if not isinstance(x, str)] for g in loon},
+diff --git a/tests/test_loon_paypal_manual.py b/tests/test_loon_paypal_manual.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_loon_paypal_manual.py
+@@ -0,0 +1,65 @@
++"""Opt-in Loon residential PayPal entry stays on a manually selected US node."""
++import unittest
++
++from helpers import model_and_plan
++from generator import emit_loon, home, verify
++from test_mix_by_number import Conf
++
++
++class PayPalManual(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.model, cls.plan = model_and_plan()
++        cls.hm, cls.hp = home.derived(cls.model)
++
++    def build(self, ordered, fixed):
++        args = {"paypal_manual": True} if fixed else {}
++        return emit_loon.build(self.hm, self.hp, home=True, source_order=ordered, **args)
++
++    def test_reference_has_an_automatic_layer(self):
++        for ordered in (False, True):
++            text = self.build(ordered, False)
++            self.assertEqual(Conf(text).groups["PayPal"], ["美国家宽"])
++            self.assertIn("\n美国家宽 = fallback,美国家宽·手动,", text)
++
++    def test_switch_changes_one_edge_in_each_order(self):
++        for ordered in (False, True):
++            old, new = self.build(ordered, False), self.build(ordered, True)
++            a, b = Conf(old), Conf(new)
++            self.assertEqual(list(a.groups), list(b.groups))
++            self.assertEqual(len(b.groups), 66)
++            self.assertEqual(b.groups["PayPal"], ["美国家宽·手动"])
++            self.assertIn("\n美国家宽·手动 = select,", new)
++            self.assertEqual([k for k in b.groups if a.groups[k] != b.groups[k]], ["PayPal"])
++            without_notes = lambda value: [line for line in value.splitlines() if not line.startswith("#")]
++            self.assertEqual(without_notes(old.replace("PayPal = select,美国家宽,",
++                                                        "PayPal = select,美国家宽·手动,", 1)), without_notes(new))
++            self.assertNotIn("Claude、PayPal 用的家宽组只在", new)
++
++    def test_rejects_the_other_variant_and_unsafe_edges(self):
++        for ordered in (False, True):
++            home_a = self.build(ordered, False)
++            home_b = self.build(ordered, True)
++            spec = verify.home_spec(self.model, source_order=ordered, paypal_manual=True)
++            old = verify.home_spec(self.model, source_order=ordered)
++            self.assertEqual(verify.check_home_loon(home_b, spec), [])
++            self.assertEqual(verify.check_home_loon(home_a, old), [])
++            self.assertTrue(verify.check_home_loon(home_b, old))
++            self.assertTrue(verify.check_home_loon(home_a, spec))
++            for bad in ("美国家宽", "美国·手动", "DIRECT", "香港·手动", "美国家宽·手动,日本家宽", "国外默认"):
++                corrupt = home_b.replace("PayPal = select,美国家宽·手动,", "PayPal = select," + bad + ",", 1)
++                self.assertTrue(verify.check_home_loon(corrupt, spec), bad)
++            for label in ("PayPal", "美国家宽·手动"):
++                text = home_b.replace(label + " = select,", label + " = fallback,", 1)
++                self.assertTrue(verify.check_home_loon(text, spec), label)
++
++    def test_no_other_client_changes(self):
++        a = verify.home_spec(self.model)
++        b = verify.home_spec(self.model, paypal_manual=True)
++        for client in ["qx", "mihomo", "stash"]:
++            self.assertEqual(a[client], b[client])
++
++    def test_other_variants_do_not_accept_the_switch(self):
++        for simple in (True, False):
++            with self.assertRaises(ValueError):
++                emit_loon.build(self.model, self.plan, simple=simple, paypal_manual=True)

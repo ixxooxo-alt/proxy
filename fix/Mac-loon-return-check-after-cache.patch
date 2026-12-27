@@ -1,0 +1,460 @@
+diff --git a/device-tools/loon-return-check.md b/device-tools/loon-return-check.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0028f3da90cfcf98813ef02b27de3371da56921
+--- /dev/null
++++ b/device-tools/loon-return-check.md
+@@ -0,0 +1,16 @@
++# Mac Loon 回切结果核对
++
++此增量依赖同批的单文件缓存保护候选。先应用 `Mac-loon-cache-restore-candidate.patch`，再应用本补丁。它读取三个调用方已确认的本机文件和调用方提供的现场状态。模块本身没有启动入口，也不访问网络、切换配置、写入文件或重试命令。
++
++## 两个时间点
++
++1. 切出前在原配上取可信的 `Observation`。按顺序提供实际文件名、逐项启用节点名元组、固定顺序的策略选项元组、配置已应用、连接可用、只有预期隧道、权限符合和记录状态符合。后五项必须是布尔真值。已应用的版本必须与当时看到的活动配置一致。不得把输入、摘要、名称或运行时对象写进公开日志。
++2. 用原配、缓存与独立备份三个绝对路径及两个已核验内容摘要构造 `ReturnCheck` 和独立的 `CacheGuard`。两者都限同一进程和单次事务。遇到拒绝或文件变动立即停止该流程，保留现有文件。如原保护模块报已发布，先独立复核。任何时候都不能用回切核对替代写入前检查。
++3. 原保护模块完成后，立即把实际返回值交给 `seal_before_return`。这一步重新核对原配和备份的文件编号、时间、摘要、身份、权限及父目录。缓存原本存在时还要求身份未变。三个文件均要求当前用户专有、普通文件、权限 0600、单链接。拒绝符号链接。
++4. 由独立的授权控制器发出一次回切指令，保留原始退出码，读取活动配置并等待该版本实际应用。不可因为返回非零就盲目再次切换。随后调用 `confirm(exit_code, observe)`，回调必须每次读取实时状态，不能复用缓存值。两次观察及其前后文件检查必须在封存后 120 秒内完成。
++5. 只有回切窗口内产生的新原配文件，且同设备、同路径、相同内容、相同所有者与组、权限和链接数均符合时，才允许报告 `profile_replaced=True`。缺创建时间、同编号时间异常、缓存或备份更换、文件夹更换、节点丢失或换序、策略变化、配置未应用、权限或连接异常都会停止。不能据此推定谁写了文件。
++6. 命令非零而后来状态符合时记录 `confirmed-after-command-error`。发生过原配重建或者非零退出时 `fully_clean` 均为假。只有现场状态一致才可认定已经恢复。文件核对不证明全程网络畅通，也不证明所有请求的出口。
++
++## 复核
++
++在已应用两个补丁的独立副本中进入 `device-tools`，执行 `python3 -B -m unittest -v test_loon_cache_guard test_loon_return_check`。测试仅用临时虚构数据。没有文件创建时间的平台会跳过对应的等内容更换用例，并对实测更换采取停止处理。模块依赖同版回填工具的内部只读函数，请保持两份文件成对使用。调用者仍须独立验证所选配置对应的缓存、独立备份、界面选择和实际运行版本。对同一账户下能替换任意文件的并发写入者，有限次数的观察不能提供绝对保障。
+diff --git a/device-tools/loon_return_check.py b/device-tools/loon_return_check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb4c0388daade692e6c5e1a46380305e796aa137
+--- /dev/null
++++ b/device-tools/loon_return_check.py
+@@ -0,0 +1,169 @@
++"""Read-only, single-use postflight verifier. Pair with the exact cache guard.
++
++Record a trusted baseline, use CacheGuard as usual, seal immediately before
++returning, then call confirm with a fresh observation callback. This module
++never restores, switches, retries, edits, unlinks or cleans up anything.
++"""
++import os
++import re
++import stat
++import time
++import threading
++from typing import NamedTuple
++
++from loon_cache_guard import CacheRefused, _locations, _path, _read, _stat, _stamp
++
++
++class ReviewRequired(Exception):
++    """Fixed codes only. Any failure requires separate review."""
++
++
++def _require(condition, reason):
++    if not condition:
++        raise ReviewRequired(reason)
++
++
++class Observation(NamedTuple):
++    profile: str
++    ordered_names: tuple
++    selections: tuple
++    applied: bool
++    connected: bool
++    one_tunnel: bool
++    permissions_match: bool
++    recording_matches: bool
++
++
++class Finding(NamedTuple):
++    command_exit: int
++    state: str
++    profile_replaced: bool
++    fully_clean: bool
++
++
++def command_state(exit_code, active, applied, ready):
++    """Keep the command result, even if the requested state materializes later."""
++    _require(type(exit_code) is int, 'command-exit')
++    if not all(x is True for x in (active, applied, ready)):
++        return 'unconfirmed'
++    return 'confirmed' if exit_code == 0 else 'confirmed-after-command-error'
++
++
++def _valid(view):
++    if type(view) is not Observation:
++        return False
++    if not all(v is True for v in view[3:]):
++        return False
++    if type(view.profile) is not str or not view.profile:
++        return False
++    if any(type(x) is not tuple or not x for x in (view.ordered_names, view.selections)):
++        return False
++    if not all(type(n) is str and n for n in view.ordered_names + view.selections):
++        return False
++    return (len(view.ordered_names) == len(set(view.ordered_names))
++            and all(n in view.ordered_names for n in view.selections))
++
++
++def _snapshot(paths, digests):
++    # Check each pathname at both ends of the read. Never print the bytes or paths.
++    try:
++        with _locations(paths) as (places, roots):
++            dirs = tuple((s.st_mode, s.st_uid, s.st_gid)
++                         for s in (os.fstat(fd) for fd, _ in places))
++            items, groups, births = [], [], []
++            for at, digest in zip(places, digests):
++                meta, _ = _read(at, digest, private=True)
++                _require(stat.S_IMODE(meta.mode) == 0o600, 'file-mode')
++                s = _stat(at)
++                _require(meta == _stamp(s), 'changed-during-check')
++                items.append(meta)
++                groups.append(s.st_gid)
++                births.append(getattr(s, 'st_birthtime', None))
++            _require(len({m.identity for m in items}) == 3, 'aliases')
++            with _locations(paths) as (fresh, roots_again):
++                _require(roots_again == roots, 'directory-race')
++                for i, at in enumerate(fresh):
++                    s, parent = _stat(at), os.fstat(at[0])
++                    _require((parent.st_mode, parent.st_uid, parent.st_gid) == dirs[i]
++                             and _stamp(s) == items[i] and groups[i] == s.st_gid,
++                             'changed-during-check')
++            return (roots, dirs, tuple(groups)), tuple(items), tuple(births)
++    except (OSError, CacheRefused, TypeError, ValueError, NotImplementedError):
++        raise ReviewRequired('unsafe-files') from None
++
++
++class ReturnCheck:
++    """This read-only check never authorizes a write or bypasses a CacheGuard refusal."""
++
++    def __init__(self, profile, cache, backup, *, profile_sha256, cache_sha256, expected):
++        _require(_valid(expected), 'baseline-runtime')
++        self._pid = os.getpid()
++        self._mutex = threading.Lock()
++        self._phase = 'closed'
++        try:
++            self._paths = tuple(map(_path, (profile, cache, backup)))
++        except (CacheRefused, TypeError, ValueError):
++            raise ReviewRequired('path') from None
++        self._digests = (profile_sha256, cache_sha256, cache_sha256)
++        _require(all(type(x) is str and re.fullmatch('[0-9a-f]{64}', x)
++                     for x in self._digests), 'digest')
++        self._expected = expected
++        _require(expected.profile == self._paths[0][-1], 'baseline-profile')
++        self._initial = _snapshot(self._paths, self._digests)
++        self._phase = 'bound'
++
++    def __reduce_ex__(self, protocol):
++        raise TypeError('single-use return check')
++
++    def _take(self, phase):
++        _require(os.getpid() == self._pid, 'different-process')
++        with self._mutex:
++            _require(self._phase == phase, 'sequence')
++            self._phase = 'closed'
++
++    def seal_before_return(self, guard_result):
++        self._take('bound')
++        _require(type(guard_result) is str and guard_result in ('restored', 'unchanged'),
++                 'guard-not-verified')
++        current = _snapshot(self._paths, self._digests)
++        _require(current[0] == self._initial[0], 'roots-or-ownership')
++        for i in (0, 2):
++            _require(current[1][i] == self._initial[1][i], 'source-changed-before-return')
++        if guard_result == 'unchanged':
++            _require(current[1][1] == self._initial[1][1], 'unexplained-cache-replacement')
++        self._sealed = current
++        self._begin = time.time_ns()
++        self._monotonic = time.monotonic_ns()
++        self._phase = 'sealed'
++
++    def confirm(self, exit_code, observe):
++        self._take('sealed')
++        _require(type(exit_code) is int and callable(observe), 'confirmation')
++        before = self._sealed
++        first = _snapshot(self._paths, self._digests)
++        _require(first[0] == before[0] and first[1][1:] == before[1][1:],
++                 'protected-object-replaced')
++        old, fresh = before[1][0], first[1][0]
++        replaced = old.identity != fresh.identity
++        if replaced:
++            # Only a new same-device file born during the bounded return interval.
++            # A matching digest alone is insufficient. Birth time is mandatory here.
++            birth = first[2][0]
++            _require(birth is not None and old.identity[0] == fresh.identity[0]
++                     and (old.mode, old.owner, old.links, old.size) ==
++                         (fresh.mode, fresh.owner, fresh.links, fresh.size)
++                     and self._begin <= fresh.changed <= time.time_ns()
++                     and self._begin / 1e9 <= birth <= time.time(), 'unexpected-replacement')
++        else:
++            _require(fresh == old, 'in-place-metadata-change')
++        for _ in range(2):
++            try:
++                view = observe()
++            except Exception:
++                raise ReviewRequired('observation-failed') from None
++            _require(_valid(view) and view == self._expected, 'runtime-mismatch')
++            _require(_snapshot(self._paths, self._digests) == first, 'unstable-files')
++        _require(0 <= time.monotonic_ns() - self._monotonic <= 120 * 10**9
++                 and 0 <= time.time_ns() - self._begin <= 120 * 10**9, 'return-window')
++        state = command_state(exit_code, True, True, True)
++        return Finding(exit_code, state, replaced, not replaced and exit_code == 0)
+diff --git a/device-tools/test_loon_return_check.py b/device-tools/test_loon_return_check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..345c27c2ff3370ce7d72d446a75d264875f79c2d
+--- /dev/null
++++ b/device-tools/test_loon_return_check.py
+@@ -0,0 +1,257 @@
++"""Synthetic files only. No Loon calls, profiles, or live network."""
++import hashlib
++import os
++from pathlib import Path
++import pickle
++import tempfile
++import time
++import unittest
++from unittest.mock import patch
++
++from loon_cache_guard import CacheGuard, CacheRefused
++from loon_return_check import Observation, ReturnCheck, ReviewRequired, command_state
++
++
++def digest(b):
++    return hashlib.sha256(b).hexdigest()
++
++
++class TestReturnCheck(unittest.TestCase):
++    def setUp(self):
++        work = tempfile.TemporaryDirectory()
++        self.addCleanup(work.cleanup)
++        self.root = Path(work.name).resolve()
++        self.profile, self.cache, self.copy = [self.root / n / 'x'
++                                               for n in ('original', 'cache', 'saved')]
++        self.paths = self.profile, self.cache, self.copy
++        for p in self.paths:
++            p.parent.mkdir(mode=0o700)
++            p.write_bytes(b'fixture' if p == self.profile else b'payload')
++            p.chmod(0o600)
++        self.kw = dict(profile_sha256=digest(b'fixture'), cache_sha256=digest(b'payload'))
++        self.view = Observation('x', ('alpha', 'beta'), ('beta', 'alpha'),
++                                True, True, True, True, True)
++        self.check = ReturnCheck(*self.paths, expected=self.view, **self.kw)
++        self.guard = CacheGuard(*self.paths, **self.kw)
++
++    def seal(self, missing=False):
++        if missing:
++            self.cache.unlink()
++        result = self.guard.restore_missing()
++        self.assertEqual(result, 'restored' if missing else 'unchanged')
++        self.check.seal_before_return(result)
++
++    def replace(self, p, value=None):
++        t = p.with_name('new')
++        t.write_bytes(p.read_bytes() if value is None else value)
++        t.chmod(0o600)
++        t.replace(p)
++
++    def confirm(self, code=0):
++        return self.check.confirm(code, lambda: self.view)
++
++    def test_unchanged(self):
++        self.seal()
++        self.assertTrue(self.confirm().fully_clean)
++
++    def test_real_guard_missing(self):
++        self.seal(True)
++        self.assertTrue(self.confirm().fully_clean)
++        self.assertEqual(self.cache.read_bytes(), b'payload')
++
++    @unittest.skipUnless(hasattr(os.stat(__file__), 'st_birthtime'), 'requires file birth time')
++    def test_after_switch_same_bytes_new_profile(self):
++        self.seal(True)
++        self.replace(self.profile)
++        result = self.confirm()
++        self.assertTrue(result.profile_replaced)
++        self.assertFalse(result.fully_clean)
++        self.assertEqual(result.state, 'confirmed')
++
++    def test_command_error_kept(self):
++        self.seal()
++        value = self.confirm(1)
++        self.assertEqual(value.command_exit, 1)
++        self.assertEqual(value.state, 'confirmed-after-command-error')
++        self.assertFalse(value.fully_clean)
++
++    def test_no_blind_command_acceptance(self):
++        for code in (0, 1, -100):
++            for values in [(False, True, True), (True, False, True), (True, True, False)]:
++                self.assertEqual(command_state(code, *values), 'unconfirmed')
++
++    def test_refusal_is_terminal(self):
++        with self.assertRaises(ReviewRequired):
++            self.check.seal_before_return('refused')
++        with self.assertRaises(ReviewRequired):
++            self.check.seal_before_return('unchanged')
++
++    def test_unchanged_cannot_mask_different_inode(self):
++        self.replace(self.cache)
++        with self.assertRaises(ReviewRequired):
++            self.check.seal_before_return('unchanged')
++
++    def test_write_protection_still_strict(self):
++        self.cache.unlink()
++        self.replace(self.profile)
++        with self.assertRaises(CacheRefused):
++            self.guard.restore_missing()
++        self.assertFalse(self.cache.exists())
++
++    def test_replaced_before_seal(self):
++        r = self.guard.restore_missing()
++        self.replace(self.profile)
++        with self.assertRaises(ReviewRequired):
++            self.check.seal_before_return(r)
++
++    def test_preexisting_duplicate_profile(self):
++        old = self.root / 'preexisting'
++        old.write_bytes(b'fixture')
++        old.chmod(0o600)
++        time.sleep(.01)
++        self.seal()
++        old.replace(self.profile)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_backup_content_replaced(self):
++        self.seal()
++        self.replace(self.copy, b'other')
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_profile_content_replaced(self):
++        self.seal()
++        self.replace(self.profile, b'changed')
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_backup_replaced_equal(self):
++        self.seal()
++        self.replace(self.copy)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_cache_replaced_equal(self):
++        self.seal()
++        self.replace(self.cache)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_backup_directory_swap(self):
++        self.seal()
++        former = self.root / 'former'
++        self.copy.parent.rename(former)
++        self.copy.parent.mkdir(mode=0o700)
++        (former / self.copy.name).rename(self.copy)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_directory_mode_drift(self):
++        self.seal()
++        self.profile.parent.chmod(0o755)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_mode_drift(self):
++        self.seal()
++        self.profile.chmod(0o640)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_symlink(self):
++        self.seal()
++        self.cache.unlink()
++        self.cache.symlink_to(self.copy)
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_extra_link(self):
++        self.seal()
++        os.link(self.profile, self.root / 'alias')
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_same_inode_mutation(self):
++        self.seal()
++        os.utime(self.profile, (10, 10))
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_missing_cache(self):
++        self.seal()
++        self.cache.unlink()
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++        self.assertFalse(self.cache.exists())
++
++    def test_readonly_until_seal(self):
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_two_calls_rejected(self):
++        self.seal()
++        self.confirm()
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++
++    def test_no_serialization(self):
++        with self.assertRaises(TypeError):
++            pickle.dumps(self.check)
++
++    def test_runtime_changed_between_checks(self):
++        self.seal()
++        data = iter((self.view, self.view._replace(one_tunnel=False)))
++        with self.assertRaises(ReviewRequired):
++            self.check.confirm(0, lambda: next(data))
++
++    def test_file_changes_during_observation(self):
++        self.seal()
++
++        def drift():
++            self.replace(self.profile)
++            return self.view
++        with self.assertRaises(ReviewRequired):
++            self.check.confirm(0, drift)
++
++    def test_mismatched_baseline(self):
++        with self.assertRaises(ReviewRequired):
++            ReturnCheck(*self.paths, expected=self.view._replace(profile='wrong'), **self.kw)
++
++    def test_expiry(self):
++        self.seal()
++        with patch('loon_return_check.time.monotonic_ns', return_value=time.monotonic_ns()+121*10**9):
++            with self.assertRaises(ReviewRequired):
++                self.confirm()
++
++    def test_observation_errors_hidden(self):
++        self.seal()
++
++        def unavailable():
++            raise OSError('private detail')
++        with self.assertRaisesRegex(ReviewRequired, '^observation-failed$'):
++            self.check.confirm(0, unavailable)
++
++
++def mismatch(field, value):
++    def test(self):
++        self.seal()
++        self.view = self.view._replace(**{field: value})
++        with self.assertRaises(ReviewRequired):
++            self.confirm()
++    return test
++
++
++for name, field, value in [
++    ('profile', 'profile', 'y'), ('order', 'ordered_names', ('beta', 'alpha')),
++    ('count', 'ordered_names', ('alpha',)), ('duplicates', 'ordered_names', ('alpha', 'alpha')),
++    ('selection', 'selections', ('alpha', 'beta')), ('applied', 'applied', False),
++    ('offline', 'connected', False), ('tunnel', 'one_tunnel', False),
++    ('permission', 'permissions_match', False), ('recording', 'recording_matches', False),
++    ('truthy_integer', 'connected', 1),
++]:
++    setattr(TestReturnCheck, 'test_runtime_' + name, mismatch(field, value))
++
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,979 @@
+diff --git a/device-tools/loon-cache-guard.md b/device-tools/loon-cache-guard.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..0967036d45e474f3c67585e8c214244fda165ef0
+--- /dev/null
++++ b/device-tools/loon-cache-guard.md
+@@ -0,0 +1,47 @@
++# Mac Loon 单文件回退保护候选
++
++仅供维护者离线审查。这个模块没有程序入口，不查找 Loon 目录，不调用 Loon，不切换配置，不取订阅，不监控文件，也不创建长期备份。把补丁交给代码维护者即可，不能当成配置或插件导入。
++
++## 适用范围
++
++调用者在同一次已授权操作中确认原配置、单一缓存文件和另存的原样备份。准备时这三份文件必须都存在。工具只允许在这次操作结束时补回缺失的同一缓存。现有文件内容不同时停下，空文件也不会被覆盖。已经丢失且事先没有完成核验的缓存无法使用这个流程。
++
++使用 Python 3.10 或更新版本和 macOS 本地文件系统。三个输入均应是经独立确认的绝对路径，路径中的每一层都不得是符号链接。各文件和直接父目录须由当前有效用户拥有，不能允许组或其他用户写入。备份目录要独立且只允许本人访问，建议目录权限 0700、备份文件 0600。备份目录和目标目录必须在同一文件系统。只接受非空、非纯空白、单链接的常规文件，每份最大 8 MiB。不要为了运行本工具降低权限或迁移真实目录。
++
++## 接入约定
++
++下面是接口示意，调用者自行提供已经核准的路径及提前锁定的 SHA-256 值。模块不会发现或验证哪个缓存从属于哪个原配置。只有外层控制程序能确认当前活动配置、用户授权、隧道、策略、节点数及回退时间。不能凭之前一次授权或一份旧摘要直接操作。
++
++~~~python
++from loon_cache_guard import CacheGuard, CacheRefused
++
++# 使用事先核实的独立基准，不从可疑输入临时计算期望值。
++ticket = CacheGuard(profile_path, cache_path, backup_path,
++                    profile_sha256=trusted_profile_digest,
++                    cache_sha256=trusted_cache_digest)
++
++# 只有外层确认本次操作仍获准回退、当前状态也符合预期后，才显式调用。
++outcome = ticket.restore_missing()
++~~~
++
++- 两个调用都可能抛出 CacheRefused。任一阶段拒绝都应停止自动步骤，保留现场并复核。每份票据只能由原进程尝试一次，失败也会消耗本次回退机会。不要循环重试或用别的文件替代。
++- 返回 restored 表示仅在目标缺失时创建了独立的 0600 文件，并在写入后验证了身份与内容。返回 unchanged 表示目标已有相符数据，或另一写入者先放入了相符数据。
++- 若异常的 published 为真，表示创建目标文件的系统调用已成功，后续核验或同步未完成。不要删除目标、覆盖或宣称已回退。即使为假，也应检查实际文件，其他进程可能已经写入。
++- 即使文件核验完成，外层也必须独立检查活动配置、节点、选项和连接状态。不要在日志里输出路径、摘要、节点、配置正文或原始系统异常。
++
++## 写入与边界
++
++先从根目录逐层打开，使用目录描述符、禁止跟随符号链接，核对文件身份、内容摘要、权限和时间戳。临时文件在私有备份目录独占创建，完整写入、同步和读回后重新核对输入。在同一文件系统中用硬链接一次性创建目标名，目标存在时不会替换。临时名只在文件身份匹配时移除，备份自身不会与目标共用同一文件。目标目录同步后再次核对。
++
++该流程假定同一用户下的调用程序可信，不能阻止拥有相同权限的其他程序主动篡改目录或在最后检查后再改文件。系统强制终止、断电、清理失败或临时名被他人换走时可能遗留私有临时文件。不能保证断电持久性、自动恢复或完整保留 ACL、扩展属性和时间戳。保守检查可能在内容相同而元数据变化时拒绝，存在硬链接的短暂并发阶段也可能拒绝。外层必须能够安全停止。
++
++## 仅用虚构数据复验
++
++从独立副本的仓库根目录执行下列命令。测试只在系统临时目录内创建虚构文件。第二条会启动 4 个只参与本次测试的 Python 子进程。没有后台驻留进程。
++
++~~~sh
++python3 -IB device-tools/test_loon_cache_guard.py -v
++python3 -IB device-tools/verify_loon_cache_races.py
++~~~
++
++并发核验在每次创建目标前同步 4 个进程，分别测试目标缺失、内容相同、内容不同、空文件、悬空链接。每类 12 次。目标缺失时只允许一个进程成功创建，其余进程可确认一致或保守拒绝。其余四类不得改变现有目标。命令退出 0 才表示对应测试完成。
+diff --git a/device-tools/loon_cache_guard.py b/device-tools/loon_cache_guard.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..44801eb55fd78eb7cd0686ba18bff4ad0bdad18e
+--- /dev/null
++++ b/device-tools/loon_cache_guard.py
+@@ -0,0 +1,246 @@
++"""Opt-in, single-use, offline Mac cache recovery helper. No Loon or network calls.
++
++Arm against three files that the caller has already identified and approved.
++Only restore_missing() can publish a file. Never run a switch on refusal.
++"""
++from contextlib import ExitStack, contextmanager
++from typing import NamedTuple
++import hashlib
++import os
++import re
++import secrets
++import stat
++import threading
++
++MAX_BYTES = 8 * 1024 * 1024
++_DIR = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
++_FILE = os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
++
++
++class CacheRefused(Exception):
++    """Only fixed reason codes are exposed. published=True requires manual review."""
++
++    def __init__(self, reason, *, published=False):
++        super().__init__(reason)
++        self.published = published
++
++
++def _require(condition, reason):
++    if not condition:
++        raise CacheRefused(reason)
++
++
++def _path(value):
++    path = os.fspath(value)
++    _require(isinstance(path, str) and path.startswith('/') and '\x00' not in path, 'path')
++    parts = tuple(path.split('/')[1:])
++    _require(all(p not in ('', '.', '..') for p in parts), 'path')
++    return parts
++
++
++def _identity(s):
++    return s.st_dev, s.st_ino
++
++
++class _Stamp(NamedTuple):
++    identity: tuple
++    mode: int
++    owner: int
++    links: int
++    size: int
++    modified: int
++    changed: int
++
++
++def _stamp(s):
++    return _Stamp(_identity(s), s.st_mode, s.st_uid, s.st_nlink,
++                  s.st_size, s.st_mtime_ns, s.st_ctime_ns)
++
++
++def _owned(s, *, private=False):
++    forbidden = 0o077 if private else 0o022
++    _require(s.st_uid == os.geteuid() and not s.st_mode & forbidden, 'permissions')
++
++
++@contextmanager
++def _directory(path, *, private):
++    # Walk from the root without following a link at any component.
++    with ExitStack() as stack:
++        fd = os.open('/', _DIR)
++        stack.callback(os.close, fd)
++        for part in path[:-1]:
++            fd = os.open(part, _DIR, dir_fd=fd)
++            stack.callback(os.close, fd)
++        s = os.fstat(fd)
++        _owned(s, private=private)
++        yield fd, _identity(s)
++
++
++@contextmanager
++def _locations(paths):
++    with ExitStack() as stack:
++        opened = [stack.enter_context(_directory(p, private=i == 2))
++                  for i, p in enumerate(paths)]
++        roots = tuple(identity for _, identity in opened)
++        _require(roots[2] not in roots[:2], 'separate-backup-directory')
++        _require(roots[1][0] == roots[2][0], 'different-filesystem')
++        yield tuple((fd, p[-1]) for p, (fd, _) in zip(paths, opened)), roots
++
++
++def _stat(at):
++    return os.stat(at[1], dir_fd=at[0], follow_symlinks=False)
++
++
++def _read(at, digest, *, private=False, optional=False):
++    try:
++        first = _stat(at)
++    except FileNotFoundError:
++        if optional:
++            return None
++        raise CacheRefused('missing-input') from None
++    _require(stat.S_ISREG(first.st_mode), 'file-kind')
++    _require(first.st_nlink == 1, 'link-count')
++    _require(not (first.st_mode & 0o7000), 'special-mode')
++    _require(0 < first.st_size <= MAX_BYTES, 'size')
++    _owned(first, private=private)
++    fd = os.open(at[1], os.O_RDONLY | _FILE, dir_fd=at[0])
++    try:
++        stamp = _stamp(first)
++        _require(_stamp(os.fstat(fd)) == stamp, 'changed-file')
++        data = bytearray()
++        while len(data) < first.st_size:
++            chunk = os.read(fd, min(65536, first.st_size - len(data)))
++            _require(chunk, 'short-read')
++            data.extend(chunk)
++        _require(not os.read(fd, 1) and _stamp(os.fstat(fd)) == stamp
++                 and _stamp(_stat(at)) == stamp, 'changed-file')
++        _require(data.strip() and hashlib.sha256(data).hexdigest() == digest, 'content')
++        return stamp, data
++    finally:
++        os.close(fd)
++
++
++def _same_temp(at, identity):
++    _require(_identity(_stat(at)) == identity, 'temporary-changed')
++
++
++@contextmanager
++def _temporary(vault_fd, data, digest):
++    # The scratch name lives in the private backup directory, not in Loon's cache.
++    name = '.restore-' + secrets.token_hex(16)
++    at = vault_fd, name
++    flags = _FILE | os.O_WRONLY | os.O_CREAT | os.O_EXCL
++    fd = os.open(name, flags, 0o600, dir_fd=vault_fd)
++    identity = None
++    try:
++        identity = _identity(os.fstat(fd))
++        os.fchmod(fd, 0o600)
++        remaining = memoryview(data)
++        while remaining:
++            n = os.write(fd, remaining)
++            _require(n > 0, 'short-write')
++            remaining = remaining[n:]
++        os.fsync(fd)
++        _same_temp(at, identity)
++        stamp, copied = _read(at, digest, private=True)
++        _require(copied == data and stat.S_IMODE(stamp.mode) == 0o600, 'temporary-copy')
++        yield at, stamp
++    finally:
++        try:
++            if identity is not None:
++                _same_temp(at, identity)
++                os.unlink(name, dir_fd=vault_fd)
++        finally:
++            os.close(fd)
++
++
++class CacheGuard:
++    """Bind an existing independent backup; consume at most once in the same process."""
++
++    __slots__ = ('_pid', '_lock', '_used', '_paths', '_digests', '_baseline', '_published')
++
++    def __init__(self, profile, cache, backup, *, profile_sha256, cache_sha256):
++        self._pid = os.getpid()
++        self._lock = threading.Lock()
++        self._used = True
++        self._published = False
++        self._digests = profile_sha256, cache_sha256
++        for value in self._digests:
++            _require(isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value), 'digest')
++        try:
++            self._paths = tuple(map(_path, (profile, cache, backup)))
++            with _locations(self._paths) as (places, roots):
++                original, target, saved = places
++                ps, _ = _read(original, profile_sha256)
++                cs, current = _read(target, cache_sha256)
++                bs, copy = _read(saved, cache_sha256, private=True)
++                _require(current == copy and len({ps.identity, cs.identity, bs.identity}) == 3, 'baseline')
++                _require(_stamp(_stat(original)) == ps and _stamp(_stat(target)) == cs,
++                         'baseline-changed')
++                self._baseline = roots, ps, bs
++        except (OSError, ValueError, TypeError, NotImplementedError):
++            raise CacheRefused('baseline-io') from None
++        self._used = False
++
++    def __reduce_ex__(self, protocol):
++        raise TypeError('single-use guard')
++
++    def _check(self, places, roots):
++        original, _, saved = places
++        _require(roots == self._baseline[0], 'directory-changed')
++        ps, _ = _read(original, self._digests[0])
++        bs, data = _read(saved, self._digests[1], private=True)
++        for current, baseline, label in ((ps, self._baseline[1], 'profile'),
++                                         (bs, self._baseline[2], 'backup')):
++            _require(current.identity == baseline.identity, label + '-replaced')
++            _require((current.modified, current.changed) == (baseline.modified, baseline.changed),
++                     label + '-timestamps')
++            _require(current == baseline, label + '-attributes')
++        return data
++
++    def _restore(self):
++        digest = self._digests[1]
++        with _locations(self._paths) as (places, roots):
++            data = self._check(places, roots)
++            _, target, saved = places
++            if _read(target, digest, optional=True) is not None:
++                return 'unchanged'
++            with _temporary(saved[0], data, digest) as (temp, stamp):
++                with _locations(self._paths) as (fresh, new_roots):
++                    self._check(fresh, new_roots)
++                    _require(_stamp(_stat(temp)) == stamp, 'temporary-changed')
++                    try:
++                        # Same-volume link creates the final name only if absent.
++                        # Never fall back to replace, rename, or a truncating open.
++                        os.link(temp[1], target[1], src_dir_fd=temp[0],
++                                dst_dir_fd=target[0], follow_symlinks=False)
++                    except FileExistsError:
++                        pass  # Recheck the winner after releasing our own scratch name.
++                    else:
++                        self._published = True
++            if self._published:
++                os.fsync(target[0])
++        with _locations(self._paths) as (fresh, roots):
++            self._check(fresh, roots)
++            final, actual = _read(fresh[1], digest, private=self._published)
++            _require(actual == data, 'final-content')
++            if self._published:
++                _require(final.identity == stamp.identity and stat.S_IMODE(final.mode) == 0o600, 'final-file')
++                return 'restored'
++            return 'unchanged'
++
++    def restore_missing(self):
++        """Return 'restored' or 'unchanged'. On any refusal stop and re-check independently."""
++        _require(os.getpid() == self._pid, 'process-changed')
++        with self._lock:
++            _require(not self._used, 'consumed')
++            self._used = True
++        try:
++            return self._restore()
++        except CacheRefused:
++            if not self._published:
++                raise
++            raise CacheRefused('published-recheck', published=True) from None
++        except (OSError, ValueError, TypeError, NotImplementedError):
++            raise CacheRefused('published-recheck' if self._published else 'restore-io',
++                               published=self._published) from None
+diff --git a/device-tools/test_loon_cache_guard.py b/device-tools/test_loon_cache_guard.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..649abe7c6a253a304b952965b92e60090f6b6517
+--- /dev/null
++++ b/device-tools/test_loon_cache_guard.py
+@@ -0,0 +1,504 @@
++"""Offline tests. All paths are unique temporary fixtures, all bytes fictional."""
++import copy
++import errno
++import hashlib
++import os
++from pathlib import Path
++import pickle
++import stat
++import sys
++import tempfile
++import threading
++import traceback
++import unittest
++from unittest.mock import patch
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++try:
++    import loon_cache_guard as guard
++finally:
++    sys.path.pop(0)
++
++
++def digest(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def put(path, data):
++    with path.open('xb') as f:
++        f.write(data)
++    path.chmod(0o600)
++
++
++class OfflineRecovery(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory(prefix='offline-only-')
++        self.addCleanup(directory.cleanup)
++        self.root = Path(directory.name).resolve(strict=True)
++        self.home = self.root / 'fictional'
++        self.home.mkdir(mode=0o700)
++        self.profile = self.home / 'profile' / 'example.conf'
++        self.cache = self.home / 'cache' / 'item'
++        self.backup = self.home / 'vault' / 'copy'
++        self.marker = b'only fictional content\x00\xff\r\n'
++        self.original = b'fictional profile'
++        for path, content in [(self.profile, self.original), (self.cache, self.marker),
++                              (self.backup, self.marker)]:
++            path.parent.mkdir(mode=0o700)
++            put(path, content)
++        self.args = dict(profile_sha256=digest(self.original), cache_sha256=digest(self.marker))
++
++    def arm(self):
++        return guard.CacheGuard(self.profile, self.cache, self.backup, **self.args)
++
++    def missing(self):
++        token = self.arm()
++        self.cache.unlink()
++        return token
++
++    def check_no_debris(self):
++        self.assertEqual(set(self.backup.parent.iterdir()), {self.backup})
++        self.assertFalse(os.path.lexists(self.cache))
++        self.assertEqual(list(self.cache.parent.iterdir()), [])
++
++    def test_missing_only_byte_exact_private_copy(self):
++        token = self.missing()
++        self.assertEqual(token.restore_missing(), 'restored')
++        self.assertEqual(self.cache.read_bytes(), self.marker)
++        self.assertEqual(self.backup.read_bytes(), self.marker)
++        self.assertFalse(self.cache.samefile(self.backup))
++        self.assertEqual(stat.S_IMODE(self.cache.stat().st_mode), 0o600)
++        self.assertEqual(self.cache.stat().st_nlink, 1)
++        self.assertEqual(set(self.backup.parent.iterdir()), {self.backup})
++
++    def test_identical_cache_untouched(self):
++        token = self.arm()
++        old = self.cache.stat()
++        with patch.object(os, 'link', side_effect=AssertionError('unexpected link')):
++            self.assertEqual(token.restore_missing(), 'unchanged')
++        new = self.cache.stat()
++        self.assertEqual((old.st_ino, old.st_ctime_ns), (new.st_ino, new.st_ctime_ns))
++
++    def test_different_or_empty_cache_never_overwritten(self):
++        for content in (b'other cache', b'', b'  '):
++            with self.subTest(size=len(content)):
++                self.cache.write_bytes(self.marker)
++                token = self.arm()
++                self.cache.write_bytes(content)
++                before = self.cache.stat()
++                with self.assertRaises(guard.CacheRefused):
++                    token.restore_missing()
++                self.assertEqual(self.cache.read_bytes(), content)
++                self.assertEqual(self.cache.stat().st_ctime_ns, before.st_ctime_ns)
++
++    def test_requires_preexisting_verified_baseline(self):
++        for path in [self.profile, self.backup, self.cache]:
++            old = path.read_bytes()
++            path.unlink()
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++            self.assertFalse(os.path.lexists(path))
++            put(path, old)
++
++    def test_bad_or_mismatched_anchor(self):
++        for key in self.args:
++            for invalid in ('', None, 'x' * 64, digest(b'something else')):
++                with self.subTest(key=key, value=type(invalid).__name__):
++                    opts = {**self.args, key: invalid}
++                    with self.assertRaises(guard.CacheRefused):
++                        guard.CacheGuard(self.profile, self.cache, self.backup, **opts)
++
++    def test_empty_or_blank_origin_invalid_even_if_digest_agrees(self):
++        for raw in (b'', b'  \t\r\n'):
++            self.cache.write_bytes(raw)
++            self.backup.write_bytes(raw)
++            self.args['cache_sha256'] = digest(raw)
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++
++    def test_size_bound_before_copy(self):
++        with patch.object(guard, 'MAX_BYTES', len(self.marker) - 1):
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++
++    def test_different_backup_not_armed(self):
++        self.backup.write_bytes(b'different')
++        with self.assertRaises(guard.CacheRefused):
++            self.arm()
++
++    def test_cache_is_not_its_own_backup(self):
++        with self.assertRaises(guard.CacheRefused):
++            guard.CacheGuard(self.profile, self.cache, self.cache, **self.args)
++        self.backup.unlink()
++        os.link(self.cache, self.backup)
++        with self.assertRaises(guard.CacheRefused):
++            self.arm()
++
++    def test_changed_profile(self):
++        token = self.missing()
++        self.profile.write_bytes(b'second profile')
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_profile_replaced_with_equal_bytes(self):
++        token = self.missing()
++        self.profile.rename(self.root / 'old')
++        put(self.profile, self.original)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_changed_backup(self):
++        token = self.missing()
++        self.backup.write_bytes(b'bad backup')
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_backup_replaced_with_equal_bytes(self):
++        token = self.missing()
++        self.backup.rename(self.root / 'old')
++        put(self.backup, self.marker)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_broadened_file_permissions(self):
++        token = self.missing()
++        self.backup.chmod(0o644)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_unsafe_directories(self):
++        for folder, mode in [(self.backup.parent, 0o755), (self.cache.parent, 0o777),
++                             (self.profile.parent, 0o770)]:
++            folder.chmod(mode)
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++            folder.chmod(0o700)
++
++    def test_changed_cache_directory(self):
++        token = self.missing()
++        self.cache.parent.rename(self.root / 'old')
++        self.cache.parent.mkdir(mode=0o700)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++        self.assertEqual(list((self.root / 'old').iterdir()), [])
++
++    def test_no_parent_symlink(self):
++        real = self.root / 'elsewhere'
++        self.home.rename(real)
++        self.home.symlink_to(real, target_is_directory=True)
++        with self.assertRaises(guard.CacheRefused):
++            self.arm()
++
++    def test_symlink_substituted_after_arming(self):
++        token = self.missing()
++        old = self.root / 'old'
++        self.cache.parent.rename(old)
++        self.cache.parent.symlink_to(old, target_is_directory=True)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_no_alias_leafs(self):
++        for path in [self.profile, self.backup, self.cache]:
++            old = self.root / 'old'
++            path.rename(old)
++            path.symlink_to(old)
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++            path.unlink()
++            old.rename(path)
++
++    def test_no_dangling_target(self):
++        token = self.missing()
++        self.cache.symlink_to(self.root / 'absent')
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.assertTrue(self.cache.is_symlink())
++        self.assertFalse((self.root / 'absent').exists())
++
++    def test_refuse_hardlinked_target(self):
++        token = self.missing()
++        other = self.root / 'mirror'
++        put(other, self.marker)
++        os.link(other, self.cache)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.assertTrue(self.cache.samefile(other))
++
++    def test_no_special_files(self):
++        token = self.missing()
++        os.mkfifo(self.cache, 0o600)
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.assertTrue(stat.S_ISFIFO(self.cache.stat().st_mode))
++
++    def test_no_parent_traversal_or_relative_path(self):
++        for path in ['relative/item', '/'.join([str(self.cache.parent), '..', 'cache', 'item']),
++                     str(self.cache) + '\x00', '/', '//not/an/input']:
++            with self.assertRaises(guard.CacheRefused):
++                guard.CacheGuard(self.profile, path, self.backup, **self.args)
++
++    def test_publication_race(self):
++        link = os.link
++        for content in (self.marker, b'competitor', b''):
++            self.cache.write_bytes(self.marker)
++            token = self.missing()
++            def winner(*args, **kwargs):
++                put(self.cache, content)
++                return link(*args, **kwargs)
++            with patch.object(os, 'link', side_effect=winner):
++                if content == self.marker:
++                    self.assertEqual(token.restore_missing(), 'unchanged')
++                else:
++                    with self.assertRaises(guard.CacheRefused):
++                        token.restore_missing()
++            self.assertEqual(self.cache.read_bytes(), content)
++            self.assertEqual(set(self.backup.parent.iterdir()), {self.backup})
++
++    def test_no_overwrite_fallback_if_link_disallowed(self):
++        token = self.missing()
++        with patch.object(os, 'link', side_effect=OSError(errno.EXDEV, 'cross device')):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_sync_failure_leaves_no_file(self):
++        token = self.missing()
++        with patch.object(os, 'fsync', side_effect=OSError(errno.EIO, 'injected')):
++            with self.assertRaises(guard.CacheRefused) as raised:
++                token.restore_missing()
++        self.assertFalse(raised.exception.published)
++        self.check_no_debris()
++
++    def test_write_failure_leaves_no_file(self):
++        token = self.missing()
++        with patch.object(os, 'write', side_effect=OSError(errno.ENOSPC, 'injected')):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_short_writes(self):
++        token = self.missing()
++        write = os.write
++        with patch.object(os, 'write', side_effect=lambda fd, b: write(fd, b[:3])):
++            self.assertEqual(token.restore_missing(), 'restored')
++        self.assertEqual(self.cache.read_bytes(), self.marker)
++
++    def test_zero_length_write(self):
++        token = self.missing()
++        with patch.object(os, 'write', return_value=0):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_recheck_profile_before_link(self):
++        token = self.missing()
++        sync = os.fsync
++        def change(fd):
++            self.profile.write_bytes(b'updated while saving temporary data')
++            return sync(fd)
++        with patch.object(os, 'fsync', side_effect=change):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_post_link_change_is_uncertain_and_never_removed(self):
++        token = self.missing()
++        link = os.link
++        def changed(*args, **kwargs):
++            link(*args, **kwargs)
++            self.cache.unlink()
++            put(self.cache, b'later change')
++        with patch.object(os, 'link', side_effect=changed):
++            with self.assertRaises(guard.CacheRefused) as raised:
++                token.restore_missing()
++        self.assertTrue(raised.exception.published)
++        self.assertEqual(self.cache.read_bytes(), b'later change')
++
++    def test_refuse_second_attempt_even_after_failure(self):
++        token = self.arm()
++        self.cache.write_bytes(b'conflict')
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.cache.unlink()
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_success_not_replayed(self):
++        token = self.missing()
++        self.assertEqual(token.restore_missing(), 'restored')
++        self.cache.unlink()
++        with self.assertRaises(guard.CacheRefused):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_no_cross_process_use_or_copy(self):
++        token = self.missing()
++        for action in [copy.copy, copy.deepcopy, pickle.dumps]:
++            with self.assertRaises((TypeError, guard.CacheRefused)):
++                action(token)
++        with patch.object(os, 'getpid', return_value=-1):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_public_errors_and_repr_do_not_disclose_paths_or_data(self):
++        token = self.missing()
++        with patch.object(os, 'link', side_effect=OSError(errno.EIO, str(self.backup))):
++            try:
++                token.restore_missing()
++            except guard.CacheRefused as exc:
++                message = repr(token) + repr(exc) + traceback.format_exc()
++            else:
++                self.fail('expected a refusal')
++        for needle in [str(self.home), str(self.backup), digest(self.marker), 'only fictional content']:
++            self.assertNotIn(needle, message)
++
++    def test_simultaneous_guards_publish_once(self):
++        first = self.arm()
++        second = self.missing()
++        barrier = threading.Barrier(2, timeout=10)
++        results = []
++        link = os.link
++        def sync_link(*args, **kwargs):
++            barrier.wait()
++            return link(*args, **kwargs)
++        def run(token):
++            try:
++                results.append(token.restore_missing())
++            except Exception as exc:
++                results.append(type(exc).__name__)
++        jobs = [threading.Thread(target=run, args=(t,)) for t in (first, second)]
++        with patch.object(os, 'link', side_effect=sync_link):
++            for job in jobs:
++                job.start()
++            for job in jobs:
++                job.join(15)
++        self.assertFalse(any(j.is_alive() for j in jobs))
++        self.assertEqual(results.count('restored'), 1)
++        self.assertTrue(set(results) <= {'restored', 'unchanged', 'CacheRefused'})
++        self.assertEqual(self.cache.read_bytes(), self.marker)
++        self.assertEqual(set(self.backup.parent.iterdir()), {self.backup})
++
++
++    def test_ownership_checked(self):
++        with patch.object(os, 'geteuid', return_value=os.geteuid() + 1):
++            with self.assertRaises(guard.CacheRefused):
++                self.arm()
++
++    def test_private_directory_changed_during_temp_write(self):
++        token = self.missing()
++        sync = os.fsync
++
++        def alter(fd):
++            self.backup.parent.chmod(0o755)
++            sync(fd)
++        with patch.object(os, 'fsync', side_effect=alter):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_timestamp_changes_still_block(self):
++        token = self.missing()
++        info = self.profile.stat()
++        os.utime(self.profile, ns=(info.st_atime_ns, info.st_mtime_ns - 1_000_000_000))
++        with self.assertRaisesRegex(guard.CacheRefused, 'profile-timestamps'):
++            token.restore_missing()
++        self.check_no_debris()
++
++    def test_temporary_name_collision_does_not_remove_other_file(self):
++        token = self.missing()
++        other = self.backup.parent / '.restore-fixture'
++        put(other, b'other owner')
++        with patch.object(guard.secrets, 'token_hex', return_value='fixture'):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.assertFalse(self.cache.exists())
++        self.assertEqual(other.read_bytes(), b'other owner')
++
++    def test_replaced_temporary_name_never_unlinked(self):
++        token = self.missing()
++        scratch = self.backup.parent / '.restore-fixture'
++        sync = os.fsync
++
++        def exchanged(fd):
++            scratch.rename(self.root / 'moved')
++            put(scratch, b'other file')
++            sync(fd)
++        with patch.object(guard.secrets, 'token_hex', return_value='fixture'):
++            with patch.object(os, 'fsync', side_effect=exchanged):
++                with self.assertRaises(guard.CacheRefused):
++                    token.restore_missing()
++        self.assertFalse(self.cache.exists())
++        self.assertEqual(scratch.read_bytes(), b'other file')
++
++    def test_directory_moved_during_temp_write(self):
++        token = self.missing()
++        sync = os.fsync
++        old = self.root / 'old'
++
++        def replace_parent(fd):
++            self.cache.parent.rename(old)
++            self.cache.parent.mkdir(mode=0o700)
++            sync(fd)
++        with patch.object(os, 'fsync', side_effect=replace_parent):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++        self.assertEqual(list(old.iterdir()), [])
++
++    def test_corrupt_scratch_write_not_published(self):
++        token = self.missing()
++        write = os.write
++
++        def damaged(fd, data):
++            return write(fd, b'x' * len(data))
++        with patch.object(os, 'write', side_effect=damaged):
++            with self.assertRaises(guard.CacheRefused):
++                token.restore_missing()
++        self.check_no_debris()
++
++    def test_post_publication_sync_error_visible(self):
++        token = self.missing()
++        sync = os.fsync
++
++        def fault(fd):
++            if stat.S_ISDIR(os.fstat(fd).st_mode):
++                raise OSError(errno.EIO, 'fictional directory sync failure')
++            sync(fd)
++        with patch.object(os, 'fsync', side_effect=fault):
++            with self.assertRaises(guard.CacheRefused) as err:
++                token.restore_missing()
++        self.assertTrue(err.exception.published)
++        self.assertEqual(self.cache.read_bytes(), self.marker)
++        self.assertEqual(set(self.backup.parent.iterdir()), {self.backup})
++
++    def test_same_token_used_by_two_threads(self):
++        token = self.missing()
++        start = threading.Barrier(2, timeout=10)
++        results = []
++
++        def run():
++            start.wait()
++            try:
++                results.append(token.restore_missing())
++            except guard.CacheRefused as exc:
++                results.append(str(exc))
++        jobs = [threading.Thread(target=run) for _ in range(2)]
++        for job in jobs:
++            job.start()
++        for job in jobs:
++            job.join(15)
++        self.assertEqual(sorted(results), ['consumed', 'restored'])
++        self.assertEqual(self.cache.read_bytes(), self.marker)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/device-tools/verify_loon_cache_races.py b/device-tools/verify_loon_cache_races.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f332ba08ffdb7875e13f2f2b455938c142f84f7a
+--- /dev/null
++++ b/device-tools/verify_loon_cache_races.py
+@@ -0,0 +1,158 @@
++"""Optional synthetic concurrency check. No real profiles, CLI switches or networking."""
++from collections import Counter
++from hashlib import sha256
++import json
++import multiprocessing
++import os
++from pathlib import Path
++import sys
++import tempfile
++from unittest.mock import patch
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++try:
++    from loon_cache_guard import CacheGuard, CacheRefused
++finally:
++    sys.path.pop(0)
++
++PROFILE = b'fictional example profile'
++PAYLOAD = b'fictional cache only'
++WORKERS = 4
++REPEATS = 12
++SCENARIOS = ('absent', 'identical', 'different', 'empty', 'dangling')
++
++
++def require(condition):
++    if not condition:
++        raise RuntimeError('offline race check failed')
++
++
++def receive(pipe):
++    require(pipe.poll(30))
++    return pipe.recv()
++
++
++def worker(pipe, root):
++    real_link = os.link
++
++    def rendezvous(*args, **kwargs):
++        pipe.send('at-link')
++        require(receive(pipe) == 'continue')
++        return real_link(*args, **kwargs)
++
++    while True:
++        number = receive(pipe)
++        if number is None:
++            break
++        require(type(number) is int and 0 <= number < REPEATS * len(SCENARIOS))
++        case = root / str(number)
++        guard = CacheGuard(case / 'config' / 'profile', case / 'cache' / 'destination',
++                           case / 'vault' / 'snapshot',
++                           profile_sha256=sha256(PROFILE).hexdigest(),
++                           cache_sha256=sha256(PAYLOAD).hexdigest())
++        pipe.send('ready')
++        require(receive(pipe) == 'try')
++        with patch.object(os, 'link', new=rendezvous):
++            try:
++                result = guard.restore_missing()
++            except CacheRefused as exc:
++                require(not exc.published)
++                result = 'refused:' + str(exc)
++        pipe.send(result)
++    pipe.close()
++
++
++def create(path, data):
++    with path.open('xb') as fp:
++        fp.write(data)
++    path.chmod(0o600)
++
++
++def check(root, number, scenario, pipes):
++    case = root / str(number)
++    case.mkdir(mode=0o700)
++    profile = case / 'config' / 'profile'
++    cache = case / 'cache' / 'destination'
++    backup = case / 'vault' / 'snapshot'
++    for path, content in ((profile, PROFILE), (cache, PAYLOAD), (backup, PAYLOAD)):
++        path.parent.mkdir(mode=0o700)
++        create(path, content)
++    for pipe in pipes:
++        pipe.send(number)
++    require(all(receive(pipe) == 'ready' for pipe in pipes))
++    cache.unlink()
++    for pipe in pipes:
++        pipe.send('try')
++    ready = [receive(pipe) for pipe in pipes]
++    if ready != ['at-link'] * WORKERS:
++        raise RuntimeError('pre-link check stopped: ' + ','.join(ready))
++    competitor = {'identical': PAYLOAD, 'different': b'other writer', 'empty': b''}
++    if scenario in competitor:
++        create(cache, competitor[scenario])
++    elif scenario == 'dangling':
++        cache.symlink_to(case / 'absent')
++    before = cache.lstat() if scenario != 'absent' else None
++    for pipe in pipes:
++        pipe.send('continue')
++    replies = [receive(pipe) for pipe in pipes]
++    results = Counter(reply.split(':', 1)[0] for reply in replies)
++    refusals = Counter(reply.split(':', 1)[1] for reply in replies if reply.startswith('refused:'))
++    if scenario == 'absent':
++        require(results['restored'] == 1)
++        require(set(results) <= {'restored', 'unchanged', 'refused'})
++        require(cache.stat().st_nlink == 1 and cache.read_bytes() == PAYLOAD)
++        require(not cache.samefile(backup) and cache.stat().st_mode & 0o777 == 0o600)
++    else:
++        expected = 'unchanged' if scenario == 'identical' else 'refused'
++        require(results == {expected: WORKERS})
++        after = cache.lstat()
++        require((before.st_ino, before.st_ctime_ns) == (after.st_ino, after.st_ctime_ns))
++        if scenario == 'dangling':
++            require(cache.is_symlink() and not (case / 'absent').exists())
++        else:
++            require(cache.read_bytes() == competitor[scenario])
++    require(profile.read_bytes() == PROFILE and backup.read_bytes() == PAYLOAD)
++    require(set(cache.parent.iterdir()) == {cache} and set(backup.parent.iterdir()) == {backup})
++    return results, refusals
++
++
++def main():
++    require(len(sys.argv) == 1)
++    context = multiprocessing.get_context('spawn')
++    totals = {s: Counter() for s in SCENARIOS}
++    reasons = {s: Counter() for s in SCENARIOS}
++    with tempfile.TemporaryDirectory(prefix='offline-guard-') as temp:
++        root = Path(temp).resolve(strict=True)
++        jobs, pipes = [], []
++        try:
++            for _ in range(WORKERS):
++                parent, child = context.Pipe()
++                job = context.Process(target=worker, args=(child, root))
++                job.start()
++                child.close()
++                jobs.append(job)
++                pipes.append(parent)
++            for i in range(REPEATS * len(SCENARIOS)):
++                scenario = SCENARIOS[i % len(SCENARIOS)]
++                outcomes, codes = check(root, i, scenario, pipes)
++                totals[scenario].update(outcomes)
++                reasons[scenario].update(codes)
++            for pipe in pipes:
++                pipe.send(None)
++            for job in jobs:
++                job.join(30)
++                require(job.exitcode == 0)
++        finally:
++            for job in jobs:
++                if job.is_alive():
++                    job.terminate()
++                job.join()
++            for pipe in pipes:
++                pipe.close()
++    print(json.dumps(dict(workers=WORKERS, repeats=REPEATS, total_runs=REPEATS * len(SCENARIOS),
++                          outcomes=totals, refusal_reasons=reasons,
++                          workers_exit=[job.exitcode for job in jobs]), sort_keys=True))
++
++
++if __name__ == '__main__':
++    main()

@@ -1,0 +1,13 @@
+{
+  "device-tools/replay_loon_mac28.py": "ff028c9c85de40715f246fb3b5d248081b492bfcd96dc6a268ac774b82fa8907",
+  "docs/evidence/Loon-Mac-20261228.md": "877c9be98b1a9bcbd99c2b873d65d5a4b492e4904a5561a50e4b00ebcccf30b8",
+  "docs/evidence/loon-mac-20261228/README.md": "a9ee0351378f86b160ffd25ffcc4d154525a374637c2f27e4acce5bbb9bc9d5c",
+  "docs/evidence/loon-mac-20261228/summary.json": "6ae1b4e4303a3604b505a7e6ea4d5c076c743e2c802551ac29aa78b9e9e4f498",
+  "fix/B5-loon-manual-after-v3.patch": "1a9f6f45edca3361feca0cc6015ef091840583c9d8c17fb08e972981db197315",
+  "fix/M4-loon-native-v3-after-R26j.patch": "cc95ce1c141341d90689aaa78b31c96075bbebb7b6578507300de7a0fc2d8ed1",
+  "fix/M4-loon-native-v3-after-combined.patch": "ed361d71b503a7fa1a47b89e6b0eb92d063e77f639bca40a9628e70be14072dc",
+  "fix/M4-loon-offline-stage-for-v3.patch": "b77dc23229f6563a4d0da61626325653f270fe811337f0c01f027ad3d47ae43a",
+  "fix/Mac-loon-cache-pair-after-cache.patch": "3fa793364ba097ba7a7eedf75d48ea6dcd9ffbf096166c566b1f62b04e89b936",
+  "fix/Mac-loon-cache-restore-candidate.patch": "5f26f2251d278c08319de6caacbf5a4107db68bf3744792ca8fa81df852ea5b7",
+  "fix/Mac-loon-return-check-after-cache.patch": "6814ce1f83f023e896f54b3b8e2b481d9c2b7dabe9eee64ec95681dac7077bb6"
+}
