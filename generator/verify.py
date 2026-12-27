@@ -1495,8 +1495,16 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
             except re.error:
                 hit = None
             own = [x for x in explicit if x in local]
+            if kind == "available":
+                # available 只写成员或者只写筛选（官方 sample.conf）：混着写，整份配置导不进去（2026-12-27 iPhone 真机）。
+                # 占位就靠筛选收，所以这里核对筛选收的正好是本地区的那个，再当成组里有它
+                if explicit:
+                    problems.append(f"家宽版 {name} 又写成员又写筛选：available 这样写，圈叉导不进去")
+                own = [f"{name.split('·')[0]}·无可用节点"]
+                if hit == own and not explicit:
+                    mem = list(own)
             if hit is not None and hit != own:
-                problems.append(f"家宽版 {name} 的筛选收的占位节点应该正好是自己写明的 {own}，实际 {hit}")
+                problems.append(f"家宽版 {name} 的筛选收的占位节点应该正好是{'本地区的' if kind == 'available' else '自己写明的'} {own}，实际 {hit}")
             mem.append(label)
         got.append((name, QX_HOME_KINDS.get(kind, kind), mem))
     if [g[0] for g in got] != [g[0] for g in qx["groups"]]:

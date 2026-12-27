@@ -144,7 +144,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
               "# 直接点单个节点就固定用它。",
               "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上），筛选也收它（别的地区的不收）：",
               "# 这个地区（这一档）一个节点都没有时组里还剩它，不是空组（Quantumult X 空组怎么办，官方没写）。写两遍是因为官方没写",
-              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。"]
+              "# 写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。每档一个的“X·Y档”是 available，只写筛选：",
+              "# 2026-12-27 iPhone 1.9.1 上，available 又写成员又写筛选，整份配置导不进去。"]
     elif simple:
         L += ["# 每个地区一条（按名字归到这个地区的全部节点，含名字说不清落地的）；“国外默认”另用一条全部节点（去掉提示行）。",
               "# 简易版只有 static（手选）：点哪个用哪个，挂了不会自动换。",
@@ -171,7 +172,11 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 地区组、PayPal 固定入口和家宽版按名字筛节点的组是占位节点 + 一条筛选；完整版二选一
         parts = [_pol(x) for x in g.members]
         if home and g.tiered:
-            parts = [g.placeholder, f"server-tag-regex={_regex(g.tiered[0])}"]
+            # available 只写筛选，不写明占位（筛选本来就收它）：官方 sample.conf 的 available 要么只写成员、要么只写筛选；
+            # 2026-12-27 iPhone 真机：混写的 available 整份配置导不进去（“配置文件语法错误，line 143”），static 混写没有报错
+            parts = [f"server-tag-regex={_regex(g.tiered[0])}"]
+            if kind != "available":
+                parts.insert(0, g.placeholder)
         if simple and g.placeholder:
             parts.append(g.placeholder)
         if g.nodes is not None:

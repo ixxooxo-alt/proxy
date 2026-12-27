@@ -646,7 +646,7 @@ def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
                 # 审核第 5 轮 E01：这一档没有节点时会不会只剩占位，没验证
                 g = dataclasses.replace(g, comment=g.comment.replace(
                     "最前面是占位，这一档没有节点时组里只剩它",
-                    "筛选前面写明了占位；这一档没有节点时是只剩占位、还是像旧教程说的走直连，没在 App 上验证（见文件头）"))
+                    "占位只靠筛选收（这种组又写成员又写筛选，整份导不进去）；这一档没有节点时是只剩占位、还是像旧教程说的走直连，没在 App 上验证（见文件头）"))
         elif g.kind == "fallback":
             if g.placeholder or g.region not in holder:
                 raise ValueError(f"Quantumult X 家宽版：{g.name} 没想到的写法")

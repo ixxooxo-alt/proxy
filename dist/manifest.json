@@ -4,7 +4,7 @@
   "simple_version": "2026.12.27-1",
   "home_version": "2026.12.27-1",
   "docs_checked": "2026-09-23",
-  "source_sha256": "b98470c1e6f5949cf19eab3c9e217429842afc0034fa2aa57481f8d2799eacce",
+  "source_sha256": "c61cd456a8ad3dea802d76ea2843a2c39e968ec2004459b26c8cd8c79b6f49c9",
   "rule_counts": {
     "lan_and_system": 24,
     "ad_exceptions": 12,
@@ -43,7 +43,7 @@
     "mihomo/mihomo-profile.yaml": "5523fe92b1f757c0632f00706171a2d8992ab4cca27e4ae2d4d5325dd3de6279",
     "mihomo/mihomo-simple-core.yaml": "11f7c63cb19801d80b51f649a8387d561437d4de9dfdfa8fd401710880b25744",
     "mihomo/mihomo-simple-profile.yaml": "cbdc597b759edd41c7b16b50fb55191cb550f216be4fac8e5b44ee452f29aa2d",
-    "quantumultx/quantumultx-jiakuan.conf": "217b088ef133f61f27584ca9c0f9f7883b8fadaa20edc64f1a26d63697603d52",
+    "quantumultx/quantumultx-jiakuan.conf": "328e06ad8be146649af443bcdfc4d95355ff2505d785637a70643f45b3bcc970",
     "quantumultx/quantumultx-simple-strict.conf": "0c90e722f61945d957ff446b4ad50124258028f15fe2d18b64e88a2ac01311bd",
     "quantumultx/quantumultx-simple.conf": "89312b2ba3acf2e2da78e045f9b7cc5e993d843da236d9c25fa075ab59d8ffcf",
     "quantumultx/quantumultx-strict.conf": "59ae0cd8542591401e9cf0d19cb78a2e9d1d5441f3ac15a6e1239c56dbac08fe",
