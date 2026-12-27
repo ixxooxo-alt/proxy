@@ -1023,7 +1023,7 @@ class QuantumultX(unittest.TestCase):
     def test_header_says_what_is_unverified(self):
         """文件头写明：小脚本还没在手机上跑过、没在运行就是不会自动换；为什么不用 available；在手机上看到过什么。"""
         head = self.text.split("[general]")[0]
-        for phrase in ("还没在手机上跑过", "没在运行的时候就是不会自动换", "一个都没挑到时走直连", "网页打不开、没有直连", "占位节点不要点", "每 5 分钟测一次"):
+        for phrase in ("还没在手机上跑过", "没在运行的时候就是不会自动换", "闹钟（计划任务）点亮", "一个都没挑到时走直连", "网页打不开、没有直连", "占位节点不要点", "每 5 分钟测一次"):
             self.assertIn(phrase, head, phrase)
         self.assertNotIn("·手动", self.text)        # 圈叉没有“X·手动”这样的组
         self.assertNotIn("档组", self.text)

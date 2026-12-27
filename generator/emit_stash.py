@@ -731,6 +731,9 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
     ]
     out = [
         f"# Stash 覆写【{kind}{'，两个机场同时开' if two else ''}】（{version}）。统一源版本 {m.project['project']['source_version']}；由统一源生成，请勿手工修改。",
+        # 2026-12-27 iPhone 真机（docs/08 第 44 轮）：配置里管不了，只能提醒
+        "# iPhone 先关掉 设置 → Wi-Fi → 最下面的“连接助理”（iOS 27 以前叫“无线局域网助理”）：开着它，节点慢或者连不上时，iPhone 会自己用",
+        "# 手机流量另开一条、不经过 Stash，网站看到的是中国的地址，Claude 也一样（2026-12-27 iPhone 实测；关掉以后没有再漏）。",
         "# 用法（Stash 5.1 起；iPhone、iPad、Mac 相同）：",
         *steps,
         "# 机场的节点、DNS、hosts 原样保留，策略组和规则换成我们的；机场的配置和这份覆写各更新各的，互不影响。",
@@ -738,7 +741,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
         "# 不含订阅、节点、密码，可以公开。5.1 以前的 Stash 不能用：那时的 include-all 会丢掉组里写明的地区，也不认 exclude-type。",
         "",
     ]
-    out.append(_y({"name": f"统一源{kind}{'（两个机场）' if two else ''}", "desc": f"盖在机场配置上用。{how}"}).rstrip())
+    out.append(_y({"name": f"统一源{kind}{'（两个机场）' if two else ''}", "desc": f"盖在机场配置上用。{how}iPhone 先关掉 设置 → Wi-Fi → 最下面的“连接助理”，不关 Claude 会漏。"}).rstrip())
     if two:
         out += _second_airport(m)
     out.append(_y({"mode": "rule", "log-level": "warning"}).rstrip())

@@ -550,6 +550,8 @@ class OnAirport(unittest.TestCase):
             for words in ("Stash 5.1 起", "从 URL 下载", "各点一个真节点"):
                 self.assertIn(words, head, rel)
             self.assertNotIn("REPLACE-ME", t, rel)                       # 没有要填的订阅
+            for one in (t, outputs()[rel.replace(".", "-2.")]):          # 装的时候看得到：不关“连接助理”，iPhone 会绕开 Stash
+                self.assertIn("连接助理", yaml.safe_load(re.sub(r"#!replace", "", one))["desc"], rel)
 
     def test_verify_catches(self):
         def swap(a, b):

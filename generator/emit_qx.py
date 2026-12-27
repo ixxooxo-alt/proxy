@@ -252,7 +252,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
 
     L += ["", "[rewrite_local]", "", "[task_local]"]
     if home:
-        L += ["# 你点的节点挂了，在同一个组里换成能用的（说明写在小脚本开头）。不想要就在 App 里把它关掉，或者删掉这一行。",
+        L += ["# 你点的节点挂了，在同一个组里换成能用的（说明写在小脚本开头）。要“HTTP 请求”页右上角的闹钟（计划任务）点亮才会跑；不想要就把它关掉。",
               f"*/{m.home['health_check_interval_s'] // 60} * * * * {m.strict['publish_base']}{home_mod.QX_SWITCH_REL}, tag={home_mod.QX_SWITCH_TAG}, enabled=true"]
     L += ["", "[http_backend]", "", "[mitm]", ""]
     return "\n".join(L)
