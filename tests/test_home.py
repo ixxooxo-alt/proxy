@@ -903,24 +903,27 @@ class QuantumultX(unittest.TestCase):
         return REGION[r] + "·无可用节点"
 
     def test_placeholders(self):
-        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收自己写明的那一个（国外默认的一个都不收）。"""
+        """七个占位节点，写法照官方 sample.conf 的 http 节点；每条筛选正好收本地区的那一个（国外默认的一个都不收）。"""
         want = [f"http=127.0.0.1:1, fast-open=false, udp-relay=false, tag={self.ph(r)}" for r in PH_ORDER]
         self.assertEqual(self.sections["server_local"], want)
         for name, (_, mem, params) in self.groups.items():
             if name == "国外默认":
                 self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], [])
             elif "server-tag-regex" in params:
-                self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], mem, name)
+                own = mem or [name.split("·")[0] + "·无可用节点"]        # available 只写筛选，不写明占位（见 check_filter_group）
+                self.assertEqual([self.ph(r) for r in ORDER if re.search(params["server-tag-regex"], self.ph(r))], own, name)
 
     def check_filter_group(self, name, kind, rx, r, icon):
         rx = "(?i)^(?:" + self.ph(r) + "$|" + rx[len("(?i)^"):] + ")"
         k, mem, params = self.groups[name]
-        self.assertEqual((k, mem), (kind, [self.ph(r)]), name)
+        # available 又写成员又写筛选，整份配置导不进去（2026-12-27 iPhone 真机），所以只有 static 写明占位
+        self.assertEqual((k, mem), (kind, [self.ph(r)] if kind == "static" else []), name)
         self.assertEqual(params.get("server-tag-regex"), rx, name)
         self.assertEqual(set(params) - {"server-tag-regex"}, {"img-url"} if icon else set(), name)
         self.assertNotIn("=", rx, name)
         line = next(x for x in self.sections["policy"] if x.split(",", 1)[0] == f"{kind}={name}")
-        self.assertLess(line.index(self.ph(r)), line.index("server-tag-regex="), name)     # 写明的占位在筛选前面
+        if kind == "static":
+            self.assertLess(line.index(self.ph(r)), line.index("server-tag-regex="), name)     # 写明的占位在筛选前面
 
     def test_filter_groups(self):
         for r in ORDER:
