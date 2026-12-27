@@ -8,14 +8,15 @@
 - 配置文件头的版本号对不上、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 每个软件用自己那一版（APPS 里的 VERSION），所以可以只给一个软件出新版，别的几份不动。
-出一版时：先提交新版 → PINS 里填上那个提交，跑 --pin（圈叉的副本就是整份配置，每次都要重写），再提交 → PINS 里填上这第二个提交、
-改 VERSION，写那几份，读一遍写出来的，提交。
+出一版时：先提交新版 → PINS 里填上那个提交，跑 --pin qx-two/ 或 --pin loon-two/（圈叉的副本就是整份配置，每次都要重写），再提交 → PINS 里填上
+这第二个提交、改 VERSION，写那几份，读一遍写出来的，提交。Loon 多一步：配置里写的是小插件的地址，小插件的副本提交了才有地址可写，
+所以 --pin loon-two/ 要跑两次：第一次写小插件，提交；把这个提交填进 PINS 的第三格，第二次写两份配置，再提交。
 
 用法（仓库根目录）：
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py               # 全部重写
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py Stash-iPhone  # 只重写写出来的这几份
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check       # 只核对，不写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写测试副本（下面 COPIES），用 PINS 里最后一版的"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin qx-two/ # 重写这个文件夹里的测试副本（下面 COPIES），用 PINS 里最后一版的"""
 import hashlib
 import os
 import re
@@ -28,16 +29,20 @@ RAW = "https://raw.githubusercontent.com/ixxooxo-alt/proxy"
 FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
 PARSER = "dist/backup/backup-parser.js"                          # 给备用机场的节点名加后缀的小脚本（Loon、圈叉共用）
 SWITCH = "dist/quantumultx/quantumultx-jiakuan.js"               # 圈叉家宽版自动换节点的小脚本
-# 测试副本 → (正式的那份, 里面有几个小脚本的地址)
+PLUGIN = "dist/backup/backup-loon-"                              # Loon 的两个小插件（-1、-2），配置里写着它们的地址
+# 测试副本 → (正式的那份, 里面有几个小脚本、小插件的地址)
 COPIES = {"loon-two/backup-loon-1.plugin": ("dist/backup/backup-loon-1.plugin", 1),
           "loon-two/backup-loon-2.plugin": ("dist/backup/backup-loon-2.plugin", 1),
+          "loon-two/loon-jiakuan.conf": ("dist/loon/loon-jiakuan.conf", 2),
+          "loon-two/loon-simple.conf": ("dist/loon/loon-simple.conf", 2),
           "qx-two/quantumultx-jiakuan.conf": ("dist/quantumultx/quantumultx-jiakuan.conf", 2),
           "qx-two/quantumultx-simple.conf": ("dist/quantumultx/quantumultx-simple.conf", 1)}
 
-# 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
+# 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交, Loon 小插件的副本在哪个提交)。
+# 脚本、小插件正式的地址指向 main，main 更新以前用不了，测试用的都固定住
 PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
         "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("293631c", "2e98a9d"),
-        "2026.12.27-3": ("21ae895", "21ae895")}
+        "2026.12.27-3": ("21ae895", "21ae895"), "2026.12.28-1": ("d7d31d0", "")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
@@ -57,8 +62,7 @@ BY_MCP = ("在电脑上放后台跑：`nohup python3 loon_probe.py steady 30 \"�
 ROUNDS = "看每两段之间隔的是不是 5 分钟的倍数，我们每 5 分钟测一轮节点。候选：在副本里把 {0} 全部改成 3600，再看 30 分钟。"
 
 LOON = {
-    "VERSION": "2026.12.25-1", "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
-              "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin"},
+    "VERSION": "2026.12.28-1", "files": {"HOME": FOLDER + "loon-two/loon-jiakuan.conf", "SIMPLE": FOLDER + "loon-two/loon-simple.conf"},
     "shared": ["共同.md", "Loon-共同.md"], "STEADYPICK": PICK,
     "STEADYBASE": "主机场自己的 Loon 配置（没有的话，请使用者从机场网站导入一份）", "STEADYOURS": ROUNDS.format("`interval = 300`"),
     "MODE": "Loon 的模式不是“自动分流”。",
@@ -105,14 +109,12 @@ COMPUTER = dict(
     S16PRE="“系统代理”开着时浏览器不走 UDP，先请使用者关掉它，测完恢复。", STEADY=MAC,
     STEADYKILL="看内核是不是重新启动过：`ps -axo lstart,comm | grep FlClashCore`。")
 APPS = {
-    "Loon-iPhone-补测": dict(LOON, files={**LOON["files"], "TOOL": FOLDER + "probe/loon_probe.py"}, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone",
-                          TOOLNAME="连手机的小工具（在电脑上用，要 Python 3.8 以上）", T_MIX="N2、N3", T_PLUGIN="N3", T_ORDER="N2",
-                          STEADYNO="N6", STEADYP="P0", STEADY=BY_MCP,
-                          STEADYKILL="小工具最后一行写着 VPN 重新启动过几次、内存最多到多少。" + JETSAM),
-    "Loon-Mac-补测": dict(LOON, files={**LOON["files"], "TOOL": STEADY["STEADY"]}, TITLE="Loon（Mac）", BRANCH="audit/loon-mac",
-                        TOOLNAME="看断不断的小工具（要 Python 3.8 以上）", T_MIX="M3", T_PLUGIN="M1、M4", T_ORDER="M3",
-                        STEADYNO="M5", STEADYP="P0", STEADY=MAC,
-                        STEADYKILL="看 Loon 是不是重新启动过：`ps -axo lstart,comm | grep -i loon`。"),
+    "Loon-iPhone": dict(LOON, files={**LOON["files"], "TOOL": FOLDER + "probe/loon_probe.py"}, TITLE="Loon（iPhone）", BRANCH="audit/loon-iphone",
+                        TOOLNAME="连手机的小工具（在电脑上用，要 Python 3.8 以上）", STEADYNO="N11", STEADYP="P0", STEADY=BY_MCP,
+                        STEADYKILL="小工具最后一行写着 VPN 重新启动过几次、内存最多到多少。" + JETSAM),
+    "Loon-Mac": dict(LOON, files={**LOON["files"], "TOOL": STEADY["STEADY"]}, TITLE="Loon（Mac）", BRANCH="audit/loon-mac",
+                     TOOLNAME="看断不断的小工具（要 Python 3.8 以上）", STEADYNO="M11", STEADYP="P1", STEADY=MAC,
+                     STEADYKILL="看 Loon 是不是重新启动过：`ps -axo lstart,comm | grep -i loon`。"),
     "Stash-iPhone": dict(STASH, TITLE="Stash（iPhone）", BRANCH="audit/stash-iphone"),
     "QX-iPhone": dict(QX, TITLE="圈叉（iPhone）", BRANCH="audit/quantumultx-iphone"),
     "FlClash-Mac": dict(
@@ -163,12 +165,15 @@ def full(commit: str) -> str:
     return subprocess.run(["git", "rev-parse", commit + "^{commit}"], cwd=HERE, capture_output=True, check=True, text=True).stdout.strip()
 
 
-def copy(script: str, name: str) -> bytes:
-    """测试副本：只把正式那份里我们自己的小脚本的地址，从 main 换成固定的提交（main 更新以前下载不到）。"""
+def copy(pin: tuple, name: str) -> bytes:
+    """测试副本：只把正式那份里我们自己的小脚本、小插件的地址，从 main 换成固定的提交（main 更新以前下载不到）。"""
     path, n = COPIES[name]
-    text = show(script, path).decode("utf-8")
+    text = show(pin[0], path).decode("utf-8")
     assert text.count("/proxy/main/") == n, name
-    return text.replace("/proxy/main/", f"/proxy/{full(script)}/").encode("utf-8")
+    if path.startswith("dist/loon/"):                            # 配置里写的是小插件的地址，换成小插件的副本
+        text = text.replace("/proxy/main/" + PLUGIN, f"/proxy/{full(pin[2])}/{FOLDER}loon-two/backup-loon-")
+        assert "/proxy/main/" not in text, name
+    return text.replace("/proxy/main/", f"/proxy/{full(pin[0])}/").encode("utf-8")
 
 
 def code(commit: str, path: str) -> bytes:
@@ -179,7 +184,8 @@ def code(commit: str, path: str) -> bytes:
 def build(name: str) -> str:
     app = APPS[name]
     version = app["VERSION"]
-    script, commit = PINS[version][0], full(PINS[version][1])
+    pin = PINS[version]
+    script, commit = pin[0], full(pin[1])
     with open(os.path.join(HERE, name + ".md"), encoding="utf-8") as f:
         t = f.read()
     skip = re.match(r"<!-- 不用：(.+?) -->\n", t)
@@ -198,7 +204,7 @@ def build(name: str) -> str:
         if path.endswith((".conf", ".stoverride")) or (path.startswith("dist/") and path.endswith(".js")):
             assert version in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {version}"
         if path.replace(FOLDER, "") in COPIES:
-            assert blob == copy(script, path.replace(FOLDER, "")), f"{path} 没有固定到 {script}，先跑 --pin、提交"
+            assert blob == copy(pin, path.replace(FOLDER, "")), f"{path} 没有固定到 {pin}，先跑 --pin、提交"
         fill["URL_" + tag] = f"{RAW}/{commit}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
@@ -208,10 +214,13 @@ def build(name: str) -> str:
 
 
 def main() -> int:
-    if sys.argv[1:] == ["--pin"]:
+    if sys.argv[1:2] == ["--pin"]:
+        pin = list(PINS.values())[-1]
         for name in COPIES:
-            with open(os.path.join(OUT, name), "wb") as f:
-                f.write(copy(list(PINS.values())[-1][0], name))
+            if name.startswith(sys.argv[2]) and (len(pin) == 3 or not name.startswith("loon-two/loon-")):
+                with open(os.path.join(OUT, name), "wb") as f:
+                    f.write(copy(pin, name))
+                print("写好了：", name)
         return 0
     check, bad = "--check" in sys.argv[1:], []
     names = [x for x in sys.argv[1:] if x != "--check"]

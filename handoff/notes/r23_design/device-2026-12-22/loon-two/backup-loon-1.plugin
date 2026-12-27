@@ -1,10 +1,10 @@
 #!name=机场一的名字
-#!desc=两个机场同时开时用：在参数里填机场一的名字，再给机场一的订阅选上这个解析器，节点名后面就会加上它；机场自己给节点写的别名和 DNS 也会一起补上（要 Loon 3.5.2 起）。机场发来的是 Clash 格式、Loon 里一个节点都没有时也用它：会换成 Loon 的写法，只有一个机场的话名字可以空着。要 Loon 3.5.0 起。
+#!desc=两个机场同时开时用：在参数里填机场一的名字，再给机场一的订阅选上这个解析器，节点名后面就会加上它；机场自己给节点写的别名和 DNS 也会一起补上（要 Loon 3.5.2 起）。机场发来的是 Clash 格式、Loon 里一个节点都没有时也用它：会换成 Loon 的写法，只有一个机场的话名字可以空着。选上以后还是 0 个节点、或者名字后面没加上的：等半分钟（它用的脚本要先下载好），趁机场的链接开着，再更新一次这条订阅。要 Loon 3.5.0 起。
 #!type=parser
-# 统一源版本 2026.12.27-2；由统一源生成，请勿手工修改。
+# 统一源版本 2026.12.28-1；由统一源生成，请勿手工修改。
 
 [Argument]
 name = input,"",tag=机场名字,desc=例如填 A：“台湾 05 家宽”变成“台湾 05 家宽·A”。别带地区名、“家宽”这类字；空着就不加
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/293631c8c5ee98f2f1c6238d1edc4045dcbcddd6/dist/backup/backup-parser.js,tag=机场一的名字,timeout=30,argument=[{name}]
+generic script-path=https://raw.githubusercontent.com/ixxooxo-alt/proxy/d7d31d0a5b74dd93646470d7331ffaca7c702540/dist/backup/backup-parser.js,tag=机场一的名字,timeout=30,argument=[{name}]

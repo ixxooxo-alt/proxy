@@ -7,12 +7,15 @@
   python3 loon_probe.py forget              全部测完以后，删掉存下来的地址和密钥
 
   python3 loon_probe.py info                现在用哪份配置、什么模式、连上多久、内存、三个权限够不够
+  python3 loon_probe.py check 文件…           请手机上的 Loon 自己看一遍配置、插件的写法对不对，不保存
   python3 loon_probe.py look 配置文件 [名字]    组、选项、每个组里的节点和先后，逐个和配置文件对
   python3 loon_probe.py rules 配置文件        不真的连接：配置里写了的网址全问一遍，看走哪个组
   python3 loon_probe.py nodes [名字] [组]     测一次速，数两个机场、每个地区各连得上几个；没写组就用“国外默认”
   python3 loon_probe.py exits [网址…]        照规则打开 claude.ai、chatgpt.com、cloudflare、百度（或者你写的网址），看出口在哪个国家、经过谁
   python3 loon_probe.py regions [组]         Claude 的每个选项各选一次、各打开一次；写“国外默认”就试七个地区（不碰 Claude）。做完恢复
   python3 loon_probe.py dead 新加坡           把这个地区点的节点换成连不上的占位，看 Claude 多久换走、换到哪，再换回来（简易版应该一直打不开）
+  python3 loon_probe.py without 订阅…        先关掉写的这几条订阅（Loon 留着节点），看 Claude 会不会漏，再打开；全关掉就是一个节点都没有
+  python3 loon_probe.py clash [解析插件]       让手机试着读一份 Clash 格式的订阅（三个编的节点，由这台电脑发），不存进配置
   python3 loon_probe.py pick 组 选项          点选，例如 pick 台湾·手动 "台湾 02"
   python3 loon_probe.py save 文件            把每个组现在选的谁、有哪些节点，记在电脑上
   python3 loon_probe.py diff 文件            和上次记下来的比，哪些变了
@@ -33,11 +36,15 @@ import getpass
 import json
 import os
 import re
+import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import groupby
 
 SAVED = os.path.join(os.path.expanduser("~"), ".loon_probe.json")
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))      # 手机在局域网里，不经过代理
@@ -335,10 +342,15 @@ def look(path, word=""):
         else:
             bad.append(f"{g}：多了 {[x for x in got if x not in should][:4]}，少了 {[x for x in should if x not in got][:4]}")
     print(f"每个组里的选项、节点和先后，和配置文件算出来的一样的：{same} / {len(have)} 个组")
-    print("两个机场按编号挨在一起的组，前六个节点：")
+    print("点节点的组里，两个机场各占哪一段（一家整批在前，另一家整批在后；最后是占位）：")
     for g, got in have.items():
-        if any(re.fullmatch(r"F-\w\w-\d\d", m) for m in want[g]):
-            print(f"  {g}（{len([x for x in got if HOLDER not in x])} 个）：{'、'.join(got[:6])}{'……' if len(got) > 6 else ''} | 现在选的 {now[g]}")
+        if not re.fullmatch(r"F-\w+?(-LIST)?", (want[g] or [""])[0]) or want[g][0].endswith("-HOME"):
+            continue
+        front = got[:next((i for i, x in enumerate(got) if HOLDER in x), len(got))]
+        parts = [(who, list(xs)) for who, xs in groupby(front, lambda x: whose(x, word))]
+        print(f"  {g}：" + ("，再".join(f"{who} {len(xs)} 个（{xs[0]}……）" for who, xs in parts) or "没有节点") + f" | 现在选的 {now[g]}")
+        if len(parts) > 2:
+            bad.append(f"{g}：两个机场的节点混在一起，分成了 {len(parts)} 段")
     print("Claude 的选项：", "、".join(have.get("Claude", [])), "| 现在：", chain("Claude", now))
     print("有问题的：" if bad else "没有发现问题", *(f"  ✗ {x}" for x in bad), sep="\n")
 
@@ -391,6 +403,14 @@ def nodes(word="", group="国外默认"):
                 print(f"  {r} {sum(good[x] for x in of)}/{len(of)}", *(["连不上的：" + "、".join(x for x in of if not good[x])] if not all(good[x] for x in of) else []))
 
 
+def check(*files):
+    for path in files:
+        plugin = path.endswith(".plugin")
+        with open(path, encoding="utf-8") as f:
+            got = tool("loon_plugin_validate" if plugin else "loon_profile_validate", {"plugin" if plugin else "content": f.read()}, 60)
+        print(f"{os.path.basename(path)}：" + ("写法都对" if got.get("valid") is True else "手机说有问题：" + nameless(json.dumps(got, ensure_ascii=False))[:400]))
+
+
 def exits(*urls):
     t, urls = time.time() - 2, urls or (CLAUDE, OPENAI, FOREIGN, HOMELAND)
     got = opened(*((u, None) for u in urls))
@@ -404,6 +424,7 @@ def exits(*urls):
         host = u.split("/")[2]
         path = next((path_of(r) for r in seen if r.get("host") == host), "请求记录里没有")
         print(f"{said(x)} | {host} | {x['ms']} 毫秒 | {path}{odd(host, path)}" + (f" | {mask(x['error'])}" if x["error"] else ""))
+    return got
 
 
 class Restore:
@@ -429,6 +450,72 @@ def regions(group="Claude"):
             x = opened((CLAUDE if claude else FOREIGN, None))[0]
             want = next((v for k, v in WANT.items() if o.startswith(k)), None)
             print(f"{'看一眼' if not want else '通过' if x['loc'] == want else '注意'} | {o} | {said(x)} | {x['ms'] / 1000:.1f} 秒 | {chain(o, chosen())}", flush=True)
+
+
+def without(*subs):
+    turn = lambda name, on: tool("loon_node_subscription_set_enabled", {"name": name, "enabled": on}, 120)
+    groups_now = chosen()
+    before = [x for x in members("国外默认") if x not in groups_now]
+    try:
+        for x in subs:
+            turn(x, False)
+        time.sleep(5)
+        left = [x for x in members("国外默认") if x not in groups_now and HOLDER not in x]
+        print(f"关掉了 {'、'.join(subs)}，还剩 {len(left)} 个节点", flush=True)
+        if left:
+            regions()
+        elif any(x["status"] for x in exits(FOREIGN, OPENAI)):
+            print("  ✗ 一个节点都没有，国外的却打得开：漏了。没有再试 claude.ai")
+        else:
+            exits(CLAUDE, HOMELAND)
+    finally:
+        for x in reversed(subs):
+            turn(x, True)
+        time.sleep(5)
+        after = [x for x in members("国外默认") if x not in groups_now]
+        print("都打开了，" + ("节点、先后和关掉以前一样" if after == before else f"节点 {len(before)} → {len(after)} 个，先后{'变了' if sorted(after) == sorted(before) else '、个数变了'}"))
+
+
+SAMPLE = """proxies:
+  - {name: 样本 97, type: ss, server: sample.invalid, port: 443, cipher: aes-128-gcm, password: sample}
+  - {name: 样本 98, type: trojan, server: sample.invalid, port: 443, password: sample, sni: sample.invalid}
+  - name: 样本 99
+    type: vmess
+    server: sample.invalid
+    port: 443
+    uuid: 00000000-0000-4000-8000-000000000000
+    alterId: 0
+    cipher: auto
+    tls: true
+"""
+
+
+def clash(plugin="机场二的名字"):
+    came = []
+
+    class Answer(BaseHTTPRequestHandler):
+        def do_GET(self):
+            came.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/yaml; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(SAMPLE.encode())
+
+        def log_message(self, *_):
+            pass
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:            # 不真的发东西，只是问系统：去手机要从哪个地址走
+        s.connect((urllib.parse.urlsplit(API).hostname, 9))
+        me = s.getsockname()[0]
+    server = ThreadingHTTPServer((me, 0), Answer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        got = json.dumps(tool("loon_node_subscribe", {"url": f"http://{me}:{server.server_port}/clash", "name": "样本", "parserPlugin": plugin, "dryRun": True}, 120), ensure_ascii=False)
+    finally:
+        server.shutdown()
+        print(f"手机来取了 {len(came)} 次" + ("" if came else "：没有连到这台电脑，看看电脑的防火墙有没有拦"))
+    found = re.findall(r"样本 9[789][^\"\\,=]*", got)
+    print(f"认出来的节点：{'、'.join(dict.fromkeys(found)) or '回答里没有节点的名字，看下面写的个数'}（应该是三个，名字后面都有后缀）")
+    print("手机的回答：", nameless(got)[:1200])
 
 
 def dead(region):
@@ -654,7 +741,7 @@ def picked(group, member):
 if __name__ == "__main__":
     for f_out in (sys.stdout, sys.stderr):
         f_out.reconfigure(encoding="utf-8", errors="replace")               # Windows 上默认的编码写不出有些字
-    cmds = {f.__name__: f for f in (setup, airport, forget, info, look, rules, nodes, exits, regions, dead, save, diff, ask, steady, reqs, log, tools, call)}
+    cmds = {f.__name__: f for f in (setup, airport, forget, info, check, look, rules, nodes, exits, regions, without, clash, dead, save, diff, ask, steady, reqs, log, tools, call)}
     cmds["pick"] = picked
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
