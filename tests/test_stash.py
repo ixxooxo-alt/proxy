@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 import yaml
@@ -605,10 +606,10 @@ class TwoAirports(unittest.TestCase):
         args = {"backup_url": self.LINK, "backup_name": name, "backup_dns": dns}
         return fill(yaml.safe_load(outputs()[rel]))
 
-    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False):
+    def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False, resting=False):
         """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}；
         一次用一个的写成列表）。
-        saved 是以前存在这台设备上的，full 是存不进去了。"""
+        saved 是以前存在这台设备上的，full 是存不进去了；resting 是机场刚拒绝过好多次，这一次不该去问。"""
         c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
         url = (c["proxy-providers"]["备用机场"] if what == "nodes" else c["rule-providers"]["backup-airport-domains"])["url"]
@@ -627,7 +628,7 @@ class TwoAirports(unittest.TestCase):
         got = json.loads(r.stdout)
         kept = what == "domains" and saved and json.loads(saved["backup-airport"])["link"] == self.LINK
         for x in got:       # 只去下载你填的链接，下来了就不再下；下不来的，直连再试一次；域名从存着的那份里取，不下载
-            self.assertEqual({y["url"] for y in x["asked"]}, set() if kept else {self.LINK}, rel)
+            self.assertEqual({y["url"] for y in x["asked"]}, set() if kept or resting else {self.LINK}, rel)
             self.assertEqual([y["headers"].get("X-Stash-Selected-Proxy") for y in x["asked"]], [None, "DIRECT"][:len(x["asked"])], rel)
         return got
 
@@ -782,22 +783,40 @@ class TwoAirports(unittest.TestCase):
             self.assertEqual((x["response"]["status"], x["response"]["body"]), (502, "failed"))
         self.assertEqual([x["saved"] for x in got], [self.REFUSED if x == self.CLOSED[1] else {} for x in self.CLOSED[2:] + self.CLOSED])
 
-    REFUSED = {"backup-airport": json.dumps({"link": LINK, "refused": True}, separators=(",", ":"))}
+    REFUSED = {"backup-airport": json.dumps({"link": LINK, "refused": 1}, separators=(",", ":"))}
+
+    def refusals(self, got):
+        """设备上记着连着拒绝了几次；时间是刚才的。"""
+        saved = json.loads(got["saved"]["backup-airport"])
+        self.assertEqual((set(saved), saved["link"]), ({"link", "refused", "at"}, self.LINK))
+        self.assertLess(abs(time.time() * 1000 - saved["at"]), 60_000)
+        return saved["refused"]
 
     def test_a_refusal_is_not_asked_again_every_minute(self):
-        """拿不到的规则集，Stash 每分钟来取一次（2026-12-27 iPhone 的脚本日志）：机场拒绝过小脚本的，取域名时不再去问机场；
-        节点照常去问，下来了就不算拒绝；换了链接的重新问；没连上的不算拒绝。"""
-        text = "proxies:\n" + self.OWN_NODES
+        """拿不到的，Stash 每分钟再来取一次，规则集、节点都是（2026-12-27 iPhone 的脚本日志）。机场拒绝过小脚本的：取域名时不再去问机场；
+        取节点连着十次都不行，五分钟才去一次。下来了就不算拒绝；隔了一个小时、换了链接的，从头数；没连上的不算。"""
+        text, no = "proxies:\n" + self.OWN_NODES, self.CLOSED[1]
+        def after(times, minutes, link=self.LINK):
+            return {"backup-airport": json.dumps({"link": link, "refused": times, "at": int(time.time() * 1000 - minutes * 60_000)})}
         for rel in self.FILES:
-            got, = self.rename(rel, text, what="domains", saved=self.REFUSED)       # 不去下载：rename 里查
-            self.assertEqual((got["response"]["status"], got["asked"], got["said"], got["saved"]), (502, [], [], self.REFUSED), rel)
-            good, = self.rename(rel, text, saved=self.REFUSED)
-            self.assertEqual((good["response"]["status"], len(good["asked"])), (200, 1), rel)
+            for saved in (self.REFUSED, after(3, 1)):
+                got, = self.rename(rel, text, what="domains", saved=saved)          # 不去下载：rename 里查
+                self.assertEqual((got["response"]["status"], got["asked"], got["said"], got["saved"]), (502, [], [], saved), rel)
+            self.assertEqual(self.refusals(self.rename(rel, no, saved=self.REFUSED)[0]), 1, rel)        # 取域名时记的那一次不算
+            for times, minutes, then in ((1, 1, 2), (9, 1, 10), (10, 6, 11), (40, 6, 41), (40, 61, 1)):
+                got, = self.rename(rel, no, saved=after(times, minutes))
+                self.assertEqual((got["response"]["status"], self.refusals(got)), (302, then), f"{rel}：{times} 次，{minutes} 分钟以前")
+            for times in (10, 40):
+                early = after(times, 4)
+                got, = self.rename(rel, text, saved=early, resting=True)
+                self.assertEqual((got["response"], got["asked"], got["said"], got["saved"]), ({**got["response"], "status": 502, "body": "failed"}, [], [], early), rel)
+            good, = self.rename(rel, text, saved=after(40, 6))
+            self.assertEqual((good["response"]["status"], len(good["asked"]), list(json.loads(good["saved"]["backup-airport"]))), (200, 1, ["link", "used"]), rel)
             names, = self.rename(rel, text, what="domains", saved=good["saved"])
             self.assertEqual((names["response"]["status"], names["asked"]), (200, []), rel)
-            other = {"backup-airport": json.dumps({"link": self.LINK + "x", "refused": True})}
-            self.assertEqual(self.rename(rel, text, what="domains", saved=other)[0]["response"]["status"], 200, rel)
-            self.assertEqual(self.rename(rel, self.CLOSED[0], what="domains")[0]["saved"], {}, rel)
+            for what in ("nodes", "domains"):
+                self.assertEqual(self.rename(rel, text, what=what, saved=after(40, 1, self.LINK + "x"))[0]["response"]["status"], 200, rel)
+                self.assertEqual(self.rename(rel, self.CLOSED[0], what=what)[0]["saved"], {}, rel)
 
     def test_refused_by_the_airport(self):
         """机场拒绝小脚本（2026-12-27 iPhone：换身份、照分流、直连都是 403，同一条链接 Stash 当配置下载却成功，备用机场一直 0 个节点）：
@@ -813,7 +832,10 @@ class TwoAirports(unittest.TestCase):
             for bad in (*self.CLOSED[:2], page, [self.CLOSED[2], page]):
                 got, = self.rename(rel, bad)
                 self.assertEqual(got["response"], {"status": 302, "headers": {"Location": self.LINK}, "body": ""}, rel)
-                self.assertEqual(got["saved"], {} if bad == self.CLOSED[0] else self.REFUSED, rel)
+                if bad == self.CLOSED[0]:
+                    self.assertEqual(got["saved"], {}, rel)
+                else:
+                    self.assertEqual(self.refusals(got), 1, rel)
             said = "\n".join(got["said"])
             self.assertRegex(said, r"HTTP 403：cloudflare / challenge / Just a moment", rel)
             self.assertIn("改由 Stash 自己下载", said, rel)
