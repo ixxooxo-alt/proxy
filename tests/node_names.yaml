@@ -620,6 +620,7 @@ expect:
     - "官网：hk.example.com"
     - "最新网址：us.example.com"
     - "公告：香港节点维护中"
+    - "套餐到期 美国家宽"                 # 2026-12-27：没写冒号的（面板写出来的都有冒号）
     - "TG群：@hk_nodes"
     - "邮箱：admin@example.jp"
     - "套餐：年付 香港专线"
@@ -819,5 +820,6 @@ short_differs:
   - {name: "via 香港 01", groups: [], auto: []}
   - {name: "via-HK-01", groups: [], auto: []}
   - {name: "🇭🇰→ 01", groups: [], auto: []}
-  # 英文的提示行只在没有地区字样时认得出
+  # 又写着地区的提示行：中文的只认“词 + 冒号”，英文的认不出
+  - {name: "套餐到期 美国家宽", groups: [us], auto: [us]}
   - {name: "Expire: 2026-12-31 (JP)", groups: [jp], auto: [jp]}

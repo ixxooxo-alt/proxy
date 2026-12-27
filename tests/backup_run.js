@@ -4,7 +4,7 @@
 //   {stash: {url, headers, argument, answer: {error, status, data}, saved, full}}（Stash 覆写里的改名脚本）。
 //   answer 是机场的回答（写成一串的，一次用一个；Loon 的不写就是链接关着，403；写了的，结果是 {made, asked, saved}），
 //   saved 是以前存在设备上的，full 是存不进去了；
-//   asked 是它去下载了什么，told 弹了什么通知，saved 设备上现在存着什么。
+//   asked 是它去下载了什么，told 弹了什么通知，said 日志里写了什么，saved 设备上现在存着什么。
 const fs = require("fs");
 const vm = require("vm");
 
@@ -13,14 +13,15 @@ const results = JSON.parse(fs.readFileSync(0, "utf8")).map(({ loon, qx, stash })
   const done = [];
   const asked = [];
   const told = [];
+  const said = [];
   const { full, saved: before } = loon || stash || {};
   const answers = [(loon || stash || {}).answer ?? { status: 403 }].flat();
   const saved = new Map(Object.entries(before ?? {}));
   const net = {
     $httpClient: {
       get(request, callback) {
-        const { error, status, data } = answers[Math.min(asked.push(request), answers.length) - 1];
-        callback(error, { status, headers: {} }, data);
+        const { error, status, data, headers = {} } = answers[Math.min(asked.push(request), answers.length) - 1];
+        callback(error, { status, headers }, data);
       },
     },
     $persistentStore: {
@@ -35,12 +36,12 @@ const results = JSON.parse(fs.readFileSync(0, "utf8")).map(({ loon, qx, stash })
   };
   const given = loon ? { ...net, $resource: loon.text, $resourceType: loon.type, $resourceUrl: "https://airport.example/sub", $argument: loon.argument }
     : qx ? { $resource: { ...qx, link: "x" } } : {
-      ...net, $request: { url: stash.url, method: "GET", headers: stash.headers }, $argument: stash.argument, console: { log() {} },
+      ...net, $request: { url: stash.url, method: "GET", headers: stash.headers }, $argument: stash.argument, console: { log(text) { said.push(text); } },
       $notification: { post(...said) { told.push(said); } },
     };
   code.runInNewContext({ ...given, $done: (x) => done.push(x) });
   if (done.length !== 1) throw new Error(`$done 调用了 ${done.length} 次`);
   if (loon?.answer) return { made: done[0], asked, saved: Object.fromEntries(saved) };
-  return stash ? { ...done[0], asked, told, saved: Object.fromEntries(saved) } : done[0];
+  return stash ? { ...done[0], asked, told, said, saved: Object.fromEntries(saved) } : done[0];
 });
 process.stdout.write(JSON.stringify(results));

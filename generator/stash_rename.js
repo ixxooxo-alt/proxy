@@ -10,12 +10,29 @@ const wantsDomains = $request.url.includes("domains");
 const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
 const kept = last.link === link ? last.used : "";
 if (wantsDomains && kept) reply(kept);
-else $httpClient.get({ url: link, timeout: 30, headers: { "User-Agent": agent ? $request.headers[agent] : "Stash" } }, (error, response, data) => {
-  const fresh = error || response.status !== 200 ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
-  if (renameNodes(fresh, "")) return reply(keep(fresh));
-  console.log("备用机场没有更新：" + (error ? "没连上" : "HTTP " + response.status + "，或者不是 Clash 格式的订阅") + (kept ? "。用上次下载的" : ""));
-  reply(kept);
-});
+else ask(["", "DIRECT"]); // 先照分流走；主机场的节点都不通、机场不让从国外下载的，再直连试一次
+
+function ask([route, ...others]) {
+  const headers = { "User-Agent": agent ? $request.headers[agent] : "Stash", ...(route && { "X-Stash-Selected-Proxy": route }) };
+  $httpClient.get({ url: link, timeout: 10, headers }, (error, response, data) => {
+    const refused = error || response.status !== 200;
+    const fresh = refused ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
+    if (renameNodes(fresh, "")) return reply(keep(fresh));
+    console.log("备用机场没有更新" + (route ? "（直连）" : "") + "：" + (error ? "没连上" : refused ? "HTTP " + response.status + whoSaid(response.headers, data) : "不是 Clash 格式的订阅"));
+    if (others.length) return ask(others);
+    if (kept || wantsDomains || !refused) return reply(kept);
+    // 有的机场拒绝小脚本，不拒绝 Stash 自己（2026-12-27，iPhone）：回一句“搬到那里了”，让它自己去下载你填的链接。节点照样有，只是名字后面没有后缀
+    console.log("改由 Stash 自己下载：备用机场的节点名不加后缀");
+    $done({ response: { status: 302, headers: { Location: link }, body: "" } });
+  });
+}
+
+// 谁拒绝的：挡在机场前面的网站防护，还是机场自己。网址、地址、长串的密钥都换掉，日志里不带出链接
+function whoSaid(headers, data) {
+  const words = String(data).replace(/<(script|style)[^]*?<\/\1>|<[^>]*>/gi, " ").replace(/\S*[\w-]\.[\w-]\S*|[\da-f]*:[\da-f]*:[\da-f:]*|[\w-]{16,}/gi, "…").replace(/\s+/g, " ").trim();
+  const all = [headers.server, headers["cf-mitigated"], words.slice(0, 60)].filter(Boolean);
+  return all.length ? "：" + all.join(" / ") : "";
+}
 
 function keep(text) {
   const used = ["proxies", "hosts", "dns"].map((key) => section(text, key)).join("\n"); // 只留用得到的三段

@@ -2299,8 +2299,8 @@ cases = [
         '    status: nodes ? 200 : 502,\n', '    status: 200,\n', 1))],
      'test_a_broken_link_is_an_error_not_an_empty_list'),
     ('M627 Stash 两个机场：机场回的不是 200 也照收', [('generator/stash_rename.js', lambda s: s.replace(
-        'error || response.status !== 200 ? "" :', 'error ? "" :', 1))],
-     'test_a_broken_link_is_an_error_not_an_empty_list'),
+        'const refused = error || response.status !== 200;', 'const refused = error;', 1))],
+     'test_refused_by_the_airport'),
     ('M628 Stash 两个机场：交给 Stash 的又不只是节点（机场自己的 hosts、dns 也带上了）', [('generator/stash_rename.js', lambda s: s.replace(
         'section(renameNodes(text, "·" + name.trim()), "proxies")', 'renameNodes(text, "·" + name.trim())', 1))],
      'test_the_airports_own_hosts_and_dns'),
@@ -2484,13 +2484,13 @@ cases = [
      'test_another_backup_airport'),
     # ---- Stash 两个机场：链接平时关着，下载成功的留一份（代码审核 S2），2026-12-24 ----
     ('M687 Stash 两个机场：机场的链接关着时，又不用上次下载成功的', [('generator/stash_rename.js', lambda s: s.replace(
-        '  reply(kept);\n', '  reply("");\n', 1))],
+        '|| !refused) return reply(kept);\n', '|| !refused) return reply("");\n', 1))],
      'test_the_last_good_download_is_kept'),
     ('M688 Stash 两个机场：换了备用机场的链接，还拿上一家存着的节点来用', [('generator/stash_rename.js', lambda s: s.replace(
         'last.link === link ? last.used : "";', 'last.used || "";', 1))],
      'test_what_is_kept_belongs_to_the_link'),
     ('M689 Stash 两个机场：没下载成功也去存，把上次好的那份盖掉', [('generator/stash_rename.js', lambda s: s.replace(
-        '  if (renameNodes(fresh, "")) return reply(keep(fresh));', '  if (keep(fresh) && renameNodes(fresh, "")) return reply(fresh);', 1))],
+        '    if (renameNodes(fresh, "")) return reply(keep(fresh));', '    if (keep(fresh) && renameNodes(fresh, "")) return reply(fresh);', 1))],
      'test_the_last_good_download_is_kept'),
     ('M690 Stash 两个机场：只存了节点，没存机场自己的 hosts、DNS（用存着的那份时节点连不上）', [('generator/stash_rename.js', lambda s: s.replace(
         '["proxies", "hosts", "dns"].map(', '["proxies"].map(', 1))],
@@ -2663,6 +2663,22 @@ cases = [
         '                if explicit:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选',
         '                if False:\n                    problems.append(f"家宽版 {name} 又写成员又写筛选', 1))],
      'test_verify_catches_breakage'),
+    # 2026-12-27：iPhone 上备用机场拒绝小脚本（403），一直 0 个节点
+    ('M763 Stash 两个机场：机场拒绝小脚本，又不让 Stash 自己去下载（备用机场一个节点都没有）', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (kept || wantsDomains || !refused) return reply(kept);', 'return reply(kept);', 1))],
+     'test_refused_by_the_airport'),
+    ('M764 Stash 两个机场：照分流的线路下不来，又不直连再试一次', [('generator/stash_rename.js', lambda s: s.replace(
+        'else ask(["", "DIRECT"]);', 'else ask([""]);', 1))],
+     'test_refused_by_the_airport'),
+    ('M765 Stash 两个机场：下载下来的是空的节点表，也让 Stash 自己去下载（空的当成直连）', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (kept || wantsDomains || !refused)', 'if (kept || wantsDomains)', 1))],
+     'test_a_broken_link_is_an_error_not_an_empty_list'),
+    ('M766 Stash 两个机场：日志里又带出订阅链接、地址、密钥', [('generator/stash_rename.js', lambda s: s.replace(
+        r'.replace(/\S*[\w-]\.[\w-]\S*|[\da-f]*:[\da-f]*:[\da-f:]*|[\w-]{16,}/gi, "…")', '', 1))],
+     'test_refused_by_the_airport'),
+    ('M767 Stash 两个机场：要的是域名的清单，也回真的链接（清单变成整份订阅）', [('generator/stash_rename.js', lambda s: s.replace(
+        'if (kept || wantsDomains || !refused)', 'if (kept || !refused)', 1))],
+     'test_a_broken_link_is_an_error_not_an_empty_list'),
 ]
 
 

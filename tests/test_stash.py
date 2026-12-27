@@ -604,7 +604,8 @@ class TwoAirports(unittest.TestCase):
         return fill(yaml.safe_load(outputs()[rel]))
 
     def rename(self, rel, *answers, name="B", headers=None, what="nodes", dns="223.5.5.5", saved=None, full=False):
-        """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}）。
+        """Stash 来取备用机场的节点（what=domains：取节点的域名），脚本接住：answers 是机场对下载的回答（文字，或者 {error, status, data}；
+        一次用一个的写成列表）。
         saved 是以前存在这台设备上的，full 是存不进去了。"""
         c = self.over(rel, name, dns)
         hook, = c["http"]["script"]
@@ -612,7 +613,8 @@ class TwoAirports(unittest.TestCase):
         self.assertTrue(re.search(hook["match"], url), rel)                    # 接的就是这个假地址
         self.assertIn(re.match(r"http://([^/]+)/", url).group(1) + ":80", c["http"]["force-http-engine"], rel)
         cases = [{"stash": {"url": url, "headers": headers or {"User-Agent": "Stash/5.1"}, "argument": hook["argument"], "saved": saved, "full": full,
-                            "answer": a if isinstance(a, dict) else {"error": None, "status": 200, "data": a}}} for a in answers]
+                            "answer": [x if isinstance(x, dict) else {"error": None, "status": 200, "data": x} for x in (a if isinstance(a, list) else [a])]}}
+                 for a in answers]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "rename.js")
             with open(path, "w", encoding="utf-8") as f:
@@ -622,8 +624,9 @@ class TwoAirports(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         got = json.loads(r.stdout)
         kept = what == "domains" and saved and json.loads(saved["backup-airport"])["link"] == self.LINK
-        for x in got:       # 只去下载你填的链接，一次；域名从存着的那份里取，不下载
-            self.assertEqual([y["url"] for y in x["asked"]], [] if kept else [self.LINK], rel)
+        for x in got:       # 只去下载你填的链接，下来了就不再下；下不来的，直连再试一次；域名从存着的那份里取，不下载
+            self.assertEqual({y["url"] for y in x["asked"]}, set() if kept else {self.LINK}, rel)
+            self.assertEqual([y["headers"].get("X-Stash-Selected-Proxy") for y in x["asked"]], [None, "DIRECT"][:len(x["asked"])], rel)
         return got
 
     def nodes(self, answer):
@@ -765,14 +768,35 @@ class TwoAirports(unittest.TestCase):
             got, = self.rename(rel, plain, dns="https://223.5.5.5/dns-query")
             self.assertEqual(got["told"], [], f"{rel}：填的和默认的是同一台，不用改回去")
 
-    # 机场的链接平时关着：没连上、403、登录页、不是 Clash 格式的、空的节点表
+    # 机场的链接平时关着：没连上、403（前两种是拒绝）；登录页、不是 Clash 格式的、空的节点表
     CLOSED = ({"error": "timeout", "status": 0, "data": None}, {"error": None, "status": 403, "data": "proxies:\n- name: a\n"},
               "<html>请先登录</html>", "dmxlc3M6Ly8=", "proxies: []\n", "proxies:\nrules:\n- MATCH,DIRECT\n")
 
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
-        """从来没下载成功过：回一个错误。回空的节点表会被当作直连（文档“远程代理集”）。"""
-        for got in self.rename("stash/stash-simple-2.stoverride", *self.CLOSED):
+        """从来没下载成功过、收到的又读不出节点：回一个错误。回空的节点表会被当作直连（文档“远程代理集”）。"""
+        rel = "stash/stash-simple-2.stoverride"
+        for got in self.rename(rel, *self.CLOSED[2:]) + self.rename(rel, *self.CLOSED, what="domains"):
             self.assertEqual((got["response"]["status"], got["response"]["body"], got["saved"]), (502, "failed", {}))
+
+    def test_refused_by_the_airport(self):
+        """机场拒绝小脚本（2026-12-27 iPhone：换身份、照分流、直连都是 403，同一条链接 Stash 当配置下载却成功，备用机场一直 0 个节点）：
+        先直连再试一次；还不行，叫 Stash 自己去下载真的链接：节点照样有，只是名字没有后缀。日志里写明是谁拒绝的，不带出链接、地址、密钥。"""
+        text = "proxies:\n" + self.OWN_NODES
+        page = {"error": None, "status": 403, "headers": {"server": "cloudflare", "cf-mitigated": "challenge"},
+                "data": "<html><head><title>Just a moment...</title><style>a.b{c:d}</style></head><body>203.0.113.9 2001:db8::9 " + self.LINK + " 0123456789abcdef0123</body></html>"}
+        for rel in self.FILES:
+            good, = self.rename(rel, text)
+            self.assertEqual((good["response"]["status"], len(good["asked"]), good["said"]), (200, 1, []), rel)
+            got, = self.rename(rel, [page, text])
+            self.assertEqual((got["response"], got["saved"], len(got["asked"])), (good["response"], good["saved"], 2), rel)
+            for bad in (*self.CLOSED[:2], page, [self.CLOSED[2], page]):
+                got, = self.rename(rel, bad)
+                self.assertEqual((got["response"], got["saved"]), ({"status": 302, "headers": {"Location": self.LINK}, "body": ""}, {}), rel)
+            said = "\n".join(got["said"])
+            self.assertRegex(said, r"HTTP 403：cloudflare / challenge / Just a moment", rel)
+            self.assertIn("改由 Stash 自己下载", said, rel)
+            for private in ("second-airport", "203.0.113", "db8", "0123456789abcdef", "a=1"):
+                self.assertNotIn(private, said, rel)
 
     def test_the_last_good_download_is_kept(self):
         """下载成功的在设备上留一份，下不来时交回它：节点、域名两样都是，存着的那份不动。名字、DNS 改过的，照新的来（填 DNS 时窗口多半已经关了）。"""
@@ -798,9 +822,10 @@ class TwoAirports(unittest.TestCase):
         for rel in self.FILES:
             old = before.rename(rel, text)[0]["saved"]
             self.assertEqual(before.rename(rel, self.CLOSED[1], saved=old)[0]["response"]["status"], 200, rel)
-            for what in ("nodes", "domains"):
+            for what in ("nodes", "domains"):       # 和从来没下载过一样
                 got, = self.rename(rel, self.CLOSED[1], saved=old, what=what)
-                self.assertEqual((got["response"]["status"], got["response"]["body"]), (502, "failed"), rel)
+                self.assertEqual(got["response"], self.rename(rel, self.CLOSED[1], what=what)[0]["response"], rel)
+                self.assertNotEqual(got["response"]["status"], 200, rel)
             self.assertEqual(self.rename(rel, text, full=True)[0]["response"], self.rename(rel, text)[0]["response"], rel)
 
     def test_the_same_groups_with_everything_in_them(self):
