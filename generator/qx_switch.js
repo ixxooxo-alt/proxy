@@ -34,6 +34,7 @@ async function keep(group, now, candidates, last) {
   const first = [yours, now].filter((x) => nodes.includes(x));
   const rest = nodes.filter((x) => region.test(x)).sort((a, b) => tier(a) - tier(b));
   const good = (await firstAlive(first)) || (await firstAlive([...first, ...rest]));
+  if (!good) console.log(`${group}：没有换，这个组的 ${nodes.length} 个节点一个都不通`);
   if (good && good !== now) {
     await ask("set_policy_state", { [group]: good });
     console.log(`${group}：${now} → ${good}`);

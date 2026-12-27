@@ -1142,6 +1142,7 @@ class QuantumultXSwitch(unittest.TestCase):
     写明的在前，后面是名字过了筛选的节点。你点的先用；挂了在同一个组里按 普通 → 家宽 → 蜂窝 → 星链 换；恢复了换回来；全挂了不动。"""
     NODES = ["香港 01", "香港 02", "台湾中转 00", "台湾 01 星链", "台湾 02 蜂窝", "台湾 03 家宽", "台湾 04 住宅", "台湾 05", "日本 01 家宽",
              "新加坡 01", "新加坡 02 家宽", "新加坡→香港 03 家宽", "美国 01", "美国 02 星链", "美国 03 家宽", "韩国 01", "英国 01"]
+    NONE = "韩国家宽：没有换，这个组的 0 个节点一个都不通"          # 上面的名单里没有韩国家宽：每次都这样写一行
 
     @classmethod
     def setUpClass(cls):
@@ -1183,13 +1184,14 @@ class QuantumultXSwitch(unittest.TestCase):
             "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
             "台湾": "台湾 05", "日本": "日本 01 家宽", "新加坡": "新加坡 01", "韩国": "韩国 01", "美国": "美国 01", "其他地区": "英国 01"})
         self.assertEqual(got["picks"]["韩国家宽"], "韩国·无可用节点")
+        self.assertEqual([x for x in got["said"] if "→" not in x], [self.NONE])
         self.assertEqual([(x["url"], x["opts"]) for x in got["asked"]],
                          [("http://connectivitycheck.platform.hicloud.com/generate_204", {"policy": "direct"})])
 
     def test_quiet_when_everything_works(self):
-        """都好好的：什么都不改，只测正在用的组各自那一个节点，日志里不说话。"""
+        """都好好的：什么都不改，只测正在用的组各自那一个节点；日志里只提那个没有节点的组。"""
         got = self.play({}, {})[1]
-        self.assertEqual((got["set"], got["said"]), ([], []))
+        self.assertEqual((got["set"], got["said"]), ([], [self.NONE]))
         self.assertEqual(sorted(x for some in got["tested"] for x in some),
                          ["台湾 05", "新加坡 02 家宽", "日本 01 家宽", "美国 01", "美国 03 家宽", "香港 01"])
 
@@ -1209,6 +1211,7 @@ class QuantumultXSwitch(unittest.TestCase):
         home = [x for x in self.NODES if x.startswith("台湾")]
         down, back = self.play({"click": {"Claude": "台湾家宽", "台湾家宽": "台湾 02 蜂窝"}, "dead": home}, {})
         self.assertNotIn("台湾家宽", dict(down["set"]))
+        self.assertIn("台湾家宽：没有换，这个组的 4 个节点一个都不通", down["said"])
         self.assertEqual((back["picks"]["台湾家宽"], down["picks"]["台湾家宽"]), ("台湾 02 蜂窝", "台湾 02 蜂窝"))
 
     def test_one_failure_is_not_enough(self):
@@ -1246,7 +1249,7 @@ class QuantumultXSwitch(unittest.TestCase):
         offline, refused, shut = self.play({"offline": True}, {"refuse": ["set_policy_state"]}, {"refuse": ["get_policy_state"]})
         self.assertEqual((offline["set"], offline["tested"], offline["said"]), ([], [], ["这次没有测：没有网"]))
         self.assertEqual(refused["set"], [])
-        self.assertEqual(refused["said"], ["set_policy_state：不答应"] * 11)
+        self.assertEqual([x for x in refused["said"] if x != self.NONE], ["set_policy_state：不答应"] * 11)
         self.assertEqual((shut["tested"], shut["said"]), ([], ["这次没有测：get_policy_state：不答应"]))
 
     def test_verify_catches_breakage(self):

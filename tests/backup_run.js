@@ -39,8 +39,10 @@ const results = JSON.parse(fs.readFileSync(0, "utf8")).map(({ loon, qx, stash })
       ...net, $request: { url: stash.url, method: "GET", headers: stash.headers }, $argument: stash.argument, console: { log(text) { said.push(text); } },
       $notification: { post(...said) { told.push(said); } },
     };
-  code.runInNewContext({ ...given, $done: (x) => done.push(x) });
+  const last = code.runInNewContext({ ...given, $done: (x) => (done.push(x), x) });
   if (done.length !== 1) throw new Error(`$done 调用了 ${done.length} 次`);
+  // 圈叉的解析脚本，官方手册（mcp-script-manual.md 的 Other scripts）写明：结果是整个脚本最后一句的值，$done 后面不能再有别的
+  if (qx && last !== done[0]) throw new Error("圈叉：$done 后面还有别的语句，交回去的就不是它了");
   if (loon?.answer) return { made: done[0], asked, saved: Object.fromEntries(saved) };
   return stash ? { ...done[0], asked, told, said, saved: Object.fromEntries(saved) } : done[0];
 });

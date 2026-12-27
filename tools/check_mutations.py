@@ -2734,6 +2734,12 @@ cases = [
     ('M787 圈叉家宽版又写出没有官方例子的写法（自动选的组里写明的成员和筛选混在一行）', [('generator/emit_qx.py', lambda s: s.replace(
         '        kind = KIND_MAP[g.kind]\n', '        kind = "available" if home and g.nodes else KIND_MAP[g.kind]\n', 1))],
      'test_forms.Forms.test_every_form_has_a_source'),
+    ('M788 圈叉的解析脚本：$done 后面又有别的语句（圈叉拿的是最后一句的值）', [('generator/backup_parser.js', lambda s: s.replace(
+        'else addHosts(made);\n', 'else addHosts(made);\nairport;\n', 1))],
+     'test_backup.Parser.test_quantumult_x'),
+    ('M789 圈叉的小脚本：一个能用的都没有时，日志里什么都不写', [('generator/qx_switch.js', lambda s: s.replace(
+        '  if (!good) console.log(`${group}：没有换，这个组的 ${nodes.length} 个节点一个都不通`);\n', '', 1))],
+     'test_home.QuantumultXSwitch.test_whole_region_down'),
 ]
 
 
