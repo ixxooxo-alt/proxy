@@ -200,8 +200,7 @@ def tier_regex(m: Model, base: str, tid: str) -> str:
 
 def tier_filters(m: Model, rid: str, tids: List[str], label_prefix: str = "") -> List[NodeFilter]:
     """这个地区按档的筛选（严的那条；其他地区只有一条，用它）。顺序即 tids 的顺序。"""
-    strict = m.node_regexes_strict()
-    base = strict.get(rid) or m.node_regexes()[rid]
+    base = m.short_rx.strict.get(rid) or m.short_rx.loose[rid]
     return [NodeFilter(label=f"{label_prefix}{rid}-{tid}", regex=tier_regex(m, base, tid)) for tid in tids]
 
 
@@ -213,10 +212,10 @@ def unsure_filter(m: Model, rid: str, home_only: bool) -> Optional[NodeFilter]:
     """手动层排在占位节点后面的那条筛选：按宽的算是这个地区、按严的不算的节点（名字说不清落地的，2026-10-04 使用者定：
     只进手动组，不给自动、故障转移用）；home_only：家宽手动层只收名字带家宽、蜂窝、星链的。
     其他地区宽严是同一条（没有严的），没有这样的节点，返回 None。标签 u-地区-all / u-地区-home。"""
-    strict = m.node_regexes_strict().get(rid)
+    strict = m.short_rx.strict.get(rid)
     if strict is None:
         return None
-    wide = m.node_regexes()[rid]
+    wide = m.short_rx.loose[rid]
     if not strict.startswith(PREFIX):
         raise ValueError(f"地区正则应以 {PREFIX} 开头：{strict[:20]!r}")
     cond = NO_PLACEHOLDER + (any_home_condition(m) if home_only else "") + "(?!" + strict[len(PREFIX):] + ")"
@@ -365,7 +364,7 @@ def build_groups(hm: Model) -> List[GroupSpec]:
         foreign = g.special == "foreign_default"
         return GroupSpec(
             name=g.name, kind="select", members=g.members, role="foreign_default" if foreign else "business", comment=g.note,
-            nodes=NodeFilter(ALL_LABEL, with_condition(hm.node_regex_any(), NO_PLACEHOLDER)) if foreign else None)
+            nodes=NodeFilter(ALL_LABEL, with_condition(hm.short_rx.any, NO_PLACEHOLDER)) if foreign else None)
 
     front, rest = hm.front_and_rest()
     out: List[GroupSpec] = [business(g) for g in front]
@@ -443,7 +442,7 @@ def for_loon(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     两个机场同时开时是一个机场整批列完、再列下一个；分档写几条，两个机场就一段一段地交错。这是 2026-12-26 使用者在 Mac 上提的
     （audit/loon-mac-2026.12.25-1 的 M3），12-24、25 定的按编号混着排不要了。X家宽·手动 没点过时要先用家宽，仍按档；
     自动换的组也按档。"""
-    strict, wide = hm.node_regexes_strict(), hm.node_regexes()
+    strict, wide = hm.short_rx.strict, hm.short_rx.loose
 
     def one_list(g: GroupSpec) -> GroupSpec:
         base = strict.get(g.region) or wide[g.region]
@@ -574,7 +573,7 @@ def manual_filter(hm: Model, g: GroupSpec) -> NodeFilter:
         raise ValueError(f"{g.name} 不是手动层")
     cond = NO_PLACEHOLDER + (any_home_condition(hm) if g.role == "home_manual" else "")
     kind = "anyhome" if g.role == "home_manual" else "all"
-    return NodeFilter(label=f"m-{g.region}-{kind}", regex=with_condition(hm.node_regexes()[g.region], cond))
+    return NodeFilter(label=f"m-{g.region}-{kind}", regex=with_condition(hm.short_rx.loose[g.region], cond))
 
 
 def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
@@ -669,7 +668,7 @@ def for_mihomo(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
         七个地区组排在节点前面（同一处：组自己写的 proxies 不经 filter）；
       最后加一个藏起来的“境外DNS”（同简易版：六个地区严筛选的并集，自动测速；只给境外 DNS 和规则数据的下载用），检查间隔和别的自动组一样（source/home.yaml）。"""
     from .groups import FOREIGN_DNS_LABEL
-    strict = hm.node_regexes_strict()
+    strict = hm.short_rx.strict
     out: List[GroupSpec] = []
     for g in groups:
         if g.role in ("home_region_manual", "home_manual"):

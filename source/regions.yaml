@@ -238,3 +238,51 @@ other_countries:
             Vienna, Brussels, Lisbon, Athens, Prague, Bucharest, Budapest, Sofia, Cairo, Johannesburg]
   # 不收两位 / 三位国家代码：只写代码的节点（DE-01、TUR 02）本来就进“其他地区”；
   # 收了反而会和协议、线路缩写相撞（TR、ESP、ARE……），把“香港 TR 01”这类节点挤出香港组
+
+# ---------------------------------------------------------------------------
+# 家宽版、简易版用的短筛选（2026-12-27 加，generator/regions.py 的 _Short）
+#
+# 来由：按上面那套规则拼出来的筛选每条 8,000–10,600 个字，Stash 家宽版 41 条合计 38 万字。iPhone 上的 Stash 5.1.1 一开就报
+# “收到系统内存告警，请尝试精简规则数量”，7 次都起不来（真机报告 audit/iphone-20261227-2 的 B3）；在电脑上用 regexp2 量，光筛选
+# 就占 18.8 MB。短筛选用的还是上面的词表，少查几样东西，换成每条几百到两千多个字。
+# 名字正常写的节点（“🇯🇵 日本 01”“香港 03 家宽”“沪日专线 东京 02”“日本 01 | 解锁美国”）两套分得一样；分得不一样的样本名
+# 都列在 tests/node_names.yaml 的 short_differs。完整版、严格版、sing-box 停在原来那套（不再维护）。
+#
+# 和上面那套不同的几条：
+#   - “解”字以后的都不看（“解锁美国”“解锁: 日本”）。“【解锁】日本 01”这种解锁写在最前面的，认不出地区，归其他地区；
+#   - 名字里有“香港 + 编号”（中间可以隔 numbered 里的词）就是香港，后面再写什么都不算别的地区（“香港 01 | 美国原生”；
+#     上面那套会当成美国——对 Claude 来说，这样更稳）；
+#   - 自动换的组：名字里有算数的香港（国旗或“香港 / HK”），除非它后面紧接着这个地区的国名（“香港-日本 01”“🇭🇰🇯🇵 日本 01”），
+#     一律不收。说不清的只进手动；
+#   - 一串国旗看最后一面（“🇯🇵🇺🇸 01”是美国）。
+short:
+  # 名字里有这些词的不算六个地区（落地在中国大陆），归其他地区
+  never: [回国, 回國]
+  # “香港 01”“香港家宽 01”“HK IEPL 01”：香港和编号之间可以隔的词
+  numbered: {words: [家宽, 家寬, 住宅, 蜂窝, 蜂窩, 星链, 星鏈], latin: [IEPL, IPLC, BGP]}
+  # 香港让位时查的词：别的地区的国名，加上这几个常用来单独命名节点的城市（“深港专线 东京 01”是日本）
+  cities: {words: [东京, 東京, 大阪, 首尔, 首爾, 台北, 臺北, 洛杉矶, 洛杉磯, 圣何塞, 聖何塞, 硅谷, 西雅图, 西雅圖, 达拉斯, 達拉斯, 纽约, 紐約],
+           latin: [Tokyo, Osaka, Seoul, Taipei, Los Angeles, San Jose, Seattle]}
+  # 其他国家：没写这些国名也会进其他地区（认不出六个地区的都在那里）；写在这里的，名字里另外提到六个地区时也认得出来
+  # （“英国 01 | 香港中转”）。其他国家的国旗不用列，全都认
+  others: {words: [英国, 英國, 德国, 德國, 法国, 法國, 荷兰, 荷蘭, 俄罗斯, 俄羅斯, 印度, 印尼, 澳大利亚, 澳大利亞, 澳洲, 澳门, 澳門,
+                   加拿大, 土耳其, 马来西亚, 馬來西亞, 泰国, 泰國, 越南, 菲律宾, 菲律賓, 阿根廷, 巴西, 意大利, 西班牙, 瑞士, 回国, 回國],
+           latin: [UK, Germany, France, Netherlands, Russia, India, Australia, Canada, Turkey, Malaysia, Thailand, Vietnam,
+                   Philippines, Indonesia, Macau]}
+  # 代替这个地区的 patterns：
+  patterns:
+    hk: ['(?<![香空])港(?![日韩韓美台臺新坡德英法欧歐])']      # 多排除一个“空港”（日文的机场）
+    kr: ['(?<!north[\s_-])(?<![A-Za-z])korea']                # 不收 North Korea
+    us: ['(?<!(?:th|in|al)[\s_-])(?<![A-Za-z])america']       # 不收 South / North / Latin / Central America
+  # 上面词表里有、短筛选不用的词：单独拿来命名节点的很少见（一般同时写着“美国”），以及换成上面 patterns 的
+  skip:
+    words: [維吉尼亞, 休士頓, 纽泽西, 紐澤西, 阿拉斯加, 安克雷奇, 布法罗, 哥伦布, 哥倫布, 伊利诺伊, 伊利諾, 底特律, 印第安纳波利斯, 路易斯维尔,
+            明尼阿波利斯, 圣路易斯, 聖路易斯, 匹兹堡, 匹茲堡, 克利夫兰, 克里夫蘭, 辛辛那提, 奥马哈, 奧馬哈, 萨克拉门托, 奥斯汀, 奧斯汀,
+            圣安东尼奥, 聖安東尼奧, 坦帕, 奥兰多, 奧蘭多, 夏洛特, 纳什维尔, 納什維爾, 得梅因, 爱荷华, 愛荷華, 艾奥瓦, 犹他, 猶他,
+            内华达, 內華達, 亚利桑那, 亞利桑那, 佛羅里達, 圣迭戈, 希尔斯伯勒, 雷斯顿, 桑尼维尔, 帕洛阿尔托, 山景城,
+            加利福尼亞, 得克萨斯, 德克薩斯, 菲尼克斯, 纽瓦克]
+    latin: [America, American, Korea,
+            Sunnyvale, Palo Alto, Mountain View, San Diego, Sacramento, Hillsboro, Austin, San Antonio, Saint Louis, St Louis,
+            St. Louis, Minneapolis, Omaha, Des Moines, Council Bluffs, Detroit, Indianapolis, Louisville, Columbus, Cleveland,
+            Cincinnati, Pittsburgh, Newark, Secaucus, Piscataway, Philadelphia, Reston, Sterling, Charlotte, Nashville, Tampa,
+            Orlando, Anchorage, Nevada, Arizona, Utah, Iowa, Illinois, Alaska, PDX, PHX, SLC, IAH, ORD, EWR, IAD, ATL]

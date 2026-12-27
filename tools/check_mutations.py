@@ -755,10 +755,10 @@ cases = [
     ("M171 简易版的地区组用了严的筛选（只收名字只指向本地区的，人来选的组应该用宽的）", [("generator/groups.py", lambda s: s.replace(
         '            nodes=NodeFilter(label=r["id"], regex=node_rx[r["id"]]),\n            comment="手选：',
         '            nodes=NodeFilter(label=r["id"], regex=node_rx_strict[r["id"]]),\n            comment="手选：', 1))],
-     "test_region_groups_are_the_full_manual_groups"),
+     "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M172 简易版的国外默认漏了全部节点（只剩七个地区）", [("generator/groups.py", lambda s: s.replace(
-        '        if role == "foreign_default":\n            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.node_regex_any())\n',
-        '        if False:\n            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.node_regex_any())\n', 1))],
+        '        if role == "foreign_default":\n            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.short_rx.any)\n',
+        '        if False:\n            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.short_rx.any)\n', 1))],
      "test_foreign_default"),
     ("M173 全部节点那条正则不再排除提示行常用词（剩余流量这类会混进国外默认）", [("generator/regions.py", lambda s: s.replace(
         "        weak = self.weak()\n        if weak is not None:\n            sign = _alt([self.txt(s.ids + [s.other.id]), self.any_flag()])",
@@ -852,7 +852,7 @@ cases = [
         '            if simple and g.placeholder:\n',
         '            if simple and g.role == "region_simple":\n                members.append("PayPal·美国固定")\n'
         '            if simple and g.placeholder:\n', 1))],
-     "test_region_groups_are_the_full_manual_groups"),
+     "test_region_groups_list_the_nodes_of_their_own_region"),
     # ---- 2026-10-23：处理 GPT 对简易版送审稿的审核（R20-F01、R20-F02，docs/08 第 17 轮）----
     ("M197 完整版的节点转换也避开简易版的组名（送审稿的写法：节点叫“境外DNS”时完整版改名，R20-F02）", [("generator/emit_singbox.py", lambda s: s.replace(
         '    groups = build_groups(m, MODES, "simple", foreign_dns=True) if simple else build_groups(m, MODES)\n',
@@ -2115,7 +2115,7 @@ cases = [
     # 2026-12-22 Quantumult X 简易版的占位节点（写法同 Loon 简易版的 M536–M542）
     ("M569 Quantumult X 简易版的地区组又没有占位节点（没有节点时是空组）", [("generator/emit_qx.py", lambda s: s.replace(
         '        if simple and g.placeholder:\n', '        if False:\n', 1))],
-     "test_region_groups_are_the_full_manual_groups"),
+     "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M570 Quantumult X 简易版的筛选又会收占位节点", [("generator/emit_qx.py", lambda s: s.replace(
         '_regex(g.nodes, simple, g.placeholder)', '_regex(g.nodes)', 1))],
      "test_simple.GroupStructure.test_foreign_default"),
@@ -2134,7 +2134,7 @@ cases = [
     # 同一天：Quantumult X 的筛选另外收自己写明的那个占位（官方没写混写时认哪一样）
     ("M575 Quantumult X 简易版的筛选又不收自己的占位", [("generator/emit_qx.py", lambda s: s.replace(
         '        if holder:\n', '        if False:\n', 1))],
-     "test_region_groups_are_the_full_manual_groups"),
+     "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M576 Quantumult X 家宽版的筛选又不收自己的占位", [("generator/home.py", lambda s: s.replace(
         'regex=keep_placeholder(g.tiered[0].final_regex(), g.placeholder)', 'regex=g.tiered[0].final_regex()', 1))],
      "test_home.QuantumultX.test_placeholders"),
@@ -2159,12 +2159,15 @@ cases = [
         'NO_PLACEHOLDER)) if foreign else None)\n', 'NO_PLACEHOLDER)) if False else None)\n', 1))],
      'test_region_groups.OneRegionPerGroup.test_foreign_default_has_every_node'),
     ('M583 家宽版的“国外默认”又把占位节点也收进来（点了连不上；生成 Stash 时那道核对也关掉）', [('generator/home.py', lambda s: s.replace(
-        'with_condition(hm.node_regex_any(), NO_PLACEHOLDER)', 'hm.node_regex_any()', 1)),
+        'with_condition(hm.short_rx.any, NO_PLACEHOLDER)', 'hm.short_rx.any', 1)),
         ('generator/emit_stash.py', lambda s: s.replace('        if hit != want:\n            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选',
                                                         '        if False:\n            raise ValueError(f"Stash 家宽版：组 {g.name} 的筛选', 1))],
      'test_region_groups.OneRegionPerGroup.test_foreign_default_has_every_node'),
     ('M584 PayPal 的固定入口又收全部美国节点', [('generator/groups.py', lambda s: s.replace(
-        'regex=None if pinned else with_condition(m.node_regexes()[rid], any_home_condition(m)),', 'regex=None if pinned else m.node_regexes()[rid],', 1))],
+        '            (m.short_rx.loose if placeholder else m.node_regexes())[rid], any_home_condition(m)),\n',
+        '            (m.short_rx.loose if placeholder else m.node_regexes())[rid], NO_PLACEHOLDER),\n', 1).replace(
+        '    from .home import any_home_condition, placeholder_name, with_condition\n',
+        '    from .home import NO_PLACEHOLDER, any_home_condition, placeholder_name, with_condition\n', 1))],
      'test_paypal_entry_takes_only_us_residential_nodes'),
     ('M585 写盘前检查又不查 PayPal 的固定入口收哪些节点', [('generator/verify.py', lambda s: s.replace(
         '    if miss or extra:\n        return [f"{name} 的筛选应该只收美国的家宽', '    if False:\n        return [f"{name} 的筛选应该只收美国的家宽', 1))],
@@ -2615,6 +2618,43 @@ cases = [
     ('M748 没填机场名字时，Clash 格式又原样交回去', [('generator/backup_parser.js', lambda s: s.replace(
         'const fresh = isNodes && ', 'const fresh = isNodes && airport && ', 1))],
      'test_clash_brings_its_own_hosts_and_dns'),
+    # ---- 2026-12-27：家宽版、简易版换成短筛选（iPhone 上的 Stash 家宽版内存不够、起不来，docs/08 第 44 轮）----
+    ('M749 短筛选：自动换的组又不管名字里有没有香港', [('generator/regions.py', lambda s: s.replace(
+        "strict = f\"(?!{self.has(foreign + '|' + self.names(rivals) + hk)})\" + mine", "strict = f\"(?!{self.has(foreign + '|' + self.names(rivals))})\" + mine", 1))],
+     'test_hong_kong_nodes_stay_out_of_the_other_regions'),
+    ('M750 短筛选：手动的组又收“香港 + 编号”的节点', [('generator/regions.py', lambda s: s.replace(
+        "        return strict, f\"(?:(?!{self.has(foreign + numbered)}){mine}|{self.only(rid)})\"", "        return strict, f\"(?:(?!{self.has(foreign)}){mine}|{self.only(rid)})\"", 1))],
+     'test_regions.ShortFilters.test_samples'),
+    ('M751 短筛选：“解锁美国”里的美国又算数', [('generator/regions.py', lambda s: s.replace(
+        '        self.until = f"[^{self.mark}]*"\n', '        self.until = ".*"\n', 1))],
+     'test_regions.ShortFilters.test_samples'),
+    ('M752 短筛选：一串国旗又看第一面', [('generator/regions.py', lambda s: s.replace(
+        'return f"(?<!{_RI})(?:{_RI}{_RI})*(?!{ok}){_RI}{_RI}(?!{_RI})"', 'return f"(?<!{_RI})(?!{ok}){_RI}{_RI}"', 1))],
+     'test_regions.ShortFilters.test_samples'),
+    ('M753 短筛选：国外默认又收进提示行', [('generator/regions.py', lambda s: s.replace(
+        'out.any = wrap_any(self.s, self.info + f"(?:{no_info}|', 'out.any = wrap_any(self.s, f"(?:{no_info}|', 1))],
+     'test_foreign_default_takes_every_node'),
+    ('M754 家宽版又用回长的筛选', [('generator/home.py', lambda s: s.replace(
+        '    base = m.short_rx.strict.get(rid) or m.short_rx.loose[rid]\n', '    base = m.node_regexes_strict().get(rid) or m.node_regexes()[rid]\n', 1))],
+     'test_home.Loon.test_filters'),
+    ('M755 简易版又用回长的筛选', [('generator/groups.py', lambda s: s.replace(
+        '    node_rx = m.short_rx.loose\n', '    node_rx = m.node_regexes()\n', 1))],
+     'test_region_groups_list_the_nodes_of_their_own_region'),
+    ('M756 FlClash 的脚本又用回长的筛选（和 YAML 分得不一样）', [('generator/emit_flclash.py', lambda s: s.replace(
+        '    wide, sure = m.short_rx.loose, m.short_rx.strict\n', '    wide, sure = m.node_regexes(), m.node_regexes_strict()\n', 1))],
+     'test_flclash.SameAsYaml.test_same'),
+    ('M757 写盘前检查又不管筛选合计多长', [('generator/verify.py', lambda s: s.replace(
+        '    if phone and sum(sizes) > MAX_FILTERS:\n', '    if False:\n', 1))],
+     'test_filter_size_limit'),
+    ('M758 写盘前检查又不管一条筛选多长', [('generator/verify.py', lambda s: s.replace(
+        ' if sizes and max(sizes) > MAX_FILTER else []\n', ' if False else []\n', 1))],
+     'test_filter_size_limit'),
+    ('M759 写盘前检查：YAML 里引用锚点的那些组又不算进合计', [('generator/verify.py', lambda s: s.replace(
+        '(named.get(name, "") if mark == "*" else rest)', '("" if mark == "*" else rest)', 1))],
+     'test_filter_size_limit'),
+    ('M760 节点报告又不写短筛选分得不一样的名字', [('generator/regions.py', lambda s: s.replace(
+        '        if (ours, sure) != (by_rx, by_strict):\n', '        if False:\n', 1))],
+     'test_short_filters_are_reported'),
 ]
 
 

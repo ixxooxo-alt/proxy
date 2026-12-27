@@ -80,7 +80,8 @@ REGION_KEYS = {"id", "name", "yields", "flags", "country", "words", "latin", "pa
 OTHER_KEYS = {"words", "latin", "patterns", "cities"}
 RULES_KEYS = {"info", "transit_after", "transit_before", "unlock", "arrows", "neutral_flags"}
 INFO_KEYS = {"always", "words", "colon_words", "latin"}
-TOP_KEYS = {"rules", "regions", "other_region", "other_countries"}
+TOP_KEYS = {"rules", "regions", "other_region", "other_countries", "short"}
+SHORT_KEYS = {"never", "numbered", "cities", "others", "patterns", "skip"}
 LOCAL_KEYS = {"extra_words", "assign"}
 LOCAL_WORD_KEYS = {"words", "latin"}
 
@@ -124,6 +125,17 @@ class Words:
 
 
 @dataclass
+class ShortRules:
+    """短筛选（家宽版、简易版）另外要的几样，见 source/regions.yaml 的 short 一节。每一项是（原样的词，英文词）。"""
+    never: List[str] = field(default_factory=list)
+    numbered: Tuple[List[str], List[str]] = ((), ())
+    cities: Tuple[List[str], List[str]] = ((), ())
+    others: Tuple[List[str], List[str]] = ((), ())
+    skip: Tuple[List[str], List[str]] = ((), ())
+    patterns: Dict[str, List[str]] = field(default_factory=dict)
+
+
+@dataclass
 class Spec:
     regions: List[Words]
     other: Words                                           # 其他国家的词表；id / name 是“其他地区”
@@ -137,6 +149,7 @@ class Spec:
     arrows: List[str]
     neutral_flags: List[str]
     assign: Dict[str, str] = field(default_factory=dict)   # 节点完整名称 → 地区 id / 其他地区 id / none
+    short: ShortRules = field(default_factory=ShortRules)  # 家宽版、简易版用的短筛选
 
     @property
     def ids(self) -> List[str]:
@@ -232,6 +245,36 @@ def _check_words(where: str, words: List[str], latin: List[str], patterns: List[
             errors.append(f"{where} {label}：重复 {dup}")
 
 
+def _parse_short(e, regions: List[Words], unknown, errors: List[str]) -> ShortRules:
+    where = "regions.yaml short"
+    if unknown(where, e, SHORT_KEYS):
+        return ShortRules()
+
+    def pair(key: str) -> Tuple[List[str], List[str]]:
+        sub = e.get(key) or {}
+        if unknown(f"{where}.{key}", sub, {"words", "latin"}):
+            return [], []
+        w, l = _str_list(f"{where}.{key}.words", sub.get("words"), errors), _str_list(f"{where}.{key}.latin", sub.get("latin"), errors)
+        _check_words(f"{where}.{key}", w, l, [], errors)
+        return w, l
+
+    out = ShortRules(never=_str_list(f"{where}.never", e.get("never"), errors), numbered=pair("numbered"), cities=pair("cities"),
+                     others=pair("others"), skip=pair("skip"))
+    _check_words(f"{where}.never", out.never, [], [], errors)
+    # 写在这两项里的词要是上面词表里有的：写错一个字不会报错，只是悄悄不起作用
+    words, latin = {w for r in regions for w in r.words}, {x.lower() for r in regions for x in r.latin}
+    for key, (w, l) in (("cities", out.cities), ("skip", out.skip)):
+        lost = [x for x in w if x not in words] + [x for x in l if x.lower() not in latin]
+        if lost:
+            errors.append(f"{where}.{key}：{lost} 不在地区的词表里")
+    pats = e.get("patterns") or {}
+    if not unknown(f"{where}.patterns", pats, {r.id for r in regions}):
+        out.patterns = {rid: _str_list(f"{where}.patterns.{rid}", v, errors) for rid, v in pats.items()}
+        for rid, v in out.patterns.items():
+            _check_words(f"{where}.patterns.{rid}", [], [], v, errors)
+    return out
+
+
 def parse(data: dict, local: Optional[dict] = None) -> Tuple[Optional[Spec], List[str]]:
     """data：regions.yaml 的内容；local：local.yaml 里的 node_names（可为空）。返回 (词表, 错误列表)。"""
     errors: List[str] = []
@@ -309,7 +352,8 @@ def parse(data: dict, local: Optional[dict] = None) -> Tuple[Optional[Spec], Lis
                 info_always=rule_list("always", info, "info.always"), info_words=rule_list("words", info, "info.words"),
                 info_colon=rule_list("colon_words", info, "info.colon_words"), info_latin=rule_list("latin", info, "info.latin"),
                 after=rule_list("transit_after"), before=rule_list("transit_before"), unlock=rule_list("unlock"),
-                arrows=rule_list("arrows"), neutral_flags=rule_list("neutral_flags"))
+                arrows=rule_list("arrows"), neutral_flags=rule_list("neutral_flags"),
+                short=_parse_short(data.get("short") or {}, regions, unknown, errors))
     _check_words("regions.yaml rules.info", spec.info_words + spec.info_colon, spec.info_latin, [], errors)
     for w in spec.info_always:
         if w.isascii():
@@ -389,7 +433,9 @@ def parse(data: dict, local: Optional[dict] = None) -> Tuple[Optional[Spec], Lis
         return None, errors
     try:
         loose, strict = compose_all(spec)
-        for rx in list(loose.values()) + list(strict.values()) + [compose_any(spec)]:
+        short = compose_short(spec)
+        for rx in (list(loose.values()) + list(strict.values()) + [compose_any(spec)]
+                   + list(short.loose.values()) + list(short.strict.values()) + [short.any]):
             check_composed(rx)
     except (re.error, ValueError) as e:
         return None, [f"节点筛选正则无法生成：{e}"]
@@ -458,6 +504,26 @@ def _trie(words: List[str], latin: bool) -> str:
         return body + "?" if end else body
 
     return emit(root)
+
+
+def _bare(x: str) -> str:
+    """整个是一个 (?:…) 时去掉外面这层括号，好拼进更大的交替里。"""
+    if not x.startswith("(?:") or not x.endswith(")"):
+        return x
+    depth, i = 0, 0
+    while i < len(x):
+        if x[i] == "\\":
+            i += 1
+        elif x[i] == "[":
+            i = x.index("]", i + 1)
+        elif x[i] == "(":
+            depth += 1
+        elif x[i] == ")":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    return x[3:-1] if i == len(x) - 1 else x
 
 
 def _cls(ch: str) -> str:
@@ -777,15 +843,20 @@ class _Composer:
         if weak is not None:
             sign = _alt([self.txt(s.ids + [s.other.id]), self.any_flag()])
             body += "(?:" + _pos(sign) + "|" + _neg(weak) + ")"
-        core = body + ".*$"
-        names = sorted(s.assign)
-        if not names:
-            return "(?i)^" + core
-        excl = "(?!(?:" + "|".join(lit(n) for n in names) + ")$)"
-        keep = [n for n in names if s.assign[n] != NONE]
-        if keep:
-            return "(?i)^(?:(?:" + "|".join(lit(n) for n in keep) + ")$|" + excl + core + ")"
-        return "(?i)^" + excl + core
+        return wrap_any(s, body)
+
+
+def wrap_any(spec: Spec, body: str) -> str:
+    """“全部节点”那条的开头和结尾：本地指定过归属的照指定的算，指定成 none 的不收。"""
+    core = body + ".*$"
+    names = sorted(spec.assign)
+    if not names:
+        return "(?i)^" + core
+    excl = "(?!(?:" + "|".join(lit(n) for n in names) + ")$)"
+    keep = [n for n in names if spec.assign[n] != NONE]
+    if keep:
+        return "(?i)^(?:(?:" + "|".join(lit(n) for n in keep) + ")$|" + excl + core + ")"
+    return "(?i)^" + excl + core
 
 
 def compose_all(spec: Spec) -> Tuple[Dict[str, str], Dict[str, str]]:
@@ -806,6 +877,146 @@ def compose(spec: Spec) -> Dict[str, str]:
 def compose_strict(spec: Spec) -> Dict[str, str]:
     """严的那套：{地区 id: 筛选正则}，只有六个地区。每个节点最多匹配其中一条。"""
     return compose_all(spec)[1]
+
+
+# ---------------------------------------------------------------------------
+# 家宽版、简易版用的短筛选
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ShortSet:
+    loose: Dict[str, str]          # 名字里有这个地区的（含其他地区）：手动选的组用
+    strict: Dict[str, str]         # 名字只指向这个地区的：自动换的组用
+    any: str                       # 全部节点（去掉提示行）：国外默认用
+
+
+class _Short:
+    """2026-12-27：上面那套每条 8,000–10,600 个字，iPhone 上的 Stash 家宽版因此内存不够、起不来。这一套短十几倍，词表还用上面的；
+    和上面那套不同在哪里，写在 source/regions.yaml 的 short 一节，分得不一样的样本名列在 tests/node_names.yaml 的 short_differs。
+
+    一条筛选由这几样拼成：
+      until   从名字开头走到某个位置，中间没有“解”字（“解锁美国”里的美国不算）；
+      before  这个词前面不是 via / 经；
+      after   这个词后面不接着中转词、箭头、“解”（中间可以隔连接符）。这三样都满足就是“算数”，以后说的“有某个词”都指算数的；
+      foreign 一串国旗的最后一面不是这个地区的（也不是中国、欧盟、联合国的旗）。
+    自动换的组（strict）：有这个地区的国旗或词，没有别的地区的国旗和国名，也没有香港——除非香港后面紧接着这个地区的国名
+    （“香港-日本 01”）。手动的组（loose）放宽一点：别的地区的国名也在时两边都算；词都不算数、但只提到这一个地区的
+    （“日本中转 01”）也算。香港：有香港的国旗或“香港 + 编号”就是；没有编号的，名字里不能有别的地区。"""
+
+    CITY = "沪滬深广廣莞杭苏蘇厦廈泉川京闽閩港"      # 专线简称的第一个字（沪日、深港……）
+
+    def __init__(self, spec: Spec):
+        self.s, sh = spec, spec.short
+        self.ids = spec.ids
+        skip_w, skip_l = set(sh.skip[0]), {x.lower() for x in sh.skip[1]}
+        self.flag_of: Dict[str, List[str]] = {}
+        self.core: Dict[str, Tuple[List[str], List[str]]] = {}       # 国名（不含专线简称）
+        self.lines: Dict[str, List[str]] = {}                        # 专线简称，第一个字并成一格：[沪深…]日
+        self.every: Dict[str, Tuple[List[str], List[str], List[str]]] = {}
+        for r in spec.regions:
+            words, latin = [w for w in r.words if w not in skip_w], [x for x in r.latin if x.lower() not in skip_l]
+            core_w, core_l = set(r.core_words), {x.lower() for x in r.core_latin}
+            line: Dict[str, str] = {}
+            for w in words:
+                if w in core_w and len(w) == 2 and w[0] in self.CITY:
+                    line[w[1]] = line.get(w[1], "") + w[0]
+            short_of = [("[" + v + "]" if len(v) > 1 else v) + k for k, v in line.items()]
+            rest = [w for w in words if not (w in core_w and len(w) == 2 and w[0] in self.CITY)]
+            self.flag_of[r.id] = [flag(c) for c in r.flags]
+            self.core[r.id] = [w for w in rest if w in core_w], [x for x in latin if x.lower() in core_l]
+            self.lines[r.id] = short_of
+            self.every[r.id] = rest, latin, short_of + sh.patterns.get(r.id, r.patterns)
+        self.neutral = [flag(c) for c in spec.neutral_flags]
+        after = _bare(_trie(sorted(set(spec.after)), False))
+        latin_unlock = [lit(x) for x in spec.unlock if _ASCII_LETTERS.match(x)]
+        self.mark = "".join(sorted({x[0] for x in spec.unlock if not _ASCII_LETTERS.match(x)}))
+        self.until = f"[^{self.mark}]*"
+        self.not_landing = "|".join([after, *self.mark, *latin_unlock])
+        ends = "".join(sorted({_cls(a[-1]) for a in spec.arrows}))   # “->”“=>”：前面的横线算连接符，看最后一个字就行
+        self.after = f"(?!{_JOIN}(?:{self.not_landing}|[{ends}{_cls('=')}]))"
+        han = [x for x in spec.before if not _ASCII_LETTERS.match(x)]
+        # “via 日本”：via 前面是名字开头或别的字符，不是英文字母。分两段写，和上面那套一样（\b 在几个引擎里认的“字”不一样）
+        self.before = (f"(?<![{''.join(han)}])" if han else "") + "".join(
+            f"(?<!{head}{lit(x)}{_GAP})" for x in spec.before if _ASCII_LETTERS.match(x) for head in ("[^A-Za-z]", "^"))
+        labels = [w[-1] for w in spec.info_always + spec.info_words + spec.info_colon]
+        self.info = f"(?![^0-9{_PIPES}]*[{''.join(sorted(set(labels)))}]{_COLON})"
+        self.weak = self.alt(spec.info_words, []) + "".join(f"|(?<![A-Za-z]){lit(x.lower())}" for x in spec.info_latin)
+        self.never = "(?!.*" + _trie(sorted(sh.never), False) + ")" if sh.never else ""
+        self.elsewhere = self.alt(*sh.others, spec.other.core_patterns)
+
+    @staticmethod
+    def alt(words, latin, patterns=()) -> str:
+        """这些词任选其一（没有外层括号）。"""
+        out = [_bare(_trie(sorted(set(words)), False))] if words else []
+        out += list(patterns)
+        if latin:
+            out.append(r"(?<![A-Za-z])" + _trie(sorted(set(latin)), True) + r"(?![A-Za-z])")
+        return "|".join(out)
+
+    def flags(self, ids: List[str]) -> str:
+        return "|".join(sorted(f for i in ids for f in self.flag_of[i]))
+
+    def names(self, ids: List[str], more: Tuple[List[str], List[str]] = ((), ())) -> str:
+        """国名（more：另外加几个词）。"""
+        return self.alt([w for i in ids for w in self.core[i][0]] + list(more[0]), [x for i in ids for x in self.core[i][1]] + list(more[1]))
+
+    def words(self, ids: List[str]) -> str:
+        return self.alt([w for i in ids for w in self.every[i][0]], [x for i in ids for x in self.every[i][1]],
+                        [p for i in ids for p in self.every[i][2]])
+
+    def foreign(self, ids: List[str]) -> str:
+        ok = "|".join([self.flags(ids)] + self.neutral)
+        return f"(?<!{_RI})(?:{_RI}{_RI})*(?!{ok}){_RI}{_RI}(?!{_RI})"
+
+    def has(self, x: str) -> str:
+        """名字里有算数的 x。"""
+        return self.until + self.before + "(?:" + x + ")" + self.after
+
+    def only(self, rid: str, cities=((), ())) -> str:
+        """名字里只提到这一个地区，写在第一个中文词的位置上，后面接着中转词（“日本中转 01”“IEPL 深港中转 01”）。"""
+        others = self.names([i for i in self.ids if i != rid], cities)
+        return (f"(?!.*(?:{others}))(?!.*{self.foreign([rid])})[^一-龥]*.?(?:{self.flags([rid])}|{self.words([rid])})"
+                f"{_JOIN}(?:{self.not_landing})")
+
+    def yielder(self, rid: str) -> Tuple[str, str]:
+        others = [i for i in self.ids if i != rid]
+        body = (self.has(f"(?:{self.flags([rid])})(?!{_RI})|{self.numbered(rid)}")
+                + f"|(?!{self.has(self.foreign([rid]) + '|' + self.names(others, self.s.short.cities))})" + self.has(self.words([rid])))
+        return f"(?:{body})", f"(?:{body}|{self.only(rid, self.s.short.cities)})"
+
+    def numbered(self, rid: str) -> str:
+        """“香港 01”“香港家宽 01”“HK IEPL 01”。"""
+        between = self.alt(*self.s.short.numbered)
+        return f"(?:{self.names([rid])}){_JOIN}" + (f"(?:(?:{between}){_JOIN})?" if between else "") + "[0-9]"
+
+    def steady(self, rid: str, yielders: List[str]) -> Tuple[str, str]:
+        rivals = [i for i in self.ids if i != rid and i not in yielders]
+        flags, own = self.flags([rid]), self.alt(*self.core[rid], self.lines[rid])
+        foreign, mine = self.foreign([rid]), self.has(f"{flags}|{self.words([rid])}")
+        # 香港后面紧接着这个地区的国名（中间可以夹一面它的国旗）：“香港-日本 01”“🇭🇰🇯🇵 日本 01”
+        hk = "".join(f"|(?:{self.flags([y])}|{self.names([y])})(?!{_JOIN}(?:(?:{flags}){_JOIN})?(?:{own}))" for y in yielders)
+        strict = f"(?!{self.has(foreign + '|' + self.names(rivals) + hk)})" + mine
+        numbered = "".join("|" + self.numbered(y) for y in yielders)
+        return strict, f"(?:(?!{self.has(foreign + numbered)}){mine}|{self.only(rid)})"
+
+    def compose(self) -> ShortSet:
+        wrap = _Composer(self.s).wrap
+        yielders = [r.id for r in self.s.regions if r.yields]
+        out = ShortSet({}, {}, "")
+        for rid in self.ids:
+            st, lo = self.yielder(rid) if rid in yielders else self.steady(rid, yielders)
+            out.strict[rid], out.loose[rid] = (wrap(rid, self.info + self.never + x) for x in (st, lo))
+        no_info = f"(?!.*(?:{self.weak}))"
+        ours = f"{self.flags(self.ids)}|{self.words(self.ids)}"
+        oid = self.s.other.id
+        out.loose[oid] = wrap(oid, self.info + f"(?:(?!{self.until}(?:{ours})){no_info}|{self.has(self.foreign(self.ids) + '|' + self.elsewhere)})")
+        out.any = wrap_any(self.s, self.info + f"(?:{no_info}|.*(?:{_RI}|{self.names(self.ids)}|{self.elsewhere}))")
+        return out
+
+
+def compose_short(spec: Spec) -> ShortSet:
+    """家宽版、简易版用的短筛选。"""
+    return _Short(spec).compose()
 
 
 # ---------------------------------------------------------------------------
@@ -1114,11 +1325,13 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
     loose, strict = compose_all(spec)
     rx = {k: re.compile(v) for k, v in loose.items()}
     rx_strict = {k: re.compile(v) for k, v in strict.items()}
+    short = compose_short(spec)
+    short_loose, short_strict = ({k: re.compile(v) for k, v in d.items()} for d in (short.loose, short.strict))
     order = spec.ids + [spec.other.id]
     count = {k: 0 for k in order + [NONE]}
     auto_count = {k: 0 for k in spec.ids}
     buckets: Dict[str, List[str]] = {k: [] for k in ("unrecognized", "ambiguous", "relay", "info", "kept", "assigned",
-                                                     "foreign", "inconsistent")}
+                                                     "foreign", "inconsistent", "short")}
     rows = []
     for n in names:
         v = cl.classify(n)
@@ -1127,6 +1340,10 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
         by_strict = [k for k in spec.ids if rx_strict[k].search(n)]
         if sorted(by_rx) != sorted(v.groups) or sorted(by_strict) != sorted(v.auto):
             buckets["inconsistent"].append(f"{sn}：正则 {by_rx} / {by_strict}，逐步判断 {v.groups} / {v.auto}")
+        ours, sure = [k for k in order if short_loose[k].search(n)], [k for k in spec.ids if short_strict[k].search(n)]
+        if (ours, sure) != (by_rx, by_strict):
+            only = "" if sure or not set(ours) - {spec.other.id} else "（只进手动组）"
+            buckets["short"].append(f"{sn} → {'、'.join(spec.name_of(g) for g in ours) or '只在国外默认的全部节点里'}{only}")
         for g in v.groups:
             count[g] += 1
         for g in v.auto:
@@ -1167,6 +1384,7 @@ def render_report(spec: Spec, names: List[str], show_all: bool = False) -> Tuple
         L.extend("  " + x for x in items)
 
     section("内部不一致（请把这几行发给维护者）", buckets["inconsistent"])
+    section("家宽版、简易版里分得和下面不一样的", buckets["short"], "这两版用的是短筛选（2026-12-27 起），以这里为准；其余的两边一样")
     section(f"没认出地区，放进“{spec.other.name}”", buckets["unrecognized"],
             "如果其实是六个地区之一，把名字里的写法补进 source/local.yaml 的 node_names.extra_words，或用 assign 直接指定")
     section("说不清落地，只进手动组", buckets["ambiguous"],

@@ -170,7 +170,7 @@ def build_groups(m: Model, modes: List[str], layout: str = "full", foreign_dns: 
 def paypal_entry(m: Model, placeholder: bool) -> GroupSpec:
     """PayPal 的固定入口（完整版、简易版共用）：只有美国的家宽、蜂窝、星链节点，由使用者手选（使用者 2026-12-22：“PayPal 固定美国家宽，
     美国家宽里面的节点让我选”；以前是全部美国节点）。用美国宽的那条再加一个条件，名字说不清落地的也在里面（都是人来选）。
-    填了固定节点就只认那一个名字。placeholder：要不要带美国的占位节点名（简易版）。家宽版有自己的“美国家宽”，不用它。"""
+    填了固定节点就只认那一个名字。placeholder：是不是简易版——带美国的占位节点名，用短筛选。家宽版有自己的“美国家宽”，不用它。"""
     from .home import any_home_condition, placeholder_name, with_condition
     e = m.special_entries["paypal_fixed"]
     rid, pinned = e["region"], e.get("pinned_node_name") or None
@@ -178,7 +178,8 @@ def paypal_entry(m: Model, placeholder: bool) -> GroupSpec:
     return GroupSpec(
         name=e["name"], kind="select", role="paypal_fixed", region=rid,
         placeholder=placeholder_name(m, rid) if placeholder else "",
-        nodes=NodeFilter(label="paypal", regex=None if pinned else with_condition(m.node_regexes()[rid], any_home_condition(m)),
+        nodes=NodeFilter(label="paypal", regex=None if pinned else with_condition(
+            (m.short_rx.loose if placeholder else m.node_regexes())[rid], any_home_condition(m)),
                          pinned=pinned),
         comment=("固定节点：" + pinned) if pinned else
                 f"只有{region_name}的家宽、蜂窝、星链节点（按名字认），在这里点一个；被选的节点删掉以后会回到本组第一个（见已知限制）")
@@ -189,7 +190,8 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
       业务组：和完整版一样（组名、成员、默认都相同；说明有 note_simple 的用它），先后不同（见下）；
       国外默认：成员是七个地区（和完整版一样，首次默认日本），后面接全部节点（不含提示行）；
       PayPal·美国固定（paypal_entry）、其他地区：和完整版一样；
-      六个地区：选择组，里面直接是这个地区的全部节点（宽筛选，和完整版的“X·手动”是同一条），没有模式组，不自动换；
+      六个地区：选择组，里面直接是这个地区的全部节点（宽筛选），没有模式组，不自动换；
+      按名字筛节点用的是短筛选（2026-12-27 起，Model.short_rx）；
       foreign_dns 时最后加一个内部的自动测速组：六个地区的严筛选取并集（不收“其他地区”：那里可能有回国节点），
         检查间隔用 simple.health_check_interval_s，mihomo 上藏起来，只给境外 DNS 和规则数据的下载用。
     2026-12-22 使用者定的（改掉 12-17 的“不改配置”）：按节点筛选的地区组都带一个本地区的占位节点名（placeholder，连不上），
@@ -197,13 +199,13 @@ def _build_simple(m: Model, foreign_dns: bool) -> List[GroupSpec]:
     不会断开，请求从全局第一个节点出去，那次是香港 01（docs/02）。Quantumult X 官方也没写，早期教程说走直连，没有真机结果。"""
     from .home import placeholder_name
     sp = m.simple
-    node_rx = m.node_regexes()
-    node_rx_strict = m.node_regexes_strict()
+    node_rx = m.short_rx.loose
+    node_rx_strict = m.short_rx.strict
     def business(g) -> GroupSpec:
         role = "foreign_default" if g.special == "foreign_default" else "business"
         spec = GroupSpec(name=g.name, kind="select", members=g.members, role=role, comment=g.note_simple or g.note)
         if role == "foreign_default":
-            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.node_regex_any())
+            spec.nodes = NodeFilter(label=ALL_LABEL, regex=m.short_rx.any)
         return spec
 
     # 先后（使用者 2026-12-24 定的）：常用的几个组、选节点的组，再是其余的业务组

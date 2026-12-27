@@ -744,3 +744,80 @@ known_auto_limits:
   - {name: "Singapore Entry 01", groups: [sg], auto: [sg], why: "Entry 不在中转词里（同类：Ingress、Forward）"}
   - {name: "日本~中转~01", groups: [jp], auto: [jp], why: "波浪号不在认得的连接符里"}
   - {name: "HK-JP Relay 01", groups: [hk], auto: [hk], why: "两个地名连着写、后面再接中转词：只有紧挨着中转词的那个按中转算，前面那个按落地算"}
+
+# 家宽版、简易版用的短筛选（2026-12-27 起，source/regions.yaml 的 short 一节）和上面的期望不一样的，一条不漏都列在这里；
+# 没列的都一样（tests/test_regions.py 的 ShortFilters 核对）。groups 宽的（手动选的组）、auto 严的（自动换的组）。
+# 这些写法都少见；没有一个香港节点因此进 Claude 用的几个地区。
+short_differs:
+  # “解”字以后的都不看：解锁写在最前面的，后面真正的落地也看不到了，归其他地区
+  - {name: "【解锁美国】日本 01", groups: [other], auto: []}
+  - {name: "【解锁】日本 01 | 深港中转", groups: [other], auto: []}
+  - {name: "解锁 | 日本 01 | 深港中转", groups: [other], auto: []}
+  - {name: "[解锁(US)] 日本 01", groups: [other], auto: []}
+  - {name: "解锁日本 01", groups: [other], auto: []}
+  - {name: "解锁美国 01", groups: [other], auto: []}
+  - {name: "流媒体解锁 日本 01", groups: [other], auto: []}
+  - {name: "Premium 01 | 解锁美国", groups: [other], auto: []}
+  - {name: "Premium 01 | 解锁 Netflix 美国", groups: [other], auto: []}
+  - {name: "Premium 01 | 解锁🇺🇸", groups: [other], auto: []}
+  - {name: "01 | 解锁 🇺🇸🇯🇵", groups: [other], auto: []}
+  # “香港 + 编号”就是香港，别处再写什么都不算
+  - {name: "US-HK 01", groups: [hk], auto: [hk]}
+  - {name: "日本-香港 01", groups: [hk], auto: [hk]}
+  - {name: "HK 01 Osaka", groups: [hk], auto: [hk]}
+  - {name: "香港 01 纽约时报", groups: [hk], auto: [hk]}
+  - {name: "香港 01 | 洛杉矶时报", groups: [hk], auto: [hk]}
+  - {name: "香港 01 支持美国流媒体", groups: [hk], auto: [hk]}
+  - {name: "香港 01 | 解锁 美国 | 日本", groups: [hk], auto: [hk]}
+  # 名字里有算数的香港、又没有紧接着写这个地区的国名：只进这个地区的手动，也不进香港
+  - {name: "香港-东京 01", groups: [jp], auto: []}
+  - {name: "HK-Tokyo 01", groups: [jp], auto: []}
+  - {name: "香港 首尔 01", groups: [kr], auto: []}
+  # 另一个地区的国名也在：只进手动（写着国旗也一样）
+  - {name: "🇯🇵 日本 01 | 美国原生", groups: [jp], auto: []}
+  # 美国的小城市不查（generator 用 source/regions.yaml 的 short.skip）：只写城市、没写美国的归其他地区
+  - {name: "Des Moines 01", groups: [other], auto: []}
+  - {name: "St. Louis 01", groups: [other], auto: []}
+  - {name: "Saint Louis 02", groups: [other], auto: []}
+  # 英文的 unlock 只认紧跟在地名后面的
+  - {name: "美国 01 Unlock JP", groups: [jp, us], auto: []}
+  - {name: "美国 01 | Unlocked: Japan | x2", groups: [jp, us], auto: []}
+  - {name: "IEPL 01 Unlock US", groups: [us], auto: [us]}
+  # 一串国旗看最后一面
+  - {name: "🇯🇵🇺🇸 01", groups: [us], auto: [us]}
+  - {name: "🇭🇰🇯🇵中转 01", groups: [jp], auto: []}
+  - {name: "🇬🇧🇭🇰 英国 01", groups: [hk, other], auto: [hk]}
+  # “港德 / 港英 / 港法 / 港欧”开头的：两边都算
+  - {name: "港德 日本 01", groups: [jp, other], auto: [jp]}
+  - {name: "港德-东京 01", groups: [jp, other], auto: [jp]}
+  - {name: "港法-韩国 01", groups: [kr, other], auto: [kr]}
+  - {name: "港歐 新加坡 01", groups: [other, sg], auto: [sg]}
+  - {name: "港英 美国 01", groups: [other, us], auto: [us]}
+  - {name: "港欧 台湾 01", groups: [other, tw], auto: [tw]}
+  # 别的国家只查国名、不查城市
+  - {name: "香港 伦敦 01", groups: [hk], auto: [hk]}
+  - {name: "🇯🇵中转 伦敦 01", groups: [jp], auto: []}
+  - {name: "日本 伦敦 01", groups: [jp], auto: [jp]}
+  - {name: "美国 奥克兰 01", groups: [us], auto: [us]}
+  - {name: "美国 都柏林 01", groups: [us], auto: [us]}
+  - {name: "US Dublin 01", groups: [us], auto: [us]}
+  - {name: "US Manchester 01", groups: [us], auto: [us]}
+  # “大于号”也当箭头；箭头、中转、“解”后面没写别的地区的，前面那个就是落地
+  - {name: "日本 > 美国 01", groups: [us], auto: [us]}
+  - {name: "🇺🇸 美国 → 香港中转", groups: [us], auto: [us]}
+  - {name: "日本 01 → 解锁", groups: [jp], auto: [jp]}
+  - {name: "台湾 01 → 解锁", groups: [tw], auto: [tw]}
+  - {name: "日本 01 [解锁: 美国] 新加坡", groups: [jp], auto: [jp]}
+  - {name: "经-日本 01", groups: [jp], auto: [jp]}
+  # 认不出落在哪里：只在“国外默认”的全部节点里
+  - {name: "香港中转 日本中转 01", groups: [], auto: []}
+  - {name: "🇯🇵 Tokyo 01 🇺🇸", groups: [], auto: []}
+  - {name: "via Japan 01", groups: [], auto: []}
+  - {name: "VIA_JP_01", groups: [], auto: []}
+  - {name: "via 🇯🇵 01", groups: [], auto: []}
+  - {name: "经香港 01", groups: [], auto: []}
+  - {name: "via 香港 01", groups: [], auto: []}
+  - {name: "via-HK-01", groups: [], auto: []}
+  - {name: "🇭🇰→ 01", groups: [], auto: []}
+  # 英文的提示行只在没有地区字样时认得出
+  - {name: "Expire: 2026-12-31 (JP)", groups: [jp], auto: [jp]}

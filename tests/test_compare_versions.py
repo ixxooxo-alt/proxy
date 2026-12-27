@@ -278,7 +278,7 @@ class AgainstItself(unittest.TestCase):
         """拿这个工程自己当“上一版”：old_rules 算出来的简易版筛选，和这一版 simple_label_sets 的一样。"""
         _loose, _strict, _version, simple = cv.old_rules(cv.ROOT)
         m = cv.load(cv.ROOT, include_local=False)
-        self.assertEqual({k: v[""] for k, v in cv.simple_label_sets(m)}, simple)
+        self.assertEqual({name + k: v for name, rxs in cv.simple_label_sets(m) for k, v in rxs.items()}, simple)
 
     def test_comparing_the_project_with_itself_reports_no_change(self):
         """拿当前工程当“上一版”：节点分组没有任何名字变化；有 dist/ 时二十四份配置（完整版十份：标准版七份、严格版三份，Stash 的两份是 r16 加的；

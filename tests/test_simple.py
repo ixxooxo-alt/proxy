@@ -106,13 +106,36 @@ def no_holder(rx: str) -> str:
     return "(?i)^" + NO_PH + rx[len("(?i)^"):]
 
 
-def simple_filter(client, name, full):
-    """简易版的组应有的筛选。full：完整版同一个组的。Quantumult X 的正则直接写在组里，开头多排除占位的名字，写明了占位的组
-    另外收那一个；Loon 的组里写的是筛选的名字，不变（正则在 [Remote Filter]，另外核对）；别的端和完整版一样。"""
-    if family(client) != "quantumultx":
-        return full
-    own = "".join("(?:" + x + "$|" for x in holder_of(client, name))
-    return "(?i)^" + own + no_holder(full)[len("(?i)^"):] + (")" if own else "")
+def simple_filter(client, name):
+    """简易版的组应有的筛选。2026-12-27 起用短的那套（Model.short_rx），和完整版的不再是同一条：六个地区、其他地区是宽的那条，
+    PayPal 固定入口是美国宽的那条加“名字里有家宽、蜂窝、星链”，国外默认是全部节点。各端另外包的东西照旧：
+      Loon：组里写筛选的名字，正则在 [Remote Filter]，开头多排除占位的名字；
+      Quantumult X：正则直接写在组里，开头多排除占位的名字，写明了占位的组另外收那一个；
+      Stash：开头不选内置策略；国外默认另外不选占位，PayPal 另外收美国的占位；
+      mihomo：原样；sing-box：节点在生成时挑，公开的模板里还没有，只有一个“无可用节点”。"""
+    fam, short = family(client), model_and_plan()[0].short_rx
+    if name == "PayPal·美国固定":
+        rx = "(?i)^(?!(?!.*(?:家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈)))" + short.loose["us"][len("(?i)^"):]
+    else:
+        rx = short.any if name == FD else short.loose[REGION_IDS[name]]
+    if fam == "loon":
+        return no_holder(rx)
+    if fam == "quantumultx":
+        own = "".join("(?:" + x + "$|" for x in holder_of(client, name))
+        return "(?i)^" + own + no_holder(rx)[len("(?i)^"):] + (")" if own else "")
+    if fam == "stash":
+        if name == "PayPal·美国固定":
+            rx = "(?i)^(?:美国·无可用节点$|" + no_holder(rx)[len("(?i)^"):] + ")"
+        elif name == FD:
+            rx = emit_stash.exclude_placeholders(model_and_plan()[0], rx)
+        return "(?i)^(?!(?:DIRECT|REJECT|REJECT-DROP)$)" + rx[len("(?i)^"):]
+    return rx if fam == "mihomo" else ["无可用节点"]
+
+
+def got_filter(client, name):
+    """配置里这个组实际用的正则（Loon 的按筛选名去 [Remote Filter] 里找）。"""
+    g = norm_groups(client)[name]
+    return parsed(client)["filters"][g["filter"]] if family(client) == "loon" else g["filter"]
 
 
 def strip_simple_header(t: str) -> str:
@@ -288,7 +311,7 @@ class GroupStructure(unittest.TestCase):
 
     def test_business_groups_are_the_full_ones(self):
         """业务组（含国外默认的写明成员）、PayPal·美国固定、其他地区：成员和完整版的完全相同；
-        Loon、Quantumult X 的后两个多一个占位节点。"""
+        Loon、Quantumult X 的后两个多一个占位节点；这两个的筛选是短的那套。"""
         m, _ = model_and_plan()
         for client in SIMPLE_CLIENTS:
             a, b = norm_groups(client), norm_groups(FULL_OF[client])
@@ -296,45 +319,39 @@ class GroupStructure(unittest.TestCase):
                 if g.name in a:
                     self.assertEqual(a[g.name]["members"], b[g.name]["members"], f"{client} {g.name}")
             for name in ("PayPal·美国固定", OTHER):
-                self.assertEqual((a[name]["members"], a[name]["filter"]),
-                                 (b[name]["members"] + holder_of(client, name), simple_filter(client, name, b[name]["filter"])),
-                                 f"{client} {name}")
+                self.assertEqual((a[name]["members"], got_filter(client, name)),
+                                 (b[name]["members"] + holder_of(client, name), simple_filter(client, name)), f"{client} {name}")
 
-    def test_region_groups_are_the_full_manual_groups(self):
-        """六个地区：只按节点筛选的选择组，筛选和完整版的“X·手动”是同一条（宽的那条：按名字归到这个地区的全部节点）；
+    def test_region_groups_list_the_nodes_of_their_own_region(self):
+        """六个地区：只按节点筛选的选择组，筛选是短的那套里宽的那条（按名字归到这个地区的全部节点）；
         Loon、Quantumult X 的多一个占位节点，筛选开头多排除占位的名字。Loon 的占位排在筛选后面；Quantumult X 的写在筛选前面
         （官方示例的参数都写在名字后面，写盘前检查核对），筛选另外也收它：官方没写混写时认哪一样，两样都有就不会是空组。"""
         for client in SIMPLE_CLIENTS:
-            a, b = norm_groups(client), norm_groups(FULL_OF[client])
+            a = norm_groups(client)
             for r in REGIONS:
                 self.assertEqual(a[r]["members"], holder_of(client, r), f"{client} {r} 不该嵌套别的组")
-                self.assertIsNotNone(a[r]["filter"], f"{client} {r}")
-                self.assertEqual(a[r]["filter"], simple_filter(client, r, b[f"{r}·手动"]["filter"]), f"{client} {r}")
+                self.assertEqual(got_filter(client, r), simple_filter(client, r), f"{client} {r}")
                 if family(client) == "loon":
                     self.assertEqual(a[r]["filter"], LOON_FILTER[r])
                     self.assertEqual(a[r]["raw"]["members"], [LOON_FILTER[r], r + HOLDER], "占位排在筛选后面：没点过时用真节点")
-                    self.assertEqual(parsed(client)["filters"][LOON_FILTER[r]],
-                                     no_holder(parsed(FULL_OF[client])["filters"][LOON_FILTER[r]]))
 
     def test_foreign_default(self):
         """国外默认：写明的成员正好是七个地区、日本在第一个（首次默认日本），后面接全部节点那条筛选。"""
-        m, _ = model_and_plan()
-        any_rx = m.node_regex_any()
         for client in SIMPLE_CLIENTS:
             g = norm_groups(client)[FD]
             self.assertEqual(g["members"], FD_MEMBERS, client)
             fam = family(client)
             if fam == "loon":
                 self.assertEqual(g["filter"], "F-ALL")
-                self.assertEqual(parsed(client)["filters"]["F-ALL"], no_holder(any_rx))
+                self.assertEqual(got_filter(client, FD), simple_filter(client, FD))
                 self.assertEqual(g["raw"]["members"][-1], "F-ALL", "筛选排在七个地区后面")
             elif fam == "quantumultx":
-                self.assertEqual(g["filter"], no_holder(any_rx), client)
+                self.assertEqual(g["filter"], simple_filter(client, FD), client)
             elif fam == "mihomo":
-                self.assertEqual(g["filter"], any_rx, client)
+                self.assertEqual(g["filter"], simple_filter(client, FD), client)
                 self.assertTrue(g["raw"]["include-all-providers"])
             elif fam == "stash":
-                self.assertEqual(g["filter"], emit_stash.exclude_builtins(emit_stash.exclude_placeholders(m, any_rx)), client)
+                self.assertEqual(g["filter"], simple_filter(client, FD), client)
                 # 用 use 引用订阅，不开 include-all：Stash 早期版本开了它会丢掉写明的七个地区（GPT 在 5.0.0 上实测，2026-12-06）
                 self.assertEqual(g["raw"]["use"], list(parsed(client)["proxy-providers"]), client)
                 self.assertNotIn("include-all", g["raw"], client)
@@ -347,7 +364,7 @@ class GroupStructure(unittest.TestCase):
         sing-box 10 分钟（使用者 2026-10-31 定的，docs/06 第 23 项 ③）；mihomo 上藏起来、写 max-failed-times，图标借用国外默认的；
         sing-box 的 idle_timeout 不小于检查间隔（10 分钟时是 30 分钟）。"""
         m, _ = model_and_plan()
-        strict = m.node_regexes_strict()
+        strict = m.short_rx.strict
         for client in SIMPLE_CLIENTS:
             gs = norm_groups(client)
             if family(client) not in WITH_DNS_GROUP:

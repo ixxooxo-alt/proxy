@@ -111,14 +111,18 @@ strict = m.node_regexes_strict() if hasattr(m, "node_regexes_strict") else None
 simple = None
 if hasattr(m, "node_regex_any"):          # 有简易版的版本（2026-10-21 起）：它自己的简易版筛选，算法和 simple_label_sets 相同
     from generator.emit_stash import exclude_builtins, exclude_placeholders
-    any_rx = m.node_regex_any()
+    short = getattr(m, "short_rx", None)  # 2026-12-27 起家宽版、简易版另有一套短的
+    any_rx = short.any if short else m.node_regex_any()
     simple = {"全部节点": any_rx, "Stash全部节点": exclude_builtins(exclude_placeholders(m, any_rx)),
-              "严 六个地区连在一起（境外DNS）": "`".join(strict[r["id"]] for r in m.regions)}
+              "严 六个地区连在一起（境外DNS）": "`".join((short.strict if short else strict)[r["id"]] for r in m.regions)}
+    for k, v in (short.loose if short else {}).items():
+        simple.update({"短 宽 " + k: v, "Stash短 宽 " + k: exclude_builtins(v)})
     try:                                  # PayPal 的固定入口 2026-12-22 起有自己的筛选；以前用的是美国宽的那条
         from generator.groups import paypal_entry
         from generator.emit_stash import filter_regex
-        e = paypal_entry(m, placeholder=False)
-        simple.update({"PayPal 入口": e.nodes.final_regex(), "Stash PayPal 入口": filter_regex(m, e.nodes)})
+        for name, holder in (("PayPal 入口", False), ("简易版 PayPal 入口", True)):
+            e = paypal_entry(m, placeholder=holder)
+            simple.update({name: e.nodes.final_regex(), "Stash " + name: filter_regex(m, e.nodes)})
     except ImportError:
         pass
 sys.stdout.write(json.dumps({"loose": m.node_regexes(), "strict": strict, "simple": simple,
@@ -376,15 +380,17 @@ def _stash_variant(rxs):
 
 
 def simple_label_sets(m):
-    """简易版里新出现的几条筛选（2026-10-21）：“全部节点”（国外默认用）、它写进 Stash 的那条（开头多排除内置策略名和占位节点）、
-    mihomo“境外DNS”用反引号连起来的六条严筛选；PayPal 的固定入口（2026-12-22，完整版也用）和它写进 Stash 的那条。"""
-    strict = m.node_regexes_strict()
-    joined = "`".join(strict[r["id"]] for r in m.regions)
-    any_rx = m.node_regex_any()
-    paypal = paypal_entry(m, placeholder=False).nodes
-    return [("全部节点", {"": any_rx}), ("Stash全部节点", {"": exclude_builtins(exclude_placeholders(m, any_rx))}),
-            ("严 六个地区连在一起（境外DNS）", {"": joined}),
-            ("PayPal 入口", {"": paypal.final_regex()}), ("Stash PayPal 入口", {"": filter_regex(m, paypal)})]
+    """简易版自己的几条筛选（2026-12-27 起用短的那套，Model.short_rx）：七个地区宽的那条、“全部节点”（国外默认用）、它们写进 Stash 的
+    那条（开头多排除内置策略名；全部节点另外排除占位节点）、mihomo“境外DNS”用反引号连起来的六条严筛选；PayPal 的固定入口
+    （2026-12-22；完整版、简易版各一条）和它写进 Stash 的那条。"""
+    short = m.short_rx
+    out = [("全部节点", {"": short.any}), ("Stash全部节点", {"": exclude_builtins(exclude_placeholders(m, short.any))}),
+           ("严 六个地区连在一起（境外DNS）", {"": "`".join(short.strict[r["id"]] for r in m.regions)}),
+           ("短 宽 ", short.loose), ("Stash短 宽 ", _stash_variant(short.loose))]
+    for name, holder in (("PayPal 入口", False), ("简易版 PayPal 入口", True)):
+        nodes = paypal_entry(m, placeholder=holder).nodes
+        out += [(name, {"": nodes.final_regex()}), ("Stash " + name, {"": filter_regex(m, nodes)})]
+    return out
 
 
 def old_simple_label_sets(old_simple):

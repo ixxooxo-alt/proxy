@@ -10,7 +10,7 @@ import unittest
 from helpers import model_and_plan
 from generator import groups, home
 from generator.model import SourceError
-from test_regions import expected as region_expected, expected_auto
+from test_regions import expected_short
 
 # ---- 人工写的期望 ----
 WORDS = {"home": ["家宽", "家寬", "住宅"], "cell": ["蜂窝", "蜂窩"], "sat": ["星链", "星鏈"]}
@@ -112,13 +112,13 @@ class Tiers(unittest.TestCase):
     def test_region_samples_times_tier_words(self):
         """节点名样本（tests/node_names.yaml）× 每个档的词：按档的按严的地区；说不清落地的（宽有严无）只进 u- 那条，
         家宽手动层那条另要名字带家宽、蜂窝、星链；两者合起来正好是宽的地区（手动层能选到的和以前一样多）。"""
-        wide, strict = region_expected(), expected_auto()
+        wide, strict = expected_short()
         checked = 0
         for base in wide:
             for extra in ["", " 家宽", " 家寬", " 住宅", " 蜂窝", " 蜂窩", " 星链", " 星鏈", " 家宽 蜂窝", " 蜂窝 星链"]:
                 name = base + extra
                 t = my_tier(name)
-                auto_regions = strict[base] or (["other"] if wide[base] == ["other"] else [])
+                auto_regions = strict[base] + (["other"] if "other" in wide[base] else [])       # 其他地区只有一条，宽严不分
                 auto_want = sorted(f"{r}-{t}" for r in auto_regions)
                 unsure_regions = [r for r in wide[base] if r not in auto_regions]
                 unsure_want = sorted([f"u-{r}-all" for r in unsure_regions]
@@ -294,7 +294,7 @@ ANY_HOME = "(?!(?!.*(?:家宽|家寬|住宅|蜂窝|蜂窩|星链|星鏈)))"
 
 def all_rx(m):
     """国外默认用的全部节点（2026-12-22）：简易版同一条，开头排除占位节点。"""
-    return "(?i)^" + NO_PH + m.node_regex_any()[len("(?i)^"):]
+    return "(?i)^" + NO_PH + m.short_rx.any[len("(?i)^"):]
 
 
 def loon_filter(r, t):
@@ -339,7 +339,7 @@ class Loon(unittest.TestCase):
         五个家宽地区说不清落地的家宽类、国外默认用的全部节点（F-ALL，2026-12-22 起）。
         正则 = 地区正则开头插上档的条件；说不清落地的 = 宽的地区正则开头插上“严的不成立”。都没有等号（F07）。"""
         want = {}
-        strict, wide = self.m.node_regexes_strict(), self.m.node_regexes()
+        strict, wide = self.m.short_rx.strict, self.m.short_rx.loose
         for r in ORDER:
             base = (wide if r == "other" else strict)[r]
             for t in TIER_ORDER:
@@ -486,7 +486,7 @@ class Stash(unittest.TestCase):
         cls.m = model_and_plan()[0]
         cls.groups = {g["name"]: g for g in cls.conf["proxy-groups"]}
         cls.order = [g["name"] for g in cls.conf["proxy-groups"]]
-        cls.wide, cls.strict = cls.m.node_regexes(), cls.m.node_regexes_strict()
+        cls.wide, cls.strict = cls.m.short_rx.loose, cls.m.short_rx.strict
 
     def test_placeholders(self):
         want = [{"name": REGION[r] + "·无可用节点", "type": "http", "server": "127.0.0.1", "port": 1,
@@ -647,7 +647,7 @@ class Mihomo(unittest.TestCase):
         cls.m = model_and_plan()[0]
         cls.groups = {g["name"]: g for g in cls.conf["proxy-groups"]}
         cls.order = [g["name"] for g in cls.conf["proxy-groups"]]
-        cls.wide, cls.strict = cls.m.node_regexes(), cls.m.node_regexes_strict()
+        cls.wide, cls.strict = cls.m.short_rx.loose, cls.m.short_rx.strict
 
     def check(self, name, want):
         g = dict(self.groups[name])
@@ -897,7 +897,7 @@ class QuantumultX(unittest.TestCase):
             cls.groups[items[0]] = (kind, [x for x in items[1:] if "=" not in x],
                                     dict((k.strip(), v.strip()) for k, v in (x.split("=", 1) for x in items[1:] if "=" in x)))
             cls.order.append(items[0])
-        cls.wide, cls.strict = cls.m.node_regexes(), cls.m.node_regexes_strict()
+        cls.wide, cls.strict = cls.m.short_rx.loose, cls.m.short_rx.strict
 
     def ph(self, r):
         return REGION[r] + "·无可用节点"
@@ -1273,9 +1273,9 @@ class VerifyRound2(unittest.TestCase):
                              "家宽版 PayPal 只能碰到美国的节点"),
             "OpenAI 加回国外默认": (t.replace(oa, oa.replace(",其他地区,", ",其他地区,国外默认,")),
                               "家宽版 OpenAI 碰得到hk的节点"),
-            "说不清落地的排到占位前面": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,F-KR-UNSURE,韩国·无可用节点,"),
+            "说不清落地的排到占位前面": (t.replace("F-KR-LIST,韩国·无可用节点,F-KR-UNSURE,", "F-KR-LIST,F-KR-UNSURE,韩国·无可用节点,"),
                                "家宽版 韩国·手动：名字说不清落地的节点要排在占位节点后面"),
-            "占位前面混进别的组": (t.replace("F-KR-SAT,韩国·无可用节点,F-KR-UNSURE,", "F-KR-SAT,香港·手动,韩国·无可用节点,F-KR-UNSURE,"),
+            "占位前面混进别的组": (t.replace("F-KR-LIST,韩国·无可用节点,F-KR-UNSURE,", "F-KR-LIST,香港·手动,韩国·无可用节点,F-KR-UNSURE,"),
                              "家宽版 韩国·手动：占位节点前面只能是名字只指向这个地区的节点"),
             "订阅删掉": (t.replace(sub + "\n", ""), "家宽版没有订阅（[Remote Proxy] 是空的）"),
             "故障转移组最后不是占位": (t.replace(sgh, sgh.replace(",新加坡·无可用节点,url = ", ",url = ")),

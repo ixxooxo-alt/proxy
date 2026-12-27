@@ -78,7 +78,7 @@ def _group(m: Model, g: GroupSpec) -> dict:
 def _regions(m: Model) -> dict:
     """每个地区两条正则：wide 名字里有这个地区的；sure 名字只指向这个地区的（其他地区只有一条）。
     JavaScript 的写法：(?i) 换成 i 标记；字符类外面的 \\- 在 u 模式里不合法，写成 -。"""
-    wide, sure = m.node_regexes(), m.node_regexes_strict()
+    wide, sure = m.short_rx.loose, m.short_rx.strict
     return {k: {"wide": js_regex(v), **({"sure": js_regex(sure[k])} if k in sure else {})} for k, v in wide.items()}
 
 
@@ -197,7 +197,7 @@ def build(m: Model, plan: Plan, home: bool = False) -> str:
     block("dnsPolicy", "[]", policy)
     out.append("  // 节点按名字分地区的正则（由 source/regions.yaml 的词表拼出）：wide 名字里有这个地区；sure 名字只指向这个地区")
     block("regions", "{}", _obj(_regions(m)))
-    out.append(f"  \"anyNode\": {_j(js_regex(m.node_regex_any()))},")
+    out.append(f"  \"anyNode\": {_j(js_regex(m.short_rx.any))},")
     out.append(f"  \"tiers\": {_j([[t['id'], t['words']] for t in m.home['tiers']])},")
     # 占位节点（只有家宽版有）：连不上（本机 1 号端口）。手动层里名字只指向这个地区的节点一个都没有时，排第一的就是它
     out.append("  \"placeholders\": " + _j([{"name": x, "type": "http", "server": home_mod.PLACEHOLDER_SERVER,

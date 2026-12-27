@@ -22,8 +22,8 @@ import unittest
 
 import yaml
 
-from helpers import ROOT, build, emulate, load_yaml, model_and_plan, parsed, text
-from generator import emit_singbox, emit_stash, regions
+from helpers import ROOT, build, emulate, load_yaml, model_and_plan, outputs, parsed, simple_spec, text
+from generator import emit_singbox, emit_stash, regions, verify
 from generator.groups import paypal_entry
 from generator.model import SourceError, load
 
@@ -68,6 +68,16 @@ def expected_auto():
     for e in SAMPLES["manual_only"]:
         out[e["name"]] = []
     return out
+
+
+def expected_short():
+    """家宽版、简易版用的短筛选（2026-12-27 起）应当把每个样本名分到哪里：（宽, 严）两个 {节点名: 地区}。和上面的一样，
+    只有登记在 short_differs 的照登记的来。"""
+    loose, strict = expected(), expected_auto()
+    for e in SAMPLES["short_differs"]:
+        if e["name"] in loose:
+            loose[e["name"]], strict[e["name"]] = sorted(e["groups"]), sorted(e["auto"])
+    return loose, strict
 
 
 def reference():
@@ -428,6 +438,146 @@ class Consistency(unittest.TestCase):
             if "other" in got:
                 self.assertEqual(got, ["other"], n)
             self.assertLessEqual(len(got), 2, n)
+
+
+class ShortFilters(unittest.TestCase):
+    """家宽版、简易版用的短筛选（2026-12-27 起，source/regions.yaml 的 short 一节）。来由：长的那套让 iPhone 上的 Stash 家宽版
+    一开就内存告警、起不来（audit/iphone-20261227-2 的 B3）。期望照旧用上面手写的，不一样的逐个登记在 node_names.yaml 的 short_differs。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.m = model_and_plan()[0]
+        cls.short = cls.m.short_rx
+        cls.any = re.compile(cls.short.any)
+
+    def got(self, name):
+        return by_regex(name, self.short.loose), by_strict(name, self.short.strict)
+
+    @staticmethod
+    def one(rid):
+        """只指向一个地区的名字应当进哪里：（宽, 严）。其他地区没有严的。"""
+        return [rid], ([] if rid == "other" else [rid])
+
+    def test_samples(self):
+        want = {n: (g, expected_auto()[n]) for n, g in expected().items()}
+        for e in SAMPLES["known_limits"]:
+            want[e["name"]] = (sorted(e["actual"]), by_strict(e["name"]))
+        for e in SAMPLES["known_auto_limits"]:
+            want[e["name"]] = (sorted(e["groups"]), sorted(e["auto"]))
+        differs = {e["name"]: (sorted(e["groups"]), sorted(e["auto"])) for e in SAMPLES["short_differs"]}
+        self.assertEqual(len(differs), len(SAMPLES["short_differs"]), "登记重复了")
+        self.assertEqual([n for n, v in differs.items() if n not in want or v == want[n]], [], "登记的名字要在样本里，而且真的不一样")
+        want.update(differs)
+        self.assertEqual([(n, w, self.got(n)) for n, w in want.items() if self.got(n) != w], [], "（节点名, 期望（宽, 严）, 结果）")
+
+    def test_names_airports_really_use(self):
+        """使用者两个机场的写法（docs/00）：国旗、编号、家宽、倍率、英文代码，加上他自己填的后缀。台湾前面挂的是中国旗。"""
+        flags, codes = dict(zip(SIX, "🇭🇰 🇯🇵 🇰🇷 🇨🇳 🇸🇬 🇺🇸".split())), {v: k for k, v in ISO.items()}
+        for rid in SIX:
+            f, r, c = flags[rid], NAME[rid], codes[rid]
+            for i in ("01", "08", "12", "0101", "0008"):
+                for n in (f"{f} {r} {i}", f"{r} {i}", f"{r}{i}", f"{f} {r} {i} 家宽", f"{r} {i} 家宽·A", f"{f} {r} {i} [0.3X]", f"{f} {r}家宽 {i}｜2x {c}·备用",
+                          f"{f} {r} {i}丨1x {c}·B", f"{r}-{i} 蜂窝", f"{f} {r} {i} 星链", f"{f} {c} {i}", f"{r} {i} | 解锁美国", f"{f} {r} {i} | 香港中转"):
+                    if rid != "hk" or "香港中转" not in n:
+                        self.assertEqual(self.got(n), self.one(rid), n)
+        for n in ("菲律宾", "印度尼西亚", "洪都拉斯", "法属圭亚那", "亚美尼亚", "罗马尼亚", "北马其顿", "美属萨摩亚｜3x AS", "德国 04 家宽", "埃塞俄比亚 家宽",
+                  "澳门家宽 01｜5x MO", "关岛｜3x GU", "印尼-棉兰｜1x ID", "南极洲", "Premium 01"):
+            for x in (n, "🏳 " + n, n + "·备用"):
+                self.assertEqual(self.got(x), self.one("other"), x)
+                self.assertTrue(self.any.search(x), x)
+
+    def test_independent_names(self):
+        """每个国家 / 地区的标准名、每个时区城市、词表里的每个词：六个地区的都认得出，别的国家的都不会算进来。不用的小城市
+        （short.skip）单独出现时归其他地区。"""
+        self.assertEqual([(n, w, self.got(n)) for n, w in country_names() if self.got(n) != self.one(w)], [])
+        skip = {x.lower() for pair in (self.m.region_spec.short.skip,) for part in pair for x in part}
+        cities = [(z["city"], ISO.get(z["cc"][0], "other")) for z in reference()["tz_cities"] if z["cc"][0] not in TERRITORIES]
+        self.assertEqual([(c, w) for c, w in cities if self.got(c + " 01") not in (self.one(w), self.one("other"))], [])
+        for c in ("Tokyo", "Seoul", "Taipei", "Singapore", "Hong Kong", "New York", "Los Angeles", "Chicago", "Denver", "Phoenix", "Honolulu"):
+            self.assertNotEqual(self.got(c + " 01")[0], ["other"], c)
+        wrong, count = [], 0
+        s = self.m.region_spec
+        for w in s.regions + [s.other]:
+            for word in w.words + w.latin + [regions.flag(c) for c in w.flags]:
+                want = self.one("other" if word.lower() in skip and word not in ("America", "American", "Korea") else w.id)
+                for d in DECOR:
+                    count += 1
+                    if self.got(d.format(w=word)) != want:
+                        wrong.append((d.format(w=word), want, self.got(d.format(w=word))))
+        self.assertGreater(count, 8000)
+        self.assertEqual(wrong[:10], [], f"共 {len(wrong)} 个")
+
+    def test_hong_kong_nodes_stay_out_of_the_other_regions(self):
+        """Claude 用的几个地区组里不能有香港节点：名字里写着香港的国旗或中英文名，另外不管提到五个地区的哪个词、写在前面还是后面，
+        严的五条都不收。例外只有一种——没有编号的香港后面紧接着这个地区的国名（“香港-日本 01”，中转到日本；长的那套也这样认）。"""
+        s = self.m.region_spec
+        strict = {k: re.compile(v) for k, v in self.short.strict.items() if k != "hk"}
+        bad, count = [], 0
+        for w in s.regions:
+            if w.id == "hk":
+                continue
+            for word in w.words + w.latin + [regions.flag(c) for c in w.flags]:
+                names = [f"{hk} {x} {word}" for hk in ("香港", "🇭🇰 香港", "HK", "Hong Kong") for x in ("01", "家宽 02", "IEPL 03", "01 |", "01 支持")]
+                names += [f"{word} {x}" for x in ("香港", "香港 01", "| 香港 01", "- HK", "HK-02", "🇭🇰 01", "🇭🇰", "/ Hong Kong 03")]
+                names += [f"🇭🇰 01 {word}", f"🇭🇰 01 | {word}"]
+                if word not in w.core_words and word not in w.core_latin and not word.startswith(tuple(regions.flag(c) for c in w.flags)):
+                    names += [f"香港 {word} 01", f"HK-{word} 01", f"🇭🇰 {word} 01"]
+                count += len(names)
+                bad += [(n, k) for n in names for k, v in strict.items() if v.search(n)]
+        self.assertGreater(count, 5000)
+        self.assertEqual(bad[:10], [], f"{count} 个里有 {len(bad)} 个")
+
+    def test_foreign_default_takes_every_node(self):
+        """国外默认要放全部节点：样本里进得了任何一个地区（含其他地区）的都在，“via 日本”这种认不出落地的也在；机场面板的提示行不在。"""
+        names = [n for n in list(expected()) + [n for n, _ in country_names()] + [z["city"] + " 01" for z in reference()["tz_cities"]]]
+        lost = [n for n in names if self.got(n)[0] and not self.any.search(n)]
+        self.assertEqual(lost, [])
+        for e in SAMPLES["short_differs"]:
+            self.assertTrue(self.any.search(e["name"]), e["name"])
+        info = [n for n in SAMPLES["expect"]["info"] if n not in {e["name"] for e in SAMPLES["short_differs"]}]
+        self.assertEqual([n for n in info if self.any.search(n) or self.got(n) != ([], [])], [])
+
+    def test_written_the_way_the_old_ones_are(self):
+        """写法只用长的那套用过的（那套在 iPhone 的 Stash、圈叉、Loon 简易版上都跑通过）：没有会被当成分隔符的字符，也没有新的语法。"""
+        ours = [*self.short.loose.values(), *self.short.strict.values(), self.short.any]
+        self.assertEqual(len(ours), 14)
+        token = re.compile(r"\\x[0-9A-Fa-f]{2}|\\.|\(\?<?[:=!]|\(\?[a-z]+\)|\((?!\?)|[*+?][?+]?|\{[^}]*\}")
+        known = {x for _, rx in Portability.all_regexes() for x in token.findall(rx)}
+        for rx in ours:
+            self.assertEqual({x for x in token.findall(rx)} - known, set())
+            for bad in (",", '"', "`", "=", " ", "\n", "\t"):
+                self.assertNotIn(bad, rx)
+            self.assertTrue(rx.startswith("(?i)^") and rx.endswith(".*$"))
+            self.assertLess(len(rx), 2600)
+        self.assertLess(sum(map(len, ours)), 20000)
+
+
+    def test_filter_size_limit(self):
+        """写盘前检查：手机上的三个软件，家宽版、简易版的筛选一条、合计都有上限（长的那套在 iPhone 的 Stash 上起不来）。"""
+        long_rx = self.m.node_regexes()["us"]
+        for rel, line in (("stash/stash-jiakuan-2.stoverride", "    filter: '{}'"), ("quantumultx/quantumultx-jiakuan.conf", "available=x, server-tag-regex={}, img-url=y"),
+                          ("loon/loon-jiakuan.conf", 'F-X = NameRegex, FilterKey = "{}"')):
+            t = outputs()[rel]
+            self.assertEqual(verify.check_filter_size(t), [], rel)
+            self.assertLess(sum(map(len, verify.written_filters(t))), 80000, rel)
+            self.assertTrue(any("有一条节点筛选" in x for x in verify.check_filter_size(t + "\n" + line.format(long_rx) + "\n")), rel)
+            many = "\n".join([line.format("x" * 4000)] * 21)
+            self.assertTrue(any("合计" in x for x in verify.check_filter_size(many)), rel)
+            self.assertFalse(verify.check_filter_size(many, phone=False), rel)
+        shared = "    filter: &flt-a '" + "x" * 4000 + "'\n" + "    filter: *flt-a\n" * 20
+        self.assertEqual(len(verify.written_filters(shared)), 21)
+        self.assertTrue(any("合计" in x for x in verify.check_filter_size(shared)), "引用锚点的组也各占一份内存")
+        rel = "stash/stash-simple.yaml"
+        files = {rel: re.sub(r"(?m)^    filter: .*$", lambda _: "    filter: " + long_rx, outputs()[rel], count=1)}
+        self.assertTrue(any("stash-simple.yaml：有一条节点筛选" in x for x in verify.check_outputs(files, spec=simple_spec())))
+
+    def test_short_filters_are_reported(self):
+        """节点名报告（tools/check_node_names.py、build.py 的私密报告）按长的那套写，家宽版、简易版分得不一样的另外列出来。"""
+        lines, _ = regions.render_report(self.m.region_spec, ["香港 01", "香港 01 | 解锁 美国 | 日本", "香港-东京 01", "via 日本 01"])
+        text = "\n".join(lines)
+        self.assertIn("【家宽版、简易版里分得和下面不一样的】3 个", text)
+        for x in ("香港 01 | 解锁 美国 | 日本 → 香港\n", "香港-东京 01 → 日本（只进手动组）", "via 日本 01 → 只在国外默认的全部节点里"):
+            self.assertIn(x, text)
 
 
 class Portability(unittest.TestCase):

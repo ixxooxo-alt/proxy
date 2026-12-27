@@ -109,6 +109,7 @@ class Model:
     max_data_header: List[str] = field(default_factory=list)
     _node_rx: Optional[Tuple[Dict[str, str], Dict[str, str]]] = field(default=None, repr=False, compare=False)
     _node_rx_any: Optional[str] = field(default=None, repr=False, compare=False)
+    _short_rx: Optional[region_rules.ShortSet] = field(default=None, repr=False, compare=False)
 
     # 便捷访问
     @property
@@ -174,10 +175,18 @@ class Model:
         return self._node_rx_all()[1]
 
     def node_regex_any(self) -> str:
-        """全部节点（去掉提示行）：一条正则，等于宽的七条取并集。简易版的“国外默认”用。"""
+        """全部节点（去掉提示行）：一条正则，等于宽的七条取并集。"""
         if self._node_rx_any is None:
             self._node_rx_any = region_rules.compose_any(self.region_spec)
         return self._node_rx_any
+
+    @property
+    def short_rx(self) -> region_rules.ShortSet:
+        """家宽版、简易版用的短筛选（2026-12-27 起，见 source/regions.yaml 的 short 一节）：loose、strict、any，
+        和上面 node_regexes、node_regexes_strict、node_regex_any 各对应一样。上面那三样现在只有完整版、严格版用。"""
+        if self._short_rx is None:
+            self._short_rx = region_rules.compose_short(self.region_spec)
+        return self._short_rx
 
     @property
     def plain_dns_port(self) -> int:

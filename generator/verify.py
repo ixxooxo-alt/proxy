@@ -89,7 +89,7 @@ OPENAI_REGIONS = ["日本", "韩国", "台湾", "新加坡", "美国", "其他�
 PAYPAL_GROUP = "PayPal"                                      # 固定美国家宽，只有那一个入口（special_entries.paypal_fixed）
 # 那个入口的筛选按名字试：该收的、不该收的
 PAYPAL_TAKES = ("美国 家宽 01", "US 家寬 02", "🇺🇸 蜂窝 03", "美国 星链 04", "美国 住宅 05")
-PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量 美国家宽")
+PAYPAL_LEAVES = ("美国 01", "香港 家宽 01", "日本 家宽 01", "新加坡 蜂窝 01", "美国→香港 家宽 01", "家宽 01", "剩余流量：10 GB 美国家宽")
 
 
 def _without_nodes(c: dict) -> Set[str]:
@@ -2213,6 +2213,34 @@ def check_backup(rel: str, text: str) -> List[str]:
     return ["认不出这是哪个文件"]
 
 
+# 家宽版、简易版里筛选节点名的正则最多多长：一条、一份配置合计（每个组各算一条）。合计的上限是真机试出来的（2026-12-27，docs/08
+# 第 44 轮）：iPhone 上的 Stash 5.1.1，9 条合计 83,151 个字的起得来，41 条合计 380,961 个字的一开就“收到系统内存告警”。
+# Loon、圈叉同样跑在 iPhone 上，用同一个上限；mihomo 跑在电脑和安卓上，只管每一条。dist/private/ 的不管：里面多了你在 local.yaml
+# 里自己加的词和指定的节点
+MAX_FILTER, MAX_FILTERS = 4500, 80000
+
+
+def written_filters(text: str) -> List[str]:
+    """一份配置里写着的节点筛选，一个组一条（YAML 的锚点每引用一次算一条，mihomo 用反引号连着写的几条拆开算）。"""
+    out = re.findall(r'^\S+ = NameRegex, FilterKey = "(.+)"$', text, re.M) + re.findall(r"^[a-z].*?, server-tag-regex=([^,\n]+)", text, re.M)
+    named: Dict[str, str] = {}
+    for v in re.findall(r"^\s+filter: (.+)$", text, re.M):
+        mark, name, rest = re.match(r"(?:([&*])(\S+)\s*)?(.*)", v).groups()
+        if mark == "&":
+            named[name] = rest
+        out += (named.get(name, "") if mark == "*" else rest).strip("'\"").split("`")
+    return out
+
+
+def check_filter_size(text: str, phone: bool = True) -> List[str]:
+    """phone：跑在 iPhone 上的（Loon、圈叉、Stash），另外管合计。"""
+    sizes = [len(x) for x in written_filters(text)]
+    out = [f"有一条节点筛选 {max(sizes)} 个字，超过 {MAX_FILTER}"] if sizes and max(sizes) > MAX_FILTER else []
+    if phone and sum(sizes) > MAX_FILTERS:
+        out.append(f"{len(sizes)} 条节点筛选合计 {sum(sizes)} 个字，超过 {MAX_FILTERS}：iPhone 上可能内存不够、起不来")
+    return out
+
+
 def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optional[dict] = None) -> List[str]:
     """files：{相对路径: 内容}。按文件名判断格式（CONFIG_NAME），返回“文件：问题”列表。
     own：这次生成的自有远程规则文件（own_files 的返回值）；给了才检查配置里对它们的引用。
@@ -2225,6 +2253,8 @@ def check_outputs(files: Dict[str, str], own: Optional[dict] = None, spec: Optio
         if rel.startswith("backup/"):
             out += [f"{rel}：{p}" for p in check_backup(rel, text)]
             continue
+        if ("-simple" in base or "-jiakuan" in base) and not rel.startswith("private/"):
+            out += [f"{rel}：{p}" for p in check_filter_size(text, phone=not base.startswith("mihomo"))]
         if base in STASH_ON_AIRPORT:
             twin = files.get(STASH_ON_AIRPORT[base])
             out += ([f"{rel}：{p}" for p in check_stash_on_airport(text, twin, base.endswith("-2.stoverride"))] if twin is not None

@@ -21,6 +21,8 @@ mihomo 用的是 regexp2（源码可查），sing-box 的分组在生成时用 P
      写这套正则时真的出过一次（“跳过解锁说明”的两个分支能匹配同一个字符），所以单独留了这项检查。
   4. dist/ 里 Loon、Quantumult X 的配置实际写着的每一条筛选（2026-12-22 加）：家宽版、简易版的筛选比上面那些多出
      “只收家宽”“不收占位节点”这类条件，照文件里写的拿来比 ICU 和 Python。没有 dist/ 时不做这一项。
+  5. 家宽版、简易版用的短筛选（2026-12-27 加，source/regions.yaml 的 short 一节）：同样比 ICU、Python 和手写期望（分得和上面不一样的
+     登记在 tests/node_names.yaml 的 short_differs），长名字也跑一遍。
 
 用法：python3 tools/check_icu.py [--public] [--verbose]
       python3 tools/check_icu.py --public --long-names-only     只做第 3 项里不需要 ICU 的部分（Python 引擎 + 逐步判断）；
@@ -165,6 +167,12 @@ def sample_names():
     return list(dict.fromkeys(names)), expect
 
 
+def short_expect(expect, auto=False):
+    """短筛选的期望：和 expect 一样，只有登记在 short_differs 的照登记的来（auto：严的那套）。"""
+    key = "auto" if auto else "groups"
+    return {**expect, **{e["name"]: sorted(e[key]) for e in _hand_written()["short_differs"] if e["name"] in expect}}
+
+
 def overlay_sample():
     """tests/local_overlay_sample.yaml：虚构的本地补充。返回 (node_names 的内容, {名字: 期望的组})。"""
     with open(os.path.join(ROOT, "tests", "local_overlay_sample.yaml"), encoding="utf-8") as f:
@@ -225,11 +233,20 @@ def stress_names(spec, length):
     return list(dict.fromkeys(out))
 
 
-def long_name_check(spec, loose, strict, engine, label, any_rx=None):
+def python_judge(loose, strict, any_rx):
+    """短筛选没有另写一套逐步判断：长名字上拿 Python 按同一条正则算的来比。"""
+    rx = [{k: re.compile(v) for k, v in d.items()} for d in (loose, strict)]
+    whole = re.compile(any_rx)
+    return lambda n: ([k for k, v in rx[0].items() if v.search(n)], [k for k, v in rx[1].items() if v.search(n)], bool(whole.search(n)))
+
+
+def long_name_check(spec, loose, strict, engine, label, any_rx=None, judge=None, judged_by="逐步判断"):
     """长名字 × 13 条正则（给了 any_rx 时再加“全部节点”那一条，共 14 条）：每次匹配都要在 SLOW_MS 内结束、不出错，
-    分组要和逐步判断（Classifier）相同；“全部节点”要正好选中逐步判断里进了某个组的那些。
+    分组要和逐步判断（Classifier）相同；“全部节点”要正好选中逐步判断里进了某个组的那些。judge：换一个来比的（python_judge）。
     engine(正则) 返回一个 名字 → 是否匹配 的函数。返回 (问题列表, 给人看的一行结果)。"""
-    cl = regions.Classifier(spec)
+    if judge is None:
+        cl = regions.Classifier(spec)
+        judge = lambda n: (lambda v: (v.groups, v.auto, bool(v.groups)))(cl.classify(n))
     compiled = ([(0, k, engine(v)) for k, v in loose.items()] + [(1, k, engine(v)) for k, v in strict.items()]
                 + ([(2, ANY, engine(any_rx))] if any_rx else []))
     problems, slowest, count = [], (0.0, "", ""), 0
@@ -251,17 +268,17 @@ def long_name_check(spec, loose, strict, engine, label, any_rx=None):
                 if hit:
                     got[n][which].append(gid)
         for n in names:
-            v = cl.classify(n)
-            if sorted(got[n][0]) != sorted(v.groups) or sorted(got[n][1]) != sorted(v.auto):
+            groups, auto, whole = judge(n)
+            if sorted(got[n][0]) != sorted(groups) or sorted(got[n][1]) != sorted(auto):
                 problems.append(f"{n[:30]!r}…（{len(n)} 个字符）：{label} {sorted(got[n][0])} / {sorted(got[n][1])}，"
-                                f"逐步判断 {sorted(v.groups)} / {sorted(v.auto)}")
-            if any_rx and bool(got[n][2]) != bool(v.groups):
+                                f"{judged_by} {sorted(groups)} / {sorted(auto)}")
+            if any_rx and bool(got[n][2]) != whole:
                 problems.append(f"{n[:30]!r}…（{len(n)} 个字符）：{label} 的全部节点 {'选中' if got[n][2] else '没选中'}，"
-                                f"逐步判断 {sorted(v.groups) or '不进任何组'}")
+                                f"{judged_by} {sorted(groups) or '不进任何组'}")
     if slowest[0] * 1000 > SLOW_MS:
         problems.append(f"最慢的一次匹配用了 {slowest[0] * 1000:.0f} 毫秒（上限 {SLOW_MS}）：{slowest[1]}，{slowest[2]}")
     line = (f"长名字（{'、'.join(str(x) for x in LONG_LENGTHS)} 个字符两档，共 {count} 个）× {len(compiled)} 条正则，{label}："
-            + ("全部按时结束，分组与逐步判断完全一致" if not problems else f"有 {len(problems)} 个问题")
+            + (f"全部按时结束，分组与{judged_by}完全一致" if not problems else f"有 {len(problems)} 个问题")
             + f"；最慢的一次 {slowest[0] * 1000:.1f} 毫秒（{slowest[1]}，{slowest[2]}）")
     return problems, line
 
@@ -341,13 +358,16 @@ def main(argv=None) -> int:
     safe_stdout()
     if a.long_names_only:
         model = load(ROOT, include_local=not a.public)
-        problems, line = long_name_check(model.region_spec, model.node_regexes(), model.node_regexes_strict(),
-                                         lambda rx: (lambda n, c=re.compile(rx): bool(c.search(n))), "Python",
-                                         model.node_regex_any())
-        print(line)
-        for x in problems[:20]:
-            print("  " + x)
-        return 1 if problems else 0
+        python = lambda rx: (lambda n, c=re.compile(rx): bool(c.search(n)))
+        short, failed = model.short_rx, False
+        for args in ((model.node_regexes(), model.node_regexes_strict(), python, "Python", model.node_regex_any()),
+                     (short.loose, short.strict, python, "短筛选，Python", short.any, python_judge(short.loose, short.strict, short.any), "自己")):
+            problems, line = long_name_check(model.region_spec, *args)
+            print(line)
+            for x in problems[:20]:
+                print("  " + x)
+            failed = failed or bool(problems)
+        return 1 if failed else 0
     lib, suf, where = _load_icu()
     if lib is None:
         print(f"没有做 ICU 检查：{where}")
@@ -379,6 +399,26 @@ def main(argv=None) -> int:
         failed = failed or bool(diffs or wrong)
     # 简易版“国外默认”的全部节点（2026-10-21）
     problems, line = any_check(lib, suf, model.node_regex_any(), rxs, names, "简易版")
+    print(line)
+    for x in problems[:20]:
+        print("  " + x)
+    failed = failed or bool(problems)
+    # 家宽版、简易版用的短筛选（2026-12-27）
+    short = model.short_rx
+    for label, rx_set, exp in (("宽", short.loose, short_expect(expect)), ("严", short.strict, short_expect(expect_auto, True)),
+                               ("全部节点", {ANY: short.any}, None)):
+        try:
+            diffs, wrong, _ = compare(lib, suf, rx_set, names, None if has_local else exp, a.verbose)
+        except ValueError as e:
+            print(f"[不一致] 短筛选（{label}）：{e}")
+            return 1
+        print(f"短筛选（{label}，最长 {max(map(len, rx_set.values()))} 个字）：ICU 与 Python {'完全一致' if not diffs else f'有 {len(diffs)} 处不一致'}"
+              + ("" if has_local or exp is None else f"；ICU 的分组与手写期望{'完全一致' if not wrong else f'有 {len(wrong)} 个不符'}"))
+        for x in (diffs + wrong)[:20]:
+            print("  " + x)
+        failed = failed or bool(diffs or wrong)
+    problems, line = long_name_check(model.region_spec, short.loose, short.strict, lambda rx: ICURegex(lib, suf, rx).search, "短筛选，ICU",
+                                     short.any, python_judge(short.loose, short.strict, short.any), "Python ")
     print(line)
     for x in problems[:20]:
         print("  " + x)

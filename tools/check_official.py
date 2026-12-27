@@ -54,7 +54,7 @@ from generator.util import safe_stdout  # noqa: E402
 
 import build as builder  # noqa: E402
 # 同目录：手写样本 + CLDR / 时区库的名字；本地补充样例；两者各自“严的那套”的期望
-from check_icu import overlay_expect_auto, overlay_sample, sample_expect_auto, sample_names  # noqa: E402
+from check_icu import overlay_expect_auto, overlay_sample, sample_expect_auto, sample_names, short_expect  # noqa: E402
 
 AUTO_MODES = ("自动", "故障转移", "负载均衡")
 # 交给 mihomo -t 的公开产物：简易版 2026-10-21 起；家宽版 2026-12-13 起，2026-12-18 定稿后全套检查时才补上（以前漏了）。
@@ -195,10 +195,10 @@ def mihomo_groups(mihomo: str, home: str, profile_text: str, model, names: list)
     return got, []
 
 
-def paypal_problems(model, names: list, expect: dict, have: set) -> list:
+def paypal_problems(model, names: list, expect: dict, have: set, simple: bool = False) -> list:
     """PayPal 的固定入口只收美国的家宽、蜂窝、星链（使用者 2026-12-22）：和 Python 按同一条正则算的比，也和手写期望比
     （expect 里归美国的，名字里有这几个词的；词在这里另写一份，不取 source/home.yaml 的）。"""
-    e = paypal_entry(model, placeholder=False)
+    e = paypal_entry(model, placeholder=simple)
     out = []
     py = {n for n in names if re.search(e.nodes.final_regex(), n)}
     if have != py:
@@ -276,17 +276,17 @@ def mihomo_grouping(mihomo: str, home: str, profile_text: str, model, names: lis
     return problems
 
 
-def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, names: list, expect: dict, expect_auto: dict) -> list:
-    """简易版（docs/10）用官方内核实际分一次组。期望：六个地区、其他地区按宽的那套（expect）；“国外默认”前七项是写明的
-    七个地区（顺序照配置）、后面是全部节点（进了任何一个地区的，即 expect 不为空的），首次选中第一项；“境外DNS”正好是
+def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, names: list, expect: dict, expect_auto: dict, info: set) -> list:
+    """简易版（docs/10）用官方内核实际分一次组，筛选是短的那套（2026-12-27 起）。期望：六个地区、其他地区按宽的那套（expect）；
+    “国外默认”前七项是写明的七个地区（顺序照配置）、后面是全部节点（除了 info 里的提示行），首次选中第一项；“境外DNS”正好是
     名字只指向一个地区的节点（expect_auto 不为空的），藏起来；PayPal·美国固定只收美国的家宽、蜂窝、星链。也和 Python 按同一套正则算的比。"""
     got, problems = mihomo_groups(mihomo, home, profile_text, model, names)
     if got is None:
         return problems
     conf = yaml.safe_load(profile_text)
     by_name = {g["name"]: g for g in conf["proxy-groups"]}
-    rxs, strict = model.node_regexes(), model.node_regexes_strict()
-    any_rx = re.compile(model.node_regex_any())
+    rxs, strict = model.short_rx.loose, model.short_rx.strict
+    any_rx = re.compile(model.short_rx.any)
     dns_group = model.simple["foreign_dns_group"]
 
     def order_of(group):
@@ -322,7 +322,7 @@ def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, nam
     py = {n for n in names if any_rx.search(n)}
     if nodes != py:
         problems.append(f"{fd}：节点和 Python 按全部节点那条算的不一致（只在 mihomo：{sorted(nodes - py)[:5]}；只在 Python：{sorted(py - nodes)[:5]}）")
-    want = {n for n, e in expect.items() if e}             # 手写期望里进了某个地区的；提示行（期望为空）不该进
+    want = set(expect) - info                              # 除了提示行都要在，认不出落地的（“via 日本”）也要
     if nodes & set(expect) != want:
         problems.append(f"{fd}：和手写期望不符（多：{sorted((nodes & set(expect)) - want)[:5]}；少：{sorted(want - nodes)[:5]}）")
     if dns_group not in got:
@@ -338,7 +338,7 @@ def mihomo_simple_grouping(mihomo: str, home: str, profile_text: str, model, nam
         if got[dns_group].get("type") != "URLTest" or got[dns_group].get("hidden") is not True:
             problems.append(f"{dns_group} 应该是藏起来的自动测速组：类型 {got[dns_group].get('type')}，hidden {got[dns_group].get('hidden')}")
     fixed = model.special_entries["paypal_fixed"]["name"]
-    problems += paypal_problems(model, names, expect, set(order_of(fixed))) if fixed in got else [f"mihomo 里没有组 {fixed}"]
+    problems += paypal_problems(model, names, expect, set(order_of(fixed)), simple=True) if fixed in got else [f"mihomo 里没有组 {fixed}"]
     print(f"  节点 {len(names)} 个；" + "、".join(f"{region_name[g]} {len(m)}" for g, m in members.items())
           + f"；{fd} {len(fd_all)} 项（写明的 {len(explicit)} 个 + 节点 {len(nodes)} 个）；"
           + (f"{dns_group} {len(order_of(dns_group))} 个" if dns_group in got else ""))
@@ -458,8 +458,10 @@ def main(argv=None):
 
         # 简易版（2026-10-21）：同一批假节点，看六个地区、国外默认、境外DNS 各收进了谁
         print("mihomo 实际分组：简易版（mihomo-simple-profile.yaml）：")
-        probs = mihomo_simple_grouping(a.mihomo, home, files["mihomo/mihomo-simple-profile.yaml"], m, names, expect,
-                                       sample_expect_auto())
+        s_expect = short_expect(expect)
+        info = {n for n, e in expect.items() if not e and not s_expect[n]}
+        probs = mihomo_simple_grouping(a.mihomo, home, files["mihomo/mihomo-simple-profile.yaml"], m, names, s_expect,
+                                       short_expect(sample_expect_auto(), True), info)
         label = "简易版：mihomo 实际分组（地区组用宽的、国外默认是七个地区加全部节点、境外DNS 是严的并集）与手写期望、Python 结果一致"
         print(f"[{'符合' if not probs else '不符合'}] {label}")
         for x in probs[:20]:
