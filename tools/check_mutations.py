@@ -2754,7 +2754,7 @@ cases = [
         '  if (!wantsDomains) save({ ...stored(), seen: now });\n', '  save({ ...stored(), seen: now });\n', 1))],
      'test_a_refusal_is_not_asked_again_every_minute'),
     ('M794 Stash 两个机场：没连上也算拒绝（手机没网的那几分钟，把去问的机会用完了）', [('generator/stash_rename.js', lambda s: s.replace(
-        '    if (!error) save({', '    save({', 1))],
+        '    if (answered || !error) save({', '    save({', 1))],
      'test_a_refusal_is_not_asked_again_every_minute'),
     ('M795 Stash 两个机场：歇着的时候，你点“更新”也不去问（打开了链接也更新不了）', [('generator/stash_rename.js', lambda s: s.replace(
         ' && now - seen > 30e3;', ';', 1))],
@@ -2763,7 +2763,10 @@ cases = [
         'const has = stored();', 'const has = { link, used };', 1))],
      'test_two_requests_at_once'),
     ('M797 Stash 两个机场：链接填错了（机场回的不是节点），又每分钟去问它', [('generator/stash_rename.js', lambda s: s.replace(
-        '    if (!error) save({', '    if (failed && !error) save({', 1))],
+        '    if (answered || !error) save({', '    if (failed && (answered || !error)) save({', 1))],
+     'test_a_refusal_is_not_asked_again_every_minute'),
+    ('M798 Stash 两个机场：走代理被机场拒绝、直连又连不上的，当作没连上，照旧每分钟去问', [('generator/stash_rename.js', lambda s: s.replace(
+        'ask(others, !error)', 'ask(others)', 1))],
      'test_a_refusal_is_not_asked_again_every_minute'),
 ]
 

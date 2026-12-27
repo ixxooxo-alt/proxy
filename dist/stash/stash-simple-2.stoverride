@@ -89,17 +89,17 @@ script-providers:
         reply(used);
       } else ask(["", "DIRECT"]); // 先照分流走；主机场的节点都不通、机场不让从国外下载的，再直连试一次
 
-      function ask([route, ...others]) {
+      function ask([route, ...others], answered) {
         const headers = { "User-Agent": agent ? $request.headers[agent] : "Stash", ...(route && { "X-Stash-Selected-Proxy": route }) };
         $httpClient.get({ url: link, timeout: 10, headers }, (error, response, data) => {
           const failed = error || response.status !== 200;
           const fresh = failed ? "" : String(data).replace(/^\uFEFF/, ""); // 有的文件开头带一个看不见的记号（BOM）
           if (renameNodes(fresh, "")) return reply(keep(fresh));
           console.log("备用机场没有更新" + (route ? "（直连）" : "") + "：" + (error ? "没连上" : failed ? "HTTP " + response.status + whoSaid(response.headers, data) : "不是 Clash 格式的订阅"));
-          if (others.length) return ask(others);
+          if (others.length) return ask(others, !error);
           const has = stored(); // 节点和域名是一起来取的：这一个没下来，另一个可能刚存好一份，用它，别把它盖掉
           if (has.used) return reply(has.used);
-          if (!error) save({ ...has, refused: refused + 1, ...(!wantsDomains && { at: Date.now(), seen: Date.now() }) }); // 没连上的不算
+          if (answered || !error) save({ ...has, refused: refused + 1, ...(!wantsDomains && { at: Date.now(), seen: Date.now() }) }); // 两条路都没连上的不算
           if (wantsDomains || !failed) return reply();
           // 有的机场拒绝小脚本，不拒绝 Stash 自己（2026-12-27，iPhone）：回一句“搬到那里了”，让它自己去下载你填的链接。节点照样有，只是名字后面没有后缀
           console.log("改由 Stash 自己下载：备用机场的节点名不加后缀");
