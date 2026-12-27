@@ -777,8 +777,27 @@ class TwoAirports(unittest.TestCase):
     def test_a_broken_link_is_an_error_not_an_empty_list(self):
         """从来没下载成功过、收到的又读不出节点：回一个错误。回空的节点表会被当作直连（文档“远程代理集”）。"""
         rel = "stash/stash-simple-2.stoverride"
-        for got in self.rename(rel, *self.CLOSED[2:]) + self.rename(rel, *self.CLOSED, what="domains"):
-            self.assertEqual((got["response"]["status"], got["response"]["body"], got["saved"]), (502, "failed", {}))
+        got = self.rename(rel, *self.CLOSED[2:]) + self.rename(rel, *self.CLOSED, what="domains")
+        for x in got:
+            self.assertEqual((x["response"]["status"], x["response"]["body"]), (502, "failed"))
+        self.assertEqual([x["saved"] for x in got], [self.REFUSED if x == self.CLOSED[1] else {} for x in self.CLOSED[2:] + self.CLOSED])
+
+    REFUSED = {"backup-airport": json.dumps({"link": LINK, "refused": True}, separators=(",", ":"))}
+
+    def test_a_refusal_is_not_asked_again_every_minute(self):
+        """拿不到的规则集，Stash 每分钟来取一次（2026-12-27 iPhone 的脚本日志）：机场拒绝过小脚本的，取域名时不再去问机场；
+        节点照常去问，下来了就不算拒绝；换了链接的重新问；没连上的不算拒绝。"""
+        text = "proxies:\n" + self.OWN_NODES
+        for rel in self.FILES:
+            got, = self.rename(rel, text, what="domains", saved=self.REFUSED)       # 不去下载：rename 里查
+            self.assertEqual((got["response"]["status"], got["asked"], got["said"], got["saved"]), (502, [], [], self.REFUSED), rel)
+            good, = self.rename(rel, text, saved=self.REFUSED)
+            self.assertEqual((good["response"]["status"], len(good["asked"])), (200, 1), rel)
+            names, = self.rename(rel, text, what="domains", saved=good["saved"])
+            self.assertEqual((names["response"]["status"], names["asked"]), (200, []), rel)
+            other = {"backup-airport": json.dumps({"link": self.LINK + "x", "refused": True})}
+            self.assertEqual(self.rename(rel, text, what="domains", saved=other)[0]["response"]["status"], 200, rel)
+            self.assertEqual(self.rename(rel, self.CLOSED[0], what="domains")[0]["saved"], {}, rel)
 
     def test_refused_by_the_airport(self):
         """机场拒绝小脚本（2026-12-27 iPhone：换身份、照分流、直连都是 403，同一条链接 Stash 当配置下载却成功，备用机场一直 0 个节点）：
@@ -793,7 +812,8 @@ class TwoAirports(unittest.TestCase):
             self.assertEqual((got["response"], got["saved"], len(got["asked"])), (good["response"], good["saved"], 2), rel)
             for bad in (*self.CLOSED[:2], page, [self.CLOSED[2], page]):
                 got, = self.rename(rel, bad)
-                self.assertEqual((got["response"], got["saved"]), ({"status": 302, "headers": {"Location": self.LINK}, "body": ""}, {}), rel)
+                self.assertEqual(got["response"], {"status": 302, "headers": {"Location": self.LINK}, "body": ""}, rel)
+                self.assertEqual(got["saved"], {} if bad == self.CLOSED[0] else self.REFUSED, rel)
             said = "\n".join(got["said"])
             self.assertRegex(said, r"HTTP 403：cloudflare / challenge / Just a moment", rel)
             self.assertIn("改由 Stash 自己下载", said, rel)

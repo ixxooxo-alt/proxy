@@ -78,8 +78,10 @@ script-providers:
       // 机场的链接平时关着，只在网站上打开的那几分钟下得来：下载成功的在这台设备上留一份，下不来时用它；换了链接就不用。
       // 域名直接从留着的那份里取，不多下载一次：这样它一小时跟上一次，机场换了入口的域名、你换了备用机场，都不用等一天
       const last = JSON.parse($persistentStore.read("backup-airport") || "{}");
-      const kept = last.link === link ? last.used : "";
-      if (wantsDomains && kept) reply(kept);
+      const mine = last.link === link ? last : {};
+      const kept = mine.used || "";
+      // 机场拒绝过小脚本的，取域名时不再去问它：拿不到的规则集 Stash 每分钟来取一次，以前每次都去敲机场的门（2026-12-27，iPhone）。节点下载成了就不算拒绝了
+      if (wantsDomains && (kept || mine.refused)) reply(kept);
       else ask(["", "DIRECT"]); // 先照分流走；主机场的节点都不通、机场不让从国外下载的，再直连试一次
 
       function ask([route, ...others]) {
@@ -90,6 +92,7 @@ script-providers:
           if (renameNodes(fresh, "")) return reply(keep(fresh));
           console.log("备用机场没有更新" + (route ? "（直连）" : "") + "：" + (error ? "没连上" : refused ? "HTTP " + response.status + whoSaid(response.headers, data) : "不是 Clash 格式的订阅"));
           if (others.length) return ask(others);
+          if (!kept && refused && !error) save({ link, refused });
           if (kept || wantsDomains || !refused) return reply(kept);
           // 有的机场拒绝小脚本，不拒绝 Stash 自己（2026-12-27，iPhone）：回一句“搬到那里了”，让它自己去下载你填的链接。节点照样有，只是名字后面没有后缀
           console.log("改由 Stash 自己下载：备用机场的节点名不加后缀");
@@ -106,12 +109,16 @@ script-providers:
 
       function keep(text) {
         const used = ["proxies", "hosts", "dns"].map((key) => section(text, key)).join("\n"); // 只留用得到的三段
+        save({ link, used });
+        return used;
+      }
+
+      function save(what) {
         try {
-          $persistentStore.write(JSON.stringify({ link, used }), "backup-airport");
+          $persistentStore.write(JSON.stringify(what), "backup-airport");
         } catch (e) {
           console.log("备用机场的节点没存下来：" + e); // 这次下载的照用
         }
-        return used;
       }
 
       // 从来没下载成功过，就回一个读不出节点的错误，不回空的节点表：空的远程代理集会被当作直连
