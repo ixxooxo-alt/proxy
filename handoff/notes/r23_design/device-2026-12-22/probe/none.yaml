@@ -1,0 +1,5 @@
+# 真机测试用：一个节点都没有的配置。Stash 里选中它，再盖上我们的覆写，看国外网站是不是都打不开（打得开就是漏了）
+mode: rule
+proxies: []
+rules:
+  - MATCH,DIRECT

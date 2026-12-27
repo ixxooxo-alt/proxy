@@ -116,8 +116,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         L.append(f"# 国内域名清单和域名兜底都在 {m.strict['publish_base']} 下：文件还没有发布、改了名、或者仓库改成私有时加载会失败——"
                  "国内清单失败，国内网站改走代理；域名兜底失败，回到标准版的行为（没命中的域名又在本机解析），App 不会有任何提示。")
     if not sub_urls:
-        L.append("# ⚠ 使用前必须把 [server_remote] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。"
-                 + ("两个机场一起开的，两条都换。" if home or simple else ""))
+        L.append("# ⚠ 使用前必须把 [server_remote] 的订阅链接换成你自己的（当前是占位符，不可直接使用）。")
     L.append("# 证书：本配置不含任何 MITM 证书或密码。")
     L.append("")
 

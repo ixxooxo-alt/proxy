@@ -5,17 +5,17 @@
 - {VERSION}、{COMMIT}、{URL_HOME}、{SHA_HOME} 这类：下面填的，SHA-256 从写死的那个提交里现算，不手抄；
 - 名字写着“补测”的是上次已经测过一遍的平台，只测改过的和上次没做成的；
 - 以前那几份（*-提示词.md，名字里没有版本号）是发出去的记录，不再重写；已经测完的平台（FlClash 的 Windows，2026-12-26）从 APPS 里拿掉。它们的模板看 Git 历史；
-- 配置文件头的版本号对不上（dist/ 里的才查，没写版本号的除外）、还剩没换掉的占位、共同的节没用上，都直接停下。
+- 配置文件头的版本号对不上、还剩没换掉的占位、共同的节没用上，都直接停下。
 
 每个软件用自己那一版（APPS 里的 VERSION），所以可以只给一个软件出新版，别的几份不动。
-出一版时：先提交新版 → 改名的脚本变了的话，PINS 里填上那个提交，跑 --pin，再提交 → PINS 里填上这第二个提交、改 VERSION，
-写那几份，读一遍写出来的，提交。
+出一版时：先提交新版 → PINS 里填上那个提交，跑 --pin（圈叉的副本就是整份配置，每次都要重写），再提交 → PINS 里填上这第二个提交、
+改 VERSION，写那几份，读一遍写出来的，提交。
 
 用法（仓库根目录）：
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py               # 全部重写
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py Stash-iPhone  # 只重写写出来的这几份
   python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --check       # 只核对，不写
-  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写固定住脚本的几处（下面 pins），用 PINS 里最后一版的"""
+  python3 handoff/notes/r23_design/device-2026-12-22/模板/compose.py --pin         # 重写测试副本（下面 COPIES），用 PINS 里最后一版的"""
 import hashlib
 import os
 import re
@@ -26,14 +26,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 RAW = "https://raw.githubusercontent.com/ixxooxo-alt/proxy"
 FOLDER = "handoff/notes/r23_design/device-2026-12-22/"
-PARSER = "dist/backup/backup-parser.js"
+PARSER = "dist/backup/backup-parser.js"                          # 给备用机场的节点名加后缀的小脚本（Loon、圈叉共用）
+SWITCH = "dist/quantumultx/quantumultx-jiakuan.js"               # 圈叉家宽版自动换节点的小脚本
+# 测试副本 → (正式的那份, 里面有几个小脚本的地址)
+COPIES = {"loon-two/backup-loon-1.plugin": ("dist/backup/backup-loon-1.plugin", 1),
+          "loon-two/backup-loon-2.plugin": ("dist/backup/backup-loon-2.plugin", 1),
+          "qx-two/quantumultx-jiakuan.conf": ("dist/quantumultx/quantumultx-jiakuan.conf", 2),
+          "qx-two/quantumultx-simple.conf": ("dist/quantumultx/quantumultx-simple.conf", 1)}
 
 # 版本 → (改名的脚本取自哪个提交, 提示词里的地址全部固定到哪个提交)。脚本正式的地址指向 main，main 更新以前用不了，测试用的都固定住
 PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
-        "2026.12.26-1": ("ce1500e", "81b9c75")}
+        "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("aa8a558", "aa8a558")}
 
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
+PICK = "香港·手动"             # 两种配置比的时候在哪个组里点节点；圈叉的家宽版没有“·手动”
 PAGE = ("先问使用者上次断的时候手机用的是 Wi-Fi 还是蜂窝网，就在那种网上看；不记得就用 Wi-Fi。在电脑上运行 `python3 steady.py page`，手机连同一个 Wi-Fi，"
         "用无痕标签页打开它写的地址；要看蜂窝网的，打开以后关掉手机的 Wi-Fi；再点“开始”。这 30 分钟让网页一直在屏幕上，不锁屏，"
         "不切到别的 App（离开过的那几次它不算，会写明）；看完截一张图。")
@@ -51,7 +58,7 @@ ROUNDS = "看每两段之间隔的是不是 5 分钟的倍数，我们每 5 分�
 LOON = {
     "VERSION": "2026.12.25-1", "files": {"HOME": "dist/loon/loon-jiakuan.conf", "SIMPLE": "dist/loon/loon-simple.conf",
               "ONE": FOLDER + "loon-two/backup-loon-1.plugin", "TWO": FOLDER + "loon-two/backup-loon-2.plugin"},
-    "shared": ["共同.md", "Loon-共同.md"],
+    "shared": ["共同.md", "Loon-共同.md"], "STEADYPICK": PICK,
     "STEADYBASE": "主机场自己的 Loon 配置（没有的话，请使用者从机场网站导入一份）", "STEADYOURS": ROUNDS.format("`interval = 300`"),
     "MODE": "Loon 的模式不是“自动分流”。",
     "EMITTER": "Loon 的写法在 `generator/emit_loon.py`，家宽版的组在 `generator/home.py`，网址在 `source/`，"
@@ -59,12 +66,12 @@ LOON = {
     "EXTRA": "插件、脚本",
 }
 STASH = {
-    "VERSION": "2026.12.26-1", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+    "VERSION": "2026.12.27-2", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
-              "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
-    "shared": ["共同.md"], "STEADYNO": "S17", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
+              "NONE": FOLDER + "probe/none.yaml", "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
+    "shared": ["共同.md"], "STEADYPICK": PICK, "STEADYNO": "S18", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
     "STEADYOURS": ROUNDS.format("`interval: 300`"),
-    "MODE": "Stash 的模式不是“规则”（`look` 第一行会显示）。",
+    "MODE": "Stash 的模式不是“规则”；“连接助理”又打开了。",
     "EMITTER": "覆写的写法在 `generator/emit_stash.py`，小脚本是 `generator/stash_rename.js` 加 `generator/clash_text.js`，"
                "家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "覆写、脚本",
@@ -72,7 +79,7 @@ STASH = {
 FLCLASH = {
     "VERSION": "2026.12.26-1", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
-    "shared": ["共同.md", "FlClash-共同.md"], "STEADYNO": "S17", "STEADYP": "P1",
+    "shared": ["共同.md", "FlClash-共同.md"], "STEADYPICK": PICK, "STEADYNO": "S17", "STEADYP": "P1",
     "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),
     "MODE": "FlClash 的出站模式不是“规则”（`look` 第一行会显示）。",
     "EMITTER": "脚本由 `generator/emit_flclash.py` 生成，做事的部分是 `generator/flclash_script.js`，小网页是 `generator/flclash_fill.html` 加 "
@@ -80,14 +87,14 @@ FLCLASH = {
     "EXTRA": "脚本、配置", "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
 QX = {
-    "VERSION": "2026.12.24-1", "files": {"HOME": "dist/quantumultx/quantumultx-jiakuan.conf", "SIMPLE": "dist/quantumultx/quantumultx-simple.conf",
-              "TOOL": FOLDER + "probe/qx_probe.py", "BRIDGE": FOLDER + "probe/qx_bridge.js", **STEADY},
-    "shared": ["共同.md"], "STEADYNO": "S16", "STEADYP": "P1", "STEADY": PAGE, "STEADYKILL": JETSAM,
+    "VERSION": "2026.12.27-2", "files": {"HOME": FOLDER + "qx-two/quantumultx-jiakuan.conf", "SIMPLE": FOLDER + "qx-two/quantumultx-simple.conf", **STEADY},
+    "shared": ["共同.md"], "scripts": (PARSER, SWITCH), "STEADYPICK": "香港", "STEADYNO": "S15", "STEADYP": "P1", "STEADY": PAGE, "STEADYKILL": JETSAM,
     "STEADYBASE": "使用者原来在用的那份圈叉配置（里面没有主机场的，换成 Loon 或 Stash 里主机场自己的配置）",
-    "STEADYOURS": "看断的那一刻，请求记录里走的是哪个节点、是不是刚换过。圈叉不定时测节点，和 5 分钟没有关系。",
-    "MODE": "圈叉的模式不是“规则分流”（`look` 第一行会显示）。",
-    "EMITTER": "配置的写法在 `generator/emit_qx.py`，加后缀的解析器是 `generator/backup_parser.js` 加 `generator/clash_text.js`，"
-               "家宽版的组在 `generator/home.py`，网址在 `source/`。",
+    "STEADYOURS": "看那一刻请求记录里走的是哪个节点，再看“自动换节点”的日志，它是不是刚换过。它每 5 分钟测一轮：每两段之间隔的是 5 分钟的倍数，"
+                  "就把计划任务的闹钟关掉，再看 30 分钟。",
+    "MODE": "圈叉的模式不是“规则分流”；“连接助理”又打开了。",
+    "EMITTER": "配置的写法在 `generator/emit_qx.py`，自动换节点的小脚本是 `generator/qx_switch.js`，加后缀的解析器是 `generator/backup_parser.js` 加 "
+               "`generator/clash_text.js`，家宽版的组在 `generator/home.py`，网址在 `source/`。",
     "EXTRA": "脚本、配置",
 }
 COMPUTER = dict(
@@ -155,23 +162,17 @@ def full(commit: str) -> str:
     return subprocess.run(["git", "rev-parse", commit + "^{commit}"], cwd=HERE, capture_output=True, check=True, text=True).stdout.strip()
 
 
-def pins(script: str) -> dict:
-    """固定住脚本的几处：Loon 两个小插件的测试副本（只把正式那份脚本地址里的 main 换掉），圈叉小工具里解析器的地址。"""
-    out = {}
-    for name in ("backup-loon-1.plugin", "backup-loon-2.plugin"):
-        text = show(script, "dist/backup/" + name).decode("utf-8")
-        assert text.count("/proxy/main/") == 1, name
-        out["loon-two/" + name] = text.replace("/proxy/main/", f"/proxy/{full(script)}/").encode("utf-8")
-    with open(os.path.join(OUT, "probe/qx_probe.py"), encoding="utf-8") as f:
-        text, n = re.subn(r'^PARSER = ".*"$', f'PARSER = "{RAW}/{full(script)}/{PARSER}"', f.read(), flags=re.M)
-    assert n == 1
-    out["probe/qx_probe.py"] = text.encode("utf-8")
-    return out
+def copy(script: str, name: str) -> bytes:
+    """测试副本：只把正式那份里我们自己的小脚本的地址，从 main 换成固定的提交（main 更新以前下载不到）。"""
+    path, n = COPIES[name]
+    text = show(script, path).decode("utf-8")
+    assert text.count("/proxy/main/") == n, name
+    return text.replace("/proxy/main/", f"/proxy/{full(script)}/").encode("utf-8")
 
 
-def code(commit: str) -> bytes:
-    """改名的脚本，不看写着版本号的那一行：别的软件出新版时，它跟着变的只有这一行。"""
-    return re.sub(rb"(?m)^// \xe7\xbb\x9f\xe4\xb8\x80\xe6\xba\x90\xe7\x89\x88\xe6\x9c\xac.*$", b"", show(commit, PARSER))
+def code(commit: str, path: str) -> bytes:
+    """小脚本，不看写着版本号的那一行：别的软件出新版时，它跟着变的只有这一行。"""
+    return re.sub("(?m)^// 统一源版本.*$".encode(), b"", show(commit, path))
 
 
 def build(name: str) -> str:
@@ -189,14 +190,14 @@ def build(name: str) -> str:
         t = t.replace("{{%s}}" % key, body)
     fill = {k: v for k, v in app.items() if k.isupper()}
     fill.update(BRANCH=f"{app['BRANCH']}-{version}", SHORT=version.split(".", 1)[1], COMMIT=commit, COMMIT7=commit[:7])
-    assert code(script) == code(commit), f"{script} 和 {commit[:7]} 里改名的脚本不一样"
-    pinned = pins(script)
+    for path in app.get("scripts", (PARSER,)):
+        assert code(script, path) == code(commit, path), f"{script} 和 {commit[:7]} 里的 {path} 不一样"
     for tag, path in app["files"].items():
         blob = show(commit, path)
-        if path.startswith("dist/") and not path.endswith(".html"):
+        if path.endswith((".conf", ".stoverride")) or (path.startswith("dist/") and path.endswith(".js")):
             assert version in blob[:4000].decode("utf-8", "ignore"), f"{path} 的文件头里没有 {version}"
-        if path.replace(FOLDER, "") in pinned:
-            assert blob == pinned[path.replace(FOLDER, "")], f"{path} 没有固定到 {script}，先跑 --pin、提交"
+        if path.replace(FOLDER, "") in COPIES:
+            assert blob == copy(script, path.replace(FOLDER, "")), f"{path} 没有固定到 {script}，先跑 --pin、提交"
         fill["URL_" + tag] = f"{RAW}/{commit}/{path}"
         fill["SHA_" + tag] = hashlib.sha256(blob).hexdigest()
     t = re.sub(r"\{([A-Z][A-Z0-9_]*)\}", lambda m: fill[m.group(1)], t)
@@ -207,9 +208,9 @@ def build(name: str) -> str:
 
 def main() -> int:
     if sys.argv[1:] == ["--pin"]:
-        for path, blob in pins(list(PINS.values())[-1][0]).items():
-            with open(os.path.join(OUT, path), "wb") as f:
-                f.write(blob)
+        for name in COPIES:
+            with open(os.path.join(OUT, name), "wb") as f:
+                f.write(copy(list(PINS.values())[-1][0], name))
         return 0
     check, bad = "--check" in sys.argv[1:], []
     names = [x for x in sys.argv[1:] if x != "--check"]

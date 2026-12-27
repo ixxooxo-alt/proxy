@@ -202,9 +202,12 @@ class SameAsFullOutsideGroups(unittest.TestCase):
                     self.assertEqual([x for x in la if x and not x.startswith("#")],
                                      [line.format(r + HOLDER) for r in REGIONS + [OTHER]], client)
                     self.assertEqual([x for x in lb if x], [], FULL_OF[client])
+                elif name == "server_remote":               # 圈叉简易版写好两条订阅（2026-12-27）：test_home 的 test_two_subscriptions 查
+                    continue
                 elif name not in group_sections:
-                    more = [x for x in la if x.startswith("# 两个机场同时开的")]      # Loon 多这一行说明（2026-12-26：谁排在前）
-                    self.assertEqual(len(more), int(name == "Remote Proxy"), client)
+                    # Loon 多一行说明（2026-12-26：谁排在前），圈叉多解析器的地址（2026-12-27：给备用机场的节点名加后缀）
+                    more = [x for x in la if x.startswith(("# 两个机场同时开的", "resource_parser_url="))]
+                    self.assertEqual(len(more), int(name == {"loon": "Remote Proxy", "quantumultx": "general"}[fam]), client)
                     self.assertEqual([x for x in la if x not in more], lb, f"{client} 的 [{name or '文件头'}] 应该和完整版相同")
 
     def test_stash(self):

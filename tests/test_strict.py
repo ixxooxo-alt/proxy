@@ -64,8 +64,11 @@ class StrictOutputs(unittest.TestCase):
         """标准版不引用自有远程规则文件、不订阅国内域名集合；Loon 标准版的 GEOIP,CN 仍然会解析（没有 no-resolve）。"""
         base = model_and_plan()[0].strict["publish_base"]
         self.assertEqual(len(STANDARD_CLIENTS), 14, "七份完整版的标准版、七份简易版的标准版")
+        # 圈叉简易版有一行指向我们自己的脚本：给备用机场的节点名加后缀用的解析器（2026-12-27），不是规则
+        parser = f"\nresource_parser_url={base}backup/backup-parser.js\n"
         for client in STANDARD_CLIENTS:
-            self.assertNotIn(base, text(client), client)
+            self.assertEqual(text(client).count(parser), int(client == "quantumultx-simple"), client)
+            self.assertNotIn(base, text(client).replace(parser, "\n"), client)
             self.assertNotIn("ChinaMax", text(client), client)
             self.assertNotIn("严格版", text(client), client)
         self.assertIn(["GEOIP", "CN", "DIRECT"], parsed("loon")["local"])        # Loon 的国内去向直接写 DIRECT（第 24 项 ②）
