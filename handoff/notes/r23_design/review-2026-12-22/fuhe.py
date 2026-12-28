@@ -4,6 +4,7 @@
 读的是四个软件、两版、共 12 份：Loon 2、圈叉 2、Stash 完整配置 2、Stash 覆写 2（盖在假机场的配置上，按官方文档的合并规则）、
 FlClash 扩展脚本 2（真的用 node 跑，喂假机场的配置）、FlClash 完整配置 2。节点名、节点在哪个地区、网址该去哪都是手写的。
 只算“配置怎么写、按官方文档会怎样”；App 里实际怎样要看真机。
+圈叉家宽版的组 2026-12-27 起都是手选的，挂了自动换由定时小脚本做：照官方 mcp-script-manual.md 演一个假的圈叉，真的跑它，看停在哪个节点。
 用法：python3 -I fuhe.py <工程目录>；要 node。有一处不对就以非零退出。"""
 import json
 import re
@@ -164,6 +165,31 @@ SITUATIONS = {"全有": NAMES, "只剩香港": [n for n in NAMES if REGION[n] ==
               "没有家宽": [n for n in NAMES if not RESI.search(n)], "一个都没有": []}
 SITUATIONS.update({f"没有{R[r]}": [n for n in NAMES if REGION[n] != r] for r in R if r != "xx"})
 
+# 假的圈叉：脚本能问的几句话照官方 mcp-script-manual.md 回答；dead 里的节点测不通
+FAKE_QX = """
+const fs = require("fs"), vm = require("vm"), code = fs.readFileSync(process.argv[1], "utf8");
+(async () => {
+  const out = [];
+  for (const { groups, picks, dead } of JSON.parse(fs.readFileSync(0, "utf8"))) {
+    const now = { ...picks }, kept = {};
+    const chain = (g) => { const c = [g]; while (groups[c.at(-1)] && c.length < 9) c.push(now[c.at(-1)]); return c; };
+    const answer = {
+      get_policy_state: () => Object.fromEntries(Object.keys(groups).map((g) => [g, chain(g)])),
+      get_customized_policy: (names) => Object.fromEntries(names.filter((g) => groups[g]).map((g) => [g, { candidates: groups[g] }])),
+      url_latency_benchmark: (names) => Object.fromEntries(names.map((n) => [n, dead.includes(n) ? [-1, -1] : [40, 90]])),
+      set_policy_state: (x) => { for (const [g, n] of Object.entries(x)) { if (!groups[g].includes(n)) throw new Error(g + " 里没有 " + n); now[g] = n; } },
+    };
+    await new Promise((end) => vm.runInNewContext(code, {
+      console: { log() {} }, $done: end, $task: { fetch: async () => ({}) },
+      $prefs: { valueForKey: (k) => kept[k], setValueForKey: (v, k) => { kept[k] = v; return true; } },
+      $configuration: { sendMessage: async ({ action, content }) => ({ ret: answer[action](content) }) },
+    }));
+    out.push(now);
+  }
+  console.log(JSON.stringify(out));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
 bad = []
 
 
@@ -208,7 +234,7 @@ class App:
                         kind == "点" and (R.get(REGION[name]) == zone or (REGION[name] == "?" and zone in name)) and (not home or RESI.search(name)))
                     if not ok:
                         self.fail(case, "Claude →", opt, "能到", kind, name, "，经过", via)
-                    if home and kind == "点" and REGION[name] == "?" and not via.endswith("·手动"):
+                    if home and kind == "点" and REGION[name] == "?" and kinds[via] not in ("select", "static"):
                         self.fail(case, "Claude →", opt, "会自动换到说不清落地的", name)
             for kind, name, via in self.leaves(expand, "OpenAI", nodes):
                 if kind == "直" or (kind == "点" and REGION[name] == "hk"):
@@ -229,7 +255,12 @@ class App:
             self.fail("国外默认少了节点", sorted(missing))
         mine = [g for g in kinds if not re.fullmatch(r"(?:%s)(?:家宽)?(?:·手动|·.{2}档)?|境外DNS|PayPal·美国固定" % "|".join(SEVEN), g)]
         self.sites = [g for g in mine if g not in ("国外默认", "国内直连", "广告拦截")]
-        if home:                                                        # 自动换的组：第一个是手动层，后面只有自己地区的
+        if home and self.label == "圈叉":                               # 手选的组，占位排最前；自动换由小脚本做
+            for opt in opts:
+                if kinds[opt] != "static" or expand(opt, NAMES)[0] != ("占", opt[:-2] + "·无可用节点"):
+                    self.fail(opt, kinds[opt], expand(opt, NAMES)[0])
+            self.switch(kinds, expand)
+        elif home:                                                      # 自动换的组：第一个是手动层，后面只有自己地区的
             for opt in opts:
                 first, rest = expand(opt, NAMES)[0], expand(opt, NAMES)[1:]
                 if kinds[opt] not in ("fallback", "available") or first != ("组", opt + "·手动"):
@@ -239,6 +270,34 @@ class App:
             self.fail("简易版有自动换的组")
         self.rules(rules)
         return self
+
+    def switch(self, kinds, expand):
+        """圈叉的小脚本真的跑一遍：换到的只能是这个地区里名字说得清的家宽；说不清的只有自己点了才用；一个都不通就停在原来的地方。"""
+        plays, wants = [], []
+        for case, nodes in SITUATIONS.items():
+            groups = {g: [m for _, m in expand(g, nodes)] for g in kinds}
+            for zone in FIVE:
+                g = zone + "家宽"
+                sure = [n for n in groups[g] if R.get(REGION.get(n)) == zone]
+                vague = [n for n in groups[g] if REGION.get(n) == "?"]
+                start = {**{k: v[0] for k, v in groups.items()}, "Claude": g}
+                for what, mine, dead, want in ([("刚导入，没点过", None, [], sure), ("说得清的全挂了，只剩说不清的", None, sure, [])]
+                                               + [("点的那个挂了", n, [n], [x for x in sure if x != n]) for n in sure[:1]]
+                                               + [("整个地区都挂了", n, sure + vague, [n]) for n in sure[:1]]
+                                               + [("点的就是说不清的，它好好的", n, [], [n]) for n in vague[:1]]
+                                               + [("点的就是说不清的，它挂了", n, [n], sure) for n in vague[:1]]):
+                    picks = {**start, **({g: mine} if mine else {})}
+                    plays.append({"groups": groups, "picks": picks, "dead": dead})
+                    wants.append((case, g, what, want or [picks[g]], groups))
+        r = subprocess.run(["node", "-e", FAKE_QX, f"{ROOT}/dist/quantumultx/quantumultx-jiakuan.js"], input=json.dumps(plays),
+                           capture_output=True, text=True, check=True)
+        for (case, g, what, want, groups), now in zip(wants, json.loads(r.stdout), strict=True):
+            if now[g] not in want or now["Claude"] != g:
+                self.fail(case, g, what, "以后，停在", now["Claude"], now[g])
+            for z in SEVEN:                                             # 顺便看别的地区组：只会换到自己地区里说得清的。名字里带“香港”的
+                if R.get(REGION.get(now[z])) != z and now[z] != groups[z][0] and not (z == "香港" and z in now[z]):      # 四个软件都算香港，不进 Claude
+                    self.fail(case, z, what, "以后，停在", now[z])
+        self.played = len(plays)
 
     def rules(self, rules):
         rules = [str(r) for r in rules]
@@ -302,6 +361,8 @@ for a in apps:
     a.check()
     print(f"  {a.label}（{a.edition}）：网站分组 {len(a.sites)} 个；Claude 的网址 {len(CLAUDE)} 个都到 Claude；拦 53 端口的规则 {len(a.port53)} 条；"
           f"按程序名交给 Claude 的规则 {len(a.process)} 条；国内两个网站按书写的规则：{a.first['www.baidu.com']}、{a.first['www.taobao.com']}")
+    if hasattr(a, "played"):
+        print(f"    自动换节点的小脚本跑了 {a.played} 次，停下来的地方都算过")
 print("\n二、网站分组，各份一样吗")
 base = set(apps[0].sites)
 for a in apps:
