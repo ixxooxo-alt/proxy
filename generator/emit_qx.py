@@ -97,7 +97,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
     hc = m.hc
     dns = m.dns
     if home:
-        groups = home_mod.for_qx(m, build_groups(m, MODES, "home"))
+        base = build_groups(m, MODES, "home")
+        groups = home_mod.for_qx(m, base)
     else:
         groups = build_groups(m, MODES, "simple" if simple else "full")
     L: List[str] = []
@@ -160,7 +161,8 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
           "# server-tag-regex：按节点名称分地区的正则，由 source/regions.yaml 的词表拼出，不手写。"]
     if home:
         L += ["# 都是 static（手选）：点哪个用哪个。七个地区组放这个地区的全部节点（含名字说不清落地的），X家宽 只放名字里带家宽、住宅、",
-              f"# 蜂窝、星链的。挂了由 [task_local] 的“{home_mod.QX_SWITCH_TAG}”在同一个组里换，名字说不清落地的节点它不用，只有你自己点了才用。",
+              f"# 蜂窝、星链的，PayPal 同美国家宽。挂了由 [task_local] 的“{home_mod.QX_SWITCH_TAG}”在同一个组里换（PayPal 不换），",
+              "# 名字说不清落地的节点它不用，只有你自己点了才用。",
               "# “国外默认”写明七个地区组，再用一条筛选接全部节点（去掉提示行，不收占位），同简易版：直接点单个节点就固定用它。",
               "# 按名字筛节点的组在筛选前面写明本地区的占位节点（[server_local]，连不上），筛选也收它（别的地区的不收）：这个地区",
               "# 一个节点都没有时组里还剩它，不是空组。写两遍是因为官方没写写明的成员和筛选混写时认哪一样；列表里可能看到同一个占位两次。"]
@@ -228,7 +230,7 @@ def build(m: Model, plan: Plan, sub_urls: List[str] | None = None, strict: bool 
         # 按 [general] 的 fallback_udp_policy=reject 拒绝
         L.append("# 占位节点：连不上（本机 1 号端口），不要点它。某个地区一个节点都没有时组里只剩它，连接失败，不会直连"
                  "（2026-12-27 在 iPhone 上用简易版试过）。")
-        names = (home_mod.placeholders(groups) if home
+        names = (home_mod.placeholders(base) if home
                  else [g.placeholder for g in groups if g.role in ("region_simple", "other_region")])
         for ph in names:
             L.append(f"http={home_mod.PLACEHOLDER_SERVER}:{home_mod.PLACEHOLDER_PORT}, fast-open=false, udp-relay=false, tag={ph}")
@@ -279,7 +281,7 @@ def switch_script(hm: Model) -> str:
     """家宽版自动换节点的小脚本。hm 是 home.derived() 得到的模型。圈叉的手选（static）组自己不会换；官方的 sample-configuration-api.js
     写明可以用定时任务测节点、再改手选组的选择，做成自动换的组，常用的公开脚本（KOP-XIAO 的 switch-check-*.js）也是这样做的。
     做事的部分在 qx_switch.js；名字说得清落地的才自动用，和别的端是同一条筛选。"""
-    groups = [g.name for g in home_mod.for_qx(hm, build_groups(hm, MODES, "home")) if g.placeholder]
+    groups = [g for g in home_mod.for_qx(hm, build_groups(hm, MODES, "home")) if g.placeholder]
     sure = {home_mod.Names(hm).region_name[r]: js_regex(hm.short_rx.strict.get(r) or hm.short_rx.loose[r]) for r in hm.home["region_order"]}
 
     def js(x) -> str:
@@ -292,9 +294,10 @@ def switch_script(hm: Model) -> str:
         f"// 统一源版本 {hm.project['project']['source_version']}；由统一源生成，请勿手工修改。",
         "// 你点的节点挂了：在同一个组里按 " + " → ".join(home_mod.Names(hm).tier_name[t] for t in home_mod.tier_ids(hm))
         + " 换成第一个能用的；你点的恢复了再换回来；整个地区都挂了就不动，还是连不上。",
+        "// PayPal 例外：只在你没点过的时候挑好一个，以后挂了也不换，等它恢复或者你自己点别的。",
         "// 只改下面这几个组的选择，只在这个组自己的节点里换：不换地区、不直连。名字说不清落地的节点不用，只有你自己点了才用。",
         "// 用的都是圈叉自己给脚本的功能，看得到节点的名字，看不到服务器和密码；除了试一下手机有没有网，不联系任何人。",
-        f"const GROUPS = {js(groups)};",
+        f"const GROUPS = {js({g.name: g.placeholder.removesuffix(home_mod.PLACEHOLDER_SUFFIX) for g in groups})}; // 组: 它的地区",
         f"const TIERS = {js([t['words'] for t in hm.home['tiers']])}; // 家宽、蜂窝、星链；一个词都没有的是普通",
         f"const ONLINE = {js(ONLINE_URL)};",
         "// 名字只指向这个地区的节点",

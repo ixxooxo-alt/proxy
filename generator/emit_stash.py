@@ -710,7 +710,7 @@ def build_on_airport(m: Model, plan: Plan, home: bool = False, two: bool = False
         dns["nameserver-policy"]["rule-set:" + DOMAINS_SET] = f"${{args.{BACKUP_DNS_ARG}}}"
         dns["fake-ip-filter"] = ["rule-set:" + DOMAINS_SET, *dns["fake-ip-filter"]]
     kind, version = ("家宽版", m.home["version"]) if home else ("简易版", m.simple["version"])
-    how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
+    how = (home_mod.HOW if home
            else "每个地区一个组，点哪个节点用哪个；没点过的地区连不上，选中的挂了不会自动换。")
     steps = [
         "#   1. 主机场的 Clash / Stash 订阅链接照常导入（首页点配置的名字 → 从 URL 下载），选中它；",

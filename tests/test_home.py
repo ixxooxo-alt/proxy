@@ -38,7 +38,7 @@ EXPECT_MEMBERS = {
     "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],                     # 组里不放香港节点（12-22）：国外默认里有全部节点，也去掉
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认，12-22 去掉其他地区、定下先后（docs/06）
     "Grok": NO_DIRECT, "Google AI": NO_DIRECT, "其他 AI": NO_DIRECT,
-    "PayPal": ["美国家宽"],
+    "PayPal": ["美国家宽·手动"],                                   # 用的那个挂了不自动换（12-28 使用者定的：“不换”）；圈叉的节点直接在 PayPal 里
     "广告拦截": ["REJECT", "DIRECT"], "国内直连": ["DIRECT"],
 }
 DEFAULT_FIRST = {"Apple AI": "国内直连", "Bilibili 港澳台": "国内直连", "Apple": "国内直连", "Apple Music/TV": "国内直连",
@@ -273,6 +273,8 @@ class BadSettings(unittest.TestCase):
             # 2026-12-22 使用者：OpenAI 的组里不放香港节点；国外默认后面接着全部节点，香港的也在里面
             "OpenAI with foreign default": lambda h: h["groups"]["OpenAI"]["members"].append("国外默认"),
             "PayPal with others": lambda h: h["groups"]["PayPal"]["members"].append("美国"),
+            # 2026-12-28 使用者：“不换”——“美国家宽”会自动换
+            "PayPal that switches by itself": lambda h: h["groups"]["PayPal"].__setitem__("members", ["美国家宽"]),
             "Google AI with direct": lambda h: h["groups"]["Google AI"]["members"].append("国内直连"),
             "default group missing a region": lambda h: h["groups"]["国外默认"]["members"].remove("其他地区"),
             "business group without direct": lambda h: h["groups"].__setitem__("Netflix", {"members": ["日本"]}),
@@ -969,6 +971,7 @@ class QuantumultX(unittest.TestCase):
             for t in TIER_ORDER:
                 name = f"{sample_region[r]} {words[t]} 01".replace("  ", " ")
                 want = {REGION[r]} | ({REGION[r] + "家宽"} if t != "normal" and r in HOME_REGIONS else set())
+                want |= {"PayPal"} if t != "normal" and r == "us" else set()
                 self.assertEqual({n for n, rx in flt.items() if re.search(rx, name)}, want, name)
 
     def test_foreign_default(self):
@@ -984,14 +987,23 @@ class QuantumultX(unittest.TestCase):
         self.assertEqual(self.order, [x.replace("·手动", "") for x in VISIBLE])
         self.assertEqual((len(self.order), len(BUSINESS)), (54, 42))
         builtin = {"DIRECT": "direct", "REJECT": "reject"}
-        for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查
+        for name in BUSINESS[1:]:                   # 国外默认在 test_foreign_default 里查，PayPal 在 test_paypal_has_its_own_nodes
             kind, mem, params = self.groups[name]
-            self.assertEqual((kind, set(params)), ("static", {"img-url"}), name)
+            self.assertEqual((kind, set(params)), ("static", {"img-url"} | ({"server-tag-regex"} if name == "PayPal" else set())), name)
             self.assertTrue(params["img-url"].startswith(ICON), name)
         for name, want in EXPECT_MEMBERS.items():
-            self.assertEqual([x for x in self.groups[name][1]], [builtin.get(x, x) for x in want], name)
+            if name != "PayPal":
+                self.assertEqual([x for x in self.groups[name][1]], [builtin.get(x, x) for x in want], name)
         for name, first in DEFAULT_FIRST.items():
             self.assertEqual(self.groups[name][1], [first] + [x for x in STANDARD if x != first], name)
+
+    def test_paypal_has_its_own_nodes(self):
+        """PayPal 用的节点挂了不换（使用者 2026-12-28）。圈叉的“美国家宽”会被小脚本换，也没有“美国家宽·手动”，所以 PayPal 组自己放
+        美国的家宽、蜂窝、星链，在里面点；写法和“美国家宽”一字不差，只有图标不同。"""
+        kind, mem, params = self.groups["PayPal"]
+        self.assertEqual((kind, mem, params.get("server-tag-regex")),
+                         ("static", [self.ph("us")], self.groups["美国家宽"][2]["server-tag-regex"]))
+        self.assertEqual(params["img-url"], ICON + "PayPal.png")
 
     def test_switch_task(self):
         """家宽版才有自动换节点的那一行：每 5 分钟跑一次，脚本就是这次生成的那个；简易版全手动，没有。"""
@@ -1059,8 +1071,10 @@ class QuantumultX(unittest.TestCase):
             return problems_of({**self.files, QX: text}, QX, spec)
         self.assertEqual(probs(t), [])
         bad = {
-            "PayPal 加 direct": (t.replace("static=PayPal, 美国家宽,", "static=PayPal, 美国家宽, direct,"),
+            "PayPal 加 direct": (t.replace("static=PayPal, 美国·无可用节点,", "static=PayPal, 美国·无可用节点, direct,"),
                 "PayPal 碰得到直连"),
+            "PayPal 又用小脚本会换的美国家宽": (re.sub("static=PayPal, .*?, img-url", "static=PayPal, 美国家宽, img-url", t),
+                "家宽版 PayPal 的成员应是 ['美国·无可用节点', 'm-us-anyhome']（使用者定的，docs/06），实际 ['美国家宽']"),
             "地区组里加 direct": (t.replace("static=台湾, 台湾·无可用节点,", "static=台湾, direct, 台湾·无可用节点,"),
                 "家宽版 台湾 应为 select：台湾·无可用节点,m-tw-all，实际 select：DIRECT,台湾·无可用节点,m-tw-all"),
             "Claude 加香港": (t.replace("static=Claude, 新加坡家宽,", "static=Claude, 香港, 新加坡家宽,"),
@@ -1181,7 +1195,7 @@ class QuantumultXSwitch(unittest.TestCase):
         """刚导入：每个组都停在占位上，各挑一个能用的（按档，不按列表的先后；名字说不清落地的不用）；没有节点的组不动。"""
         got = self.play({"dead": ["香港 01"]})[0]
         self.assertEqual(dict(got["set"]), {
-            "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
+            "PayPal": "美国 03 家宽", "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
             "台湾": "台湾 05", "日本": "日本 01 家宽", "新加坡": "新加坡 01", "韩国": "韩国 01", "美国": "美国 01", "其他地区": "英国 01"})
         self.assertEqual(got["picks"]["韩国家宽"], "韩国·无可用节点")
         self.assertEqual([x for x in got["said"] if "→" not in x], [self.NONE])
@@ -1193,7 +1207,22 @@ class QuantumultXSwitch(unittest.TestCase):
         got = self.play({}, {})[1]
         self.assertEqual((got["set"], got["said"]), ([], [self.NONE]))
         self.assertEqual(sorted(x for some in got["tested"] for x in some),
-                         ["台湾 05", "新加坡 02 家宽", "日本 01 家宽", "美国 01", "美国 03 家宽", "香港 01"])
+                         ["台湾 05", "新加坡 02 家宽", "日本 01 家宽", "美国 01", "香港 01"])        # PayPal 用的不测，“美国家宽”没有组用到
+
+    def test_paypal_stays_where_you_put_it(self):
+        """PayPal 里点的节点挂了：不换、也不去测它，连不上，等它恢复（使用者 2026-12-28：“不换”）；同一个节点在“美国家宽”里照旧换走、
+        恢复了换回来。没点过的只挑好一次，以后挂了也不换。自己点别的就用别的。"""
+        two = self.NODES + ["美国 04 家宽"]
+        mine = {"PayPal": "美国 02 星链", "Claude": "美国家宽", "美国家宽": "美国 02 星链"}
+        down, still, back = self.play({"click": mine, "dead": ["美国 02 星链"]}, {"dead": ["美国 02 星链"]}, {}, nodes=two)
+        self.assertEqual(dict(down["set"])["美国家宽"], "美国 03 家宽")
+        self.assertEqual(back["set"], [["美国家宽", "美国 02 星链"]])
+        for got in (down, still, back):
+            self.assertEqual(got["picks"]["PayPal"], "美国 02 星链")
+            self.assertFalse([x for x in got["said"] if x.startswith("PayPal")])
+        first, dead, clicked = self.play({}, {"dead": ["美国 03 家宽"]}, {"click": {"PayPal": "美国 04 家宽"}, "dead": ["美国 03 家宽"]}, nodes=two)
+        self.assertEqual([x["picks"]["PayPal"] for x in (first, dead, clicked)], ["美国 03 家宽", "美国 03 家宽", "美国 04 家宽"])
+        self.assertNotIn("美国 03 家宽", [x for some in dead["tested"] for x in some])      # 只有 PayPal 用着它：不测，省电
 
     def test_same_region_and_back(self):
         """你点的蜂窝挂了：换成同一个组里排在最前的家宽；那个也挂了再往下换；你点的恢复了就换回来。"""
@@ -1249,7 +1278,7 @@ class QuantumultXSwitch(unittest.TestCase):
         offline, refused, shut = self.play({"offline": True}, {"refuse": ["set_policy_state"]}, {"refuse": ["get_policy_state"]})
         self.assertEqual((offline["set"], offline["tested"], offline["said"]), ([], [], ["这次没有测：没有网"]))
         self.assertEqual(refused["set"], [])
-        self.assertEqual([x for x in refused["said"] if x != self.NONE], ["set_policy_state：不答应"] * 11)
+        self.assertEqual([x for x in refused["said"] if x != self.NONE], ["set_policy_state：不答应"] * 12)
         self.assertEqual((shut["tested"], shut["said"]), ([], ["这次没有测：get_policy_state：不答应"]))
 
     def test_verify_catches_breakage(self):
@@ -1258,7 +1287,8 @@ class QuantumultXSwitch(unittest.TestCase):
         t = self.files[QX_SWITCH]
         self.assertEqual(problems_of(self.files, QX_SWITCH, simple_spec()), [])
         for label, a, b, want in (
-                ("多管一个组", 'GROUPS = ["新加坡家宽"', 'GROUPS = ["国外默认", "新加坡家宽"', "小脚本管的组应该正好是"),
+                ("多管一个组", 'GROUPS = {"PayPal": "美国", ', 'GROUPS = {"国外默认": "香港", "PayPal": "美国", ', "小脚本管的组应该正好是"),
+                ("组的地区写错", '"台湾家宽": "台湾"', '"台湾家宽": "香港"', "小脚本管的组应该正好是"),
                 ("去别的网址", 'ONLINE = "http://connectivitycheck.platform.hicloud.com', 'ONLINE = "http://example.net', "只该连一个网址"),
                 ("不直接连", 'policy: "direct"', 'policy: "国外默认"', "只该连一个网址"),
                 ("另外联网", "async function run() {", 'async function run() {\n  $httpClient.get("x");', "出现了 ['$httpClient']"),
@@ -1418,8 +1448,10 @@ class VerifyRound2(unittest.TestCase):
         sgh = next(x for x in t.split("\n") if x.startswith("新加坡家宽 = fallback,"))
         ad = next(x for x in t.split("\n") if x.startswith("Claude = select,"))
         bad = {
-            "PayPal 加日本家宽": (t.replace(pp, pp.replace("select,美国家宽,", "select,美国家宽,日本家宽,")),
+            "PayPal 加日本家宽": (t.replace(pp, pp.replace("select,美国家宽·手动,", "select,美国家宽·手动,日本家宽·手动,")),
                              "家宽版 PayPal 只能碰到美国的节点"),
+            "PayPal 又用会自动换的美国家宽": (t.replace(pp, pp.replace("select,美国家宽·手动,", "select,美国家宽,")),
+                                  "家宽版 PayPal 碰得到自动换的组 ['美国家宽']"),
             "OpenAI 加回国外默认": (t.replace(oa, oa.replace(",其他地区,", ",其他地区,国外默认,")),
                               "家宽版 OpenAI 碰得到hk的节点"),
             "说不清落地的排到占位前面": (t.replace("F-KR-LIST,韩国·无可用节点,F-KR-UNSURE,", "F-KR-LIST,F-KR-UNSURE,韩国·无可用节点,"),

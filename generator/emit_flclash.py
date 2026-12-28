@@ -136,7 +136,7 @@ def header(m: Model, home: bool) -> List[str]:
     p = m.project
     kind = EDITION["home" if home else "simple"]
     version = (m.home if home else m.simple)["version"]
-    how = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。" if home
+    how = (home_mod.HOW if home
            else "每个地区一个组，点哪个节点用哪个；选中的挂了不会自动换。")
     return [
         f"// FlClash 扩展脚本【{kind}】（{version}）。统一源版本 {p['project']['source_version']}；由统一源生成，请勿手工修改。",

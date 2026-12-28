@@ -65,7 +65,10 @@
   只测了“拒绝连接”这一种故障；超时（黑洞）、冷启动和热态分开、发布值 300 秒、订阅更新和空档在 minexp.py。
 2026-12-22 晚：加 SCRIPT=1，测 FlClash 的扩展脚本 dist/flclash/flclash-jiakuan.js：先由 0.9.7 的内核把“机场的配置 + 脚本”合成一份
 （flcore.compose；机场的配置就是上面那批节点，没写 dns），再照同样的办法换掉跑实验必须换的，步骤和期望一条不改。
-CORE=concord097 用 0.9.7 的内核跑。"""
+CORE=concord097 用 0.9.7 的内核跑。
+2026-12-28：PayPal 固定用“美国家宽·手动”里点的那个，挂了不换（使用者定的，docs/06 第 41 项）。美国多一个能用的 美国 蜂窝 01：
+  - K2 美国 家宽 01 挂了 → PayPal 每个请求都是 502，不换到它；Claude 这时换到“美国家宽”，照旧自动换到它；
+  - K3 恢复后 PayPal 还是 美国 家宽 01。"""
 import hashlib
 import json
 import re
@@ -99,7 +102,8 @@ NODES = [("香港 蜂窝 01", 1, 10), ("香港 家宽 01", 2, 10), ("香港 01",
          ("新加坡 星链 01", 5, 10), ("新加坡 家宽 01", 6, 10),
          ("台湾 家宽 01", 7, 10), ("台湾 01", 8, 10),
          ("日本 01", 9, 10), ("美国 家宽 01", 10, 10), ("英国 01", 11, 10),
-         ("韩国中转 家宽", 12, 10)]     # 名字说不清落地（只进手动层、排在占位后面）；韩国没有别的节点
+         ("韩国中转 家宽", 12, 10),     # 名字说不清落地（只进手动层、排在占位后面）；韩国没有别的节点
+         ("美国 蜂窝 01", 13, 10)]
 NID = {n: f"n{i}" for n, i, _ in NODES}
 HOSTS = {"国外默认": "en.wikipedia.org", "Claude": "claude.ai", "OpenAI": "chatgpt.com", "PayPal": "www.paypal.com"}
 
@@ -366,7 +370,7 @@ try:
     r = req("OpenAI", 2)
     ok("B OpenAI → 台湾 01（首选台湾）", r == ["node=n8"] * 2, {"res": r, "now": [now(x) for x in ["OpenAI", "台湾"]]})
     r = req("PayPal", 2)
-    ok("B PayPal → 美国 家宽 01", r == ["node=n10"] * 2, {"res": r, "now": [now(x) for x in ["PayPal", "美国家宽"]]})
+    ok("B PayPal → 美国 家宽 01", r == ["node=n10"] * 2, {"res": r, "now": [now(x) for x in ["PayPal", "美国家宽·手动"]]})
     # C. 手选
     STEP[0] = "P"
     # P. 直连正对照（B04）：规则交给 DIRECT、国内直连的名字，经同一个混合端口发，源站要看到 node=direct、内核日志要看到 using DIRECT / 国内直连
@@ -514,22 +518,28 @@ try:
     ok("K 新加坡家宽、星链都挂了 → Claude 连不上：每个请求都是 502（拨号失败），不直连、不换到别的地区、不是超时；耗时照列",
        all(x["cls"] == "502" for x in r),
        {"请求（从星链挂掉算的开始、结束秒，耗时，结果）": fail_rows(r, tk), "now": [now(x) for x in ["新加坡家宽", "新加坡家宽·手动"]]})
-    # K2. PayPal 同理（2026-12-14 借独立稿“Claude、PayPal 全断不直连”的检查）：美国家宽只有 美国 家宽 01
+    # K2. PayPal 固定用点的那个（2026-12-28 使用者定的：“不换”）：它挂了，美国另有能用的也不换过去；Claude 的“美国家宽”照旧换
     STEP[0] = "K2"
     lab.mode("n10", "refuse")
     tk2 = time.time() - T0
-    r0 = req_rec("PayPal", 2)          # 刚断时的两个（也让组用上，lazy），再等几个检查间隔
+    r0 = req_rec("PayPal", 2)          # 刚断时的两个，再等几个检查间隔
     time.sleep(INTERVAL * 3)
     r = req_rec("PayPal", 4)
-    ok("K2 美国家宽档全挂了 → PayPal 连不上：刚断时的 2 个和几个间隔以后的 4 个都是 502，不直连、不换到别的地区、不是超时；耗时照列",
+    ok("K2 PayPal 用的 美国 家宽 01 挂了 → 连不上，不换到能用的 美国 蜂窝 01：刚断时的 2 个和几个间隔以后的 4 个都是 502，不直连、不是超时；耗时照列",
        all(x["cls"] == "502" for x in r0 + r),
        {"刚断时（从挂掉算的开始、结束秒，耗时，结果）": fail_rows(r0, tk2), "几个间隔以后": fail_rows(r, tk2),
-        "now": [now(x) for x in ["美国家宽", "美国家宽·手动"]]})
+        "now": [now(x) for x in ["PayPal", "美国家宽·手动"]]})
+    good, st = select("Claude", "美国家宽")
+    got, seq, k = settle("Claude", "node=n13", INTERVAL * 4)
+    r = req("PayPal", 2)
+    ok("K2 对照：这时 Claude 换到“美国家宽” → 自动换到 美国 蜂窝 01（失败只能是 502）；PayPal 还是连不上",
+       good and got and all(x[1] == "node=n13" or x[1].startswith("HTTP/1.1 502") for x in seq) and [cls(x) for x in r] == ["502"] * 2,
+       {"切换": st, "过程": seq, "PayPal": r, "now": [now(x) for x in ["美国家宽", "美国家宽·手动"]]})
     STEP[0] = "K3"
     t_fix = time.time() - T0
     lab.mode("n10", "up")
     t, seq = first_ok_after("PayPal", "node=n10", t_fix)
-    ok("K3 恢复以后 PayPal → 美国 家宽 01（从实验台把节点改回正常算到第一个到它的成功回复完成；中途只能是 502；"
+    ok("K3 恢复以后 PayPal 还是 美国 家宽 01（从实验台把节点改回正常算到第一个到它的成功回复完成；中途只能是 502；"
        "实验里的时间，不是发布值 300 秒下要多久）",
        t is not None and all(x[2] == "node=n10" or cls(x[2]) == "502" for x in seq) and req("PayPal", 2) == ["node=n10"] * 2,
        {"恢复到第一个成功回复完成的秒数": t, "过程（从恢复算的开始、结束秒，结果）": seq})

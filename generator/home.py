@@ -4,7 +4,8 @@
   X·手动（选择组）       使用者在这里固定节点；先按档放严筛选的节点，再放本地区的占位，最后放名字说不清落地的
                         （宽有严无，只供手选；审核第 1 轮 F01，2026-12-14）
   X（地区组）            先用 X·手动，挂了按 普通 → 家宽 → 蜂窝 → 星链 在本地区换（严筛选）；业务组里选的就是它
-  X家宽·手动 / X家宽     家宽组（Claude、PayPal）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
+  X家宽·手动 / X家宽     家宽组（Claude）：只在本地区的家宽、蜂窝、星链里换，全挂了连不上
+  PayPal                 固定用“美国家宽·手动”里点的那个，挂了不自动换（使用者 2026-12-28：“不换”，docs/06 第 41 项）
 每个地区组只有自己地区的节点，所有软件都一样；除了“国外默认”，它是七个地区组后面接全部节点（2026-12-22 使用者定的，docs/06）。
 12-13 到 12-22 选的地区整个挂了会按统一顺序轮到下一个地区（那时另有给 OpenAI 用的“X·无港”），这一天起不轮了：要自己换地区。
 自动换的组里没有直连。国内直连是业务组列表里的一项：Apple AI、Bilibili 港澳台、Apple、Apple Music/TV、Apple Push
@@ -322,9 +323,9 @@ def validate(hm: Model) -> None:
     # OpenAI：香港以外的地区组。2026-12-22 使用者：组里不放香港节点——国外默认后面接着全部节点，香港的也在里面，所以也去掉
     if "OpenAI" in by and not set(by["OpenAI"]) <= no_hk:
         errs.append(f"家宽版 OpenAI 只能选香港以外的地区组：{by['OpenAI']}")
-    # PayPal：只有美国家宽
-    if "PayPal" in by and by["PayPal"] != [n.of("home", "us")]:
-        errs.append(f"家宽版 PayPal 只能是 {n.of('home', 'us')}：{by['PayPal']}")
+    # PayPal：只有美国家宽，用手动层里点的那个；不是 美国家宽，它会自动换（使用者 2026-12-28：“不换”）
+    if "PayPal" in by and by["PayPal"] != [n.of("home_manual", "us")]:
+        errs.append(f"家宽版 PayPal 只能是 {n.of('home_manual', 'us')}：{by['PayPal']}")
     # 国外默认：七个地区组（后面的全部节点由 build_groups 加），没有直连
     if "国外默认" in by and sorted(by["国外默认"]) != sorted(regions):
         errs.append(f"家宽版 国外默认 应是七个地区组：{by['国外默认']}")
@@ -368,7 +369,7 @@ def build_groups(hm: Model) -> List[GroupSpec]:
 
     front, rest = hm.front_and_rest()
     out: List[GroupSpec] = [business(g) for g in front]
-    # 两种手动层（审核第 1 轮 F01，2026-12-14 改）；Claude、PayPal 用的家宽手动层在前：先是名字只指向这个地区的节点（严筛选，按档排），再是占位（连不上），
+    # 两种手动层（审核第 1 轮 F01，2026-12-14 改）；Claude、PayPal 用的家宽手动层在前（PayPal 只用美国的，直接用，挂了不换）：先是名字只指向这个地区的节点（严筛选，按档排），再是占位（连不上），
     # 最后是名字说不清落地的（宽有严无，只有你点了才用）。没点过时用排第一的：严的一个都没有时排第一的是占位，
     # 不会自动用上说不清落地的节点（以前整列按宽筛选分档排，说不清落地的可能排第一、被自动用上）
     for r in h["home_regions"]:
@@ -378,8 +379,8 @@ def build_groups(hm: Model) -> List[GroupSpec]:
             tiered=tier_filters(hm, r, home_tids), placeholder=placeholder_name(hm, r),
             after_placeholder=[unsure] if unsure else [],
             comment="家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点"
-                    "（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连）"
-                    + ("，最后是名字说不清落地的（只有你点了才用）" if unsure else "")))
+                    "（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连）"
+                    + ("，最后是名字说不清落地的（只有你点了才用）" if unsure else "") + used_as_is(hm, n.of("home_manual", r))))
     for r in order:
         unsure = unsure_filter(hm, r, home_only=False)
         out.append(GroupSpec(
@@ -411,6 +412,12 @@ def build_groups(hm: Model) -> List[GroupSpec]:
 # ---------------------------------------------------------------------------
 # 给各客户端用的几样东西
 # ---------------------------------------------------------------------------
+
+def used_as_is(hm: Model, manual: str) -> str:
+    """哪些业务组直接用这个手动层里点的节点（PayPal），写在说明最后；没有就不写。"""
+    users = "、".join(g.name for g in hm.groups if manual in g.members)
+    return f"。{users} 直接用这里点的这个，它挂了不自动换" if users else ""
+
 
 def derived(m: Model) -> Tuple[Model, Plan]:
     """家宽版的模型和规则计划（Copilot 的规则已改交给其他 AI）。build.py 每份家宽版产物都调用它。"""
@@ -469,6 +476,11 @@ PROVIDER_ONLY = ("这份用 proxy-providers 引进订阅，{}只读里面的节�
                  "有的机场靠它们才查得到节点的地址，用这份时大部分节点连不上。")
 
 
+# 家宽版是怎么用节点的，一句话（Stash 覆写、FlClash 脚本的开头；Stash 还写进 App 里看得到的说明）
+HOW = ("每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。"
+       "PayPal 只用“美国家宽·手动”里点的那个，它挂了不换。")
+
+
 def header(hm: Model, simple_file: str, client: str) -> List[str]:
     """家宽版文件头的说明（有注释的几端都写）。simple_file：规则相同的那份简易版的文件名。client：loon、mihomo、stash、qx。
     家宽版审核第 2 轮 B11（2026-12-14）：手动层没点过时用哪个，三端写法不同、证据也不同，按端分开写
@@ -493,7 +505,8 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
             "# 不用圈叉自带的自动换（available）：它按名字挑节点，一个都没挑到时走直连（官方频道 1.0.10 的教程；现在的版本怎样官方没写），Claude 就漏了。"
             "手选（static）的组里写明了一个连不上的占位节点：2026-12-27 在 iPhone（App Store 版）上，一个节点都没有时网页打不开、没有直连。占位节点不要点。",
             choose,
-            "# Claude、PayPal 用的是家宽组：只有名字里带家宽、住宅、蜂窝、星链的节点。",
+            "# Claude 用的是家宽组，PayPal 直接放美国的家宽节点：都只有名字里带家宽、住宅、蜂窝、星链的。",
+            "# PayPal 例外，不自动换：小脚本只在你没点过时挑好一个；它挂了 PayPal 就打不开，等它恢复或者自己点别的，地址不会自己变。",
             same,
         ]
     return [
@@ -504,7 +517,9 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
         choose,
         MANUAL_HEAD[client],
     ] + (LOON_DEVICE_HEAD if client == "loon" else []) + [
-        f"# Claude、PayPal 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {every}测一次。",
+        f"# Claude 用的家宽组只在本地区的家宽、蜂窝、星链里换，全挂了连不上。自动换的组每 {every}测一次。",
+        f"# PayPal 例外，不自动换：固定用“{n.of('home_manual', 'us')}”里点的那个；它挂了 PayPal 就打不开，等它恢复或者自己点别的，地址不会自己变。"
+        + ("没点过的话停在占位上，也打不开。" if client == "stash" else ""),
         same,
     ] + (["# 断线、恢复的实验：第 2 行“目标”里的 mihomo v1.19.31 是原版内核的基线；家宽版另用 FlClash 0.9.5 自带的内核（FlClashCore）"
           "跑过同样的实验（handoff/notes/r23_design/flclash_live），所以那里“唯一验证过的版本”对家宽版不全对：FlClash 自带内核也有部分实测。"
@@ -589,11 +604,12 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
             what = ("这个地区的全部节点（含名字说不清落地的）" if g.role == "home_region_manual"
                     else "家宽组的手动层：这个地区名字带家宽、蜂窝、星链的节点")
             tail_note = ("这个地区一个节点都没有时组里只剩它" if g.role == "home_region_manual"
-                         else "这个地区没有家宽、蜂窝、星链节点时组里只剩它，Claude、PayPal 连不上而不是直连")
+                         else "这个地区没有家宽、蜂窝、星链节点时组里只剩它，连接失败而不是直连")
             out.append(dataclasses.replace(g, tiered=[manual_filter(hm, g)], after_placeholder=[], comment=(
                 f"{what}，在这里点一个就是固定它；不分档（Stash 写几条筛选时怎么排，文档没写）。"
                 f"最前面是占位（连不上），{tail_note}；没点过时用的就是它（按文档的组装顺序；没在 App 上看过），"
-                f"故障转移组按文档会跳过不可用的、按档往下选，测过以后会不会马上跳过、第一次用时要等多久没验证（审核第 1 轮 F12）")))
+                f"故障转移组按文档会跳过不可用的、按档往下选，测过以后会不会马上跳过、第一次用时要等多久没验证（审核第 1 轮 F12）"
+                + used_as_is(hm, g.name))))
         elif g.role in ("home_pool", "home_home"):
             tail.append(dataclasses.replace(g, members=list(g.members) + [pools[f.label].name for f in g.tiered], tiered=[]))
         elif g.tiered:
@@ -607,7 +623,7 @@ def with_tier_pools(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
 
 def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
     """Quantumult X 用（2026-12-27 重写）。只有手选（static）的组：七个地区组、五个家宽组里直接放节点（没有“X·手动”），写明一个本地区的
-    占位节点（[server_local]，连不上），再写一条筛选，筛选也收这个占位——和简易版在 iPhone 上试过的写法一样：
+    占位节点（[server_local]，连不上），再写一条筛选，筛选也收这个占位；PayPal 也是（小脚本不换它）——和简易版在 iPhone 上试过的写法一样：
     一个节点都没有时网页打不开，没有直连。节点挂了由定时跑的小脚本在同一个组里换（emit_qx.switch_script），不用圈叉自带的
     available，因为它按名字挑节点时：
       又写占位又写筛选，整份配置导不进去（同一天 iPhone 上看到的，“配置文件语法错误”）；
@@ -615,13 +631,20 @@ def for_qx(hm: Model, groups: List[GroupSpec]) -> List[GroupSpec]:
       筛选又挑不到（Repcz 的教程）。没有蜂窝、星链节点是平常事，那样 Claude 可能悄悄直连。"""
     n = Names(hm)
     names = {"home_manual": ("home", "home_home"), "home_region_manual": ("pool", "home_pool")}
+    manual = {g.name: g for g in groups if g.role in names}
     out: List[GroupSpec] = []
+
+    def nodes(man: GroupSpec) -> dict:
+        f = manual_filter(hm, man)
+        return {"placeholder": man.placeholder, "nodes": dataclasses.replace(f, regex=keep_placeholder(f.final_regex(), man.placeholder))}
+
     for g in groups:
         if g.role in names:
-            f = manual_filter(hm, g)
             kind, role = names[g.role]
-            g = dataclasses.replace(g, name=n.of(kind, g.region), role=role, comment="", tiered=[], after_placeholder=[],
-                                    nodes=dataclasses.replace(f, regex=keep_placeholder(f.final_regex(), g.placeholder)))
+            g = dataclasses.replace(g, name=n.of(kind, g.region), role=role, comment="", tiered=[], after_placeholder=[], **nodes(g))
+        elif g.role == "business" and g.members[0] in manual:
+            # PayPal：挂了不换（使用者 2026-12-28）。圈叉没有“美国家宽·手动”，“美国家宽”会被小脚本换，所以节点直接放在 PayPal 里点
+            g = dataclasses.replace(g, members=[], comment=g.comment.replace(f"“{g.members[0]}”里", "这个组里"), **nodes(manual[g.members[0]]))
         if g.kind == "select":
             out.append(g)
     return out

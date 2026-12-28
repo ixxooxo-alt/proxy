@@ -1,4 +1,4 @@
-// FlClash 扩展脚本【家宽版】（2026.12.28-1）。统一源版本 2026.12.28-1；由统一源生成，请勿手工修改。
+// FlClash 扩展脚本【家宽版】（2026.12.28-2）。统一源版本 2026.12.28-2；由统一源生成，请勿手工修改。
 // 用法（FlClash 0.9.7 起）：
 //   1. 机场的订阅链接照常导入：“配置”页 → 添加配置 → 链接。
 //   2. “配置”页上方的“配置资源” → 脚本 → 添加 → 通过URL导入，填这个文件的地址。
@@ -6,7 +6,7 @@
 //   4. 电脑上还要打开“工具” → 网络 → 虚拟网卡。不开的话，终端里的 Claude Code 这类程序不经过 FlClash，会直连。
 // 看到“Claude”“国外默认”这些组就是生效了。订阅更新时脚本会自动再跑一遍；脚本自己 FlClash 默认每天按地址更新一次。
 // 做了什么：机场的节点、机场给节点用的 DNS 原样保留；策略组、规则、查网站用的 DNS 换成我们的。
-// 每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。
+// 每个地区先用你点的节点，它挂了只在同一个地区里换；整个地区都挂了就连不上，不会跨地区、不会直连。PayPal 只用“美国家宽·手动”里点的那个，它挂了不换。
 // 家宽版、简易版都想用：把链接导入两次，各选一个脚本。别在同一份订阅上换来换去：FlClash 按组名记着点过的节点，换过去会停在旧节点上。
 // 不含订阅、节点、密码，可以公开。
 
@@ -882,19 +882,19 @@ const DATA = {
     {"name": "OpenAI", "type": "select", "proxies": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区"], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/OpenAI.png"},
     // Google AI：原 Gemini 策略组改名。没有国内直连（2026-12-13）
     {"name": "Google AI", "type": "select", "proxies": ["国外默认", "香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/Google%20AI.png"},
-    // PayPal：2026-12-13 使用者定的：只有美国家宽，在美国的家宽、蜂窝、星链里换，全挂了连不上；没有国内直连
-    {"name": "PayPal", "type": "select", "proxies": ["美国家宽"], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/PayPal.png"},
+    // PayPal：2026-12-28 使用者定的：固定用“美国家宽·手动”里点的那个美国的家宽、蜂窝或星链节点；它挂了不自动换，PayPal 打不开，等它恢复或者自己点别的，地址不会自己变。没有别的地区，没有国内直连
+    {"name": "PayPal", "type": "select", "proxies": ["美国家宽·手动"], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/PayPal.png"},
     // 国外默认：2026-12-22 使用者定的：七个地区，后面接全部节点（不含提示行），首次默认香港。选地区时在那个地区里自动换，不会换到别的地区、不会换成直连；直接点某一个节点就固定用它，挂了不会自动换
     {"name": "国外默认", "type": "select", "proxies": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区", {"all": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%9B%BD%E5%A4%96%E9%BB%98%E8%AE%A4.png"},
-    // 新加坡家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连），最后是名字说不清落地的（只有你点了才用）
+    // 新加坡家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）
     {"name": "新加坡家宽·手动", "type": "select", "proxies": [{"region": "sg", "sure": true, "tier": "home"}, {"region": "sg", "sure": true, "tier": "cell"}, {"region": "sg", "sure": true, "tier": "sat"}, "新加坡·无可用节点", {"region": "sg", "sure": false, "home": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E6%96%B0%E5%8A%A0%E5%9D%A1.png"},
-    // 台湾家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连），最后是名字说不清落地的（只有你点了才用）
+    // 台湾家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）
     {"name": "台湾家宽·手动", "type": "select", "proxies": [{"region": "tw", "sure": true, "tier": "home"}, {"region": "tw", "sure": true, "tier": "cell"}, {"region": "tw", "sure": true, "tier": "sat"}, "台湾·无可用节点", {"region": "tw", "sure": false, "home": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E5%8F%B0%E6%B9%BE.png"},
-    // 日本家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连），最后是名字说不清落地的（只有你点了才用）
+    // 日本家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）
     {"name": "日本家宽·手动", "type": "select", "proxies": [{"region": "jp", "sure": true, "tier": "home"}, {"region": "jp", "sure": true, "tier": "cell"}, {"region": "jp", "sure": true, "tier": "sat"}, "日本·无可用节点", {"region": "jp", "sure": false, "home": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E6%97%A5%E6%9C%AC.png"},
-    // 美国家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连），最后是名字说不清落地的（只有你点了才用）
+    // 美国家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）。PayPal 直接用这里点的这个，它挂了不自动换
     {"name": "美国家宽·手动", "type": "select", "proxies": [{"region": "us", "sure": true, "tier": "home"}, {"region": "us", "sure": true, "tier": "cell"}, {"region": "us", "sure": true, "tier": "sat"}, "美国·无可用节点", {"region": "us", "sure": false, "home": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E7%BE%8E%E5%9B%BD.png"},
-    // 韩国家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，Claude、PayPal 连不上而不是直连），最后是名字说不清落地的（只有你点了才用）
+    // 韩国家宽·手动：家宽组的手动层：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的家宽、蜂窝、星链节点（按 家宽 → 蜂窝 → 星链 排），再是占位（连不上；一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）
     {"name": "韩国家宽·手动", "type": "select", "proxies": [{"region": "kr", "sure": true, "tier": "home"}, {"region": "kr", "sure": true, "tier": "cell"}, {"region": "kr", "sure": true, "tier": "sat"}, "韩国·无可用节点", {"region": "kr", "sure": false, "home": true}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E9%9F%A9%E5%9B%BD.png"},
     // 香港·手动：在这里点一个节点就是固定它；没点过用排第一的。先是名字只指向这个地区的节点（按 普通 → 家宽 → 蜂窝 → 星链 排），再是占位（连不上；这个地区一个这样的节点都没有时排第一的就是它，连接失败而不是直连），最后是名字说不清落地的（只有你点了才用）
     {"name": "香港·手动", "type": "select", "proxies": [{"region": "hk", "sure": true, "tier": "normal"}, {"region": "hk", "sure": true, "tier": "home"}, {"region": "hk", "sure": true, "tier": "cell"}, {"region": "hk", "sure": true, "tier": "sat"}, "香港·无可用节点", {"region": "hk", "sure": false}], "icon": "https://raw.githubusercontent.com/ixxooxo-alt/icon/main/256px/%E9%A6%99%E6%B8%AF%C2%B7%E6%89%8B%E5%8A%A8.png"},

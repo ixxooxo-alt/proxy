@@ -1,9 +1,10 @@
 // 圈叉家宽版自动换节点（quantumultx-jiakuan.conf 的 [task_local] 定时跑它）。
-// 统一源版本 2026.12.28-1；由统一源生成，请勿手工修改。
+// 统一源版本 2026.12.28-2；由统一源生成，请勿手工修改。
 // 你点的节点挂了：在同一个组里按 普通 → 家宽 → 蜂窝 → 星链 换成第一个能用的；你点的恢复了再换回来；整个地区都挂了就不动，还是连不上。
+// PayPal 例外：只在你没点过的时候挑好一个，以后挂了也不换，等它恢复或者你自己点别的。
 // 只改下面这几个组的选择，只在这个组自己的节点里换：不换地区、不直连。名字说不清落地的节点不用，只有你自己点了才用。
 // 用的都是圈叉自己给脚本的功能，看得到节点的名字，看不到服务器和密码；除了试一下手机有没有网，不联系任何人。
-const GROUPS = ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽", "香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区"];
+const GROUPS = {"PayPal": "美国", "新加坡家宽": "新加坡", "台湾家宽": "台湾", "日本家宽": "日本", "美国家宽": "美国", "韩国家宽": "韩国", "香港": "香港", "台湾": "台湾", "日本": "日本", "新加坡": "新加坡", "韩国": "韩国", "美国": "美国", "其他地区": "其他地区"}; // 组: 它的地区
 const TIERS = [["家宽", "家寬", "住宅"], ["蜂窝", "蜂窩"], ["星链", "星鏈"]]; // 家宽、蜂窝、星链；一个词都没有的是普通
 const ONLINE = "http://connectivitycheck.platform.hicloud.com/generate_204";
 // 名字只指向这个地区的节点
@@ -28,12 +29,12 @@ async function run() {
   // 手机自己没有网的时候，节点全都测不通：先不走节点连一次，连不上就等下一次
   await $task.fetch({ url: ONLINE, opts: { policy: "direct" } });
   const state = await ask("get_policy_state"); // { 组名: [组名, 它选的, 它选的又选的……] }
-  const groups = await ask("get_customized_policy", GROUPS);
+  const groups = await ask("get_customized_policy", Object.keys(GROUPS));
   const used = Object.values(state).flatMap((chain) => chain.slice(1));
   const saved = JSON.parse($prefs.valueForKey(KEY) || "{}");
-  for (const group of GROUPS) {
+  for (const group in GROUPS) {
     const now = (state[group] || [])[1] || HOLDER;
-    // 没有用到的组不测；还停在占位上的（刚导入、没点过）先挑好一个
+    // 没有别的组用到的组不测（省电；PayPal 也这样，它用的节点挂了就不换）；还停在占位上的（刚导入、没点过）先挑好一个
     if (!groups[group] || (isNode(now) && !used.includes(group))) continue;
     try {
       saved[group] = await keep(group, now, groups[group].candidates, saved[group]);
@@ -47,7 +48,7 @@ async function run() {
 // 一个组：你点的那个能用就用它；它和现在用的都连着两次测不通，才在这个组里换；一个能用的都没有就不动，还是连不上
 async function keep(group, now, candidates, last) {
   const yours = last && last.now === now ? last.yours : now; // 和上次换成的不一样：你自己又点过了
-  const region = new RegExp(SURE[group.replace("家宽", "")], "iu");
+  const region = new RegExp(SURE[GROUPS[group]], "iu");
   const nodes = candidates.filter(isNode);
   const first = [yours, now].filter((x) => nodes.includes(x));
   const rest = nodes.filter((x) => region.test(x)).sort((a, b) => tier(a) - tier(b));

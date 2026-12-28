@@ -2131,7 +2131,7 @@ cases = [
         '        if holder:\n', '        if False:\n', 1))],
      "test_region_groups_list_the_nodes_of_their_own_region"),
     ("M576 Quantumult X 家宽版的筛选又不收自己的占位", [("generator/home.py", lambda s: s.replace(
-        'regex=keep_placeholder(f.final_regex(), g.placeholder)', 'regex=f.final_regex()', 1))],
+        'regex=keep_placeholder(f.final_regex(), man.placeholder)', 'regex=f.final_regex()', 1))],
      "test_home.QuantumultX.test_placeholders"),
     ("M577 写盘前检查又不查 Quantumult X 简易版的筛选收不收自己的占位", [("generator/verify.py", lambda s: s.replace(
         '            if hit != [want[name]]:\n', '            if False:\n', 1))],
@@ -2781,6 +2781,42 @@ cases = [
     ('M802 写盘前检查又不看 Loon 自带的小插件', [('generator/verify.py', lambda s: s.replace(
         '    if len(got) != len(want) or not all(map(re.fullmatch, want, got)):\n', '    if False:\n', 1))],
      'test_backup.Files.test_verify_catches'),
+    # 2026-12-28 使用者定的“不换”（docs/06 第 41 项）：家宽版的 PayPal 固定用点的那个美国家宽
+    ('M803 家宽版的 PayPal 又用会自动换的“美国家宽”（节点挂了地址自己变）', [
+        ('source/home.yaml', lambda s: s.replace('      members: [美国家宽·手动]\n', '      members: [美国家宽]\n', 1)),
+        ('generator/home.py', lambda s: s.replace('by["PayPal"] != [n.of("home_manual", "us")]:', 'by["PayPal"] != [n.of("home", "us")]:', 1)),
+        ('generator/verify.py', lambda s: s.replace('    "PayPal": ["美国家宽·手动"],', '    "PayPal": ["美国家宽"],', 1).replace(
+            'HOME_PAYPAL_QX = ["美国·无可用节点", "m-us-anyhome"]', 'HOME_PAYPAL_QX = ["美国家宽"]', 1).replace(
+            '        if name == hs["paypal"] and auto:\n', '        if False:\n', 1))],
+     'test_region_groups.OneRegionPerGroup.test_paypal_never_switches_by_itself'),
+    ('M804 读规则源时又放过家宽版 PayPal 里会自动换的组', [('generator/home.py', lambda s: s.replace(
+        '    if "PayPal" in by and by["PayPal"] != [n.of("home_manual", "us")]:\n', '    if False:\n', 1))],
+     'test_home.BadSettings.test_user_requirements_are_enforced'),
+    ('M805 写盘前检查又不看家宽版的 PayPal 碰不碰得到自动换的组', [('generator/verify.py', lambda s: s.replace(
+        '        if name == hs["paypal"] and auto:\n', '        if False:\n', 1))],
+     'test_home.VerifyRound2.test_route_guards_loon'),
+    ('M806 圈叉家宽版的 PayPal 又用小脚本会换的“美国家宽”', [
+        ('generator/home.py', lambda s: s.replace(
+            'members=[], comment=g.comment.replace(f"“{g.members[0]}”里", "这个组里"), **nodes(manual[g.members[0]]))',
+            'members=[n.of("home", "us")])', 1)),
+        ('generator/verify.py', lambda s: s.replace(
+            'HOME_PAYPAL_QX = ["美国·无可用节点", "m-us-anyhome"]', 'HOME_PAYPAL_QX = ["美国家宽"]', 1))],
+     'test_home.QuantumultX.test_paypal_has_its_own_nodes'),
+    ('M807 圈叉的小脚本：PayPal 里点的节点挂了又换成别的', [('generator/qx_switch.js', lambda s: s.replace(
+        '!used.includes(group)', '!used.includes(group) && group !== "PayPal"', 1))],
+     'test_paypal_stays_where_you_put_it'),
+    ('M808 圈叉的小脚本：没点过的 PayPal 不先挑好一个（更新完就打不开，要自己点）', [
+        ('generator/emit_qx.py', lambda s: s.replace(
+            'build_groups(hm, MODES, "home")) if g.placeholder]', 'build_groups(hm, MODES, "home")) if g.placeholder and g.region]', 1)),
+        ('generator/verify.py', lambda s: s.replace(
+            '    problems = []\n    if groups != want or not want:\n', '    want.pop("PayPal")\n    problems = []\n    if groups != want or not want:\n', 1))],
+     'test_first_run_picks_a_node_everywhere'),
+    ('M809 写盘前检查又不看圈叉的小脚本给每个组写的是哪个地区', [('generator/verify.py', lambda s: s.replace(
+        '    if groups != want or not want:\n', '    if list(groups) != list(want) or not want:\n', 1))],
+     'test_home.QuantumultXSwitch.test_verify_catches_breakage'),
+    ('M810 写盘前检查又不看圈叉家宽版的 PayPal 放的是什么', [('generator/verify.py', lambda s: s.replace(
+        '{**HOME_FIXED_MEMBERS, "PayPal": HOME_PAYPAL_QX})', '{k: v for k, v in HOME_FIXED_MEMBERS.items() if k != "PayPal"})', 1))],
+     'test_home.QuantumultX.test_verify_catches_breakage'),
 ]
 
 

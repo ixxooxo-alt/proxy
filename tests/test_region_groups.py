@@ -116,6 +116,22 @@ class OneRegionPerGroup(unittest.TestCase):
                     if kind == "fallback":
                         self.assertLessEqual(len({NODES[n] for n in nodes_of(groups, name) if n in SURE}), 1, name)
 
+    def test_paypal_never_switches_by_itself(self):
+        """PayPal 只有美国的家宽，用的那个挂了不自动换：连不上，等它恢复或者自己点别的，地址不会自己变（使用者 2026-12-28：“不换”，
+        docs/06 第 41 项）。从 PayPal 一路往下只有手选的组；一个美国家宽都没有时只剩占位，连不上，没有直连。"""
+        want = {n for n, where in NODES.items() if "美国" in where.split("、") and EXPENSIVE.search(n)}
+
+        def below(groups, name):
+            return [name] + [y for x in groups[name][1] if x in groups for y in below(groups, x)]
+        for edition in ("jiakuan", "simple"):
+            for rel, groups, _ in self.each(edition):
+                with self.subTest(rel):
+                    chain = below(groups, "PayPal")
+                    self.assertEqual({groups[x][0] for x in chain}, {"select"}, chain)
+                    self.only(nodes_of(groups, "PayPal"), want, "美国", chain)
+                    if edition == "jiakuan":            # Claude 选“美国家宽”时照旧在美国的家宽里自动换（圈叉由小脚本换）
+                        self.assertEqual(groups["美国家宽"][0], "select" if rel.startswith("quantumultx/") else "fallback")
+
     def test_simple_edition(self):
         for rel, groups, _ in self.each("simple"):
             with self.subTest(rel):
@@ -136,7 +152,8 @@ class OneRegionPerGroup(unittest.TestCase):
                     self.assertEqual(len(names), count if edition == "jiakuan" else SIMPLE_COUNT[rel.split("/")[0]])
 
     def test_foreign_default_has_every_node(self):
-        """国外默认：七个地区排在前面，后面是全部节点（提示行、占位节点不直接放）；别的业务组不直接放节点。"""
+        """国外默认：七个地区排在前面，后面是全部节点（提示行、占位节点不直接放）；别的业务组不直接放节点，除了圈叉家宽版的 PayPal
+        （圈叉没有“美国家宽·手动”，“美国家宽”会被小脚本换，所以 PayPal 的节点直接在它自己里面点）。"""
         for edition in ("jiakuan", "simple"):
             for rel, groups, _ in self.each(edition):
                 with self.subTest(rel):
@@ -147,8 +164,8 @@ class OneRegionPerGroup(unittest.TestCase):
                     self.assertEqual({n for n in list(NODES) + INFO + skip if mem[7].search(n)}, set(NODES))
                     direct = [name for name, (_, x) in groups.items() if any(isinstance(y, re.Pattern) for y in x)
                               and not re.fullmatch("(?:%s)(?:家宽)?(?:·手动|·.{2}档)?" % "|".join(SEVEN), name)]
-                    self.assertEqual(direct, ["国外默认"] + {"simple": ["PayPal·美国固定"], "jiakuan": []}[edition]
-                                     + (["境外DNS"] if rel.startswith("mihomo/") else []))
+                    self.assertEqual(direct, ["PayPal"] * (rel == "quantumultx/quantumultx-jiakuan.conf") + ["国外默认"]
+                                     + ["PayPal·美国固定"] * (edition == "simple") + ["境外DNS"] * rel.startswith("mihomo/"))
 
 
 if __name__ == "__main__":

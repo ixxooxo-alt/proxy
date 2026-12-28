@@ -886,10 +886,12 @@ def is_home(base: str) -> bool:
 HOME_NO_DIRECT = ("Claude", "OpenAI", "Google AI", "Grok", "其他 AI", "PayPal")     # 一路往下都碰不到直连
 HOME_FIXED_MEMBERS = {
     "Claude": ["新加坡家宽", "台湾家宽", "日本家宽", "美国家宽", "韩国家宽"],   # 12-19 去掉国外默认（第 35 项 ①），12-22 去掉其他地区
-    "PayPal": ["美国家宽"],
+    "PayPal": ["美国家宽·手动"],                                                # 12-28“不换”：不是会自动换的“美国家宽”（docs/06 第 41 项）
     "OpenAI": ["台湾", "日本", "新加坡", "韩国", "美国", "其他地区"],            # 12-22 去掉国外默认：它后面接着全部节点，香港的也在里面
     "国外默认": ["香港", "台湾", "日本", "新加坡", "韩国", "美国", "其他地区", "all"],     # 最后的 all：全部节点那条筛选（12-22）
 }
+# 圈叉没有“美国家宽·手动”，“美国家宽”会被小脚本换：PayPal 自己放节点（占位 + 美国的家宽、蜂窝、星链）
+HOME_PAYPAL_QX = ["美国·无可用节点", "m-us-anyhome"]
 # 每个地区组（X、X·手动、X家宽、X家宽·手动、X·Y档）只放自己地区的节点，所有软件都一样；除了国外默认（使用者 2026-12-22 定的，docs/06）。
 # 名字对地区也单独写一份，不从模型取
 HOME_REGION_IDS = {"香港": "hk", "台湾": "tw", "日本": "jp", "新加坡": "sg", "韩国": "kr", "美国": "us", "其他地区": "other"}
@@ -1100,13 +1102,14 @@ def _label_region(x: str, hs: dict, labels: Set[str]) -> Optional[str]:
     return None
 
 
-def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str]) -> List[str]:
+def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs: dict, labels: Set[str],
+                         fixed: Dict[str, List[str]] = HOME_FIXED_MEMBERS) -> List[str]:
     """家宽版各端共用：graph 是 {组名: [成员]}（成员是组名、DIRECT 等、占位节点或筛选的标签；mihomo 是按筛选重排以后的先后），
     kinds 是 {组名: 类型}。自动换的组碰不到直连、拒绝、国内直连；不能直连的业务组（HOME_NO_DIRECT）和国外默认一路往下碰不到直连；
     每个地区组（按名字认，HOME_REGION_GROUP）一路往下只碰得到自己地区的节点（使用者 2026-12-22：所有软件都一样，除了国外默认）；
     业务组的成员是使用者定的那样（HOME_FIXED_MEMBERS、HOME_DEFAULT_FIRST、HOME_STANDARD，审核第 2 轮 B10 起每个业务组都查）；OpenAI 一路往下碰不到香港的节点（12-22 起没有例外）；
     Claude 的每一项往下只碰得到一个地区的节点、不是香港也不是其他地区，没有例外（使用者 2026-12-19、12-22，docs/06）；
-    PayPal 只碰得到美国的节点；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
+    PayPal 只碰得到美国的节点，往下只有手选的组（使用者 2026-12-28：挂了不换）；名字说不清落地的筛选（u-、m-）只在选择组里，u- 排在占位节点后面、占位前面只有名字只指向这个地区的。"""
     problems: List[str] = []
 
     def reach(starts: List[str]) -> Set[str]:
@@ -1143,7 +1146,7 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
         hit = reach([name]) & bad_direct
         if hit:
             problems.append(f"家宽版 {name} 碰得到直连：{sorted(hit)}")
-    for name, want in HOME_FIXED_MEMBERS.items():
+    for name, want in fixed.items():
         if name in graph and graph[name] != want:
             problems.append(f"家宽版 {name} 的成员应是 {want}（使用者定的，docs/06），实际 {graph[name]}")
     # 其余业务组（B10）：默认选别的那几个是 [默认] + 标准顺序去掉它，别的都是标准顺序。业务组的名单从模型来（规则交给哪些组），
@@ -1176,6 +1179,9 @@ def _home_route_problems(graph: Dict[str, List[str]], kinds: Dict[str, str], hs:
             problems.append(f"家宽版 {name} 碰得到{hs['no_hk']}的节点（使用者 2026-12-22：OpenAI 的组里不放香港节点）")
         if name == hs["paypal"] and regions != {hs["us"]}:
             problems.append(f"家宽版 {name} 只能碰到美国的节点，实际 {sorted(regions)}")
+        auto = sorted(x for x in reach([name]) if kinds.get(x, "select") != "select")
+        if name == hs["paypal"] and auto:
+            problems.append(f"家宽版 {name} 碰得到自动换的组 {auto}：用的节点挂了不换（使用者 2026-12-28，docs/06 第 41 项）")
     # Claude 的每一项往下只碰得到一个地区
     for x in graph.get(hs["claude"], []):
         regions = {_label_region(y, hs, labels) for y in reach([x])} - {None}
@@ -1524,17 +1530,17 @@ def check_home_qx(text: str, hs: dict) -> List[str]:
     kinds = {g[0]: g[1] for g in got}
     if s.get("task_local", []) != [qx["task"]]:
         problems.append(f"家宽版的 [task_local] 应该正好是自动换节点的一行 {qx['task']}，实际 {s.get('task_local')}")
-    return problems + _home_route_problems(graph, kinds, hs, set(qx["filters"].values()))
+    return problems + _home_route_problems(graph, kinds, hs, set(qx["filters"].values()), {**HOME_FIXED_MEMBERS, "PayPal": HOME_PAYPAL_QX})
 
 
 def check_qx_switch(text: str, conf: str) -> List[str]:
     """家宽版自动换节点的小脚本（emit_qx.switch_script）。conf：同一次生成的 quantumultx-jiakuan.conf。只改写明了占位节点的那几个组
     （都只放一个地区的节点）；只问圈叉这几样、只改组的选择；除了先不走节点试一次有没有网，不联系任何人。"""
     code = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("//"))
-    m = re.search(r"^const GROUPS = (\[.*\]);$", code, re.M)
-    groups = json.loads(m.group(1)) if m else []
+    m = re.search(r"^const GROUPS = (\{[^}]*\});", code, re.M)
+    groups = json.loads(m.group(1)) if m else {}
     s = _sections(conf)
-    want = [line.split("=", 1)[1].split(",")[0].strip() for line in s.get("policy", []) if "·无可用节点, server-tag-regex=" in line]
+    want = dict(re.findall(r"^static=([^,]+), ([^,]+)·无可用节点, server-tag-regex=", "\n".join(s.get("policy", [])), re.M))
     problems = []
     if groups != want or not want:
         problems.append(f"小脚本管的组应该正好是配置里写明了占位节点的 {want}，实际 {groups}")
