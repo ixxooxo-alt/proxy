@@ -415,7 +415,10 @@ def paypal(wait="380"):
     with Restore(manual):
         real = g[manual]["now"] if HOLDER not in str(g[manual]["now"]) else first_real(g, manual)
         pick(manual, real)
-        print(f"先正常打开一次：{visit()}（{real}）", flush=True)
+        before = visit()
+        print(f"先正常打开一次：{before}（{real}）", flush=True)
+        if before != "打开了":
+            sys.exit("这个节点本来就打不开 PayPal，测了也说明不了什么。先在“美国家宽·手动”里点一个连得上的，再来一次")
         pick(manual, holder)
         start, seen = time.time(), []
         while time.time() - start < float(wait):
@@ -424,10 +427,11 @@ def paypal(wait="380"):
                 print(f"  换成占位以后 {int(time.time() - start):>3} 秒 | {now[0]} | {now[1]}", flush=True)
                 seen.append(now)
             time.sleep(15)
-        good = seen == [("打不开", f"PayPal → {manual} → {holder}")]
         pick(manual, real)
-        print(f"换回来：{visit()}（{real}）")
-        print("通过：一直打不开，没有换到别的节点" if good else "注意：不该打得开，也不该换到别的节点")
+        after = visit()
+        print(f"换回来：{after}（{real}）")
+        print("注意：换成占位以后不该打得开，也不该换到别的节点" if seen != [("打不开", f"PayPal → {manual} → {holder}")] else
+              "通过：一直打不开，没有换到别的节点；换回来就好了" if after == "打开了" else "注意：换回来还是打不开，过一分钟自己再打开一次")
 
 
 def homes(*regs):
