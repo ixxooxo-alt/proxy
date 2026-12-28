@@ -1,0 +1,36 @@
+机场的写法：没写DNS（配置里没有 dns，节点的域名哪里都查得对）
+Stash覆写家宽版 / 系统代理
+  连得上的节点 81/81 ；连到错地址 0 次；内存（KiB） {'VmHWM': 107296, 'VmRSS': 107296} ； {"claude.ai": "node=新加坡 12 家宽", "api.anthropic.com": "node=新加坡 12 家宽", "console.anthropic.com": "node=新加坡 12 家宽", "js.stripe.com": "node=新加坡 12 家宽", "www.paypal.com": "node=美国 10 家宽", "chatgpt.com": "node=台湾 01", "en.wikipedia.org": "node=香港 01", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "node=香港 01"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 81, "缺": []}
+  PASS Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "node=新加坡 12 家宽", "www.paypal.com": "node=美国 10 家宽", "chatgpt.com": "node=台湾 01", "api.anthropic.com": "node=新加坡 12 家宽", "console.anthropic.com": "node=新加坡 12 家宽", "js.stripe.com": "node=新加坡 12 家宽"}
+  PASS 百度直连 | "node=direct"
+  PASS 直连的只有百度 | ["www.baidu.com"]
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  PASS 规则不认识的那个名字经节点出去 | []
+Stash覆写家宽版 / 虚拟网卡
+  连得上的节点 81/81 ；连到错地址 0 次；内存（KiB） {'VmHWM': 107624, 'VmRSS': 107624} ； {"claude.ai": "没查到地址", "api.anthropic.com": "没查到地址", "console.anthropic.com": "没查到地址", "js.stripe.com": "没查到地址", "www.paypal.com": "没查到地址", "chatgpt.com": "没查到地址", "en.wikipedia.org": "没查到地址", "www.baidu.com": "没查到地址", "www.not-in-any-rule-lab.com": "没查到地址"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 81, "缺": []}
+  FAIL Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "没查到地址", "www.paypal.com": "没查到地址", "chatgpt.com": "没查到地址", "api.anthropic.com": "没查到地址", "console.anthropic.com": "没查到地址", "js.stripe.com": "没查到地址"}
+  FAIL 百度直连 | "没查到地址"
+  FAIL 直连的只有百度 | []
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  FAIL 规则不认识的那个名字经节点出去 | []
+  FAIL 路由器的 DNS 没收到任何查询（都被内核接过去了） | ["entry0.airport.example", "entry1.airport.example", "entry2.airport.example", "entry3.airport.example", "entry4.airport.example", "www.gstatic.com"]
+Stash覆写简易版 / 系统代理
+  连得上的节点 81/81 ；连到错地址 0 次；内存（KiB） {'VmHWM': 100188, 'VmRSS': 100188} ； {"claude.ai": "node=新加坡 01", "api.anthropic.com": "node=新加坡 01", "console.anthropic.com": "node=新加坡 01", "js.stripe.com": "node=新加坡 01", "www.paypal.com": "node=美国 10 家宽", "chatgpt.com": "node=日本 01", "en.wikipedia.org": "node=日本 01", "www.baidu.com": "node=direct", "www.not-in-any-rule-lab.com": "node=日本 01"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 81, "缺": []}
+  PASS Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "node=新加坡 01", "www.paypal.com": "node=美国 10 家宽", "chatgpt.com": "node=日本 01", "api.anthropic.com": "node=新加坡 01", "console.anthropic.com": "node=新加坡 01", "js.stripe.com": "node=新加坡 01"}
+  PASS 百度直连 | "node=direct"
+  PASS 直连的只有百度 | ["www.baidu.com"]
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  PASS 规则不认识的那个名字经节点出去 | []
+Stash覆写简易版 / 虚拟网卡
+  连得上的节点 81/81 ；连到错地址 0 次；内存（KiB） {'VmHWM': 100272, 'VmRSS': 100272} ； {"claude.ai": "没查到地址", "api.anthropic.com": "没查到地址", "console.anthropic.com": "没查到地址", "js.stripe.com": "没查到地址", "www.paypal.com": "没查到地址", "chatgpt.com": "没查到地址", "en.wikipedia.org": "没查到地址", "www.baidu.com": "没查到地址", "www.not-in-any-rule-lab.com": "没查到地址"}
+  PASS 每个节点都连得上，没有连到错的地址 | {"连得上": 81, "缺": []}
+  FAIL Claude、PayPal、OpenAI 各走自己地区的节点 | {"claude.ai": "没查到地址", "www.paypal.com": "没查到地址", "chatgpt.com": "没查到地址", "api.anthropic.com": "没查到地址", "console.anthropic.com": "没查到地址", "js.stripe.com": "没查到地址"}
+  FAIL 百度直连 | "没查到地址"
+  FAIL 直连的只有百度 | []
+  PASS Claude 的网址没有交给国内、路由器、机场的 DNS | {}
+  FAIL 规则不认识的那个名字经节点出去 | []
+  FAIL 路由器的 DNS 没收到任何查询（都被内核接过去了） | ["entry0.airport.example", "entry1.airport.example", "entry2.airport.example", "entry3.airport.example", "entry4.airport.example", "www.gstatic.com"]
+不通过： ['Stash覆写家宽版 / 虚拟网卡：Claude、PayPal、OpenAI 各走自己地区的节点', 'Stash覆写家宽版 / 虚拟网卡：百度直连', 'Stash覆写家宽版 / 虚拟网卡：直连的只有百度', 'Stash覆写家宽版 / 虚拟网卡：规则不认识的那个名字经节点出去', 'Stash覆写家宽版 / 虚拟网卡：路由器的 DNS 没收到任何查询（都被内核接过去了）', 'Stash覆写简易版 / 虚拟网卡：Claude、PayPal、OpenAI 各走自己地区的节点', 'Stash覆写简易版 / 虚拟网卡：百度直连', 'Stash覆写简易版 / 虚拟网卡：直连的只有百度', 'Stash覆写简易版 / 虚拟网卡：规则不认识的那个名字经节点出去', 'Stash覆写简易版 / 虚拟网卡：路由器的 DNS 没收到任何查询（都被内核接过去了）']

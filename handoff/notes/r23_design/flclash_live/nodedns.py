@@ -28,7 +28,7 @@ STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
 小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。
 机场没写的，照 Stash 的默认补上：DNS 一直开着（官方样例和《内置 DNS 服务》里都没有 enable 这一项）、用假地址（同一页写的默认）。一个 DNS 都没写时
-Stash 问谁，文档没写，这里用的是 mihomo 的默认（两个国内的）。
+Stash 问谁，文档没写，这里当成一台普通的国内 DNS。
 两个机场时，备用机场的节点表比它的域名名单（规则集 backup-airport-domains）早到一点：使用者的机场让内核查节点时问自己的 127.0.0.1:7874，名单没到
 就给了假地址，还记了一次，所以头一次用的那几个节点会等满 5 秒连不上，再用就好（2026-12-28 量的）。只在第一次下载时有：两份都存在本机以后重开 3 次，
 没有再出现。所以 Stash 的两个机场，备用机场头一遍没连上的过 5 秒再测一遍，个数照样写出来；主机场的不等。
@@ -203,7 +203,7 @@ def stash(kind, conf):
     from test_stash import marks, merge
     text = stand_in(read(override(kind))).replace("${args.backup_dns}", SECOND_DOH if FILLED else "223.5.5.5")
     c = merge(conf, yaml.safe_load(text), marks(text))
-    c["dns"] = {"enable": True, "enhanced-mode": "fake-ip", **c["dns"]}       # 机场没写时 Stash 的默认，见文件头
+    c["dns"] = {"enable": True, "enhanced-mode": "fake-ip", "default-nameserver": ["223.5.5.5"], "nameserver": ["223.5.5.5"], **c["dns"]}    # 见文件头
     for g in c["proxy-groups"]:
         if g["type"] != "select":
             g.update({"url": "http://www.gstatic.com/generate_204", "interval": INTERVAL if SECOND else g["interval"]})

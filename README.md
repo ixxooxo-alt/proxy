@@ -11,7 +11,7 @@
 A single, auditable split-routing (分流) rule set that generates matching configs for **Loon**, **Quantumult X**, **mihomo / Clash Meta**, **sing-box** and (since r16) **Stash** from one place. You edit rules once in `source/`; the generator builds every client's config, so the clients never drift apart.
 
 ![clients](https://img.shields.io/badge/clients-Loon%20%7C%20Quantumult%20X%20%7C%20mihomo%20%7C%20sing--box%20%7C%20Stash-blue)
-![tests](https://img.shields.io/badge/tests-694%20passing%20%282026.12.26--1%29-brightgreen)
+![tests](https://img.shields.io/badge/tests-717%20passing%20%282026.12.28--1%29-brightgreen)
 ![python](https://img.shields.io/badge/python-3.10%2B-informational)
 ![status](https://img.shields.io/badge/real--device%20testing-partial-orange)
 
@@ -23,7 +23,7 @@ A single, auditable split-routing (分流) rule set that generates matching conf
 
 > **Bring your own subscription.** No nodes or subscription links ship with this repo. Every config uses the placeholder `https://REPLACE-ME.invalid/...`, and nothing connects until you replace it with your own subscription.
 
-> This README describes r23 (config **2026.12.27-3**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
+> This README describes r23 (config **2026.12.28-1**, branch `claude/r23-residential-groups`), which is still being tested on real devices. **`main` still carries r21b**, without the residential edition, the FlClash script and the Stash overrides.
 
 ---
 
@@ -132,9 +132,9 @@ Remote lists are fetched by the clients themselves and follow upstream, so the s
 
 ## ✅ Verification status
 
-**Checked on a computer** (config 2026.12.26-1, 2026-12-26; for the changes since then, 2026.12.26-2 to 2026.12.27-3, only the tests that touch them have been run):
+**Checked on a computer** (config 2026.12.28-1, 2026-12-28):
 
-- 694 automated tests, all passing; every build is checked again before it is written (`generator/verify.py`).
+- 717 automated tests, all passing; every build is checked again before it is written (`generator/verify.py`).
 - Official programs: mihomo v1.19.31, sing-box 1.14.1 and 1.12.0 load every public config; the core bundled with FlClash 0.9.7 runs the extension scripts and produces the same groups as the matching YAML.
 - FlClash 0.9.7's core with a mock provider and mock DNS: nodes that need the provider's own DNS resolve; two providers with identical node names both show up. The order inside every group was compared on that core and on official mihomo.
 - Real upstream rule data: the official mihomo and sing-box cores routed all 330 targets as the hand-written expectations say. Loon, Quantumult X and Stash have no official core to run here; the simulator matched all 357 entries (the rules are shared by all editions).
@@ -144,7 +144,7 @@ Remote lists are fetched by the clients themselves and follow upstream, so the s
 
 | Client | What has been tested |
 |---|---|
-| Loon | Config 2026.12.22-10 on Mac and iPhone (2026-12-23): while Loon was on, Claude never went direct, never through Hong Kong, never to another region, and its domains never reached a domestic DNS server; two providers work side by side. Not tested on iPhone: the simple edition and IPv6 on cellular |
+| Loon | Config 2026.12.22-10 on Mac and iPhone (2026-12-23): while Loon was on, Claude never went direct, never through Hong Kong, never to another region, and its domains never reached a domestic DNS server; two providers work side by side. Config 2026.12.25-1 on Mac (report of 2026-12-28, with made-up subscriptions and targets): no request went direct or to another region in either edition; the residential edition took turns with the provider's own config for two hours without a drop on either side; which DNS server was asked could not be shown. Not tested on iPhone: the simple edition and IPv6 on cellular. Changes since then have not been on a device |
 | FlClash | Config 2026.12.24-1 on Windows (report of 2026-12-26): everything tested passed. Both providers connect as many nodes as with their own configs (174 of 174, 228 of 230); with the main provider down, all five regions switched to the backup provider's residential nodes; the same Claude checks pass; two hours of switching between this config and the provider's own showed no drops on either side. Not tested: real IPv6 (none on that machine), sleep, reboot, Mac and Android |
 | Quantumult X | Simple edition, config 2026.12.27-1, on iPhone (2026-12-27): with no usable node, sites fail instead of going direct; every region and all five Claude regions leave from the right country; Claude's domains did not reach the domestic DNS. The main provider's nodes only connect after one line with the provider's own DNS is added by hand (`docs/01`). The residential edition failed to import; it was rewritten in 2026.12.27-2 and has not been retested |
 | Stash | Config 2026.12.27-2 on iPhone (2026-12-27): both editions run without a memory warning; the backup provider's 230 nodes load; every region leaves from the right country, and a dead node is replaced only within its region; with no usable node, sites fail instead of going direct. Not tested: Claude itself, cellular only and IPv6, reconnecting, reboot. 2026.12.27-3 changes only the script that fetches the backup provider and has not been on a phone. **With the iOS setting “连接助理” (formerly Wi-Fi Assist) on, sites Stash refuses went out over cellular, Claude's included: turn it off** |
@@ -153,7 +153,7 @@ While the app is stopped or reconnecting, every site goes direct; no config can 
 
 ## Version history
 
-**r23 (2026-12-27, config 2026.12.27-3, generator 1.44.0, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once, each with its own node DNS (all of its servers, if it lists several). Nodes named 住宅 count as residential, and the groups used most come first. With two providers, every group lists all nodes of one provider before the next. In Loon, the renaming plugin also restores the aliases and DNS servers a provider sets for its own nodes. When a provider sends Clash YAML, which Loon and Quantumult X cannot read, the same script now converts the nodes; before, none were imported. Node filters for the three phone apps are now short (the Stash residential edition went from about 381,000 characters to 59,000 after an iPhone refused to start it for lack of memory). In the Quantumult X residential edition every group is picked by hand, and a small scheduled script swaps a dead node for one of the same region. If a provider blocks our Stash script, Stash downloads the backup subscription itself.
+**r23 (2026-12-28, config 2026.12.28-1, generator 1.45.0, not released yet):** adds the residential edition and rewrites the Loon, Stash, FlClash and Quantumult X configs against one final list of requirements (`docs/06`): five regions for Claude and nothing else, one region per group, no Hong Kong for OpenAI, PayPal pinned to US residential nodes, an extension script for FlClash and overrides for Stash so the provider's own node DNS keeps working, and support for two providers at once, each with its own node DNS (all of its servers, if it lists several). Nodes named 住宅 count as residential, and the groups used most come first. With two providers, every group lists all nodes of one provider before the next. In Loon, the renaming plugins come with the config, and they also restore the aliases and DNS servers a provider sets for its own nodes. When a provider sends Clash YAML, which Loon and Quantumult X cannot read, the same script now converts the nodes; before, none were imported. Node filters for the three phone apps are now short (the Stash residential edition went from about 381,000 characters to 59,000 after an iPhone refused to start it for lack of memory). In the Quantumult X residential edition every group is picked by hand, and a small scheduled script swaps a dead node for one of the same region. If a provider blocks our Stash script, Stash downloads the backup subscription itself.
 
 <details>
 <summary>r12–r22: what changed in each version (click to expand)</summary>

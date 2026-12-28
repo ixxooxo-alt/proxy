@@ -1,0 +1,42 @@
+过   FlClash-两个-家宽：退出码 0，PASS 25，FAIL 0，43 秒
+过   FlClash-两个-家宽-mihomo：退出码 0，PASS 25，FAIL 0，73 秒
+过   FlClash-头一个不答-家宽：退出码 0，PASS 25，FAIL 0，43 秒
+过   FlClash-空备用-家宽：退出码 0，PASS 13，FAIL 0，10 秒
+过   FlClash-过期-家宽：退出码 0，PASS 13，FAIL 0，10 秒
+过   Stash-两个-家宽：退出码 0，PASS 25，FAIL 0，103 秒
+过   Stash-两个-家宽-fl97：退出码 0，PASS 25，FAIL 0，58 秒
+过   Stash-默认DNS-家宽：退出码 0，PASS 25，FAIL 0，93 秒
+过   Stash-过期-家宽：退出码 0，PASS 13，FAIL 0，15 秒
+过   FlClash-两个-简易：退出码 0，PASS 17，FAIL 0，11 秒
+过   FlClash-两个-简易-mihomo：退出码 0，PASS 17，FAIL 0，12 秒
+过   FlClash-头一个不答-简易：退出码 0，PASS 17，FAIL 0，11 秒
+过   FlClash-空备用-简易：退出码 0，PASS 13，FAIL 0，10 秒
+过   FlClash-过期-简易：退出码 0，PASS 13，FAIL 0，10 秒
+过   Stash-两个-简易：退出码 0，PASS 17，FAIL 0，17 秒
+过   Stash-两个-简易-fl97：退出码 0，PASS 17，FAIL 0，17 秒
+过   Stash-默认DNS-简易：退出码 0，PASS 17，FAIL 0，16 秒
+过   Stash-过期-简易：退出码 0，PASS 13，FAIL 0，15 秒
+过   一个机场-FlClash：退出码 0，PASS 28，FAIL 0，26 秒
+过   一个机场-FlClash-mihomo：退出码 0，PASS 26，FAIL 0，20 秒
+过   一个机场-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   换机场-自己的DNS-FlClash：退出码 0，PASS 26，FAIL 0，18 秒
+过   换机场-自己的DNS-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   换机场-按域名指定-FlClash：退出码 0，PASS 26，FAIL 0，18 秒
+过   换机场-按域名指定-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   换机场-写死地址-FlClash：退出码 0，PASS 26，FAIL 0，18 秒
+过   换机场-写死地址-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   换机场-没写DNS-FlClash：退出码 0，PASS 26，FAIL 0，18 秒
+过   换机场-没写DNS-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   机场指国内DNS-FlClash：退出码 0，PASS 26，FAIL 0，18 秒
+过   机场指国内DNS-Stash：退出码 0，PASS 26，FAIL 0，19 秒
+过   断线切换-FlClash097内核：退出码 0，PASS 47，FAIL 0，148 秒
+过   断线切换-官方mihomo：退出码 0，PASS 46，FAIL 0，222 秒
+过   两个机场的先后：退出码 0，PASS 10，FAIL 0，17 秒
+过   混进直连条目：退出码 0，PASS 16，FAIL 0，4 秒
+过   机场文件的写法：退出码 0，3 秒
+过   读机场的DNS：退出码 0，10 秒
+过   链接关着-FlClash097内核：退出码 0，18 秒
+过   链接关着-官方mihomo：退出码 0，18 秒
+过   小网页-浏览器：退出码 0，PASS 26，FAIL 0，18 秒
+过   复核脚本：退出码 0，3 秒
+41 项，535 秒：全部通过。

@@ -22,18 +22,16 @@
 7. **变异检查**：`bash handoff/release/run_mutations.sh ~/proxy-work/mut`（后台跑；`MUT_JOBS=4` 是同时跑几个）。2026-12-22 起每一类只跑说得出预设那句话的测试，不再每一类跑整套（测试多了以后整套一遍约 40 分钟，六百多类要好几天）；开跑前先把整套测试跑一遍当基线。2026-12-22 试跑 640 类连基线用了 41 分钟（4 核、4 个同时跑，当时别的活也在跑）。等它的时候可以写文档，不能改代码。
    云端机器闲置会被回收，后台进程跟着没了、日志还在：把剩下的编号再跑一段（脚本开头有说明）。
 8. 变异跑完以后：`bash tools/run_checks.sh`（2026-12-22 在 4 核的机器上实测 33 分钟，当时别的活也在跑：测试 16 分钟、逐个网址核对 15 分钟；同时跑的活少一些时测试 11 分钟；重写 `docs/evidence/*.log`）。最后一行必须是“全部检查通过。”。
-   **FlClash 的内核实验**（2026-12-22 起；以前那条“用 FlClash 0.9.5 的内核读一遍家宽版”作废：使用者用的是 0.9.7，配置也换成了扩展脚本）：
+   **内核实验**（2026-12-22 起；2026-12-28 起一个脚本跑完；和 `run_checks.sh` 先后跑，不要同时跑）：
    ```
    source ~/proxy-vendor/env.sh                       # 里面有 FLCLASH097_CORE_BIN；没有这一行就是这台机器没取到，写“没做”
-   D=~/proxy-work/nodedns-$(date -u +%Y%m%d-%H%M%S); mkdir -p ~/proxy-work
-   env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY SECOND=1 \
-     python3 -I handoff/notes/r23_design/flclash_live/nodedns.py "$D" "$FLCLASH097_CORE_BIN" > "$D.txt" 2>&1
-   echo "退出码 $?"; grep -c '^  PASS' "$D.txt"; grep '^  FAIL' "$D.txt"
+   python3 -I handoff/notes/r23_design/flclash_live/run_all.py ~/proxy-work/labs-$(date -u +%Y%m%d-%H%M%S)
    ```
-   - 要 root、`ip` 命令、`/dev/net/tun`。没有的机器写“没做”，不能当作通过。
-   - 脚本开头写着能换的情形：只有一个机场、两个机场、备用机场过期、主机场没有节点、五种机场写法、改用官方 mihomo。2026-12-22 那次跑了 11 种，
-     记录在 `handoff/notes/r23_design/review-2026-12-22/实验记录/2026.12.22-12/`。
-   - 它用的是编出来的机场和假节点：说明内核照配置办，不说明 App 的界面、真的节点没问题。
+   - 最后一行要是“全部通过。”。有没过的，先看旁边那一份 `.txt`，分清是配置错了还是实验脚本错了，不要改判据去迁就。
+   - 要 root、`ip` 命令、`/dev/net/tun`；小网页那一项要 node、playwright、Chromium。没有的机器写“没做”，不能当作通过。
+   - 里面有：假机场 31 种情形（FlClash 的扩展脚本、Stash 的覆写；一个机场、两个机场、备用机场过期、主机场没有节点、五种机场写法）、两个机场的先后、
+     断线切换、链接关着、节点表的各种写法、混进“直连”条目、小网页的三种填法、复核脚本。上一次的结果：`handoff/notes/r23_design/review-2026-12-22/实验记录/2026.12.28-1/`。
+   - 都是编出来的机场和假节点：说明内核照配置办，不说明 App 的界面、真的节点没问题。
 9. **版本对比**（旧版本从 git 里检出来，见 `handoff/README.md` 第 2 节）：
    - `python3 tools/compare_versions.py --old ~/proxy-work/r12 --old-label r12 --new-label r13 --write`
    - `python3 tools/compare_versions.py --old ~/proxy-work/r7 --old-label r7 --new-label r13 --write --out docs/evidence/与r7的对比.md`

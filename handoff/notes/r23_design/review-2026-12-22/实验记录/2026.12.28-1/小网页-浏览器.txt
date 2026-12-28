@@ -1,0 +1,28 @@
+Chromium 158.0.8127.88
+PASS flclash-jiakuan.js：没选脚本就点生成，会说清楚
+PASS flclash-jiakuan.js：两个 DNS 都带上 | https://223.5.5.5/dns-query https://doh.second-dns.example/dns-query
+PASS flclash-jiakuan.js：hosts 只带节点用到的三行
+PASS flclash-jiakuan.js：链接不对会说
+PASS flclash-jiakuan.js：名字带地区名会说
+PASS flclash-jiakuan.js：填对了不再提醒
+PASS flclash-jiakuan.js：存下来的文件名 | flclash-jiakuan-filled.js
+PASS flclash-jiakuan.js：和原来的脚本只差填的那几行 | 6 行
+PASS flclash-jiakuan.js：换新版时选上次的文件，生成出来一字不差
+PASS flclash-jiakuan.js：粘贴也认得出填过的
+PASS flclash-jiakuan.js：换了一家备用机场，上一家的 DNS 和 hosts 不留着
+PASS flclash-jiakuan.js：还能生成
+PASS flclash-jiakuan.js：没有往外发请求，网页没有报错 | [[],[]]
+PASS flclash-simple.js：没选脚本就点生成，会说清楚
+PASS flclash-simple.js：两个 DNS 都带上 | https://223.5.5.5/dns-query https://doh.second-dns.example/dns-query
+PASS flclash-simple.js：hosts 只带节点用到的三行
+PASS flclash-simple.js：链接不对会说
+PASS flclash-simple.js：名字带地区名会说
+PASS flclash-simple.js：填对了不再提醒
+PASS flclash-simple.js：存下来的文件名 | flclash-simple-filled.js
+PASS flclash-simple.js：和原来的脚本只差填的那几行 | 6 行
+PASS flclash-simple.js：换新版时选上次的文件，生成出来一字不差
+PASS flclash-simple.js：粘贴也认得出填过的
+PASS flclash-simple.js：换了一家备用机场，上一家的 DNS 和 hosts 不留着
+PASS flclash-simple.js：还能生成
+PASS flclash-simple.js：没有往外发请求，网页没有报错 | [[],[]]
+全部通过
