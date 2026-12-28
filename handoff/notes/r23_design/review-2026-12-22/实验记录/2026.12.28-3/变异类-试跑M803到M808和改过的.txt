@@ -1,0 +1,12 @@
+[发现] M778 圈叉的小脚本连“国外默认”也管（会换到别的地区）：Ran 1 test in 5.399s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M779 写盘前检查又不查圈叉的小脚本管哪几个组：Ran 1 test in 5.452s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+[发现] M775 圈叉的小脚本：没有用到的组也一直测：Ran 1 test in 6.798s / FAILED (failures=1)；失败项 ['test_groups_nobody_uses.test_groups_nobody_uses']（只跑了 test_groups_nobody_uses）；失败项里有预设的信息
+[发现] M804 读规则源时又放过家宽版 PayPal 里会自动换的组：Ran 1 test in 1.186s / FAILED (failures=1)；失败项 ['test_user_requirements_are_enforced.test_user_requirements_are_enforced']（只跑了 test_user_requirements_are_enforced）；失败项里有预设的信息
+[发现] M576 Quantumult X 家宽版的筛选又不收自己的占位：Ran 1 test in 7.024s / FAILED (failures=1)；失败项 ['test_placeholders.test_placeholders']（只跑了 test_placeholders）；失败项里有预设的信息
+[发现] M803 家宽版的 PayPal 又用会自动换的“美国家宽”（节点挂了地址自己变）：Ran 1 test in 5.452s / FAILED (failures=3)；失败项 ['test_paypal_never_switches_by_itself.test_paypal_never_switches_by_itself']（只跑了 test_paypal_never_switches_by_itself）；失败项里有预设的信息
+[发现] M805 写盘前检查又不看家宽版的 PayPal 碰不碰得到自动换的组：Ran 1 test in 5.310s / FAILED (failures=1)；失败项 ['test_route_guards_loon.test_route_guards_loon']（只跑了 test_route_guards_loon）；失败项里有预设的信息
+[发现] M806 圈叉家宽版的 PayPal 又用小脚本会换的“美国家宽”：Ran 1 test in 7.301s / FAILED (failures=1)；失败项 ['test_paypal_has_its_own_nodes.test_paypal_has_its_own_nodes']（只跑了 test_paypal_has_its_own_nodes）；失败项里有预设的信息
+[发现] M807 圈叉的小脚本又管 PayPal（没点过时替你挑一个，重新导入以后地址就悄悄变了）：Ran 1 test in 7.502s / FAILED (failures=1)；失败项 ['test_paypal_stays_where_you_put_it.test_paypal_stays_where_you_put_it']（只跑了 test_paypal_stays_where_you_put_it）；失败项里有预设的信息
+[发现] M808 写盘前检查又不看圈叉家宽版的 PayPal 放的是什么：Ran 1 test in 5.552s / FAILED (failures=1)；失败项 ['test_verify_catches_breakage.test_verify_catches_breakage']（只跑了 test_verify_catches_breakage）；失败项里有预设的信息
+合计 10/10 被发现
+没算发现、只有报错的（待核）0 类
