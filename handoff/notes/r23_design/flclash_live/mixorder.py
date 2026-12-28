@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """两个机场一起用时，FlClash 每个组里的节点先后。2026-12-25 写的时候是按编号混着排（docs/06 第 40 项 ②）；2026.12.26-2 起改回整批排：
-主机场的全部在前，备用机场的全部接在后面。期望值从 verify 算，两种排法都能核对；改回以后还没有跑过。
+主机场的全部在前，备用机场的全部接在后面。期望值从 verify 算，两种排法都能核对；改回以后 2026-12-28 跑过（2026.12.28-1）。
 
 拿 dist/flclash/ 的扩展脚本，填上备用机场的链接和两个机场的名字，照 FlClash 0.9.7 的做法合成：主机场的订阅 + 脚本 + App 的设置，由它自己的内核
 跑脚本、下载备用机场、排名单；再从控制口把每个组的名单取出来，和 generator/verify.py 照官方源码另写的算法（_mihomo_members）逐个比。
@@ -130,9 +130,11 @@ def lists(name, core, folder, edition, link, api, backup):
             want = len(backup)
             for _ in range(100):
                 groups = {k: v["all"] for k, v in get(api, "/proxies")["proxies"].items() if "all" in v}
-                if sum(x.endswith("·备") for x in groups["国外默认"]) >= want:
+                if sum(x.endswith("·备") for x in groups.get("国外默认", [])) >= want and "国外默认" in groups:      # 接口先开、分组后建：没建好就再等
                     break
                 time.sleep(0.1)
+            else:
+                raise RuntimeError(f"{name}：等了 10 秒，名单还不齐")
             up = time.time() - t0
             time.sleep(3)
             groups = {k: v["all"] for k, v in get(api, "/proxies")["proxies"].items() if "all" in v}

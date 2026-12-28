@@ -27,6 +27,11 @@ MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到�
 STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
 小脚本接不接得住订阅的下载、两边内核不一样的地方，看不出来，要真机。
+机场没写的，照 Stash 的默认补上：DNS 一直开着（官方样例和《内置 DNS 服务》里都没有 enable 这一项）、用假地址（同一页写的默认）。一个 DNS 都没写时
+Stash 问谁，文档没写，这里用的是 mihomo 的默认（两个国内的）。
+两个机场时，备用机场的节点表比它的域名名单（规则集 backup-airport-domains）早到一点：使用者的机场让内核查节点时问自己的 127.0.0.1:7874，名单没到
+就给了假地址，还记了一次，所以头一次用的那几个节点会等满 5 秒连不上，再用就好（2026-12-28 量的）。只在第一次下载时有：两份都存在本机以后重开 3 次，
+没有再出现。所以 Stash 的两个机场，备用机场头一遍没连上的过 5 秒再测一遍，个数照样写出来；主机场的不等。
 ONLYPROXY=1：只走系统代理，不再走一遍虚拟网卡（快一半）。
 LEAKY=1（只用在一个机场）：机场把 claude.ai、anthropic.com 写进要真实地址的名单，还指定用国内的 DNS 查。看 Claude 的网址会不会因此问到国内 DNS。
 Stash 的 DNS 查询是直接出去的（follow-rule 不开），实验里的境外 DNS 直接连不上：这时 Claude 打不开算对，问到国内才算错。"""
@@ -198,6 +203,7 @@ def stash(kind, conf):
     from test_stash import marks, merge
     text = stand_in(read(override(kind))).replace("${args.backup_dns}", SECOND_DOH if FILLED else "223.5.5.5")
     c = merge(conf, yaml.safe_load(text), marks(text))
+    c["dns"] = {"enable": True, "enhanced-mode": "fake-ip", **c["dns"]}       # 机场没写时 Stash 的默认，见文件头
     for g in c["proxy-groups"]:
         if g["type"] != "select":
             g.update({"url": "http://www.gstatic.com/generate_204", "interval": INTERVAL if SECOND else g["interval"]})
@@ -417,8 +423,8 @@ def run(kind, tun, conf, nodes, evfile):
         with concurrent.futures.ThreadPoolExecutor(8) as pool:
             count = lambda these: {n for n, good in zip(these, pool.map(lambda n: works(n, kind), these)) if good}
             up = count(names)
-            late = sorted(set(names) - up) if TWODNS == "头一个不答" else []
-            if late:
+            late = sorted(set(names) - up)
+            if late and (TWODNS == "头一个不答" or STASH and SECOND == "1" and all(n.endswith(BACKUP) for n in late)):
                 print("  头一遍没连上的", len(late), "个，过 5 秒再测一遍", flush=True)
                 time.sleep(5)
                 up |= count(late)
