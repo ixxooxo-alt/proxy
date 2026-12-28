@@ -1192,12 +1192,12 @@ class QuantumultXSwitch(unittest.TestCase):
         return out
 
     def test_first_run_picks_a_node_everywhere(self):
-        """刚导入：每个组都停在占位上，各挑一个能用的（按档，不按列表的先后；名字说不清落地的不用）；没有节点的组不动。"""
+        """刚导入：每个组都停在占位上，各挑一个能用的（按档，不按列表的先后；名字说不清落地的不用）；没有节点的组不动，PayPal 等使用者自己点。"""
         got = self.play({"dead": ["香港 01"]})[0]
         self.assertEqual(dict(got["set"]), {
-            "PayPal": "美国 03 家宽", "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
+            "新加坡家宽": "新加坡 02 家宽", "台湾家宽": "台湾 03 家宽", "日本家宽": "日本 01 家宽", "美国家宽": "美国 03 家宽", "香港": "香港 02",
             "台湾": "台湾 05", "日本": "日本 01 家宽", "新加坡": "新加坡 01", "韩国": "韩国 01", "美国": "美国 01", "其他地区": "英国 01"})
-        self.assertEqual(got["picks"]["韩国家宽"], "韩国·无可用节点")
+        self.assertEqual((got["picks"]["韩国家宽"], got["picks"]["PayPal"]), ("韩国·无可用节点", "美国·无可用节点"))
         self.assertEqual([x for x in got["said"] if "→" not in x], [self.NONE])
         self.assertEqual([(x["url"], x["opts"]) for x in got["asked"]],
                          [("http://connectivitycheck.platform.hicloud.com/generate_204", {"policy": "direct"})])
@@ -1210,19 +1210,16 @@ class QuantumultXSwitch(unittest.TestCase):
                          ["台湾 05", "新加坡 02 家宽", "日本 01 家宽", "美国 01", "香港 01"])        # PayPal 用的不测，“美国家宽”没有组用到
 
     def test_paypal_stays_where_you_put_it(self):
-        """PayPal 里点的节点挂了：不换、也不去测它，连不上，等它恢复（使用者 2026-12-28：“不换”）；同一个节点在“美国家宽”里照旧换走、
-        恢复了换回来。没点过的只挑好一次，以后挂了也不换。自己点别的就用别的。"""
-        two = self.NODES + ["美国 04 家宽"]
+        """PayPal 里点的节点挂了：不换，连不上，等它恢复（使用者 2026-12-28：“不换”）；同一个节点在“美国家宽”里照旧换走、恢复了换回来。
+        没点过的（重新导入以后也可能是这样）小脚本不替他挑：要是挑了别的，地址就悄悄变了。"""
         mine = {"PayPal": "美国 02 星链", "Claude": "美国家宽", "美国家宽": "美国 02 星链"}
-        down, still, back = self.play({"click": mine, "dead": ["美国 02 星链"]}, {"dead": ["美国 02 星链"]}, {}, nodes=two)
+        down, still, back = self.play({"click": mine, "dead": ["美国 02 星链"]}, {"dead": ["美国 02 星链"]}, {})
         self.assertEqual(dict(down["set"])["美国家宽"], "美国 03 家宽")
         self.assertEqual(back["set"], [["美国家宽", "美国 02 星链"]])
         for got in (down, still, back):
             self.assertEqual(got["picks"]["PayPal"], "美国 02 星链")
-            self.assertFalse([x for x in got["said"] if x.startswith("PayPal")])
-        first, dead, clicked = self.play({}, {"dead": ["美国 03 家宽"]}, {"click": {"PayPal": "美国 04 家宽"}, "dead": ["美国 03 家宽"]}, nodes=two)
-        self.assertEqual([x["picks"]["PayPal"] for x in (first, dead, clicked)], ["美国 03 家宽", "美国 03 家宽", "美国 04 家宽"])
-        self.assertNotIn("美国 03 家宽", [x for some in dead["tested"] for x in some])      # 只有 PayPal 用着它：不测，省电
+        self.assertEqual([x["picks"]["PayPal"] for x in self.play({}, {}, {"click": {"PayPal": "美国 03 家宽"}})],
+                         ["美国·无可用节点"] * 2 + ["美国 03 家宽"])
 
     def test_same_region_and_back(self):
         """你点的蜂窝挂了：换成同一个组里排在最前的家宽；那个也挂了再往下换；你点的恢复了就换回来。"""
@@ -1278,7 +1275,7 @@ class QuantumultXSwitch(unittest.TestCase):
         offline, refused, shut = self.play({"offline": True}, {"refuse": ["set_policy_state"]}, {"refuse": ["get_policy_state"]})
         self.assertEqual((offline["set"], offline["tested"], offline["said"]), ([], [], ["这次没有测：没有网"]))
         self.assertEqual(refused["set"], [])
-        self.assertEqual([x for x in refused["said"] if x != self.NONE], ["set_policy_state：不答应"] * 12)
+        self.assertEqual([x for x in refused["said"] if x != self.NONE], ["set_policy_state：不答应"] * 11)
         self.assertEqual((shut["tested"], shut["said"]), ([], ["这次没有测：get_policy_state：不答应"]))
 
     def test_verify_catches_breakage(self):
@@ -1287,8 +1284,8 @@ class QuantumultXSwitch(unittest.TestCase):
         t = self.files[QX_SWITCH]
         self.assertEqual(problems_of(self.files, QX_SWITCH, simple_spec()), [])
         for label, a, b, want in (
-                ("多管一个组", 'GROUPS = {"PayPal": "美国", ', 'GROUPS = {"国外默认": "香港", "PayPal": "美国", ', "小脚本管的组应该正好是"),
-                ("组的地区写错", '"台湾家宽": "台湾"', '"台湾家宽": "香港"', "小脚本管的组应该正好是"),
+                ("多管一个组", 'GROUPS = ["新加坡家宽"', 'GROUPS = ["国外默认", "新加坡家宽"', "小脚本管的组应该正好是"),
+                ("连 PayPal 也管", 'GROUPS = ["新加坡家宽"', 'GROUPS = ["PayPal", "新加坡家宽"', "小脚本管的组应该正好是"),
                 ("去别的网址", 'ONLINE = "http://connectivitycheck.platform.hicloud.com', 'ONLINE = "http://example.net', "只该连一个网址"),
                 ("不直接连", 'policy: "direct"', 'policy: "国外默认"', "只该连一个网址"),
                 ("另外联网", "async function run() {", 'async function run() {\n  $httpClient.get("x");', "出现了 ['$httpClient']"),

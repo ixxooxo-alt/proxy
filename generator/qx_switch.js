@@ -10,12 +10,12 @@ async function run() {
   // 手机自己没有网的时候，节点全都测不通：先不走节点连一次，连不上就等下一次
   await $task.fetch({ url: ONLINE, opts: { policy: "direct" } });
   const state = await ask("get_policy_state"); // { 组名: [组名, 它选的, 它选的又选的……] }
-  const groups = await ask("get_customized_policy", Object.keys(GROUPS));
+  const groups = await ask("get_customized_policy", GROUPS);
   const used = Object.values(state).flatMap((chain) => chain.slice(1));
   const saved = JSON.parse($prefs.valueForKey(KEY) || "{}");
-  for (const group in GROUPS) {
+  for (const group of GROUPS) {
     const now = (state[group] || [])[1] || HOLDER;
-    // 没有别的组用到的组不测（省电；PayPal 也这样，它用的节点挂了就不换）；还停在占位上的（刚导入、没点过）先挑好一个
+    // 没有用到的组不测；还停在占位上的（刚导入、没点过）先挑好一个
     if (!groups[group] || (isNode(now) && !used.includes(group))) continue;
     try {
       saved[group] = await keep(group, now, groups[group].candidates, saved[group]);
@@ -29,7 +29,7 @@ async function run() {
 // 一个组：你点的那个能用就用它；它和现在用的都连着两次测不通，才在这个组里换；一个能用的都没有就不动，还是连不上
 async function keep(group, now, candidates, last) {
   const yours = last && last.now === now ? last.yours : now; // 和上次换成的不一样：你自己又点过了
-  const region = new RegExp(SURE[GROUPS[group]], "iu");
+  const region = new RegExp(SURE[group.replace("家宽", "")], "iu");
   const nodes = candidates.filter(isNode);
   const first = [yours, now].filter((x) => nodes.includes(x));
   const rest = nodes.filter((x) => region.test(x)).sort((a, b) => tier(a) - tier(b));

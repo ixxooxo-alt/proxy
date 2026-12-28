@@ -1537,13 +1537,14 @@ def check_qx_switch(text: str, conf: str) -> List[str]:
     """家宽版自动换节点的小脚本（emit_qx.switch_script）。conf：同一次生成的 quantumultx-jiakuan.conf。只改写明了占位节点的那几个组
     （都只放一个地区的节点）；只问圈叉这几样、只改组的选择；除了先不走节点试一次有没有网，不联系任何人。"""
     code = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("//"))
-    m = re.search(r"^const GROUPS = (\{[^}]*\});", code, re.M)
-    groups = json.loads(m.group(1)) if m else {}
+    m = re.search(r"^const GROUPS = (\[.*\]);$", code, re.M)
+    groups = json.loads(m.group(1)) if m else []
     s = _sections(conf)
-    want = dict(re.findall(r"^static=([^,]+), ([^,]+)·无可用节点, server-tag-regex=", "\n".join(s.get("policy", [])), re.M))
+    # PayPal 不归它管：挂了不换，也不替使用者挑（使用者 2026-12-28：“不换”，docs/06 第 41 项）
+    want = [x for x in re.findall(r"^static=([^,]+), [^,]+·无可用节点, server-tag-regex=", "\n".join(s.get("policy", [])), re.M) if x != "PayPal"]
     problems = []
     if groups != want or not want:
-        problems.append(f"小脚本管的组应该正好是配置里写明了占位节点的 {want}，实际 {groups}")
+        problems.append(f"小脚本管的组应该正好是配置里写明了占位节点的 {want}（没有 PayPal：它不换），实际 {groups}")
     online = [x.split("=", 1)[1] for x in s.get("general", []) if x.startswith("network_check_url=")]
     if re.findall(r"https?://[^\s\"'`]+", code) != online or code.count("$task") != 1 or '{ url: ONLINE, opts: { policy: "direct" } }' not in code:
         problems.append(f"小脚本只该连一个网址，看手机有没有网：{online}")

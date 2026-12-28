@@ -506,7 +506,7 @@ def header(hm: Model, simple_file: str, client: str) -> List[str]:
             "手选（static）的组里写明了一个连不上的占位节点：2026-12-27 在 iPhone（App Store 版）上，一个节点都没有时网页打不开、没有直连。占位节点不要点。",
             choose,
             "# Claude 用的是家宽组，PayPal 直接放美国的家宽节点：都只有名字里带家宽、住宅、蜂窝、星链的。",
-            "# PayPal 例外，不自动换：小脚本只在你没点过时挑好一个；它挂了 PayPal 就打不开，等它恢复或者自己点别的，地址不会自己变。",
+            "# PayPal 例外，不自动换，小脚本不管它：先在 PayPal 里点一个，没点过打不开；它挂了 PayPal 也打不开，等它恢复或者自己点别的，地址不会自己变。",
             same,
         ]
     return [

@@ -22,7 +22,8 @@ TWODNS：它给节点写了两个 DNS（2026-12-26 的 Windows 报告：使用�
 所以这种情形里头一遍没连上的过 5 秒再测一遍；照源码看，用机场自己的配置、同样写两个也会这样，没有单独试）；
 公共的也行：头一个是阿里的公共 DNS，别名它也查得到（使用者的就是这样）。这时 Stash 加上 FILLED=0，参数留默认值也应该全都连得上。
 SECOND=过期：备用机场的链接下载下来只有一句“订阅已过期”，看主机场受不受影响（应该和没有备用机场时一样）。
-MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上。
+MAIN=空：主机场的订阅里一个节点都没有（proxies: []，例如到期了）。国外的应该都打不开、国内照常；加上 SECOND=1 时应该由备用机场顶上，
+只有家宽版的 PayPal 不自己换过去（2026-12-28 使用者定的“不换”）：没点过就停在占位上，点了备用机场的一个才通。
 （下载下来是 0 字节的，内核在跑脚本以前就报“the profile is empty”、拒绝全部连接，脚本管不到。）
 STASH=1：不跑扩展脚本，改跑 Stash 的覆写（照官方文档的合并规则把覆写盖到假机场的配置上，没有 SECOND 时用只有一个机场的那份，SECOND=1 用 -2 的；
 备用机场的节点由覆写里的小脚本改名，用 node 真跑，主机场的不加后缀）。Stash 的内核这里没有，借这个内核看组的先后、谁顶上谁；
@@ -434,6 +435,12 @@ def run(kind, tun, conf, nodes, evfile):
         later = []
         if SECOND == "1" and not MAIN:
             two_airports(case, kind, tun, later.append)
+        if SECOND == "1" and MAIN and "家宽" in kind:
+            never, pick = got["www.paypal.com"], [x for x in api("/proxies")["proxies"]["美国家宽·手动"]["all"] if x.endswith(BACKUP)][-1]
+            choose("美国家宽·手动", pick)
+            got["www.paypal.com"] = fetch("www.paypal.com", tun)
+            later.append(ok(case, "PayPal 没点过：打不开，不自己换到备用机场；点了备用机场的一个：走的就是它",
+                            not never.startswith("node=") and got["www.paypal.com"] == "node=" + pick, [never, got["www.paypal.com"]]))
     finally:
         p.send_signal(signal.SIGTERM)
         try:
