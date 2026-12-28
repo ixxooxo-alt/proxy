@@ -42,8 +42,11 @@ COPIES = {"loon-two/backup-loon-1.plugin": ("dist/backup/backup-loon-1.plugin", 
 # 脚本、小插件正式的地址指向 main，main 更新以前用不了，测试用的都固定住
 PINS = {"2026.12.24-1": ("ce1500e", "13ddbaf"), "2026.12.25-1": ("ce1500e", "48d86cd"), "2026.12.25-2": ("ce1500e", "0f327bf"),
         "2026.12.26-1": ("ce1500e", "81b9c75"), "2026.12.27-2": ("293631c", "2e98a9d"),
-        "2026.12.27-3": ("21ae895", "21ae895"), "2026.12.28-1": ("d7d31d0", "d59602e", "fb180a0")}
+        "2026.12.27-3": ("21ae895", "21ae895"), "2026.12.28-1": ("d7d31d0", "d59602e", "fb180a0"),
+        "2026.12.28-3": ("6d31b2e", "6d31b2e")}
 
+# 家宽版的 PayPal 挂了不自动换（2026.12.28-3 起）。Loon、Stash、圈叉发出去的那几份测的是以前的配置，等它们出最后一版时换成 PAYPAL[1]
+PAYPAL = "", "；它挂了不自动换，打不开，等使用者自己点别的"
 # 看断不断（共同.md 的“断不断”一节）
 STEADY = {"STEADY": FOLDER + "probe/steady.py"}
 PICK = "香港·手动"             # 两种配置比的时候在哪个组里点节点；圈叉的家宽版没有“·手动”
@@ -62,7 +65,7 @@ BY_MCP = ("在电脑上放后台跑：`nohup python3 loon_probe.py steady 30 \"�
 ROUNDS = "看每两段之间隔的是不是 5 分钟的倍数，我们每 5 分钟测一轮节点。候选：在副本里把 {0} 全部改成 3600，再看 30 分钟。"
 
 LOON = {
-    "VERSION": "2026.12.28-1", "files": {"HOME": FOLDER + "loon-two/loon-jiakuan.conf", "SIMPLE": FOLDER + "loon-two/loon-simple.conf"},
+    "PAYPAL": PAYPAL[0], "VERSION": "2026.12.28-1", "files": {"HOME": FOLDER + "loon-two/loon-jiakuan.conf", "SIMPLE": FOLDER + "loon-two/loon-simple.conf"},
     "shared": ["共同.md", "Loon-共同.md"], "STEADYPICK": PICK,
     "STEADYBASE": "主机场自己的 Loon 配置（没有的话，请使用者从机场网站导入一份）", "STEADYOURS": ROUNDS.format("`interval = 300`"),
     "MODE": "Loon 的模式不是“自动分流”。",
@@ -71,7 +74,7 @@ LOON = {
     "EXTRA": "插件、脚本",
 }
 STASH = {
-    "VERSION": "2026.12.27-3", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
+    "PAYPAL": PAYPAL[0], "VERSION": "2026.12.27-3", "files": {"HOME": "dist/stash/stash-jiakuan-2.stoverride", "SIMPLE": "dist/stash/stash-simple-2.stoverride",
               "HOME1": "dist/stash/stash-jiakuan.stoverride", "SIMPLE1": "dist/stash/stash-simple.stoverride",
               "NONE": FOLDER + "probe/none.yaml", "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md"], "STEADYPICK": PICK, "STEADYNO": "S19", "STEADYP": "P1", "STEADYBASE": "主机场自己的配置（先关掉我们的覆写）", "STEADY": PAGE, "STEADYKILL": JETSAM,
@@ -82,7 +85,7 @@ STASH = {
     "EXTRA": "覆写、脚本",
 }
 FLCLASH = {
-    "VERSION": "2026.12.26-1", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
+    "PAYPAL": PAYPAL[1], "VERSION": "2026.12.28-3", "files": {"HOME": "dist/flclash/flclash-jiakuan.js", "SIMPLE": "dist/flclash/flclash-simple.js", "PAGE": "dist/flclash/flclash-fill.html",
               "TOOL": FOLDER + "probe/clash_probe.py", **STEADY},
     "shared": ["共同.md", "FlClash-共同.md"], "STEADYPICK": PICK, "STEADYNO": "S17", "STEADYP": "P1",
     "STEADYBASE": "机场自己的配置（选“主机场-简易”，先把它的扩展脚本换成“无”，看完换回来）", "STEADYOURS": ROUNDS.format("`\"interval\": 300`"),
@@ -92,7 +95,7 @@ FLCLASH = {
     "EXTRA": "脚本、配置", "PY": "python3", "API": "http://127.0.0.1:9090", "PROXY": "http://127.0.0.1:7890",
 }
 QX = {
-    "VERSION": "2026.12.27-2", "files": {"HOME": FOLDER + "qx-two/quantumultx-jiakuan.conf", "SIMPLE": FOLDER + "qx-two/quantumultx-simple.conf", **STEADY},
+    "PAYPAL": PAYPAL[0], "VERSION": "2026.12.27-2", "files": {"HOME": FOLDER + "qx-two/quantumultx-jiakuan.conf", "SIMPLE": FOLDER + "qx-two/quantumultx-simple.conf", **STEADY},
     "shared": ["共同.md"], "scripts": (PARSER, SWITCH), "STEADYPICK": "香港", "STEADYNO": "S15", "STEADYP": "P1", "STEADY": PAGE, "STEADYKILL": JETSAM,
     "STEADYBASE": "使用者原来在用的那份圈叉配置（里面没有主机场的，换成 Loon 或 Stash 里主机场自己的配置）",
     "STEADYOURS": "看那一刻请求记录里走的是哪个节点，再看“自动换节点”的日志，它是不是刚换过。它每 5 分钟测一轮：每两段之间隔的是 5 分钟的倍数，"

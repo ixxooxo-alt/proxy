@@ -1,6 +1,8 @@
 # 请在安卓手机上测 FlClash（{VERSION}）
 
-这份配置**还没有在安卓上用过**，要从头测；Windows 上已经测完，全部通过，结果在第 2 节。以前发的 FlClash 提示词（配置 2026.12.22-3、2026.12.22-12、2026.12.24-1、2026.12.25-2）不要再用。**已经照旧的测了一部分的**：结果留着写进报告，注明是哪一版，换上第 3 节的新文件，只重测第 2 节最后那张表里点到的几项。
+**FlClash（安卓）只用这一份提示词。** 以前的（配置 2026.12.22-3、2026.12.22-12、2026.12.24-1、2026.12.25-2、2026.12.26-1）全部作废。每一项都当成没测过，从头测。以前别的 AI 在这台手机上测过一部分的，结果抄进报告，注明是哪一版，只当参考，不能代替这次的。
+
+Windows 上测过 2026.12.24-1，全部通过，结果在第 2 节；**这一版没有在任何设备上用过。**
 
 使用者不是技术人员：用简体中文回答，先说结论；要使用者动手的，一次说一步，说清楚按钮叫什么、点完应该看到什么。**Windows、Mac 上的 FlClash 由别的 AI 测，你只管这台手机。**
 
@@ -69,7 +71,7 @@
 
 ## 5. 测试项
 
-照编号的顺序做。P0 必须做，P1 尽量做，P2 有空再做。没写“两版”的，只在家宽版上做。
+照编号的顺序做。**S2、S3、S4 是关口，哪一项没过就先修它，不往下测。** P0 必须做，P1 尽量做，P2 有空再做。没写“两版”的，只在家宽版上做。
 
 {{FL-S1}}
 
@@ -177,7 +179,7 @@ adb shell sh /data/local/tmp/gap.sh 900
 
 {{断不断}}
 
-**收尾**：恢复原来的配置、选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；电脑上删掉 `clash_probe.env`、`to-phone`、`backup.yaml`、改过的副本和临时的记录文件，**两份 `-filled.js` 留给使用者**（以后换新版，小网页第 2 步要选它；里面有机场的链接，别发给别人）；运行 `adb shell rm -f /data/local/tmp/ask53.sh /data/local/tmp/gap.sh /sdcard/Download/flclash-jiakuan.js /sdcard/Download/flclash-simple.js /sdcard/Download/flclash-jiakuan-filled.js /sdcard/Download/flclash-simple-filled.js /sdcard/Download/none.yaml /sdcard/Download/maindead.yaml`；在 FlClash 里删掉测试用的配置和副本；请使用者关掉“USB 调试”。
+**收尾**：恢复原来的配置、选择和设置（使用者愿意继续用新的，就留着新的）；关掉“外部控制器”；把要删的列给使用者看，点头了再删：电脑上的 `clash_probe.env`、`to-phone`、`backup.yaml`、改过的副本和临时的记录文件，**两份 `-filled.js` 留给使用者**（以后换新版，小网页第 2 步要选它；里面有机场的链接，别发给别人）；运行 `adb shell rm -f /data/local/tmp/ask53.sh /data/local/tmp/gap.sh /sdcard/Download/flclash-jiakuan.js /sdcard/Download/flclash-simple.js /sdcard/Download/flclash-jiakuan-filled.js /sdcard/Download/flclash-simple-filled.js /sdcard/Download/none.yaml /sdcard/Download/maindead.yaml`；在 FlClash 里删掉测试用的配置和副本；请使用者关掉“USB 调试”。
 
 {{修复}}
 
