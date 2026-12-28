@@ -7,12 +7,12 @@
   PROXY  App 给别的程序用的代理地址，例如 http://127.0.0.1:7890
 
   python3 clash_probe.py nodes [名字]      每个真节点测一次能不能连，按地区数一数；机场自己的配置也能用，拿来对照
-  python3 clash_probe.py look 文件 [名字]    组数、空组、混进直连的组、选项和顺序，和我们的文件（配置、覆写、扩展脚本）对；每个地区组有没有别的地区的节点；
-                                         两个机场的节点先后对不对；Stash 还看内存
+  python3 clash_probe.py look 文件 [名字]    组数、空组、混进直连的组、选项和顺序，和我们的文件（配置、覆写、扩展脚本）对；每个地区组有没有别的地区的节点；Stash 还看内存
   python3 clash_probe.py ready            简易版：还停在“无可用节点”的地区，点上第一个真节点
   python3 clash_probe.py regions          Claude 的每个选项各打开一次 claude.ai，看出口在哪个国家
   python3 clash_probe.py regions 国外默认   七个地区组各打开一次 cloudflare 的网页（不碰 Claude），看出口在哪个国家
   python3 clash_probe.py dead 台湾         把这个地区点的节点换成连不上的占位，看多久换走、换到哪，再换回来
+  python3 clash_probe.py paypal           家宽版：把 PayPal 用的节点换成连不上的占位，看 6 分钟：应该一直打不开、不换到别的节点；再换回来
   python3 clash_probe.py homes 新加坡 台湾  （用简易版）这几个地区的每个家宽节点各打开一次 claude.ai
   python3 clash_probe.py copies [名字]     在 to-phone/ 里写两份测试用的配置：none.yaml 一个节点都没有；maindead.yaml 主机场的节点只抄了名字、全都连不上
   python3 clash_probe.py watch 120        120 秒里出现过的连接：网址、规则、一路经过的组和节点（很短的连接可能漏掉）
@@ -25,7 +25,7 @@
   python3 clash_probe.py rules 配置文件    只有 Stash：不真的连接，逐条问命中哪条规则
 
 “名字”是给备用机场填的那个后缀（不带“·”），只有两个机场同时开时才写：两个机场的节点会分开数。
-regions、dead、homes 做完会把选择恢复原样，按 Ctrl-C 中断也会。
+regions、dead、paypal、homes 做完会把选择恢复原样，按 Ctrl-C 中断也会。
 输出里没有密钥、节点地址、出口 IP；节点的名字会出现。"""
 import json
 import os
@@ -156,12 +156,8 @@ def script(text):
     data = json.loads("\n".join(x for x in body.split("\n") if not x.strip().startswith("//")))
     out = {g["name"]: {"proxies": [x for x in g["proxies"] if isinstance(x, str)]} for g in data["groups"]}
     for g in data["groups"]:
-        wants = [x for x in g["proxies"] if not isinstance(x, str)]
-        if wants:
+        if len(out[g["name"]]["proxies"]) != len(g["proxies"]):
             out[g["name"]].update({"filter": "脚本里挑的", "empty-fallback": "REJECT"})
-            rx = data["regions"].get(wants[0].get("region"), {}).get("numbered")          # 脚本的 backupFilter：自己点节点的地区组，两个机场按编号挨着排
-            if rx and not all(w.get("home") or w.get("tier", "normal") != "normal" for w in wants) and not all(w.get("sure") for w in wants):
-                out[g["name"]]["numbered"] = [rx.replace("#", str(n)) for n in data["numbers"]]
     return out, data["rules"]
 
 
@@ -313,15 +309,11 @@ def look(path, word=""):
         if nodes and holder and (w.get("include-all") or holder in own) and holder not in have:
             bad.append(f"{name} 里没有占位（{len(have)} 个成员）")
         if nodes and holder and (name.endswith("手动") or "香港·手动" not in want):
-            real = [x for x in have if HOLDER not in x and x.upper() not in BUILTIN]
-            side = w.get("numbered", []) if word else []                                  # 两个机场按编号挨着排的（01 到 20 号），别的排在它们后面
-            order = [(next((i for i, rx in enumerate(side) if re.search(rx, x)), 99), whose(x, word)) for x in real]
-            who = [x for _, x in order]
-            both = f"（主机场 {who.count('主机场')}，备用机场 {who.count('备用机场')}）" if word else ""
-            first = f"前四个：{'、'.join(have[:4])}" if side and have else f"第一个成员 {have[0] if have else '无'}"
-            note.append(f"  {name}：真节点 {len(real)} 个{both}；{first}；现在选中 {g[name].get('now')}")
-            if order != sorted(order):
-                bad.append(f"{name} 里两个机场同一个编号的没有挨在一起" if side else f"{name} 里备用机场的节点排到了主机场的前面")
+            real = [whose(x, word) for x in have if HOLDER not in x and x.upper() not in BUILTIN]
+            both = f"（主机场 {real.count('主机场')}，备用机场 {real.count('备用机场')}）" if word else ""
+            note.append(f"  {name}：真节点 {len(real)} 个{both}；第一个成员 {have[0] if have else '无'}；现在选中 {g[name].get('now')}")
+            if real != sorted(real):
+                bad.append(f"{name} 里备用机场的节点排到了主机场的前面")
             if len(set(have)) != len(have):
                 bad.append(f"{name} 里有重复的名字")
     print("Claude 的选项：", "、".join(g["Claude"]["all"]), "| 现在：", chain("Claude", g))
@@ -407,6 +399,35 @@ def dead(region):
             for i in range(3):
                 loc, sec = trace(wait=60)
                 print(f"  第 {i + 1} 次：loc={loc}，等了 {sec} 秒", "（应该打不开）" if loc != "打不开" else "")
+
+
+def paypal(wait="380"):
+    """只开首页，不登录。380 秒：我们每 300 秒测一轮节点，要等过一轮才知道换不换。"""
+    g = groups()
+    manual, holder = g["PayPal"]["all"][0], "美国" + HOLDER
+    if g["PayPal"]["all"] != ["美国家宽·手动"] or holder not in g[manual]["all"]:
+        sys.exit(f"这一项只给家宽版用：PayPal 里应该只有“美国家宽·手动”，那个组里要有“{holder}”")
+
+    def visit():
+        p = subprocess.run([shutil.which("curl") or "curl", "-s", "-m", "15", "--noproxy", "", "-x", PROXY, "-o", os.devnull, "-w", "%{http_code}", "https://www.paypal.com"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        return "打不开" if p.stdout in (b"", b"000") else "打开了"
+    with Restore(manual):
+        real = g[manual]["now"] if HOLDER not in str(g[manual]["now"]) else first_real(g, manual)
+        pick(manual, real)
+        print(f"先正常打开一次：{visit()}（{real}）", flush=True)
+        pick(manual, holder)
+        start, seen = time.time(), []
+        while time.time() - start < float(wait):
+            now = (visit(), chain("PayPal", groups()))
+            if now not in seen:
+                print(f"  换成占位以后 {int(time.time() - start):>3} 秒 | {now[0]} | {now[1]}", flush=True)
+                seen.append(now)
+            time.sleep(15)
+        good = seen == [("打不开", f"PayPal → {manual} → {holder}")]
+        pick(manual, real)
+        print(f"换回来：{visit()}（{real}）")
+        print("通过：一直打不开，没有换到别的节点" if good else "注意：不该打得开，也不该换到别的节点")
 
 
 def homes(*regs):
@@ -611,10 +632,10 @@ def rules(path):
 if __name__ == "__main__":
     for f in (sys.stdout, sys.stderr):
         f.reconfigure(encoding="utf-8", errors="replace")               # Windows 上默认的编码写不出有些字
-    cmds = {f.__name__: f for f in (nodes, look, ready, regions, dead, homes, copies, watch, log, apps, pages, gap, ask, dns, rules)}
+    cmds = {f.__name__: f for f in (nodes, look, ready, regions, dead, paypal, homes, copies, watch, log, apps, pages, gap, ask, dns, rules)}
     if len(sys.argv) < 2 or sys.argv[1] not in cmds:
         sys.exit(__doc__)
-    if sys.argv[1] not in ("ask", "pages", "gap") and not API or (sys.argv[1] in ("regions", "dead", "homes") and not PROXY):
+    if sys.argv[1] not in ("ask", "pages", "gap") and not API or (sys.argv[1] in ("regions", "dead", "paypal", "homes") and not PROXY):
         sys.exit("先设好 API（和 PROXY），说明见：python3 clash_probe.py")
     try:
         cmds[sys.argv[1]](*sys.argv[2:])
